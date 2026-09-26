@@ -603,6 +603,75 @@
     font-size: 0.875rem;
     color: var(--color-muted-foreground, #78716c);
 }
+.rooms-stats-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+.rooms-view-toggle {
+    display: inline-flex;
+    gap: 0.2rem;
+    padding: 0.2rem;
+    border: 1px solid var(--color-border, #e8e4de);
+    border-radius: 0.7rem;
+    background: var(--color-card, #fff);
+}
+.rooms-view-btn {
+    width: 34px;
+    height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 0.5rem;
+    background: transparent;
+    color: #78716c;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+.rooms-view-btn:hover {
+    color: #7a5197;
+    background: rgba(122, 81, 151, 0.08);
+}
+.rooms-view-btn.active {
+    color: #fff;
+    background: #7a5197;
+}
+
+.rooms-results--grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+}
+.rooms-results--grid .room-card,
+.rooms-results--grid .room-card-skeleton {
+    margin-bottom: 0;
+    min-width: 0;
+}
+.rooms-results--grid .room-card {
+    display: block;
+}
+.rooms-results--grid .room-card-images {
+    width: 100%;
+    min-height: 220px;
+}
+.rooms-results--grid .room-card-body {
+    min-height: 245px;
+    padding: 1.15rem;
+}
+.rooms-results--grid .room-card-desc {
+    min-height: 2.55rem;
+}
+.rooms-results--grid .room-card-skeleton {
+    display: block;
+}
+.rooms-results--grid .room-card-skeleton .skel-img {
+    width: 100%;
+    min-height: 220px;
+}
+.rooms-results--grid .room-card-skeleton .skel-body {
+    min-height: 245px;
+}
 
 /* Pagination */
 .rooms-pagination {
@@ -703,6 +772,9 @@
 
 /* Responsive */
 @media (max-width: 768px) {
+    .rooms-results--grid {
+        grid-template-columns: 1fr;
+    }
     .room-card {
         flex-direction: column;
     }
@@ -730,5 +802,11 @@
     }
     .room-card-skeleton {
         flex-direction: column;
+    }
+    .rooms-results--grid .room-card-skeleton {
+        display: flex;
+    }
+    .rooms-results--grid .room-card-skeleton .skel-img {
+        min-height: 200px;
     }
 }

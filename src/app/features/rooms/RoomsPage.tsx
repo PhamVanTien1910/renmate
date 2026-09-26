@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { MapPin, Camera, Search, SlidersHorizontal } from 'lucide-react';
+import { MapPin, Camera, Search, SlidersHorizontal, List, LayoutGrid } from 'lucide-react';
 import { Header, Footer } from '@/app/features/home/components';
 import { RoomFavoriteButton } from '@/app/components/RoomFavoriteButton';
 import { getPublicRoomsRequest, type PublicRoomItem, type PublicRoomsSort } from '@/lib/api';
@@ -19,6 +19,7 @@ const SORT_OPTIONS: { value: PublicRoomsSort; labelKey: string }[] = [
 ];
 
 type PricePreset = { id: string; min?: number; max?: number; labelKey: string };
+type ViewMode = 'list' | 'grid';
 
 const PRICE_PRESETS: PricePreset[] = [
     { id: 'any', labelKey: 'rooms.priceAny' },
@@ -78,6 +79,7 @@ export function RoomsPage() {
     const { options: roomTypeOptions } = useRoomTypes();
     const [rooms, setRooms] = useState<PublicRoomItem[]>([]);
     const [loading, setLoading] = useState(true);
+    const [viewMode, setViewMode] = useState<ViewMode>('list');
     const [pagination, setPagination] = useState({ page: 1, limit: PAGE_SIZE, total: 0, pages: 0 });
 
     const roomTypeFromUrl = searchParams.get('roomType') || '';
@@ -382,38 +384,63 @@ export function RoomsPage() {
                                 })
                                 : t('rooms.showing', { total: pagination.total })}
                     </span>
-                    <span>{t('rooms.page', { page: pagination.page, total: pagination.pages || 1 })}</span>
+                    <div className="rooms-stats-actions">
+                        <span>{t('rooms.page', { page: pagination.page, total: pagination.pages || 1 })}</span>
+                        <div className="rooms-view-toggle" role="group" aria-label="Kiểu hiển thị phòng">
+                            <button
+                                type="button"
+                                className={`rooms-view-btn ${viewMode === 'list' ? 'active' : ''}`}
+                                onClick={() => setViewMode('list')}
+                                aria-label="Hiển thị dạng danh sách"
+                                aria-pressed={viewMode === 'list'}
+                                title="Dạng danh sách"
+                            >
+                                <List size={17} aria-hidden />
+                            </button>
+                            <button
+                                type="button"
+                                className={`rooms-view-btn ${viewMode === 'grid' ? 'active' : ''}`}
+                                onClick={() => setViewMode('grid')}
+                                aria-label="Hiển thị dạng lưới"
+                                aria-pressed={viewMode === 'grid'}
+                                title="Dạng lưới"
+                            >
+                                <LayoutGrid size={17} aria-hidden />
+                            </button>
+                        </div>
+                    </div>
                 </div>
 
-                {loading ? (
-                    [...Array(3)].map((_, i) => (
-                        <div key={i} className="room-card-skeleton">
-                            <div className="skel-img" />
-                            <div className="skel-body">
-                                <div className="skel-line w80" />
-                                <div className="skel-line w60" />
-                                <div className="skel-line w40" />
-                                <div className="skel-line w80" />
-                                <div className="skel-line w30" />
+                <div className={`rooms-results rooms-results--${viewMode}`}>
+                    {loading ? (
+                        [...Array(3)].map((_, i) => (
+                            <div key={i} className="room-card-skeleton">
+                                <div className="skel-img" />
+                                <div className="skel-body">
+                                    <div className="skel-line w80" />
+                                    <div className="skel-line w60" />
+                                    <div className="skel-line w40" />
+                                    <div className="skel-line w80" />
+                                    <div className="skel-line w30" />
+                                </div>
                             </div>
+                        ))
+                    ) : rooms.length === 0 ? (
+                        <div className="rooms-empty">
+                            <div className="rooms-empty-icon">
+                                <Search />
+                            </div>
+                            <p className="text-muted-foreground text-base">{t('rooms.empty')}</p>
+                            <button
+                                type="button"
+                                className="mt-3 text-primary font-semibold hover:underline"
+                                onClick={() => handleResetAllFilters()}
+                            >
+                                {t('rooms.viewAll')}
+                            </button>
                         </div>
-                    ))
-                ) : rooms.length === 0 ? (
-                    <div className="rooms-empty">
-                        <div className="rooms-empty-icon">
-                            <Search />
-                        </div>
-                        <p className="text-muted-foreground text-base">{t('rooms.empty')}</p>
-                        <button
-                            type="button"
-                            className="mt-3 text-primary font-semibold hover:underline"
-                            onClick={() => handleResetAllFilters()}
-                        >
-                            {t('rooms.viewAll')}
-                        </button>
-                    </div>
-                ) : (
-                    rooms.map((room) => {
+                    ) : (
+                        rooms.map((room) => {
                         const images = room.images || [];
                         const loc = room.rental?.location;
                         const address = loc ? [loc.district, loc.city].filter(Boolean).join(', ') : '';
@@ -525,8 +552,9 @@ export function RoomsPage() {
                                 </div>
                             </div>
                         );
-                    })
-                )}
+                        })
+                    )}
+                </div>
 
                 {pagination.pages > 1 && (
                     <div className="rooms-pagination">
