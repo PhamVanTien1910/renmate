@@ -640,7 +640,7 @@
 
 .rooms-results--grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 1.25rem;
 }
 .rooms-results--grid .room-card,
@@ -808,5 +808,11 @@
     }
     .rooms-results--grid .room-card-skeleton .skel-img {
         min-height: 200px;
+    }
+}
+
+@media (min-width: 769px) and (max-width: 1100px) {
+    .rooms-results--grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
