@@ -8,6 +8,7 @@ import {
     Footer,
     SearchForm,
     HeroSlideshow,
+    CategoryHierarchy,
     PopularAreasCard,
     WhyRentMate,
 } from './components';
@@ -138,6 +139,8 @@ export function HomePage() {
                 </HeroSlideshow>
             )}
 
+            <CategoryHierarchy />
+
             {isSectionEnabled('aiFeature') && (
                 <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
                     <div className="bg-gradient-to-r from-slate-900 via-slate-900 to-[#3B224F] text-white rounded-3xl p-6 sm:p-8 lg:p-10 shadow-lg border border-slate-800 relative overflow-hidden group">
@@ -157,7 +160,7 @@ export function HomePage() {
                                 <div className="pt-2">
                                     <button
                                         type="button"
-                                        onClick={() => navigate('/find-roommate')}
+                                        onClick={() => navigate('/roommate')}
                                         className="inline-flex items-center gap-2 px-6 py-3 bg-[#7A5197] hover:bg-[#633E7D] text-white font-bold text-sm rounded-2xl shadow-md transition-all active:scale-[0.985] cursor-pointer"
                                     >
                                         <span>{t('home.aiCta') || 'Khám phá ứng viên ở ghép'}</span>

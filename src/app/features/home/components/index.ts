@@ -4,5 +4,6 @@ export * from './SearchForm';
 export * from './ListingCard';
 export * from './LocationCard';
 export * from './HeroSlideshow';
+export * from './CategoryHierarchy';
 export * from './PopularAreasCard';
 export * from './WhyRentMate';

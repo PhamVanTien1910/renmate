@@ -44,7 +44,7 @@ export function SearchForm({ onSearch }: SearchFormProps) {
 
     const doSearch = (query: string) => {
         if (activeTab === 'roommates') {
-            navigate('/find-roommate');
+            navigate('/roommate');
             return;
         }
         onSearch(query, { ...filters });
@@ -111,7 +111,7 @@ export function SearchForm({ onSearch }: SearchFormProps) {
                     type="button"
                     onClick={() => {
                         setActiveTab('roommates');
-                        navigate('/find-roommate');
+                        navigate('/roommate');
                     }}
                     className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
                         activeTab === 'roommates'

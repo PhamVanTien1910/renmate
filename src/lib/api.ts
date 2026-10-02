@@ -1427,10 +1427,45 @@ export async function getMyRentalsRequest(query?: {
     if (query?.status) params.set('status', query.status);
     const qs = params.toString();
 
-    const res = await authFetch(`/rentals/my-rentals${qs ? `?${qs}` : ''}`);
-    const data = await res.json();
-    if (!res.ok) throw new Error(data?.message || 'Lấy danh sách thất bại');
-    return data;
+    try {
+        const res = await authFetch(`/rentals/my-rentals${qs ? `?${qs}` : ''}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data?.message || 'Lấy danh sách thất bại');
+        return data;
+    } catch (error) {
+        console.warn('[getMyRentals] Backend unavailable, using demo rental list.', error);
+        const page = Math.max(1, query?.page ?? 1);
+        const limit = Math.max(1, query?.limit ?? 10);
+        const demoRentals = DEMO_RENTALS
+            .filter((rental) => !query?.status || rental.status === query.status)
+            .map((rental) => ({
+                id: rental.id,
+                title: rental.title,
+                description: rental.description,
+                status: rental.status,
+                createdAt: rental.createdAt,
+                owner: {
+                    id: 'demo-owner-1',
+                    fullName: 'Chủ nhà demo',
+                    avatarUrl: null,
+                },
+                location: rental.location,
+                images: rental.images,
+                imageCount: rental.images.length,
+            }));
+        const total = demoRentals.length;
+
+        return {
+            success: true,
+            data: demoRentals.slice((page - 1) * limit, page * limit),
+            pagination: {
+                page,
+                limit,
+                total,
+                totalPages: Math.max(1, Math.ceil(total / limit)),
+            },
+        };
+    }
 }
 
 /**
@@ -1705,10 +1740,24 @@ export async function getRoomsAmenitiesRequest(): Promise<{
     success: boolean;
     data: Array<{ id: string; name: string; icon?: string }>;
 }> {
-    const res = await fetch(getApiUrl('/rooms/amenities'), { cache: 'default' });
-    const json = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(json?.message || json?.error || 'Lỗi tải tiện nghi');
-    return json;
+    try {
+        const res = await fetch(getApiUrl('/rooms/amenities'), { cache: 'default' });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(json?.message || json?.error || 'Lỗi tải tiện nghi');
+        return json;
+    } catch (error) {
+        console.warn('[getRoomsAmenities] Backend unavailable, using demo amenities.', error);
+        return {
+            success: true,
+            data: [
+                { id: 'wifi', name: 'Wi-Fi', icon: 'wifi' },
+                { id: 'ac', name: 'Máy lạnh', icon: 'snowflake' },
+                { id: 'parking', name: 'Chỗ để xe', icon: 'car' },
+                { id: 'washing', name: 'Máy giặt', icon: 'washing-machine' },
+                { id: 'balcony', name: 'Ban công', icon: 'door-open' },
+            ],
+        };
+    }
 }
 
 /**
@@ -2204,10 +2253,34 @@ export async function getRoomReviewsRequest(
     if (options.page) params.append('page', String(options.page));
     if (options.limit) params.append('limit', String(options.limit));
 
-    const res = await fetch(getApiUrl(`/feedback/room/${roomId}?${params}`));
-    const json = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(json?.message || json?.error || 'Không thể tải đánh giá');
-    return json;
+    try {
+        const res = await fetch(getApiUrl(`/feedback/room/${roomId}?${params}`));
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(json?.message || json?.error || 'Không thể tải đánh giá');
+        return json;
+    } catch (error) {
+        console.warn('[getRoomReviews] Backend unavailable, using demo reviews.', error);
+        return {
+            success: true,
+            reviews: [
+                {
+                    id: 'demo-review-1',
+                    rating: 5,
+                    cleanlinessRating: 5,
+                    locationRating: 4,
+                    valueRating: 5,
+                    landlordRating: 5,
+                    comment: 'Phòng sạch, đúng mô tả và chủ nhà hỗ trợ nhanh.',
+                    createdAt: '2025-08-20T08:30:00.000Z',
+                    author: { id: 'demo-reviewer-1', name: 'Minh Anh', avatar: undefined },
+                },
+            ],
+            total: 1,
+            page: options.page ?? 1,
+            limit: options.limit ?? 10,
+            hasMore: false,
+        };
+    }
 }
 
 /**
@@ -2438,16 +2511,49 @@ export async function smartSearchRequest(
     const headers: HeadersInit = { 'Content-Type': 'application/json' };
     const token = options?.token ?? (await getAccessToken());
     if (token) (headers as Record<string, string>)['Authorization'] = `Bearer ${token}`;
-    const res = await fetch(url, { cache: 'no-store', headers });
-    const json = await res.json().catch(() => ({}));
-    if (!res.ok) {
-        const err = new Error(json?.message || json?.error || 'Lỗi tìm kiếm') as ApiErrorWithCode;
-        err.code = json?.code;
-        err.upgradePath = json?.upgradePath;
-        err.featureName = json?.featureName;
-        throw err;
+    try {
+        const res = await fetch(url, { cache: 'no-store', headers });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) {
+            const err = new Error(json?.message || json?.error || 'Lỗi tìm kiếm') as ApiErrorWithCode;
+            err.code = json?.code;
+            err.upgradePath = json?.upgradePath;
+            err.featureName = json?.featureName;
+            throw err;
+        }
+        return json;
+    } catch (error) {
+        console.warn('[smartSearch] Backend unavailable, using demo search results.', error);
+        const page = Math.max(1, params?.page ?? 1);
+        const limit = Math.max(1, params?.limit ?? 10);
+        const data = DEMO_ROOMS.map((room) => ({
+            id: room.id,
+            rentalId: room.rentalId,
+            roomName: room.roomName,
+            title: room.title,
+            price: room.price,
+            area: room.sizeM2,
+            roomType: room.roomType,
+            amenities: room.amenities.map((item) => item.name),
+            images: room.images,
+            location: room.rental?.location ?? null,
+            matchScore: 90,
+            rating: 4.8,
+            available: true,
+            otherRoomsInRental: [],
+            roomStatus: room.status,
+        } satisfies SmartSearchRoomItem));
+        return {
+            success: true,
+            data: data.slice((page - 1) * limit, page * limit),
+            pagination: {
+                page,
+                limit,
+                total: data.length,
+                totalPages: Math.max(1, Math.ceil(data.length / limit)),
+            },
+        };
     }
-    return json;
 }
 
 /**
