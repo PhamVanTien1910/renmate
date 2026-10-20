@@ -1,0 +1,254 @@
+[
+  {
+    "name": "getAdminStats",
+    "params": "",
+    "method": "GET",
+    "endpoint": "DEMO/MOCK"
+  },
+  {
+    "name": "getRentalStats",
+    "params": "",
+    "method": "GET",
+    "endpoint": "DEMO/MOCK"
+  },
+  {
+    "name": "getUsers",
+    "params": "params: GetUsersParams = {}",
+    "method": "GET",
+    "endpoint": "DEMO/MOCK"
+  },
+  {
+    "name": "updateUserRole",
+    "params": "userId: string, role: string",
+    "method": "GET",
+    "endpoint": "DEMO/MOCK"
+  },
+  {
+    "name": "updateUserStatus",
+    "params": "userId: string, status: string",
+    "method": "GET",
+    "endpoint": "DEMO/MOCK"
+  },
+  {
+    "name": "getRentals",
+    "params": "params: GetRentalsParams = {}",
+    "method": "GET",
+    "endpoint": "DEMO/MOCK"
+  },
+  {
+    "name": "getRentalById",
+    "params": "rentalId: string",
+    "method": "GET",
+    "endpoint": "DEMO/MOCK"
+  },
+  {
+    "name": "updateRentalStatus",
+    "params": "rentalId: string, status: string, reason?: string",
+    "method": "GET",
+    "endpoint": "DEMO/MOCK"
+  },
+  {
+    "name": "deleteRental",
+    "params": "rentalId: string",
+    "method": "GET",
+    "endpoint": "DEMO/MOCK"
+  },
+  {
+    "name": "getAmenities",
+    "params": "",
+    "method": "GET",
+    "endpoint": "DEMO/MOCK"
+  },
+  {
+    "name": "createAmenity",
+    "params": "data: { name: string }",
+    "method": "GET",
+    "endpoint": "DEMO/MOCK"
+  },
+  {
+    "name": "updateAmenity",
+    "params": "id: string, data: { name: string }",
+    "method": "GET",
+    "endpoint": "DEMO/MOCK"
+  },
+  {
+    "name": "deleteAmenity",
+    "params": "id: string",
+    "method": "GET",
+    "endpoint": "DEMO/MOCK"
+  },
+  {
+    "name": "getLocations",
+    "params": "city?: string",
+    "method": "GET",
+    "endpoint": "DEMO/MOCK"
+  },
+  {
+    "name": "getCities",
+    "params": "",
+    "method": "GET",
+    "endpoint": "DEMO/MOCK"
+  },
+  {
+    "name": "createLocation",
+    "params": "data: CreateLocationInput",
+    "method": "GET",
+    "endpoint": "DEMO/MOCK"
+  },
+  {
+    "name": "updateLocation",
+    "params": "id: string, data: Partial<CreateLocationInput>",
+    "method": "GET",
+    "endpoint": "DEMO/MOCK"
+  },
+  {
+    "name": "deleteLocation",
+    "params": "id: string",
+    "method": "GET",
+    "endpoint": "DEMO/MOCK"
+  },
+  {
+    "name": "getCitizenCardVerifications",
+    "params": "params?: { page?: number; limit?: number; status?: 'PENDING' | 'VERIFIED' | 'REJECTED'; search?: string; }",
+    "method": "GET",
+    "endpoint": "DEMO/MOCK"
+  },
+  {
+    "name": "reviewCitizenCardVerification",
+    "params": "verificationId: string, body: { status: 'VERIFIED' | 'REJECTED'; reviewNote?: string }",
+    "method": "GET",
+    "endpoint": "DEMO/MOCK"
+  },
+  {
+    "name": "getUserDetail",
+    "params": "userId: string",
+    "method": "GET",
+    "endpoint": "DEMO/MOCK"
+  },
+  {
+    "name": "getWallets",
+    "params": "params: GetWalletsParams = {}",
+    "method": "GET",
+    "endpoint": "DEMO/MOCK"
+  },
+  {
+    "name": "getWalletTransactions",
+    "params": "walletId: string, params: { page?: number; limit?: number; type?: string; status?: string } = {}",
+    "method": "GET",
+    "endpoint": "DEMO/MOCK"
+  },
+  {
+    "name": "getWalletStats",
+    "params": "",
+    "method": "GET",
+    "endpoint": "DEMO/MOCK"
+  },
+  {
+    "name": "approveWalletWithdrawal",
+    "params": "transactionId: string",
+    "method": "GET",
+    "endpoint": "DEMO/MOCK"
+  },
+  {
+    "name": "rejectWalletWithdrawal",
+    "params": "transactionId: string, reason?: string",
+    "method": "GET",
+    "endpoint": "DEMO/MOCK"
+  },
+  {
+    "name": "getPendingWithdrawalQueue",
+    "params": "params: GetPendingWithdrawalQueueParams = {}",
+    "method": "GET",
+    "endpoint": "DEMO/MOCK"
+  },
+  {
+    "name": "approveWalletWithdrawalsBatch",
+    "params": "transactionIds: string[]",
+    "method": "GET",
+    "endpoint": "DEMO/MOCK"
+  },
+  {
+    "name": "rejectWalletWithdrawalsBatch",
+    "params": "transactionIds: string[], reason?: string",
+    "method": "GET",
+    "endpoint": "DEMO/MOCK"
+  },
+  {
+    "name": "getSystemSettings",
+    "params": "",
+    "method": "GET",
+    "endpoint": "DEMO/MOCK"
+  },
+  {
+    "name": "updateSystemSettings",
+    "params": "payload: UpdateSystemSettingsInput",
+    "method": "GET",
+    "endpoint": "DEMO/MOCK"
+  },
+  {
+    "name": "getFinanceSummary",
+    "params": "params: DateRangeParams = {}",
+    "method": "GET",
+    "endpoint": "DEMO/MOCK"
+  },
+  {
+    "name": "getPendingPaymentOrders",
+    "params": "params: GetPendingPaymentOrdersParams = {}",
+    "method": "GET",
+    "endpoint": "DEMO/MOCK"
+  },
+  {
+    "name": "cancelPendingPaymentOrder",
+    "params": "source: 'PAYMENT_ORDER' | 'WALLET_TRANSACTION', itemId: string, reason?: string",
+    "method": "GET",
+    "endpoint": "DEMO/MOCK"
+  },
+  {
+    "name": "runPreorderReconciliationNow",
+    "params": "batchSize?: number",
+    "method": "GET",
+    "endpoint": "DEMO/MOCK"
+  },
+  {
+    "name": "getFinanceReconciliation",
+    "params": "params: DateRangeParams & { page?: number; limit?: number } = {}",
+    "method": "GET",
+    "endpoint": "DEMO/MOCK"
+  },
+  {
+    "name": "getModeratorKpis",
+    "params": "params: DateRangeParams = {}",
+    "method": "GET",
+    "endpoint": "DEMO/MOCK"
+  },
+  {
+    "name": "getAdminVipPackages",
+    "params": "params: GetAdminVipPackagesParams = {}",
+    "method": "GET",
+    "endpoint": "DEMO/MOCK"
+  },
+  {
+    "name": "createAdminVipPackage",
+    "params": "payload: { name: string; durationDays: number; price: number; description?: string; targetRole: 'TENANT' | 'LANDLORD'; isActive?: boolean; }",
+    "method": "GET",
+    "endpoint": "DEMO/MOCK"
+  },
+  {
+    "name": "updateAdminVipPackage",
+    "params": "packageId: string, payload: { name?: string; durationDays?: number; price?: number; description?: string | null; targetRole?: 'TENANT' | 'LANDLORD'; isActive?: boolean; }",
+    "method": "GET",
+    "endpoint": "DEMO/MOCK"
+  },
+  {
+    "name": "getAdminVipPurchases",
+    "params": "params: GetAdminVipPurchasesParams = {}",
+    "method": "GET",
+    "endpoint": "DEMO/MOCK"
+  },
+  {
+    "name": "refundAdminVipPurchase",
+    "params": "orderId: string, payload: { reasonCode: 'CUSTOMER_REQUEST' | 'DUPLICATE_PAYMENT' | 'SYSTEM_ERROR' | 'FRAUD_SUSPECT' | 'OTHER'; reason: string; amount?: number; revokeVip?: boolean; }",
+    "method": "GET",
+    "endpoint": "DEMO/MOCK"
+  }
+]

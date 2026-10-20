@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Star, User, MessageCircle } from 'lucide-react';
-import { getRoomReviewsRequest } from '@/lib/api';
+import { Star, User, MessageCircle, PenSquare } from 'lucide-react';
+import { getRoomReviewsRequest, createFeedbackRequest } from '@/lib/api';
+import { ReviewModal } from '@/app/features/booking-history/components/ReviewModal';
+import type { ReviewData } from '@/app/features/booking-history/types';
 
 interface Review {
     id: string;
@@ -22,15 +24,19 @@ interface Review {
 
 interface RoomReviewsProps {
     roomId: string;
+    roomTitle?: string;
 }
 
-export function RoomReviews({ roomId }: RoomReviewsProps) {
+export function RoomReviews({ roomId, roomTitle }: RoomReviewsProps) {
     const [reviews, setReviews] = useState<Review[]>([]);
     const [loading, setLoading] = useState(true);
     const [stats, setStats] = useState({
         total: 0,
         averageRating: 0,
     });
+    const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
+    const [submittingReview, setSubmittingReview] = useState(false);
+    const [feedbackMessage, setFeedbackMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
     useEffect(() => {
         loadReviews();
@@ -45,14 +51,50 @@ export function RoomReviews({ roomId }: RoomReviewsProps) {
             if (result.reviews && result.reviews.length > 0) {
                 const avgRating = (result.reviews.reduce((sum, r) => sum + (r.rating || 0), 0)) / result.reviews.length;
                 setStats({
-                    total: result.total || 0,
+                    total: result.total || result.reviews.length,
                     averageRating: Math.round(avgRating * 10) / 10,
                 });
+            } else {
+                setStats({ total: 0, averageRating: 0 });
             }
         } catch (err) {
             console.error('Failed to load room reviews:', err);
         } finally {
             setLoading(false);
+        }
+    };
+
+    const handleOpenReviewModal = () => {
+        setIsReviewModalOpen(true);
+    };
+
+    const handleReviewSubmit = async (data: ReviewData) => {
+        try {
+            setSubmittingReview(true);
+            setFeedbackMessage(null);
+            await createFeedbackRequest({
+                roomId,
+                rating: data.rating,
+                comment: data.comment,
+                cleanlinessRating: data.cleanlinessRating,
+                locationRating: data.locationRating,
+                valueRating: data.valueRating,
+                landlordRating: data.landlordRating,
+            });
+            setIsReviewModalOpen(false);
+            setFeedbackMessage({
+                type: 'success',
+                text: 'Gửi đánh giá thành công! Cảm ơn bạn đã đóng góp đánh giá cho phòng trọ này.',
+            });
+            setTimeout(() => setFeedbackMessage(null), 6000);
+            await loadReviews();
+        } catch (err) {
+            setFeedbackMessage({
+                type: 'error',
+                text: err instanceof Error ? err.message : 'Gửi đánh giá thất bại',
+            });
+        } finally {
+            setSubmittingReview(false);
         }
     };
 
@@ -71,10 +113,34 @@ export function RoomReviews({ roomId }: RoomReviewsProps) {
         return (
             <div className="bg-white rounded-xl border border-border p-6 text-center">
                 <MessageCircle className="w-12 h-12 text-muted-foreground mx-auto mb-3 opacity-50" />
-                <h3 className="font-nunito mb-2">Chưa có đánh giá</h3>
-                <p className="text-sm text-muted-foreground">
-                    Hãy là người đầu tiên đánh giá phòng này
+                <h3 className="font-nunito text-lg font-semibold mb-2">Chưa có đánh giá</h3>
+                <p className="text-sm text-muted-foreground mb-4">
+                    Hãy là người đầu tiên trải nghiệm và gửi đánh giá cho phòng này.
                 </p>
+                {feedbackMessage && (
+                    <div className={`mb-4 p-3 rounded-xl border text-sm max-w-md mx-auto ${
+                        feedbackMessage.type === 'success'
+                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                            : 'bg-rose-50 text-rose-800 border-rose-200'
+                    }`}>
+                        {feedbackMessage.text}
+                    </div>
+                )}
+                <button
+                    type="button"
+                    onClick={handleOpenReviewModal}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#7A5197] hover:bg-[#633E7D] text-white font-semibold text-sm shadow-sm transition-all cursor-pointer"
+                >
+                    <PenSquare className="w-4 h-4" />
+                    Viết đánh giá phòng này
+                </button>
+
+                <ReviewModal
+                    isOpen={isReviewModalOpen}
+                    onClose={() => setIsReviewModalOpen(false)}
+                    onSubmit={handleReviewSubmit}
+                    propertyName={roomTitle || 'Phòng trọ'}
+                />
             </div>
         );
     }
@@ -83,7 +149,29 @@ export function RoomReviews({ roomId }: RoomReviewsProps) {
         <div className="bg-white rounded-xl border border-border p-6">
             {/* Header */}
             <div className="mb-8">
-                <h3 className="font-nunito text-lg mb-4">Đánh giá từ khách hàng</h3>
+                {feedbackMessage && (
+                    <div className={`mb-4 p-3 rounded-xl border text-sm ${
+                        feedbackMessage.type === 'success'
+                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                            : 'bg-rose-50 text-rose-800 border-rose-200'
+                    }`}>
+                        {feedbackMessage.text}
+                    </div>
+                )}
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
+                    <div>
+                        <h3 className="font-nunito text-lg font-bold">Đánh giá từ khách hàng</h3>
+                        <p className="text-xs text-muted-foreground mt-0.5">Nhận xét thực tế từ người thuê</p>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={handleOpenReviewModal}
+                        className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-[#7A5197] hover:bg-[#633E7D] text-white font-semibold text-sm shadow-xs transition-all cursor-pointer self-start sm:self-auto"
+                    >
+                        <PenSquare className="w-4 h-4" />
+                        Viết đánh giá
+                    </button>
+                </div>
 
                 <div className="flex items-start gap-8">
                     {/* Rating Summary */}
@@ -248,6 +336,13 @@ export function RoomReviews({ roomId }: RoomReviewsProps) {
                     </div>
                 ))}
             </div>
+
+            <ReviewModal
+                isOpen={isReviewModalOpen}
+                onClose={() => setIsReviewModalOpen(false)}
+                onSubmit={handleReviewSubmit}
+                propertyName={roomTitle || 'Phòng trọ'}
+            />
         </div>
     );
 }

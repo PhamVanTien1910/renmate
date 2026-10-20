@@ -7,3 +7,4 @@ export * from './HeroSlideshow';
 export * from './CategoryHierarchy';
 export * from './PopularAreasCard';
 export * from './WhyRentMate';
+export * from './CuriosityRoommateBanner';

@@ -895,10 +895,12 @@ export function ProfilePage() {
                             isOpen={modalState === 'review'}
                             onClose={() => { setModalState('none'); setSelectedBookingItem(null); }}
                             onSubmit={async (data: ReviewData) => {
-                                if (!selectedBookingItem?.rentalPeriodId || !selectedBookingItem?.roomId) return;
+                                const rpid = selectedBookingItem?.rentalPeriodId || selectedBookingItem?.id;
+                                const rid = selectedBookingItem?.roomId;
+                                if (!rid) return;
                                 await createFeedbackRequest({
-                                    rentalPeriodId: selectedBookingItem.rentalPeriodId,
-                                    roomId: selectedBookingItem.roomId,
+                                    rentalPeriodId: rpid,
+                                    roomId: rid,
                                     rating: data.rating, comment: data.comment,
                                     cleanlinessRating: data.cleanlinessRating,
                                     locationRating: data.locationRating,

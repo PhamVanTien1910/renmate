@@ -1,0 +1,590 @@
+[
+  {
+    "name": "getAccessToken",
+    "method": "GET",
+    "endpoints": [],
+    "doc": "Get current auth token for backend (Supabase OAuth or email/password JWT). Prefer localStorage (backend JWT) first so email/password users are not blocked by Supabase.",
+    "startLine": 24
+  },
+  {
+    "name": "getStoredToken",
+    "method": "GET",
+    "endpoints": [],
+    "doc": "Get current auth token for backend (Supabase OAuth or email/password JWT). Prefer localStorage (backend JWT) first so email/password users are not blocked by Supabase.",
+    "startLine": 38
+  },
+  {
+    "name": "setStoredAuth",
+    "method": "GET",
+    "endpoints": [],
+    "doc": "",
+    "startLine": 42
+  },
+  {
+    "name": "clearStoredAuth",
+    "method": "POST",
+    "endpoints": [],
+    "doc": "",
+    "startLine": 47
+  },
+  {
+    "name": "refreshAccessTokenRequest",
+    "method": "POST",
+    "endpoints": [
+      "/auth/refresh"
+    ],
+    "doc": "",
+    "startLine": 123
+  },
+  {
+    "name": "logoutCurrentSessionRequest",
+    "method": "POST",
+    "endpoints": [
+      "/auth/logout"
+    ],
+    "doc": "",
+    "startLine": 140
+  },
+  {
+    "name": "logoutAllSessionsRequest",
+    "method": "POST",
+    "endpoints": [
+      "/auth/logout-all"
+    ],
+    "doc": "",
+    "startLine": 148
+  },
+  {
+    "name": "suggestPasswordRequest",
+    "method": "GET",
+    "endpoints": [
+      "/auth/suggest-password"
+    ],
+    "doc": "GET /auth/suggest-password – get a suggested strong password.",
+    "startLine": 157
+  },
+  {
+    "name": "forgotPasswordRequest",
+    "method": "POST",
+    "endpoints": [
+      "/auth/forgot-password",
+      "/auth/reset-password",
+      "/auth/register",
+      "/auth/register-oauth",
+      "/auth/change-password"
+    ],
+    "doc": "POST /auth/forgot-password – request password reset email.",
+    "startLine": 167
+  },
+  {
+    "name": "updateProfileRequest",
+    "method": "PATCH",
+    "endpoints": [
+      "/auth/profile"
+    ],
+    "doc": "PATCH /auth/profile",
+    "startLine": 264
+  },
+  {
+    "name": "getLifestyleRequest",
+    "method": "PUT",
+    "endpoints": [
+      "/auth/lifestyle",
+      "/auth/lifestyle"
+    ],
+    "doc": "",
+    "startLine": 323
+  },
+  {
+    "name": "getPreferenceRequest",
+    "method": "PUT",
+    "endpoints": [
+      "/auth/preference",
+      "/auth/preference"
+    ],
+    "doc": "",
+    "startLine": 362
+  },
+  {
+    "name": "getMyFavoritesRequest",
+    "method": "GET",
+    "endpoints": [
+      "/favorites"
+    ],
+    "doc": "GET /favorites – list current user's favorite rooms (auth required). Pass token when available from auth context to avoid 401 from stale getAccessToken().",
+    "startLine": 474
+  },
+  {
+    "name": "getFavoriteIdsRequest",
+    "method": "GET",
+    "endpoints": [
+      "/favorites/ids"
+    ],
+    "doc": "GET /favorites/ids – list favorite room IDs only (auth required).",
+    "startLine": 498
+  },
+  {
+    "name": "addFavoriteRequest",
+    "method": "POST",
+    "endpoints": [
+      "/favorites/${encodeURIComponent(roomId)}"
+    ],
+    "doc": "POST /favorites/:roomId – add room to favorites (auth required).",
+    "startLine": 508
+  },
+  {
+    "name": "removeFavoriteRequest",
+    "method": "DELETE",
+    "endpoints": [
+      "/favorites/${encodeURIComponent(roomId)}"
+    ],
+    "doc": "DELETE /favorites/:roomId – remove room from favorites (auth required).",
+    "startLine": 518
+  },
+  {
+    "name": "getMyWalletRequest",
+    "method": "POST",
+    "endpoints": [
+      "/wallet",
+      "/wallet/transactions${qs ? ",
+      "/wallet/deposit",
+      "/wallet/withdraw"
+    ],
+    "doc": "",
+    "startLine": 544
+  },
+  {
+    "name": "verifyWalletDepositRequest",
+    "method": "POST",
+    "endpoints": [
+      "/wallet/verify-deposit?orderCode=${encodeURIComponent(orderCode)}",
+      "/preorders/deposit/pay",
+      "/preorders/verify-payment${qs ? "
+    ],
+    "doc": "",
+    "startLine": 616
+  },
+  {
+    "name": "resumePreorderPaymentRequest",
+    "method": "GET",
+    "endpoints": [
+      "/preorders/${encodeURIComponent(preorderId)}/resume-payment"
+    ],
+    "doc": "",
+    "startLine": 750
+  },
+  {
+    "name": "cancelUnpaidPreorderRequest",
+    "method": "PATCH",
+    "endpoints": [
+      "/preorders/${encodeURIComponent(preorderId)}/cancel",
+      "/preorders/mine${qs ? "
+    ],
+    "doc": "",
+    "startLine": 771
+  },
+  {
+    "name": "getMyBookingsRequest",
+    "method": "GET",
+    "endpoints": [
+      "/rooms/my-bookings"
+    ],
+    "doc": "",
+    "startLine": 833
+  },
+  {
+    "name": "getLandlordPeerForRentalPeriodRequest",
+    "method": "POST",
+    "endpoints": [
+      "/rooms/rental-periods/${encodeURIComponent(rentalPeriodId)}/landlord-peer",
+      "/feedback"
+    ],
+    "doc": "Tenant: lấy userId chủ nhà để mở chat từ kỳ thuê (deep link ?booking=)",
+    "startLine": 844
+  },
+  {
+    "name": "getFeedbackByRentalPeriodRequest",
+    "method": "GET",
+    "endpoints": [
+      "/feedback/by-rental-period/${encodeURIComponent(rentalPeriodId)}"
+    ],
+    "doc": "Lấy feedback theo rental period",
+    "startLine": 881
+  },
+  {
+    "name": "getRoommateSuggestionsRequest",
+    "method": "GET",
+    "endpoints": [
+      "/roommate/suggestions${qs}"
+    ],
+    "doc": "",
+    "startLine": 944
+  },
+  {
+    "name": "getRoommateMatchesRequest",
+    "method": "GET",
+    "endpoints": [
+      "/roommate/matches"
+    ],
+    "doc": "",
+    "startLine": 971
+  },
+  {
+    "name": "sendRoommateRequestRequest",
+    "method": "POST",
+    "endpoints": [
+      "/roommate/request/${encodeURIComponent(targetId)}",
+      "/roommate/matches/${encodeURIComponent(matchId)}"
+    ],
+    "doc": "",
+    "startLine": 978
+  },
+  {
+    "name": "getRoommateProfileRequest",
+    "method": "GET",
+    "endpoints": [
+      "/roommate/profile/${encodeURIComponent(userId)}"
+    ],
+    "doc": "",
+    "startLine": 1045
+  },
+  {
+    "name": "getPeopleYouMayKnowRequest",
+    "method": "GET",
+    "endpoints": [
+      "/roommate/people-you-may-know"
+    ],
+    "doc": "",
+    "startLine": 1087
+  },
+  {
+    "name": "getMyActiveRoomsRequest",
+    "method": "POST",
+    "endpoints": [
+      "/roommate/my-active-rooms",
+      "/roommate/invite-room/${encodeURIComponent(targetUserId)}",
+      "/roommate/experiences",
+      "/roommate/experiences/check?${params}",
+      "/roommate/search?${params}",
+      "/roommate/top-searchers-by-area?${params}"
+    ],
+    "doc": "Danh sách phòng đang thuê (để mời roommate)",
+    "startLine": 1113
+  },
+  {
+    "name": "getConversationsRequest",
+    "method": "POST",
+    "endpoints": [
+      "/messages/conversations",
+      "/messages/with/${encodeURIComponent(userId)}${qs ? ",
+      "/messages"
+    ],
+    "doc": "Chat / messages",
+    "startLine": 1259
+  },
+  {
+    "name": "uploadImageRequest",
+    "method": "POST",
+    "endpoints": [
+      "/upload/image"
+    ],
+    "doc": "POST /upload/image – upload image file to Cloudinary via backend. Returns Cloudinary URL.",
+    "startLine": 1316
+  },
+  {
+    "name": "uploadRentalImage",
+    "method": "POST",
+    "endpoints": [
+      "/upload/rental-image",
+      "/rentals",
+      "/rentals/my-rentals${qs ? "
+    ],
+    "doc": "POST /upload/rental-image – upload rental image to Supabase Storage via backend.",
+    "startLine": 1337
+  },
+  {
+    "name": "getRentalByIdRequest",
+    "method": "GET",
+    "endpoints": [
+      "/rentals/${rentalId}"
+    ],
+    "doc": "GET /rentals/:rentalId – fetch a single rental's details.",
+    "startLine": 1474
+  },
+  {
+    "name": "getLandlordRentalDocumentsRequest",
+    "method": "GET",
+    "endpoints": [
+      "/rentals/${rentalId}/landlord-documents",
+      "/rentals/moderation${qs ? ",
+      "/rentals/${rentalId}/status",
+      "/rentals/rejection-info?${params}",
+      "/rentals/${rentalId}",
+      "/rentals/${rentalId}"
+    ],
+    "doc": "GET /rentals/:rentalId/landlord-documents – fetch landlord's own specific documents.",
+    "startLine": 1497
+  },
+  {
+    "name": "getPublicRoomTypesRequest",
+    "method": "GET",
+    "endpoints": [
+      "/public/room-types"
+    ],
+    "doc": "GET /public/room-types – distinct room types from available rentals. No auth.",
+    "startLine": 1704
+  },
+  {
+    "name": "getPublicSiteConfigRequest",
+    "method": "GET",
+    "endpoints": [
+      "/public/site-config"
+    ],
+    "doc": "",
+    "startLine": 1720
+  },
+  {
+    "name": "getRoomsAmenitiesRequest",
+    "method": "GET",
+    "endpoints": [
+      "/rooms/amenities"
+    ],
+    "doc": "GET /rooms/amenities – list amenities (public). Used for advanced search.",
+    "startLine": 1739
+  },
+  {
+    "name": "getPublicBlogPostBySlugRequest",
+    "method": "GET",
+    "endpoints": [
+      "/blogs/admin/posts${qs ? "
+    ],
+    "doc": "",
+    "startLine": 1956
+  },
+  {
+    "name": "createBlogPostRequest",
+    "method": "POST",
+    "endpoints": [
+      "/blogs/admin/posts"
+    ],
+    "doc": "",
+    "startLine": 2004
+  },
+  {
+    "name": "updateBlogPostRequest",
+    "method": "PATCH",
+    "endpoints": [
+      "/blogs/admin/posts/${encodeURIComponent(postId)}"
+    ],
+    "doc": "",
+    "startLine": 2014
+  },
+  {
+    "name": "deleteBlogPostRequest",
+    "method": "DELETE",
+    "endpoints": [
+      "/blogs/admin/posts/${encodeURIComponent(postId)}"
+    ],
+    "doc": "",
+    "startLine": 2024
+  },
+  {
+    "name": "getPublicRentalByIdRequest",
+    "method": "GET",
+    "endpoints": [
+      "/public/rentals/:id"
+    ],
+    "doc": "GET /public/rentals/:id – rental detail (no auth).",
+    "startLine": 2036
+  },
+  {
+    "name": "getRoomByIdRequest",
+    "method": "GET",
+    "endpoints": [
+      "/rooms/${roomId}"
+    ],
+    "doc": "GET /rooms/:roomId – room detail (public, no auth).",
+    "startLine": 2114
+  },
+  {
+    "name": "getRoomByIdForSearchRoomateRequest",
+    "method": "GET",
+    "endpoints": [
+      "/feedback/room/${roomId}?${params}",
+      "/tenant-reviews"
+    ],
+    "doc": "GET /rooms/:roomId/search-roommate – room detail with tracking.",
+    "startLine": 2166
+  },
+  {
+    "name": "getTenantReviewByRentalPeriodRequest",
+    "method": "GET",
+    "endpoints": [
+      "/tenant-reviews/by-rental-period/${encodeURIComponent(rentalPeriodId)}"
+    ],
+    "doc": "GET /tenant-reviews/by-rental-period/:rentalPeriodId – get tenant review for a rental period",
+    "startLine": 2313
+  },
+  {
+    "name": "getTenantReviewsRequest",
+    "method": "GET",
+    "endpoints": [
+      "/tenant-reviews/tenant/${encodeURIComponent(tenantId)}"
+    ],
+    "doc": "GET /tenant-reviews/tenant/:tenantId – get all reviews for a tenant (internal, for landlords only)",
+    "startLine": 2336
+  },
+  {
+    "name": "replyToTenantReviewRequest",
+    "method": "POST",
+    "endpoints": [
+      "/tenant-reviews/${encodeURIComponent(reviewId)}/reply"
+    ],
+    "doc": "POST /tenant-reviews/:reviewId/reply – landlord replies to a tenant review",
+    "startLine": 2356
+  },
+  {
+    "name": "getPendingTenantReviewsRequest",
+    "method": "GET",
+    "endpoints": [
+      "/tenant-reviews/moderation/pending?${params}",
+      "/tenant-reviews/${encodeURIComponent(reviewId)}/status/${action}"
+    ],
+    "doc": "GET /tenant-reviews/moderation/pending – get pending tenant reviews for moderation",
+    "startLine": 2372
+  },
+  {
+    "name": "fetchAuthMe",
+    "method": "GET",
+    "endpoints": [
+      "/auth/me",
+      "/search/advanced?${search.toString()}",
+      "/search/nearby?${search.toString()}"
+    ],
+    "doc": "GET /auth/me – current user from backend (verifies token end-to-end).",
+    "startLine": 2415
+  },
+  {
+    "name": "getRecommendRequest",
+    "method": "GET",
+    "endpoints": [
+      "/search/recommend",
+      "/search/transcribe",
+      "/interactions"
+    ],
+    "doc": "GET /search/recommend – recommend rentals by user profile (tenant/VIP, auth required). Pass token when available from auth context.",
+    "startLine": 2627
+  },
+  {
+    "name": "recordRoomView",
+    "method": "POST",
+    "endpoints": [
+      "/search/by-text?${new URLSearchParams({ q: q.trim() }).toString()}",
+      "/search/by-image"
+    ],
+    "doc": "Fire-and-forget: record a room view for ranking/popularity. Call when opening room detail. Does not throw; safe to call without await.",
+    "startLine": 2701
+  },
+  {
+    "name": "getVipPackagesRequest",
+    "method": "GET",
+    "endpoints": [
+      "/vip/packages${qs ? "
+    ],
+    "doc": "",
+    "startLine": 2869
+  },
+  {
+    "name": "createVipPurchaseRequest",
+    "method": "POST",
+    "endpoints": [
+      "/vip/purchase"
+    ],
+    "doc": "",
+    "startLine": 2925
+  },
+  {
+    "name": "verifyVipPurchaseRequest",
+    "method": "GET",
+    "endpoints": [
+      "/vip/verify?orderCode=${encodeURIComponent(orderCode)}"
+    ],
+    "doc": "",
+    "startLine": 2946
+  },
+  {
+    "name": "getMyVipStatusRequest",
+    "method": "GET",
+    "endpoints": [
+      "/vip/my-status"
+    ],
+    "doc": "",
+    "startLine": 2982
+  },
+  {
+    "name": "getLandlordProfileRequest",
+    "method": "POST",
+    "endpoints": [
+      "/reports",
+      "/reports${qs ? ",
+      "/reports/${encodeURIComponent(reportId)}"
+    ],
+    "doc": "",
+    "startLine": 2989
+  },
+  {
+    "name": "getLandlordDashboardStatsRequest",
+    "method": "GET",
+    "endpoints": [
+      "/rentals/dashboard${qs ? "
+    ],
+    "doc": "",
+    "startLine": 3135
+  },
+  {
+    "name": "getLandlordPerformanceMetricsRequest",
+    "method": "GET",
+    "endpoints": [
+      "/rentals/performance${qs ? "
+    ],
+    "doc": "",
+    "startLine": 3149
+  },
+  {
+    "name": "getTopSearchedRoomsRequest",
+    "method": "GET",
+    "endpoints": [
+      "/rentals/top-searched?limit=${limit}",
+      "/notifications${qs ? "
+    ],
+    "doc": "",
+    "startLine": 3176
+  },
+  {
+    "name": "getUnreadCountRequest",
+    "method": "GET",
+    "endpoints": [
+      "/notifications/unread-count"
+    ],
+    "doc": "",
+    "startLine": 3217
+  },
+  {
+    "name": "markNotificationReadRequest",
+    "method": "PATCH",
+    "endpoints": [
+      "/notifications/${encodeURIComponent(id)}/read"
+    ],
+    "doc": "",
+    "startLine": 3227
+  },
+  {
+    "name": "markAllNotificationsReadRequest",
+    "method": "PATCH",
+    "endpoints": [
+      "/notifications/read-all"
+    ],
+    "doc": "",
+    "startLine": 3239
+  }
+]

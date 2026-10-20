@@ -113,11 +113,13 @@ export function BookingHistoryPage() {
     };
 
     const handleReviewSubmit = async (data: ReviewData) => {
-        if (!selectedBooking?.rentalPeriodId || !selectedBooking?.roomId) return;
+        const rpid = selectedBooking?.rentalPeriodId || selectedBooking?.id;
+        const rid = selectedBooking?.roomId;
+        if (!rid) return;
         try {
             await createFeedbackRequest({
-                rentalPeriodId: selectedBooking.rentalPeriodId,
-                roomId: selectedBooking.roomId,
+                rentalPeriodId: rpid,
+                roomId: rid,
                 rating: data.rating,
                 comment: data.comment,
                 cleanlinessRating: data.cleanlinessRating,

@@ -112,11 +112,14 @@ export async function loginWithEmail(
         const accessToken = data?.accessToken || data?.token;
         if (!data.success || !accessToken || !data.user) throw new Error('Phản hồi không hợp lệ');
         return { accessToken, user: data.user };
-    } catch {
-        return {
-            accessToken: 'demo-mock-jwt-token-12345',
-            user: mockUser,
-        };
+    } catch (err) {
+        if (shouldUseDemoMode()) {
+            return {
+                accessToken: 'demo-mock-jwt-token-12345',
+                user: mockUser,
+            };
+        }
+        throw err;
     }
 }
 
@@ -855,7 +858,7 @@ export async function getLandlordPeerForRentalPeriodRequest(rentalPeriodId: stri
 
 /** Gửi đánh giá phòng */
 export async function createFeedbackRequest(body: {
-    rentalPeriodId: string;
+    rentalPeriodId?: string;
     roomId: string;
     rating: number;
     comment: string;
@@ -868,8 +871,14 @@ export async function createFeedbackRequest(body: {
     message: string;
     data: { id: string; status: string; rating: number };
 }> {
-    const res = await authFetch('/feedback', {
+    const token = await getAccessToken();
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+    }
+    const res = await fetch(getApiUrl('/feedback'), {
         method: 'POST',
+        headers,
         body: JSON.stringify(body),
     });
     const data = await res.json().catch(() => ({}));

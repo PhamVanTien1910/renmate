@@ -858,7 +858,13 @@ export async function checkQueueStatus(targetType: string, targetId: string): Pr
         );
         const json = await res.json();
         if (!res.ok) return { hasQueue: false };
-        return json.data as QueueLockStatus;
+        if (json?.data && typeof json.data === 'object' && 'hasQueue' in json.data) {
+            return json.data as QueueLockStatus;
+        }
+        if (json && typeof json === 'object' && 'hasQueue' in json) {
+            return json as QueueLockStatus;
+        }
+        return { hasQueue: false };
     } catch {
         return { hasQueue: false };
     }

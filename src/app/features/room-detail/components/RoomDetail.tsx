@@ -601,7 +601,7 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
             </div>
 
             {/* Reviews Section */}
-            <RoomReviews roomId={room.id} />
+            <RoomReviews roomId={room.id} roomTitle={room.title} />
           </div>
 
         </div>

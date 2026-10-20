@@ -1,0 +1,730 @@
+[
+  {
+    "name": "loginWithEmail",
+    "params": "email: string, password: string",
+    "method": "POST",
+    "endpoint": "UNKNOWN",
+    "doc": ""
+  },
+  {
+    "name": "refreshAccessTokenRequest",
+    "params": "",
+    "method": "POST",
+    "endpoint": "/auth/refresh",
+    "doc": ""
+  },
+  {
+    "name": "logoutCurrentSessionRequest",
+    "params": "",
+    "method": "POST",
+    "endpoint": "/auth/logout",
+    "doc": ""
+  },
+  {
+    "name": "logoutAllSessionsRequest",
+    "params": "",
+    "method": "POST",
+    "endpoint": "/auth/logout-all",
+    "doc": "GET /auth/suggest-password – get a suggested strong password."
+  },
+  {
+    "name": "suggestPasswordRequest",
+    "params": "",
+    "method": "POST",
+    "endpoint": "/auth/suggest-password",
+    "doc": "POST /auth/forgot-password – request password reset email."
+  },
+  {
+    "name": "forgotPasswordRequest",
+    "params": "email: string",
+    "method": "POST",
+    "endpoint": "/auth/forgot-password",
+    "doc": "POST /auth/reset-password – set new password with token."
+  },
+  {
+    "name": "resetPasswordRequest",
+    "params": "token: string, newPassword: string, confirmPassword: string",
+    "method": "POST",
+    "endpoint": "/auth/reset-password",
+    "doc": "POST /auth/register – email/password registration. Returns the new user."
+  },
+  {
+    "name": "registerRequest",
+    "params": "payload: { fullName: string; email: string; phone?: string; password: string; confirmPassword: string; role: 'TENANT' | 'LANDLORD'; }",
+    "method": "POST",
+    "endpoint": "/auth/register",
+    "doc": "POST /auth/register-oauth – complete signup after Google OAuth"
+  },
+  {
+    "name": "registerOAuthRequest",
+    "params": "payload: { email: string; fullName: string; phone?: string; role: 'TENANT' | 'LANDLORD'; }",
+    "method": "POST",
+    "endpoint": "/auth/register-oauth",
+    "doc": "PATCH /auth/change-password – change current user's password."
+  },
+  {
+    "name": "changePasswordRequest",
+    "params": "body: { currentPassword: string; newPassword: string; confirmNewPassword: string; }",
+    "method": "PATCH",
+    "endpoint": "/auth/change-password",
+    "doc": "PATCH /auth/profile"
+  },
+  {
+    "name": "updateProfileRequest",
+    "params": "updates: { fullName?: string; phone?: string; avatarUrl?: string; gender?: string | null }",
+    "method": "PATCH",
+    "endpoint": "/auth/profile",
+    "doc": "Lifestyle profile – matches backend/DB (LifestyleProfile)"
+  },
+  {
+    "name": "getLifestyleRequest",
+    "params": "",
+    "method": "GET",
+    "endpoint": "/auth/lifestyle",
+    "doc": ""
+  },
+  {
+    "name": "upsertLifestyleRequest",
+    "params": "body: { smoking?: boolean; drinking?: boolean; pets_allowed?: boolean; sleep_schedule?: string | null; personalityType?: string | null; cleanliness?: string | null; noise_tolerance?: string | null; guest_frequency?: string | null; cooking_frequency?: string | null; work_from_home?: boolean; wake_time?: string | null; bedtime?: string | null; social_level?: string | null; occupation_type?: string | null; interests?: string[]; languages?: string[]; preferred_lease_months?: number | null; move_in_date?: string | null; temperature_preference?: string | null; quiet_hours_preference?: string | null; deal_breakers?: string | null; }",
+    "method": "PUT",
+    "endpoint": "/auth/lifestyle",
+    "doc": ""
+  },
+  {
+    "name": "getPreferenceRequest",
+    "params": "",
+    "method": "GET",
+    "endpoint": "/auth/preference",
+    "doc": ""
+  },
+  {
+    "name": "upsertPreferenceRequest",
+    "params": "body: { budget_min?: number | null; budget_max?: number | null; preferredLocation?: string | null; preferred_districts?: string[]; room_type?: string | null; preferred_amenities?: string[]; must_have_amenities?: string[]; preferred_lease_months?: number | null; move_in_date_min?: string | null; move_in_date_max?: string | null; max_distance_km?: number | null; transport_nearby?: boolean | null; pet_friendly?: boolean | null; preferred_gender?: string | null; preferred_roommate_age_min?: number | null; preferred_roommate_age_max?: number | null; lifestyle_match_weight?: number | null; safety_priority?: number | null; }",
+    "method": "PUT",
+    "endpoint": "/auth/preference",
+    "doc": "Options for authFetch; pass `token` to use a specific token (e.g. from auth state)."
+  },
+  {
+    "name": "getMyFavoritesRequest",
+    "params": "options?: { token?: string | null }",
+    "method": "GET",
+    "endpoint": "/favorites",
+    "doc": "GET /favorites/ids – list favorite room IDs only (auth required)."
+  },
+  {
+    "name": "getFavoriteIdsRequest",
+    "params": "",
+    "method": "POST",
+    "endpoint": "/favorites/ids",
+    "doc": "POST /favorites/:roomId – add room to favorites (auth required)."
+  },
+  {
+    "name": "addFavoriteRequest",
+    "params": "roomId: string, options?: { token?: string | null }",
+    "method": "POST",
+    "endpoint": "/favorites/${encodeURIComponent(roomId)}",
+    "doc": "DELETE /favorites/:roomId – remove room from favorites (auth required)."
+  },
+  {
+    "name": "removeFavoriteRequest",
+    "params": "roomId: string, options?: { token?: string | null }",
+    "method": "DELETE",
+    "endpoint": "/favorites/${encodeURIComponent(roomId)}",
+    "doc": "Wallet balance and PayOS top-up / withdraw (authenticated users)."
+  },
+  {
+    "name": "getMyWalletRequest",
+    "params": "",
+    "method": "GET",
+    "endpoint": "/wallet",
+    "doc": ""
+  },
+  {
+    "name": "getMyWalletTransactionsRequest",
+    "params": "params?: { page?: number; limit?: number; type?: WalletTransactionItem['type']; }",
+    "method": "GET",
+    "endpoint": "/wallet/transactions${qs ? ",
+    "doc": ""
+  },
+  {
+    "name": "depositWalletRequest",
+    "params": "body: { amount: number; description?: string; }",
+    "method": "POST",
+    "endpoint": "/wallet/deposit",
+    "doc": ""
+  },
+  {
+    "name": "withdrawWalletRequest",
+    "params": "body: { amount: number; description?: string; }",
+    "method": "POST",
+    "endpoint": "/wallet/withdraw",
+    "doc": ""
+  },
+  {
+    "name": "verifyWalletDepositRequest",
+    "params": "orderCode: string",
+    "method": "GET",
+    "endpoint": "/wallet/verify-deposit?orderCode=${encodeURIComponent(orderCode)}",
+    "doc": "Preorder / đặt cọc phòng (PayOS)"
+  },
+  {
+    "name": "createPreorderDepositPaymentRequest",
+    "params": "body: CreatePreorderDepositPaymentRequest",
+    "method": "POST",
+    "endpoint": "/preorders/deposit/pay",
+    "doc": ""
+  },
+  {
+    "name": "verifyPreorderPaymentRequest",
+    "params": "preorderIdOrParams: string | { orderCode?: string; preorderId?: string }, maybeOrderCode?: string",
+    "method": "GET",
+    "endpoint": "/preorders/verify-payment${qs ? ",
+    "doc": ""
+  },
+  {
+    "name": "resumePreorderPaymentRequest",
+    "params": "preorderId: string",
+    "method": "GET",
+    "endpoint": "/preorders/${encodeURIComponent(preorderId)}/resume-payment",
+    "doc": ""
+  },
+  {
+    "name": "cancelUnpaidPreorderRequest",
+    "params": "preorderId: string, reason?: string",
+    "method": "PATCH",
+    "endpoint": "/preorders/${encodeURIComponent(preorderId)}/cancel",
+    "doc": ""
+  },
+  {
+    "name": "getMyPreordersRequest",
+    "params": "params?: { page?: number; limit?: number; status?: MyPreorderItem['status'] | 'ALL'; paymentStatus?: MyPreorderItem['paymentStatus'] | 'ALL'; }",
+    "method": "GET",
+    "endpoint": "/preorders/mine${qs ? ",
+    "doc": "Lịch sử thuê phòng (my-bookings)"
+  },
+  {
+    "name": "getMyBookingsRequest",
+    "params": "",
+    "method": "GET",
+    "endpoint": "/rooms/my-bookings",
+    "doc": "Tenant: lấy userId chủ nhà để mở chat từ kỳ thuê (deep link ?booking=)"
+  },
+  {
+    "name": "getLandlordPeerForRentalPeriodRequest",
+    "params": "rentalPeriodId: string",
+    "method": "GET",
+    "endpoint": "/rooms/rental-periods/${encodeURIComponent(rentalPeriodId)}/landlord-peer",
+    "doc": "Gửi đánh giá phòng"
+  },
+  {
+    "name": "createFeedbackRequest",
+    "params": "body: { rentalPeriodId: string; roomId: string; rating: number; comment: string; cleanlinessRating?: number; locationRating?: number; valueRating?: number; landlordRating?: number; }",
+    "method": "POST",
+    "endpoint": "/feedback",
+    "doc": "Lấy feedback theo rental period"
+  },
+  {
+    "name": "getFeedbackByRentalPeriodRequest",
+    "params": "rentalPeriodId: string",
+    "method": "GET",
+    "endpoint": "/feedback/by-rental-period/${encodeURIComponent(rentalPeriodId)}",
+    "doc": "Roommate matching – same gender + lifestyle score"
+  },
+  {
+    "name": "getRoommateSuggestionsRequest",
+    "params": "limit?: number, weights?: LifestyleWeights",
+    "method": "GET",
+    "endpoint": "/roommate/suggestions${qs}",
+    "doc": ""
+  },
+  {
+    "name": "getRoommateMatchesRequest",
+    "params": "",
+    "method": "GET",
+    "endpoint": "/roommate/matches",
+    "doc": ""
+  },
+  {
+    "name": "sendRoommateRequestRequest",
+    "params": "targetId: string",
+    "method": "POST",
+    "endpoint": "/roommate/request/${encodeURIComponent(targetId)}",
+    "doc": ""
+  },
+  {
+    "name": "updateRoommateMatchStatusRequest",
+    "params": "matchId: string, status: 'ACCEPTED' | 'REJECTED'",
+    "method": "PATCH",
+    "endpoint": "/roommate/matches/${encodeURIComponent(matchId)}",
+    "doc": ""
+  },
+  {
+    "name": "getRoommateProfileRequest",
+    "params": "userId: string",
+    "method": "GET",
+    "endpoint": "/roommate/profile/${encodeURIComponent(userId)}",
+    "doc": "\"Có thể bạn quan tâm\" — People You May Know (based on room interaction areas)"
+  },
+  {
+    "name": "getPeopleYouMayKnowRequest",
+    "params": "",
+    "method": "GET",
+    "endpoint": "/roommate/people-you-may-know",
+    "doc": "Danh sách phòng đang thuê (để mời roommate)"
+  },
+  {
+    "name": "getMyActiveRoomsRequest",
+    "params": "",
+    "method": "GET",
+    "endpoint": "/roommate/my-active-rooms",
+    "doc": ""
+  },
+  {
+    "name": "inviteRoommateRequest",
+    "params": "targetUserId: string, roomId: string",
+    "method": "POST",
+    "endpoint": "/roommate/invite-room/${encodeURIComponent(targetUserId)}",
+    "doc": ""
+  },
+  {
+    "name": "createRoommateRatingRequest",
+    "params": "body: { targetId: string; rentalPeriodId: string; overallRating: number; comment?: string; }",
+    "method": "POST",
+    "endpoint": "/roommate/experiences",
+    "doc": ""
+  },
+  {
+    "name": "checkRoommateRatingRequest",
+    "params": "targetId: string, rentalPeriodId: string",
+    "method": "GET",
+    "endpoint": "/roommate/experiences/check?${params}",
+    "doc": "AI Roommate Search (VIP only)"
+  },
+  {
+    "name": "searchRoommatesRequest",
+    "params": "query: string, limit?: number",
+    "method": "GET",
+    "endpoint": "/roommate/search?${params}",
+    "doc": "Top searchers by area (based on actual behavior)"
+  },
+  {
+    "name": "getTopSearchersByAreaRequest",
+    "params": "area: string, limit?: number",
+    "method": "GET",
+    "endpoint": "/roommate/top-searchers-by-area?${params}",
+    "doc": "Chat / messages"
+  },
+  {
+    "name": "getConversationsRequest",
+    "params": "",
+    "method": "GET",
+    "endpoint": "/messages/conversations",
+    "doc": ""
+  },
+  {
+    "name": "getThreadRequest",
+    "params": "userId: string, options?: { limit?: number; before?: string }",
+    "method": "GET",
+    "endpoint": "/messages/with/${encodeURIComponent(userId)}${qs ? ",
+    "doc": ""
+  },
+  {
+    "name": "sendMessageRequest",
+    "params": "receiverId: string, content: string",
+    "method": "POST",
+    "endpoint": "/messages",
+    "doc": "POST /upload/image – upload image file to Cloudinary via backend. Returns Cloudinary URL."
+  },
+  {
+    "name": "uploadImageRequest",
+    "params": "file: File",
+    "method": "POST",
+    "endpoint": "/upload/image",
+    "doc": "POST /upload/rental-image – upload rental image to Supabase Storage via backend."
+  },
+  {
+    "name": "uploadRentalImage",
+    "params": "file: File",
+    "method": "POST",
+    "endpoint": "/upload/rental-image",
+    "doc": "POST /rentals – create a new rental listing with files and image URLs."
+  },
+  {
+    "name": "createRentalRequest",
+    "params": "body: { title: string; description?: string; city: string; district: string; address: string; imageUrls?: string[]; // URLs từ MultiImageUpload documentFiles?: File[]; // Files để upload Supabase documentTypes?: string[]; // Tương ứng 1-1 với documentFiles }",
+    "method": "POST",
+    "endpoint": "/rentals",
+    "doc": "GET /rentals/my-rentals – fetch current landlord's rentals."
+  },
+  {
+    "name": "getMyRentalsRequest",
+    "params": "query?: { page?: number; limit?: number; status?: string; }",
+    "method": "GET",
+    "endpoint": "/rentals/my-rentals${qs ? ",
+    "doc": "GET /rentals/:rentalId – fetch a single rental's details."
+  },
+  {
+    "name": "getRentalByIdRequest",
+    "params": "rentalId: string",
+    "method": "GET",
+    "endpoint": "/rentals/${rentalId}",
+    "doc": "GET /rentals/:rentalId/landlord-documents – fetch landlord's own specific documents."
+  },
+  {
+    "name": "getLandlordRentalDocumentsRequest",
+    "params": "rentalId: string",
+    "method": "GET",
+    "endpoint": "/rentals/${rentalId}/landlord-documents",
+    "doc": "GET /rentals/moderation – moderator fetches all rentals for review."
+  },
+  {
+    "name": "getRentalsForModeration",
+    "params": "query?: { page?: number; limit?: number; status?: string; search?: string; }",
+    "method": "PATCH",
+    "endpoint": "/rentals/moderation${qs ? ",
+    "doc": "PATCH /rentals/:rentalId/status – moderator approve/reject rental."
+  },
+  {
+    "name": "updateRentalStatusRequest",
+    "params": "rentalId: string, status: string",
+    "method": "PATCH",
+    "endpoint": "/rentals/${rentalId}/status",
+    "doc": "GET /rentals/rejection-info – landlord fetches rejection info for a target."
+  },
+  {
+    "name": "getRejectionInfoRequest",
+    "params": "targetType: 'RENTAL' | 'ROOM', targetId: string",
+    "method": "PUT",
+    "endpoint": "/rentals/rejection-info?${params}",
+    "doc": "PUT /rentals/:rentalId – landlord update their rental."
+  },
+  {
+    "name": "updateRentalRequest",
+    "params": "rentalId: string, payload: { title?: string; description?: string; address?: string; district?: string; city?: string; images?: string[]; status?: 'AVAILABLE' | 'UNAVAILABLE' | 'HIDDEN'; resubmit?: boolean; documentFiles?: File[]; documentTypes?: string[]; deletedDocuments?: string[]; }",
+    "method": "PUT",
+    "endpoint": "/rentals/${rentalId}",
+    "doc": "DELETE /rentals/:rentalId – landlord delete their rental."
+  },
+  {
+    "name": "deleteRentalRequest",
+    "params": "rentalId: string",
+    "method": "DELETE",
+    "endpoint": "/rentals/${rentalId}",
+    "doc": "GET /public/rentals – list AVAILABLE rentals (no auth). For home & browse."
+  },
+  {
+    "name": "getPublicRoomTypesRequest",
+    "params": "",
+    "method": "GET",
+    "endpoint": "/public/room-types",
+    "doc": ""
+  },
+  {
+    "name": "getPublicSiteConfigRequest",
+    "params": "",
+    "method": "GET",
+    "endpoint": "/public/site-config",
+    "doc": "GET /rooms/amenities – list amenities (public). Used for advanced search."
+  },
+  {
+    "name": "getRoomsAmenitiesRequest",
+    "params": "",
+    "method": "GET",
+    "endpoint": "/rooms/amenities",
+    "doc": "Room item returned from GET /rooms"
+  },
+  {
+    "name": "getPublicRoomsRequest",
+    "params": "params?: { page?: number; limit?: number; roomType?: string; minPrice?: number; maxPrice?: number; sort?: PublicRoomsSort; }",
+    "method": "GET",
+    "endpoint": "UNKNOWN",
+    "doc": ""
+  },
+  {
+    "name": "getPublicRentalsRequest",
+    "params": "params?: { page?: number; limit?: number; district?: string; city?: string; sort?: PublicRentalsSort; }",
+    "method": "GET",
+    "endpoint": "UNKNOWN",
+    "doc": ""
+  },
+  {
+    "name": "getPublicBlogPostsRequest",
+    "params": "params?: { page?: number; limit?: number; search?: string; category?: string; tag?: string; }",
+    "method": "GET",
+    "endpoint": "UNKNOWN",
+    "doc": ""
+  },
+  {
+    "name": "getPublicBlogPostBySlugRequest",
+    "params": "slug: string",
+    "method": "GET",
+    "endpoint": "UNKNOWN",
+    "doc": ""
+  },
+  {
+    "name": "getAdminBlogPostsRequest",
+    "params": "params?: { page?: number; limit?: number; search?: string; status?: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED'; }",
+    "method": "GET",
+    "endpoint": "/blogs/admin/posts${qs ? ",
+    "doc": ""
+  },
+  {
+    "name": "createBlogPostRequest",
+    "params": "payload: BlogPostPayload",
+    "method": "POST",
+    "endpoint": "/blogs/admin/posts",
+    "doc": ""
+  },
+  {
+    "name": "updateBlogPostRequest",
+    "params": "postId: string, payload: Partial<BlogPostPayload>",
+    "method": "PATCH",
+    "endpoint": "/blogs/admin/posts/${encodeURIComponent(postId)}",
+    "doc": ""
+  },
+  {
+    "name": "deleteBlogPostRequest",
+    "params": "postId: string",
+    "method": "DELETE",
+    "endpoint": "/blogs/admin/posts/${encodeURIComponent(postId)}",
+    "doc": "GET /public/rentals/:id – rental detail (no auth)."
+  },
+  {
+    "name": "getPublicRentalByIdRequest",
+    "params": "rentalId: string",
+    "method": "GET",
+    "endpoint": "/rooms/:roomId",
+    "doc": "GET /rooms/:roomId – room detail (public, no auth)."
+  },
+  {
+    "name": "getRoomByIdRequest",
+    "params": "roomId: string",
+    "method": "GET",
+    "endpoint": "/rooms/${roomId}",
+    "doc": "GET /rooms/:roomId/search-roommate – room detail with tracking."
+  },
+  {
+    "name": "getRoomByIdForSearchRoomateRequest",
+    "params": "roomId: string",
+    "method": "GET",
+    "endpoint": "/feedback/room/:roomId",
+    "doc": "GET /feedback/room/:roomId – get reviews for a room (public, no auth)."
+  },
+  {
+    "name": "getRoomReviewsRequest",
+    "params": "roomId: string, options: { page?: number; limit?: number } = {}",
+    "method": "POST",
+    "endpoint": "/feedback/room/${roomId}?${params}",
+    "doc": "POST /tenant-reviews – landlord creates a tenant review"
+  },
+  {
+    "name": "createTenantReviewRequest",
+    "params": "body: { rentalPeriodId: string; rating: number; paymentPunctualityRating?: number; propertyCareRating?: number; communicationRating?: number; comment: string; }",
+    "method": "POST",
+    "endpoint": "/tenant-reviews",
+    "doc": "GET /tenant-reviews/by-rental-period/:rentalPeriodId – get tenant review for a rental period"
+  },
+  {
+    "name": "getTenantReviewByRentalPeriodRequest",
+    "params": "rentalPeriodId: string",
+    "method": "GET",
+    "endpoint": "/tenant-reviews/by-rental-period/${encodeURIComponent(rentalPeriodId)}",
+    "doc": "GET /tenant-reviews/tenant/:tenantId – get all reviews for a tenant (internal, for landlords only)"
+  },
+  {
+    "name": "getTenantReviewsRequest",
+    "params": "tenantId: string",
+    "method": "POST",
+    "endpoint": "/tenant-reviews/tenant/${encodeURIComponent(tenantId)}",
+    "doc": "POST /tenant-reviews/:reviewId/reply – landlord replies to a tenant review"
+  },
+  {
+    "name": "replyToTenantReviewRequest",
+    "params": "reviewId: string, content: string",
+    "method": "POST",
+    "endpoint": "/tenant-reviews/${encodeURIComponent(reviewId)}/reply",
+    "doc": "GET /tenant-reviews/moderation/pending – get pending tenant reviews for moderation"
+  },
+  {
+    "name": "getPendingTenantReviewsRequest",
+    "params": "page = 1, limit = 10",
+    "method": "PATCH",
+    "endpoint": "/tenant-reviews/moderation/pending?${params}",
+    "doc": "PATCH /tenant-reviews/:reviewId/status/:action – moderator updates review status"
+  },
+  {
+    "name": "updateTenantReviewStatusRequest",
+    "params": "reviewId: string, action: 'approve' | 'reject' | 'hide', notes?: string",
+    "method": "PATCH",
+    "endpoint": "/tenant-reviews/${encodeURIComponent(reviewId)}/status/${action}",
+    "doc": "GET /auth/me – current user from backend (verifies token end-to-end)."
+  },
+  {
+    "name": "fetchAuthMe",
+    "params": "",
+    "method": "GET",
+    "endpoint": "/auth/me",
+    "doc": "Params for smart search (guest + tenant + VIP)."
+  },
+  {
+    "name": "smartSearchRequest",
+    "params": "params?: SmartSearchParams, options?: { token?: string | null }",
+    "method": "GET",
+    "endpoint": "/search/advanced",
+    "doc": "GET /search/advanced – AI-powered search for logged-in users. Uses embeddings, preferences, lifestyle, and ratings for multi-factor scoring."
+  },
+  {
+    "name": "advancedSearchRequest",
+    "params": "params?: SmartSearchParams, options?: { token?: string | null }",
+    "method": "GET",
+    "endpoint": "/search/advanced?${search.toString()}",
+    "doc": "GET /search/nearby – find rooms near user's location (auth required)."
+  },
+  {
+    "name": "nearbySearchRequest",
+    "params": "params: { lat: number; lng: number; radius?: number; page?: number; limit?: number }, options?: { token?: string | null }",
+    "method": "GET",
+    "endpoint": "/search/nearby?${search.toString()}",
+    "doc": "GET /search/recommend – recommend rentals by user profile (tenant/VIP, auth required). Pass token when available from auth context."
+  },
+  {
+    "name": "getRecommendRequest",
+    "params": "options?: { token?: string | null }",
+    "method": "POST",
+    "endpoint": "/search/recommend",
+    "doc": "POST /search/transcribe – Whisper (OpenAI). Auth required; same pipeline as search page."
+  },
+  {
+    "name": "transcribeSearchVoiceRequest",
+    "params": "audioBlob: Blob, options?: { token?: string | null; filename?: string; signal?: AbortSignal }",
+    "method": "POST",
+    "endpoint": "/search/transcribe",
+    "doc": "POST /interactions – record user–room interaction for behavior learning (auth required). Call when user views a room (view), favorites (favorite), contacts landlord (contact_landlord), or shares (share)."
+  },
+  {
+    "name": "recordInteractionRequest",
+    "params": "roomId: string, interactionType: 'view' | 'favorite' | 'contact_landlord' | 'share' = 'view'",
+    "method": "POST",
+    "endpoint": "/interactions",
+    "doc": "Fire-and-forget: record a room view for ranking/popularity. Call when opening room detail. Does not throw; safe to call without await."
+  },
+  {
+    "name": "searchByTextRequest",
+    "params": "q: string",
+    "method": "POST",
+    "endpoint": "/search/by-text?${new URLSearchParams({ q: q.trim() }).toString()}",
+    "doc": "POST /search/by-image – image search (VIP only). Auth required. Uses OpenAI Vision + CLIP embeddings for visual room similarity matching."
+  },
+  {
+    "name": "searchByImageRequest",
+    "params": "imageFile: File, options?: { token?: string | null; /** Optional text hint blended with image embedding (CLIP multimodal: 70% image + 30% text). */ text_hint?: string; q?: string; city?: string; district?: string; address?: string; minPrice?: number; maxPrice?: number; roomType?: string; minArea?: number; maxArea?: number; amenities?: string[]; lat?: number; lng?: number; signal?: AbortSignal; }",
+    "method": "POST",
+    "endpoint": "/search/by-image",
+    "doc": "Optional text hint blended with image embedding (CLIP multimodal: 70% image + 30% text)."
+  },
+  {
+    "name": "getVipPackagesRequest",
+    "params": "targetRole?: 'TENANT' | 'LANDLORD'",
+    "method": "GET",
+    "endpoint": "/vip/packages${qs ? ",
+    "doc": ""
+  },
+  {
+    "name": "createVipPurchaseRequest",
+    "params": "packageId: string",
+    "method": "POST",
+    "endpoint": "/vip/purchase",
+    "doc": ""
+  },
+  {
+    "name": "verifyVipPurchaseRequest",
+    "params": "orderCode: string",
+    "method": "GET",
+    "endpoint": "/vip/verify?orderCode=${encodeURIComponent(orderCode)}",
+    "doc": ""
+  },
+  {
+    "name": "getMyVipStatusRequest",
+    "params": "",
+    "method": "GET",
+    "endpoint": "/vip/my-status",
+    "doc": ""
+  },
+  {
+    "name": "getLandlordProfileRequest",
+    "params": "userId: string",
+    "method": "POST",
+    "endpoint": "/reports",
+    "doc": "POST /reports – submit a violation report (role TENANT only on the server)."
+  },
+  {
+    "name": "createReportRequest",
+    "params": "body: { targetType: 'USER' | 'ROOM' | 'BOOKING' | 'REVIEW'; targetId: string; reason: string; description?: string; }",
+    "method": "POST",
+    "endpoint": "/reports",
+    "doc": "GET /reports – list reports (moderator/admin)."
+  },
+  {
+    "name": "getReportsRequest",
+    "params": "params?: { status?: string; page?: number; limit?: number; }",
+    "method": "PATCH",
+    "endpoint": "/reports${qs ? ",
+    "doc": "PATCH /reports/:id – handle/resolve a report (moderator/admin)."
+  },
+  {
+    "name": "handleReportRequest",
+    "params": "reportId: string, body: { status: Exclude<ReportStatusEnum, 'PENDING'>; moderatorNote?: string }",
+    "method": "PATCH",
+    "endpoint": "/reports/${encodeURIComponent(reportId)}",
+    "doc": "Landlord Dashboard"
+  },
+  {
+    "name": "getLandlordDashboardStatsRequest",
+    "params": "month?: string",
+    "method": "GET",
+    "endpoint": "/rentals/dashboard${qs ? ",
+    "doc": ""
+  },
+  {
+    "name": "getLandlordPerformanceMetricsRequest",
+    "params": "month?: string",
+    "method": "GET",
+    "endpoint": "/rentals/performance${qs ? ",
+    "doc": ""
+  },
+  {
+    "name": "getTopSearchedRoomsRequest",
+    "params": "limit: number = 5",
+    "method": "GET",
+    "endpoint": "/rentals/top-searched?limit=${limit}",
+    "doc": "Notifications"
+  },
+  {
+    "name": "getNotificationsRequest",
+    "params": "params?: { page?: number; limit?: number; }",
+    "method": "GET",
+    "endpoint": "/notifications${qs ? ",
+    "doc": ""
+  },
+  {
+    "name": "getUnreadCountRequest",
+    "params": "",
+    "method": "GET",
+    "endpoint": "/notifications/unread-count",
+    "doc": ""
+  },
+  {
+    "name": "markNotificationReadRequest",
+    "params": "id: string",
+    "method": "PATCH",
+    "endpoint": "/notifications/${encodeURIComponent(id)}/read",
+    "doc": ""
+  },
+  {
+    "name": "markAllNotificationsReadRequest",
+    "params": "",
+    "method": "PATCH",
+    "endpoint": "/notifications/read-all",
+    "doc": ""
+  }
+]

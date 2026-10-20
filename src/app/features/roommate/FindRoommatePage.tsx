@@ -490,7 +490,13 @@ export function FindRoommatePage() {
         setInviteSuccess(null);
         setLoadingRooms(true);
         getMyActiveRoomsRequest()
-            .then((r) => setActiveRooms(r.data || []))
+            .then((r) => {
+                const list = r.data || [];
+                setActiveRooms(list);
+                if (list.length > 0) {
+                    setSelectedRoomId(list[0].roomId || (list[0] as any).id);
+                }
+            })
             .catch(() => setActiveRooms([]))
             .finally(() => setLoadingRooms(false));
     };
@@ -503,10 +509,15 @@ export function FindRoommatePage() {
     };
 
     const handleSendInvite = () => {
-        if (!inviteTarget || !selectedRoomId) return;
+        if (!inviteTarget) return;
+        const targetRoomId = selectedRoomId || (activeRooms.length > 0 ? (activeRooms[0].roomId || (activeRooms[0] as any).id) : '');
+        if (!targetRoomId) {
+            setMessage('Vui lòng chọn phòng để gửi lời mời ở ghép');
+            return;
+        }
         setSendingInvite(true);
         setMessage(null);
-        inviteRoommateRequest(inviteTarget.userId, selectedRoomId)
+        inviteRoommateRequest(inviteTarget.userId, targetRoomId)
             .then((r) => setInviteSuccess(r.message || 'Đã tạo link giới thiệu phòng!'))
             .catch((e) => setMessage(e instanceof Error ? e.message : 'Có lỗi xảy ra'))
             .finally(() => setSendingInvite(false));
@@ -1270,45 +1281,54 @@ export function FindRoommatePage() {
                                             Chọn phòng bạn đang thuê để mời <strong>{inviteTarget.fullName}</strong> ở ghép:
                                         </p>
                                         <div className="space-y-3">
-                                            {activeRooms.map((room) => (
-                                                <label
-                                                    key={room.roomId}
-                                                    className={`flex items-center gap-4 p-4 rounded-xl border cursor-pointer transition-all ${selectedRoomId === room.roomId
-                                                        ? 'border-[#7A5197] bg-[#7A5197]/5 ring-2 ring-[#7A5197]/20'
-                                                        : 'border-slate-200 hover:border-[#7A5197]/30 hover:bg-slate-50'
-                                                        }`}
-                                                >
-                                                    <input
-                                                        type="radio"
-                                                        name="invite-room"
-                                                        checked={selectedRoomId === room.roomId}
-                                                        onChange={() => setSelectedRoomId(room.roomId)}
-                                                        className="w-4 h-4 text-[#7A5197] accent-[#7A5197] shrink-0"
-                                                    />
-                                                    {room.image && (
-                                                        <ImageWithFallback
-                                                            src={room.image}
-                                                            alt={room.roomName}
-                                                            className="w-14 h-14 rounded-lg object-cover shrink-0"
+                                            {activeRooms.map((room) => {
+                                                const rId = room.roomId || (room as any).id;
+                                                const rName = room.roomName || (room as any).title || 'Phòng trọ';
+                                                const pName = room.propertyName || (room as any).rentalTitle || '';
+                                                const rImg = room.image || ((room as any).images && (room as any).images[0]);
+                                                const rAddr = room.address || '';
+                                                const rPrice = room.price;
+
+                                                return (
+                                                    <label
+                                                        key={rId}
+                                                        className={`flex items-center gap-4 p-4 rounded-xl border cursor-pointer transition-all ${selectedRoomId === rId
+                                                            ? 'border-[#7A5197] bg-[#7A5197]/5 ring-2 ring-[#7A5197]/20'
+                                                            : 'border-slate-200 hover:border-[#7A5197]/30 hover:bg-slate-50'
+                                                            }`}
+                                                    >
+                                                        <input
+                                                            type="radio"
+                                                            name="invite-room"
+                                                            checked={selectedRoomId === rId}
+                                                            onChange={() => setSelectedRoomId(rId)}
+                                                            className="w-4 h-4 text-[#7A5197] accent-[#7A5197] shrink-0"
                                                         />
-                                                    )}
-                                                    <div className="min-w-0 flex-1">
-                                                        <p className="font-bold text-slate-900 text-sm truncate">
-                                                            {room.roomName} – {room.propertyName}
-                                                        </p>
-                                                        {room.address && (
-                                                            <p className="text-xs text-slate-500 mt-0.5 flex items-center gap-1">
-                                                                <MapPin className="w-3 h-3 text-[#7A5197]" />{room.address}
-                                                            </p>
+                                                        {rImg && (
+                                                            <ImageWithFallback
+                                                                src={rImg}
+                                                                alt={rName}
+                                                                className="w-14 h-14 rounded-lg object-cover shrink-0"
+                                                            />
                                                         )}
-                                                        {room.price != null && (
-                                                            <p className="text-xs text-slate-500 mt-0.5 flex items-center gap-1">
-                                                                <Banknote className="w-3 h-3 text-emerald-600" />{Number(room.price).toLocaleString('vi-VN')} VNĐ/tháng
+                                                        <div className="min-w-0 flex-1">
+                                                            <p className="font-bold text-slate-900 text-sm truncate">
+                                                                {rName} {pName ? `– ${pName}` : ''}
                                                             </p>
-                                                        )}
-                                                    </div>
-                                                </label>
-                                            ))}
+                                                            {rAddr && (
+                                                                <p className="text-xs text-slate-500 mt-0.5 flex items-center gap-1">
+                                                                    <MapPin className="w-3 h-3 text-[#7A5197]" />{rAddr}
+                                                                </p>
+                                                            )}
+                                                            {rPrice != null && (
+                                                                <p className="text-xs text-slate-500 mt-0.5 flex items-center gap-1">
+                                                                    <Banknote className="w-3 h-3 text-emerald-600" />{Number(rPrice).toLocaleString('vi-VN')} VNĐ/tháng
+                                                                </p>
+                                                            )}
+                                                        </div>
+                                                    </label>
+                                                );
+                                            })}
                                         </div>
                                     </>
                                 )}

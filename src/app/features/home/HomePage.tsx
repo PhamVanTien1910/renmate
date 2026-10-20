@@ -11,6 +11,7 @@ import {
     CategoryHierarchy,
     PopularAreasCard,
     WhyRentMate,
+    CuriosityRoommateBanner,
 } from './components';
 import type { SearchFilters } from './components';
 import { usePublicRentals } from './hooks/usePublicRentals';
@@ -140,6 +141,8 @@ export function HomePage() {
             )}
 
             <CategoryHierarchy />
+
+            <CuriosityRoommateBanner />
 
             {isSectionEnabled('aiFeature') && (
                 <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">

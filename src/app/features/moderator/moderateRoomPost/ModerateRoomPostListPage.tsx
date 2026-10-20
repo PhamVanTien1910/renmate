@@ -121,7 +121,7 @@ export function ModerateRoomPostListPage() {
     // Check queue lock status when selection changes
     useEffect(() => {
         if (!selectedId) { setQueueLock({ hasQueue: false }); return; }
-        checkQueueStatus('ROOM', selectedId).then(setQueueLock);
+        checkQueueStatus('ROOM', selectedId).then((res) => setQueueLock(res ?? { hasQueue: false }));
     }, [selectedId]);
 
     const handleDecision = async (decision: 'approved' | 'rejected') => {
@@ -422,12 +422,12 @@ export function ModerateRoomPostListPage() {
                                     <section className="border-t border-slate-200 pt-4">
                                         <h3 className="mb-2 text-sm font-semibold text-slate-900">Hành động</h3>
 
-                                        {queueLock.hasQueue && queueLock.status === 'OPEN' && (
+                                        {queueLock?.hasQueue && queueLock.status === 'OPEN' && (
                                             <div className="mb-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800">
                                                 ⚠ Bạn cần nhận task từ <strong>Moderation Queue</strong> trước khi xử lý mục này.
                                             </div>
                                         )}
-                                        {queueLock.hasQueue && queueLock.status === 'IN_PROGRESS' && queueLock.assignedTo !== user?.id && (
+                                        {queueLock?.hasQueue && queueLock.status === 'IN_PROGRESS' && queueLock.assignedTo !== user?.id && (
                                             <div className="mb-3 rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-800">
                                                 🔒 Task này đang được <strong>{queueLock.assignedToName || 'moderator khác'}</strong> xử lý.
                                             </div>
@@ -449,7 +449,7 @@ export function ModerateRoomPostListPage() {
                                             <div className="flex gap-2">
                                                 <button
                                                     type="button"
-                                                    disabled={isSubmitting || (queueLock.hasQueue && (queueLock.status === 'OPEN' || (queueLock.status === 'IN_PROGRESS' && queueLock.assignedTo !== user?.id)))}
+                                                    disabled={isSubmitting || (queueLock?.hasQueue && (queueLock.status === 'OPEN' || (queueLock.status === 'IN_PROGRESS' && queueLock.assignedTo !== user?.id)))}
                                                     onClick={() => handleDecision('approved')}
                                                     className="flex-1 rounded-xl bg-emerald-600 px-3 py-2.5 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-70 transition"
                                                 >
@@ -457,7 +457,7 @@ export function ModerateRoomPostListPage() {
                                                 </button>
                                                 <button
                                                     type="button"
-                                                    disabled={isSubmitting || (queueLock.hasQueue && (queueLock.status === 'OPEN' || (queueLock.status === 'IN_PROGRESS' && queueLock.assignedTo !== user?.id)))}
+                                                    disabled={isSubmitting || (queueLock?.hasQueue && (queueLock.status === 'OPEN' || (queueLock.status === 'IN_PROGRESS' && queueLock.assignedTo !== user?.id)))}
                                                     onClick={() => handleDecision('rejected')}
                                                     className="flex-1 rounded-xl bg-rose-600 px-3 py-2.5 text-sm font-medium text-white hover:bg-rose-700 disabled:opacity-70 transition"
                                                 >

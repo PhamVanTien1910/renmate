@@ -1,0 +1,373 @@
+[
+  {
+    "functionName": "refreshAccessTokenRequest",
+    "params": "",
+    "method": "POST",
+    "url": "/auth/refresh",
+    "doc": "POST /auth/login – email/password login. Returns token and user."
+  },
+  {
+    "functionName": "logoutCurrentSessionRequest",
+    "params": "",
+    "method": "POST",
+    "url": "/auth/logout",
+    "doc": ""
+  },
+  {
+    "functionName": "logoutAllSessionsRequest",
+    "params": "",
+    "method": "POST",
+    "url": "/auth/logout-all",
+    "doc": ""
+  },
+  {
+    "functionName": "suggestPasswordRequest",
+    "params": "",
+    "method": "GET",
+    "url": "/auth/suggest-password",
+    "doc": "GET /auth/suggest-password – get a suggested strong password."
+  },
+  {
+    "functionName": "forgotPasswordRequest",
+    "params": "email: string",
+    "method": "POST",
+    "url": "/auth/forgot-password",
+    "doc": "POST /auth/forgot-password – request password reset email."
+  },
+  {
+    "functionName": "updateProfileRequest",
+    "params": "updates: { fullName?: string; phone?: string; avatarUrl?: string; gender?: string | null }",
+    "method": "PATCH",
+    "url": "/auth/profile",
+    "doc": "PATCH /auth/profile"
+  },
+  {
+    "functionName": "getLifestyleRequest",
+    "params": "",
+    "method": "GET",
+    "url": "/auth/lifestyle",
+    "doc": "User preference – matches backend/DB (UserPreference). Roommate matching uses profile gender (same gender)."
+  },
+  {
+    "functionName": "getPreferenceRequest",
+    "params": "",
+    "method": "GET",
+    "url": "/auth/preference",
+    "doc": ""
+  },
+  {
+    "functionName": "getMyFavoritesRequest",
+    "params": "options?: { token?: string | null }",
+    "method": "GET",
+    "url": "/favorites",
+    "doc": "GET /favorites – list current user's favorite rooms (auth required). Pass token when available from auth context to avoid 401 from stale getAccessToken()."
+  },
+  {
+    "functionName": "getFavoriteIdsRequest",
+    "params": "",
+    "method": "GET",
+    "url": "/favorites/ids",
+    "doc": "GET /favorites/ids – list favorite room IDs only (auth required)."
+  },
+  {
+    "functionName": "addFavoriteRequest",
+    "params": "roomId: string, options?: { token?: string | null }",
+    "method": "POST",
+    "url": "/favorites/${encodeURIComponent(roomId)}",
+    "doc": "POST /favorites/:roomId – add room to favorites (auth required)."
+  },
+  {
+    "functionName": "removeFavoriteRequest",
+    "params": "roomId: string, options?: { token?: string | null }",
+    "method": "DELETE",
+    "url": "/favorites/${encodeURIComponent(roomId)}",
+    "doc": "DELETE /favorites/:roomId – remove room from favorites (auth required)."
+  },
+  {
+    "functionName": "getMyWalletRequest",
+    "params": "",
+    "method": "GET",
+    "url": "/wallet",
+    "doc": "Wallet balance and PayOS top-up / withdraw (authenticated users)."
+  },
+  {
+    "functionName": "verifyWalletDepositRequest",
+    "params": "orderCode: string",
+    "method": "GET",
+    "url": "/wallet/verify-deposit?orderCode=${encodeURIComponent(orderCode)}",
+    "doc": ""
+  },
+  {
+    "functionName": "resumePreorderPaymentRequest",
+    "params": "preorderId: string",
+    "method": "GET",
+    "url": "/preorders/${encodeURIComponent(preorderId)}/resume-payment",
+    "doc": "Preorder / đặt cọc phòng (PayOS)"
+  },
+  {
+    "functionName": "cancelUnpaidPreorderRequest",
+    "params": "preorderId: string, reason?: string",
+    "method": "PATCH",
+    "url": "/preorders/${encodeURIComponent(preorderId)}/cancel",
+    "doc": ""
+  },
+  {
+    "functionName": "getMyBookingsRequest",
+    "params": "",
+    "method": "GET",
+    "url": "/rooms/my-bookings",
+    "doc": "Chủ nhà — mở chat trực tiếp"
+  },
+  {
+    "functionName": "getFeedbackByRentalPeriodRequest",
+    "params": "rentalPeriodId: string",
+    "method": "GET",
+    "url": "/feedback/by-rental-period/${encodeURIComponent(rentalPeriodId)}",
+    "doc": "Lấy feedback theo rental period"
+  },
+  {
+    "functionName": "getRoommateMatchesRequest",
+    "params": "",
+    "method": "POST",
+    "url": "/roommate/matches",
+    "doc": ""
+  },
+  {
+    "functionName": "sendRoommateRequestRequest",
+    "params": "targetId: string",
+    "method": "POST",
+    "url": "/roommate/request/${encodeURIComponent(targetId)}",
+    "doc": ""
+  },
+  {
+    "functionName": "getRoommateProfileRequest",
+    "params": "userId: string",
+    "method": "GET",
+    "url": "/roommate/profile/${encodeURIComponent(userId)}",
+    "doc": ""
+  },
+  {
+    "functionName": "getPeopleYouMayKnowRequest",
+    "params": "",
+    "method": "GET",
+    "url": "/roommate/people-you-may-know",
+    "doc": "\"Có thể bạn quan tâm\" — People You May Know (based on room interaction areas)"
+  },
+  {
+    "functionName": "getMyActiveRoomsRequest",
+    "params": "",
+    "method": "POST",
+    "url": "/roommate/my-active-rooms",
+    "doc": "Danh sách phòng đang thuê (để mời roommate)"
+  },
+  {
+    "functionName": "getConversationsRequest",
+    "params": "",
+    "method": "GET",
+    "url": "/messages/conversations",
+    "doc": "Chat / messages"
+  },
+  {
+    "functionName": "uploadImageRequest",
+    "params": "file: File",
+    "method": "POST",
+    "url": "/upload/image",
+    "doc": "POST /upload/image – upload image file to Cloudinary via backend. Returns Cloudinary URL."
+  },
+  {
+    "functionName": "uploadRentalImage",
+    "params": "file: File",
+    "method": "POST",
+    "url": "/upload/rental-image",
+    "doc": "POST /upload/rental-image – upload rental image to Supabase Storage via backend."
+  },
+  {
+    "functionName": "getRentalByIdRequest",
+    "params": "rentalId: string",
+    "method": "GET",
+    "url": "/rentals/${rentalId}",
+    "doc": "GET /rentals/:rentalId – fetch a single rental's details."
+  },
+  {
+    "functionName": "getLandlordRentalDocumentsRequest",
+    "params": "rentalId: string",
+    "method": "GET",
+    "url": "/rentals/${rentalId}/landlord-documents",
+    "doc": "GET /rentals/:rentalId/landlord-documents – fetch landlord's own specific documents."
+  },
+  {
+    "functionName": "getPublicRoomTypesRequest",
+    "params": "",
+    "method": "GET",
+    "url": "/public/room-types",
+    "doc": "GET /public/room-types – distinct room types from available rentals. No auth."
+  },
+  {
+    "functionName": "getRoomsAmenitiesRequest",
+    "params": "",
+    "method": "GET",
+    "url": "/rooms/amenities",
+    "doc": "GET /rooms/amenities – list amenities (public). Used for advanced search."
+  },
+  {
+    "functionName": "getPublicBlogPostBySlugRequest",
+    "params": "slug: string",
+    "method": "GET",
+    "url": "/rooms",
+    "doc": "GET /rooms – list rooms (public, no auth)."
+  },
+  {
+    "functionName": "createBlogPostRequest",
+    "params": "payload: BlogPostPayload",
+    "method": "POST",
+    "url": "/blogs/admin/posts",
+    "doc": ""
+  },
+  {
+    "functionName": "updateBlogPostRequest",
+    "params": "postId: string, payload: Partial<BlogPostPayload>",
+    "method": "PATCH",
+    "url": "/blogs/admin/posts/${encodeURIComponent(postId)}",
+    "doc": ""
+  },
+  {
+    "functionName": "deleteBlogPostRequest",
+    "params": "postId: string",
+    "method": "DELETE",
+    "url": "/blogs/admin/posts/${encodeURIComponent(postId)}",
+    "doc": ""
+  },
+  {
+    "functionName": "getPublicRentalByIdRequest",
+    "params": "rentalId: string",
+    "method": "GET",
+    "url": "/public/rentals/:id",
+    "doc": "GET /public/rentals/:id – rental detail (no auth)."
+  },
+  {
+    "functionName": "getRoomByIdRequest",
+    "params": "roomId: string",
+    "method": "GET",
+    "url": "/rooms/:roomId",
+    "doc": "GET /rooms/:roomId – room detail (public, no auth)."
+  },
+  {
+    "functionName": "getRoomByIdForSearchRoomateRequest",
+    "params": "roomId: string",
+    "method": "GET",
+    "url": "/rooms/:roomId/search-roommate",
+    "doc": "GET /rooms/:roomId/search-roommate – room detail with tracking."
+  },
+  {
+    "functionName": "getTenantReviewByRentalPeriodRequest",
+    "params": "rentalPeriodId: string",
+    "method": "GET",
+    "url": "/tenant-reviews/by-rental-period/${encodeURIComponent(rentalPeriodId)}",
+    "doc": "GET /tenant-reviews/by-rental-period/:rentalPeriodId – get tenant review for a rental period"
+  },
+  {
+    "functionName": "getTenantReviewsRequest",
+    "params": "tenantId: string",
+    "method": "GET",
+    "url": "/tenant-reviews/tenant/${encodeURIComponent(tenantId)}",
+    "doc": "GET /tenant-reviews/tenant/:tenantId – get all reviews for a tenant (internal, for landlords only)"
+  },
+  {
+    "functionName": "replyToTenantReviewRequest",
+    "params": "reviewId: string, content: string",
+    "method": "POST",
+    "url": "/tenant-reviews/${encodeURIComponent(reviewId)}/reply",
+    "doc": "POST /tenant-reviews/:reviewId/reply – landlord replies to a tenant review"
+  },
+  {
+    "functionName": "getPendingTenantReviewsRequest",
+    "params": "page = 1, limit = 10",
+    "method": "GET",
+    "url": "/tenant-reviews/moderation/pending?${params}",
+    "doc": "GET /tenant-reviews/moderation/pending – get pending tenant reviews for moderation"
+  },
+  {
+    "functionName": "fetchAuthMe",
+    "params": "",
+    "method": "GET",
+    "url": "/auth/me",
+    "doc": "GET /auth/me – current user from backend (verifies token end-to-end)."
+  },
+  {
+    "functionName": "getRecommendRequest",
+    "params": "options?: { token?: string | null }",
+    "method": "GET",
+    "url": "/search/recommend",
+    "doc": "GET /search/recommend – recommend rentals by user profile (tenant/VIP, auth required). Pass token when available from auth context."
+  },
+  {
+    "functionName": "getVipPackagesRequest",
+    "params": "targetRole?: 'TENANT' | 'LANDLORD'",
+    "method": "GET",
+    "url": "/public/landlord/:userId",
+    "doc": "GET /public/landlord/:userId – public landlord profile."
+  },
+  {
+    "functionName": "createVipPurchaseRequest",
+    "params": "packageId: string",
+    "method": "POST",
+    "url": "/vip/purchase",
+    "doc": ""
+  },
+  {
+    "functionName": "verifyVipPurchaseRequest",
+    "params": "orderCode: string",
+    "method": "GET",
+    "url": "/vip/verify?orderCode=${encodeURIComponent(orderCode)}",
+    "doc": ""
+  },
+  {
+    "functionName": "getMyVipStatusRequest",
+    "params": "",
+    "method": "GET",
+    "url": "/vip/my-status",
+    "doc": ""
+  },
+  {
+    "functionName": "getLandlordDashboardStatsRequest",
+    "params": "month?: string",
+    "method": "GET",
+    "url": "/rentals/dashboard${qs ? ",
+    "doc": "Landlord Dashboard"
+  },
+  {
+    "functionName": "getLandlordPerformanceMetricsRequest",
+    "params": "month?: string",
+    "method": "GET",
+    "url": "/rentals/performance${qs ? ",
+    "doc": ""
+  },
+  {
+    "functionName": "getTopSearchedRoomsRequest",
+    "params": "limit: number = 5",
+    "method": "GET",
+    "url": "/rentals/top-searched?limit=${limit}",
+    "doc": ""
+  },
+  {
+    "functionName": "getUnreadCountRequest",
+    "params": "",
+    "method": "PATCH",
+    "url": "/notifications/unread-count",
+    "doc": "Notifications"
+  },
+  {
+    "functionName": "markNotificationReadRequest",
+    "params": "id: string",
+    "method": "PATCH",
+    "url": "/notifications/${encodeURIComponent(id)}/read",
+    "doc": ""
+  },
+  {
+    "functionName": "markAllNotificationsReadRequest",
+    "params": "",
+    "method": "PATCH",
+    "url": "/notifications/read-all",
+    "doc": ""
+  }
+]
