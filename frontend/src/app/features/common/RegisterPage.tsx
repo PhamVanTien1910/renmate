@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { User, Mail, Phone, Lock, Eye, EyeOff, Loader2, Sparkles, Check, Circle } from 'lucide-react';
 import { useAuth } from '@/app/context/useAuth';
 import { suggestPasswordRequest, registerRequest } from '@/lib/api';
+import { Logo } from '@/app/components/Logo';
 
 function passwordRequirements(pwd: string) {
     return {
@@ -112,6 +113,11 @@ export function RegisterPage() {
     return (
         <div className="min-h-dvh flex items-center justify-center bg-background px-4 py-10.5">
             <div className="w-full max-w-md">
+                <div className="flex justify-center mb-6">
+                    <Link to="/home" className="inline-flex items-center transition-opacity hover:opacity-90">
+                        <Logo size="lg" />
+                    </Link>
+                </div>
                 <div className="bg-card rounded-lg border border-border p-6.5">
 
                     <div className="text-center mb-6.5">

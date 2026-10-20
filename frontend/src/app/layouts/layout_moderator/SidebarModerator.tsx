@@ -47,7 +47,7 @@ export default function SidebarModerator({
             }}
         >
             <div className="flex h-12 shrink-0 items-center gap-2.5 border-b border-border px-4">
-                <img src="/Logo-32x32.png" alt="RentMate" className="h-6 w-6 shrink-0 rounded-md" />
+                <img src="/rentmate-logo.png" alt="RentMate" className="h-7 w-7 rounded-md object-contain shrink-0" />
                 <div
                     className={cn(
                         'flex min-w-0 items-baseline gap-1.5 whitespace-nowrap transition-opacity',

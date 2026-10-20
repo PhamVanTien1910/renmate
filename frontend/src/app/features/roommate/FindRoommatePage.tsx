@@ -16,19 +16,24 @@ import {
     Search,
     SlidersHorizontal,
     MapPin,
-    Banknote,
-    Home,
     DoorOpen,
     Link2,
     Copy,
     ExternalLink,
     TrendingUp,
-    ShieldCheck,
     CheckCircle2,
-    Compass,
-    Award,
+    Clock,
+    HeartHandshake,
+    Cigarette,
+    CigaretteOff,
+    PawPrint,
+    Moon,
+    Laptop,
+    Sparkles,
+    Volume2,
+    AlertCircle,
     ChevronRight,
-    Filter,
+    ShieldCheck,
 } from 'lucide-react';
 import {
     getRoommateSuggestionsRequest,
@@ -64,20 +69,20 @@ const MOCK_ROOMMATE_SUGGESTIONS: RoommateSuggestionItem[] = [
             smoking: false,
             drinking: false,
             pets_allowed: true,
-            sleep_schedule: '23h00',
+            sleep_schedule: '23:00',
             work_from_home: true,
             personalityType: 'Hướng nội',
-            social_level: 'Hòa đồng & Lịch sự',
+            social_level: 'Lịch sự',
             cleanliness: 'Rất cao (9/10)',
             noise_tolerance: 'Yên tĩnh',
-            guest_frequency: 'Thỉnh thoảng',
-            interests: ['Công nghệ', 'Bóng rổ', 'Cà phê', 'Nhạc Lo-fi'],
+            guest_frequency: 'Hiếm khi',
+            interests: ['Công nghệ', 'Bóng rổ', 'Cà phê'],
             deal_breakers: 'Hút thuốc trong phòng',
             languages: ['Tiếng Việt', 'Tiếng Anh'],
         },
         preference: {
             preferred_districts: ['Hải Châu', 'Thanh Khê'],
-            room_type: 'Phòng khép kín / Căn hộ',
+            room_type: 'Phòng khép kín',
             budget_min: 2500000,
             budget_max: 3500000,
             preferredLocation: 'Hải Châu, Đà Nẵng',
@@ -100,15 +105,15 @@ const MOCK_ROOMMATE_SUGGESTIONS: RoommateSuggestionItem[] = [
             smoking: false,
             drinking: false,
             pets_allowed: false,
-            sleep_schedule: '22h30',
+            sleep_schedule: '22:30',
             work_from_home: false,
             personalityType: 'Thân thiện',
-            social_level: 'Thân thiện, Nhẹ nhàng',
-            cleanliness: 'Tuyệt đối (10/10)',
-            noise_tolerance: 'Rất yên tĩnh',
+            social_level: 'Nhẹ nhàng',
+            cleanliness: 'Gọn gàng',
+            noise_tolerance: 'Yên tĩnh',
             guest_frequency: 'Hiếm khi',
-            interests: ['Vẽ tranh', 'Sách', 'Cà phê', 'Tiếng Anh'],
-            deal_breakers: 'Ồn ào sau 22h, bừa bãi',
+            interests: ['Vẽ tranh', 'Sách', 'Cà phê'],
+            deal_breakers: 'Ồn ào sau 22h',
             languages: ['Tiếng Việt'],
         },
         preference: {
@@ -136,15 +141,15 @@ const MOCK_ROOMMATE_SUGGESTIONS: RoommateSuggestionItem[] = [
             smoking: false,
             drinking: false,
             pets_allowed: true,
-            sleep_schedule: '24h00',
+            sleep_schedule: '24:00',
             work_from_home: true,
             personalityType: 'Hướng ngoại',
-            social_level: 'Hướng ngoại & Cởi mở',
-            cleanliness: 'Khá (8/10)',
+            social_level: 'Cởi mở',
+            cleanliness: 'Khá tốt',
             noise_tolerance: 'Thoải mái',
             guest_frequency: 'Cuối tuần',
-            interests: ['Nhiếp ảnh', 'Phượt', 'Mèo', 'UI/UX'],
-            deal_breakers: 'Không dọn rác đúng nơi',
+            interests: ['Nhiếp ảnh', 'Phượt', 'UI/UX'],
+            deal_breakers: 'Bừa bãi rác thải',
             languages: ['Tiếng Việt', 'Tiếng Anh'],
         },
         preference: {
@@ -172,15 +177,15 @@ const MOCK_ROOMMATE_SUGGESTIONS: RoommateSuggestionItem[] = [
             smoking: false,
             drinking: false,
             pets_allowed: false,
-            sleep_schedule: '23h00',
+            sleep_schedule: '23:00',
             work_from_home: false,
             personalityType: 'Dễ tính',
-            social_level: 'Năng động, Dễ tính',
-            cleanliness: 'Gọn gàng ngăn nắp',
+            social_level: 'Hòa đồng',
+            cleanliness: 'Ngăn nắp',
             noise_tolerance: 'Vừa phải',
             guest_frequency: 'Thỉnh thoảng',
-            interests: ['Nấu ăn', 'Yoga', 'Du lịch', 'Thời trang'],
-            deal_breakers: 'Dẫn bạn lạ tụ tập qua đêm',
+            interests: ['Nấu ăn', 'Yoga', 'Du lịch'],
+            deal_breakers: 'Tụ tập qua đêm',
             languages: ['Tiếng Việt'],
         },
         preference: {
@@ -208,15 +213,15 @@ const MOCK_ROOMMATE_SUGGESTIONS: RoommateSuggestionItem[] = [
             smoking: false,
             drinking: false,
             pets_allowed: false,
-            sleep_schedule: '23h30',
+            sleep_schedule: '23:30',
             work_from_home: true,
             personalityType: 'Kỷ luật',
-            social_level: 'Tập trung công việc',
-            cleanliness: 'Rất kỷ luật (9/10)',
+            social_level: 'Tập trung',
+            cleanliness: 'Kỷ luật (9/10)',
             noise_tolerance: 'Yên tĩnh',
             guest_frequency: 'Không có',
-            interests: ['Machine Learning', 'Chạy bộ', 'Piano', 'Cờ vua'],
-            deal_breakers: 'Gây ồn ào đêm khuya',
+            interests: ['Công nghệ', 'Chạy bộ', 'Cờ vua'],
+            deal_breakers: 'Gây ồn ào về đêm',
             languages: ['Tiếng Việt', 'Tiếng Anh'],
         },
         preference: {
@@ -244,15 +249,15 @@ const MOCK_ROOMMATE_SUGGESTIONS: RoommateSuggestionItem[] = [
             smoking: false,
             drinking: false,
             pets_allowed: true,
-            sleep_schedule: '24h00',
+            sleep_schedule: '24:00',
             work_from_home: true,
             personalityType: 'Sáng tạo',
-            social_level: 'Tự do, Sáng tạo',
-            cleanliness: 'Sạch ngăn nắp',
+            social_level: 'Tự do',
+            cleanliness: 'Ngăn nắp',
             noise_tolerance: 'Vừa phải',
             guest_frequency: 'Cuối tuần',
-            interests: ['Trồng cây', 'Mèo', 'Xem phim', 'Chill'],
-            deal_breakers: 'Bất cẩn rác thải',
+            interests: ['Trồng cây', 'Mèo', 'Phim'],
+            deal_breakers: 'Không dọn vệ sinh chung',
             languages: ['Tiếng Việt'],
         },
         preference: {
@@ -296,7 +301,7 @@ const MOCK_ROOMMATE_MATCHES: RoommateMatchItem[] = [
 ];
 
 const DANANG_DISTRICTS = [
-    { id: '', name: 'Tất cả Đà Nẵng', count: 120 },
+    { id: '', name: 'Tất cả', count: 120 },
     { id: 'Hải Châu', name: 'Hải Châu', count: 42, avgBudget: '3.5 - 5.0 tr' },
     { id: 'Thanh Khê', name: 'Thanh Khê', count: 31, avgBudget: '2.5 - 3.8 tr' },
     { id: 'Sơn Trà', name: 'Sơn Trà', count: 26, avgBudget: '3.0 - 4.5 tr' },
@@ -305,54 +310,88 @@ const DANANG_DISTRICTS = [
     { id: 'Liên Chiểu', name: 'Liên Chiểu', count: 12, avgBudget: '1.8 - 2.8 tr' },
 ];
 
-function LifestyleTags({ item }: { item: RoommateSuggestionItem }) {
-    const tags: { label: string; color?: string }[] = [];
+/**
+ * Concise visual badges for roommate lifestyle tokens
+ */
+function LifestyleBadges({ item }: { item: RoommateSuggestionItem }) {
     const L = item.lifestyle;
-
-    if (L?.smoking === false && L?.drinking === false) tags.push({ label: 'Không thuốc/rượu' });
-    else if (L?.smoking === false) tags.push({ label: 'Không hút thuốc' });
-    else if (L?.smoking === true) tags.push({ label: 'Hút thuốc', color: 'warning' });
-
-    if (L?.pets_allowed) tags.push({ label: 'Yêu thú cưng', color: 'interest' });
-    if (L?.sleep_schedule) tags.push({ label: `Ngủ: ${L.sleep_schedule}` });
-    if (L?.cleanliness) tags.push({ label: `Sạch: ${L.cleanliness}` });
-
-    if (L?.interests && L.interests.length > 0) {
-        L.interests.slice(0, 2).forEach((i) => tags.push({ label: i, color: 'interest' }));
-    }
-
-    if (L?.deal_breakers) {
-        const dbItems = L.deal_breakers.split(/[,，、]+/).map((s) => s.trim()).filter(Boolean);
-        if (dbItems.length > 0) {
-            tags.push({ label: `⚠ ${dbItems[0]}`, color: 'danger' });
-        }
-    }
-
-    if (tags.length === 0) return null;
-
-    const getTagStyle = (color?: string) => {
-        switch (color) {
-            case 'interest':
-                return 'bg-blue-50 text-blue-700 border border-blue-200';
-            case 'danger':
-                return 'bg-rose-50 text-rose-700 border border-rose-200';
-            case 'warning':
-                return 'bg-amber-50 text-amber-700 border border-amber-200';
-            default:
-                return 'bg-slate-100 text-slate-700 border border-slate-200/60';
-        }
-    };
+    if (!L) return null;
 
     return (
-        <div className="flex flex-wrap gap-1.5 mt-2">
-            {tags.slice(0, 5).map((t, idx) => (
+        <div className="flex flex-wrap items-center gap-1.5 mt-2.5">
+            {/* Smoking */}
+            {L.smoking === false ? (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-muted text-muted-foreground" title="Không hút thuốc">
+                    <CigaretteOff className="w-3 h-3 text-emerald-600" />
+                    Không thuốc
+                </span>
+            ) : L.smoking === true ? (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200" title="Có hút thuốc">
+                    <Cigarette className="w-3 h-3 text-amber-600" />
+                    Hút thuốc
+                </span>
+            ) : null}
+
+            {/* Pets */}
+            {L.pets_allowed && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-muted text-muted-foreground" title="Nuôi thú cưng">
+                    <PawPrint className="w-3 h-3 text-primary" />
+                    Thú cưng
+                </span>
+            )}
+
+            {/* Sleep Schedule */}
+            {L.sleep_schedule && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-muted text-muted-foreground" title="Giờ ngủ">
+                    <Moon className="w-3 h-3 text-slate-500" />
+                    {L.sleep_schedule}
+                </span>
+            )}
+
+            {/* Work from Home */}
+            {L.work_from_home && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-muted text-muted-foreground" title="Làm việc tại nhà">
+                    <Laptop className="w-3 h-3 text-slate-500" />
+                    WFH
+                </span>
+            )}
+
+            {/* Cleanliness */}
+            {L.cleanliness && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-muted text-muted-foreground" title={L.cleanliness}>
+                    <Sparkles className="w-3 h-3 text-amber-600" />
+                    {L.cleanliness.includes('(') ? L.cleanliness.split('(')[0].trim() : L.cleanliness}
+                </span>
+            )}
+
+            {/* Noise */}
+            {L.noise_tolerance && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-muted text-muted-foreground" title={L.noise_tolerance}>
+                    <Volume2 className="w-3 h-3 text-slate-500" />
+                    {L.noise_tolerance}
+                </span>
+            )}
+
+            {/* 1-2 Key Interests */}
+            {L.interests && L.interests.slice(0, 2).map((interest) => (
                 <span
-                    key={`${t.label}-${idx}`}
-                    className={`text-xs px-2.5 py-0.5 rounded-full font-medium ${getTagStyle(t.color)}`}
+                    key={interest}
+                    className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-primary-soft text-primary"
                 >
-                    {t.label}
+                    {interest}
                 </span>
             ))}
+
+            {/* Deal breaker */}
+            {L.deal_breakers && (
+                <span
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200 truncate max-w-full"
+                    title={`Kiêng kỵ: ${L.deal_breakers}`}
+                >
+                    <AlertCircle className="w-3 h-3 shrink-0 text-rose-500" />
+                    <span className="truncate">Tránh: {L.deal_breakers.split(/[,，、]+/)[0].trim()}</span>
+                </span>
+            )}
         </div>
     );
 }
@@ -380,14 +419,16 @@ export function FindRoommatePage() {
     const [inviteSuccess, setInviteSuccess] = useState<string | null>(null);
     const [copiedLink, setCopiedLink] = useState(false);
 
-    // District Quick Filter Pill
+    // Filters
     const [selectedDistrict, setSelectedDistrict] = useState<string>('');
     const [searchQuery, setSearchQuery] = useState<string>('');
+    const [filterGender, setFilterGender] = useState<string>('');
+    const [filterBudgetMax, setFilterBudgetMax] = useState<number | ''>('');
 
-    // Request Tab State in Right Pane
+    // Tab state in sidebar
     const [requestTab, setRequestTab] = useState<'received' | 'sent' | 'accepted'>('received');
 
-    // Filter & Weights State
+    // Matching Weights
     const DEFAULT_WEIGHTS: Record<string, number> = {
         smoking: 5, sleep_schedule: 5, pets_allowed: 5,
         noise_tolerance: 5, guest_frequency: 5, drinking: 5,
@@ -399,11 +440,11 @@ export function FindRoommatePage() {
         sleep_schedule: 'Giờ ngủ',
         pets_allowed: 'Thú cưng',
         noise_tolerance: 'Chịu ồn',
-        guest_frequency: 'Tần suất có khách',
-        drinking: 'Uống rượu bia',
+        guest_frequency: 'Khách đến chơi',
+        drinking: 'Rượu bia',
         cooking_frequency: 'Nấu ăn',
-        work_from_home: 'Làm việc tại nhà',
-        social_level: 'Mức độ giao tiếp',
+        work_from_home: 'Làm việc WFH',
+        social_level: 'Giao tiếp',
         interests: 'Sở thích',
     };
 
@@ -411,10 +452,7 @@ export function FindRoommatePage() {
     const [appliedWeights, setAppliedWeights] = useState<Record<string, number> | null>(null);
     const [showWeightsPanel, setShowWeightsPanel] = useState(false);
 
-    const [filterGender, setFilterGender] = useState<string>('');
-    const [filterBudgetMax, setFilterBudgetMax] = useState<number | ''>('');
     const [myGender, setMyGender] = useState<string | null | undefined>(user?.gender);
-
     const hasGender = myGender && String(myGender).trim() && String(myGender).toLowerCase() !== 'không tiết lộ';
 
     const loadSuggestions = useCallback((weights?: Record<string, number> | null) => {
@@ -494,7 +532,8 @@ export function FindRoommatePage() {
                 const list = r.data || [];
                 setActiveRooms(list);
                 if (list.length > 0) {
-                    setSelectedRoomId(list[0].roomId || (list[0] as any).id);
+                    const firstId = list[0].roomId || (list[0] as unknown as { id: string }).id;
+                    setSelectedRoomId(firstId);
                 }
             })
             .catch(() => setActiveRooms([]))
@@ -510,7 +549,7 @@ export function FindRoommatePage() {
 
     const handleSendInvite = () => {
         if (!inviteTarget) return;
-        const targetRoomId = selectedRoomId || (activeRooms.length > 0 ? (activeRooms[0].roomId || (activeRooms[0] as any).id) : '');
+        const targetRoomId = selectedRoomId || (activeRooms.length > 0 ? (activeRooms[0].roomId || (activeRooms[0] as unknown as { id: string }).id) : '');
         if (!targetRoomId) {
             setMessage('Vui lòng chọn phòng để gửi lời mời ở ghép');
             return;
@@ -518,7 +557,7 @@ export function FindRoommatePage() {
         setSendingInvite(true);
         setMessage(null);
         inviteRoommateRequest(inviteTarget.userId, targetRoomId)
-            .then((r) => setInviteSuccess(r.message || 'Đã tạo link giới thiệu phòng!'))
+            .then((r) => setInviteSuccess(r.message || 'Đã tạo link giới thiệu phòng'))
             .catch((e) => setMessage(e instanceof Error ? e.message : 'Có lỗi xảy ra'))
             .finally(() => setSendingInvite(false));
     };
@@ -563,65 +602,62 @@ export function FindRoommatePage() {
         });
     }, [suggestions, searchQuery, selectedDistrict, filterGender, filterBudgetMax]);
 
-    // Matches List derived from matches state or mock
+    // Matches lists
     const activeMatchesList = matches.length > 0 ? matches : MOCK_ROOMMATE_MATCHES;
     const sentPending = activeMatchesList.filter((m) => m.isRequester && m.status === 'PENDING');
     const receivedPending = activeMatchesList.filter((m) => !m.isRequester && m.status === 'PENDING');
     const acceptedList = activeMatchesList.filter((m) => m.status === 'ACCEPTED');
 
     return (
-        <div className="min-h-dvh bg-[#FAF9F6] text-slate-800 flex flex-col font-sans">
+        <div className="min-h-dvh bg-background text-foreground flex flex-col font-sans">
             <Header onLogin={() => navigate('/login')} onRegister={() => navigate('/register')} />
 
-            {/* Architectural Elegant Hero Header Banner */}
-            <section className="bg-slate-900 text-white py-6 sm:py-8 px-4 sm:px-6 lg:px-8 border-b border-slate-800">
-                <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-5">
-                    <div className="space-y-2 text-center md:text-left max-w-2xl">
-                        <span className="inline-block px-3 py-1 rounded-full bg-purple-500/10 border border-purple-400/20 text-purple-300 text-xs font-semibold uppercase">
-                            Tìm Bạn Ở Ghép RentMate
-                        </span>
-                        <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-white leading-snug">
-                            Kết Nối Ở Ghép Phù Hợp Tại Đà Nẵng
+            {/* Clean, Functional App Workspace Title Bar */}
+            <div className="border-b border-border bg-card px-4 sm:px-6 lg:px-8 py-4">
+                <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div>
+                        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+                            Tìm bạn ở ghép
                         </h1>
-                        <p className="text-muted-foreground text-xs sm:text-sm leading-relaxed max-w-xl">
-                            Đối soát phong cách sống, giờ giấc sinh hoạt và mức ngân sách dự chi để tìm được roommate phù hợp nhất.
+                        <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+                            Đà Nẵng · {filteredSuggestions.length} ứng viên phù hợp
                         </p>
                     </div>
 
-                    {/* Stats & Profile CTA */}
-                    <div className="flex flex-wrap items-center justify-center md:justify-end gap-2.5 shrink-0">
-                        <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs font-medium">
-                            <Users className="w-3.5 h-3.5 text-purple-400" />
-                            <span><strong className="text-white">120+</strong> Hồ sơ</span>
-                        </div>
-                        <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs font-medium">
-                            <Award className="w-3.5 h-3.5 text-emerald-400" />
-                            <span><strong className="text-white">96%</strong> Tương thích</span>
-                        </div>
-                        <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs font-medium">
-                            <MapPin className="w-3.5 h-3.5 text-pink-400" />
-                            <span><strong className="text-white">6 Quận</strong> ĐN</span>
-                        </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                        <button
+                            type="button"
+                            onClick={() => setShowWeightsPanel((v) => !v)}
+                            className={`px-3 py-1.5 rounded-md text-xs font-medium border flex items-center gap-1.5 transition-colors ${showWeightsPanel || appliedWeights
+                                ? 'bg-primary-soft text-primary border-primary/30'
+                                : 'bg-card border-input text-foreground hover:bg-muted'
+                                }`}
+                        >
+                            <SlidersHorizontal className="w-3.5 h-3.5" />
+                            <span>Trọng số ưu tiên</span>
+                            {appliedWeights && (
+                                <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+                            )}
+                        </button>
 
                         {!hasGender && (
                             <button
                                 type="button"
                                 onClick={() => navigate('/profile')}
-                                className="px-3.5 py-1.5 text-xs bg-primary hover:bg-primary-hover text-white font-semibold rounded-xl transition-colors flex items-center gap-1.5"
+                                className="px-3 py-1.5 text-xs bg-primary hover:bg-primary-hover text-white font-semibold rounded-md transition-colors flex items-center gap-1.5"
                             >
                                 <UserPlus className="w-3.5 h-3.5" />
-                                Cập nhật hồ sơ
+                                <span>Cập nhật hồ sơ</span>
                             </button>
                         )}
                     </div>
                 </div>
-            </section>
+            </div>
 
-            {/* Main 2-Column Portal Workspace */}
-            <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 flex-1 w-full">
-
+            {/* Main Content Area */}
+            <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex-1 w-full">
                 {message && (
-                    <div className="mb-6 p-4 bg-rose-50 border border-rose-200 rounded-2xl text-rose-700 text-sm flex items-center justify-between">
+                    <div className="mb-4 p-3 bg-rose-50 border border-rose-200 rounded-lg text-rose-700 text-xs flex items-center justify-between">
                         <span>{message}</span>
                         <button type="button" onClick={() => setMessage(null)} className="text-rose-500 hover:text-rose-700">
                             <X className="w-4 h-4" />
@@ -629,209 +665,154 @@ export function FindRoommatePage() {
                     </div>
                 )}
 
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-
-                    {/* LEFT COLUMN: Roommate Discovery Grid (8 cols) */}
-                    <div className="lg:col-span-8 space-y-6">
-
-                        {/* District Quick Filter Chips */}
-                        <div className="space-y-2">
-                            <div className="flex items-center justify-between">
-                                <h2 className="text-xs font-bold uppercase text-slate-500 flex items-center gap-1.5">
-                                    <Compass className="w-4 h-4 text-primary" />
-                                    Chọn khu vực ở ghép tại Đà Nẵng
-                                </h2>
-                                {selectedDistrict && (
-                                    <button
-                                        type="button"
-                                        onClick={() => setSelectedDistrict('')}
-                                        className="text-xs text-primary hover:underline font-semibold"
-                                    >
-                                        Xóa lọc quận
-                                    </button>
-                                )}
-                            </div>
-                            <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-                                {DANANG_DISTRICTS.map((d) => (
-                                    <button
-                                        key={d.id}
-                                        type="button"
-                                        onClick={() => setSelectedDistrict(d.id)}
-                                        className={`shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors flex items-center gap-1.5 ${selectedDistrict === d.id
-                                            ? 'bg-primary text-white scale-[1.02]'
-                                            : 'bg-white border border-slate-200/80 text-slate-700 hover:border-primary/40 hover:bg-slate-50'
-                                            }`}
-                                    >
-                                        <MapPin className="w-3 h-3" />
-                                        {d.name}
-                                        <span className={`text-xs px-1.5 py-0.2 rounded-full ${selectedDistrict === d.id ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'
-                                            }`}>
-                                            {d.count}
-                                        </span>
-                                    </button>
-                                ))}
+                {/* Priority Weights Drawer */}
+                {showWeightsPanel && (
+                    <div className="mb-5 bg-card border border-border rounded-xl p-4 space-y-3">
+                        <div className="flex items-center justify-between border-b border-border/80 pb-2">
+                            <span className="text-xs font-semibold text-foreground">
+                                Mức độ ưu tiên khi ghép cặp (1 - 10)
+                            </span>
+                            <div className="flex items-center gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setAppliedWeights(customWeights);
+                                        loadSuggestions(customWeights);
+                                    }}
+                                    className="px-3 py-1 bg-primary text-white text-xs font-medium rounded-md hover:bg-primary-hover transition-colors"
+                                >
+                                    Áp dụng
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setCustomWeights(DEFAULT_WEIGHTS);
+                                        setAppliedWeights(null);
+                                        loadSuggestions(null);
+                                    }}
+                                    className="px-2.5 py-1 border border-input text-muted-foreground hover:text-foreground text-xs font-medium rounded-md hover:bg-muted transition-colors"
+                                >
+                                    Đặt lại
+                                </button>
                             </div>
                         </div>
 
-                        {/* Controls & Filter Bar */}
-                        <div className="bg-white border border-slate-200/80 rounded-2xl p-4 space-y-3">
-                            <div className="flex flex-col sm:flex-row items-center gap-3">
-                                {/* Search Bar */}
-                                <div className="relative flex-1 w-full">
-                                    <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-1">
+                            {Object.keys(DEFAULT_WEIGHTS).map((key) => (
+                                <div key={key} className="space-y-1">
+                                    <div className="flex justify-between text-xs">
+                                        <span className="text-muted-foreground truncate">{CRITERION_LABELS[key]}</span>
+                                        <span className="font-semibold tabular-nums text-foreground">{customWeights[key]}</span>
+                                    </div>
                                     <input
-                                        type="text"
-                                        value={searchQuery}
-                                        onChange={(e) => setSearchQuery(e.target.value)}
-                                        placeholder="Tìm theo tên, khu vực mong muốn..."
-                                        className="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
+                                        type="range"
+                                        min={1}
+                                        max={10}
+                                        step={1}
+                                        value={customWeights[key]}
+                                        onChange={(e) => setCustomWeights((prev) => ({ ...prev, [key]: Number(e.target.value) }))}
+                                        className="w-full h-1 bg-muted rounded-md accent-[#7A5197] cursor-pointer"
                                     />
-                                    {searchQuery && (
-                                        <button
-                                            type="button"
-                                            onClick={() => setSearchQuery('')}
-                                            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-slate-600"
-                                        >
-                                            <X className="w-3.5 h-3.5" />
-                                        </button>
-                                    )}
                                 </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
 
-                                {/* Gender Filter Selector */}
-                                <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl w-full sm:w-auto shrink-0">
-                                    <button
-                                        type="button"
-                                        onClick={() => setFilterGender('')}
-                                        className={`flex-1 sm:flex-none px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${filterGender === '' ? 'bg-white text-slate-900' : 'text-slate-600 hover:text-slate-900'
-                                            }`}
-                                    >
-                                        Tất cả
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => setFilterGender('Nam')}
-                                        className={`flex-1 sm:flex-none px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${filterGender === 'Nam' ? 'bg-white text-slate-900' : 'text-slate-600 hover:text-slate-900'
-                                            }`}
-                                    >
-                                        Nam
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => setFilterGender('Nữ')}
-                                        className={`flex-1 sm:flex-none px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${filterGender === 'Nữ' ? 'bg-white text-slate-900' : 'text-slate-600 hover:text-slate-900'
-                                            }`}
-                                    >
-                                        Nữ
-                                    </button>
-                                </div>
-
-                                {/* Budget & Custom Weights Controls */}
-                                <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
-                                    <select
-                                        value={filterBudgetMax}
-                                        onChange={(e) => setFilterBudgetMax(e.target.value ? Number(e.target.value) : '')}
-                                        className="flex-1 sm:flex-none px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:border-primary"
-                                    >
-                                        <option value="">Tất cả ngân sách</option>
-                                        <option value="2500000">Dưới 2.5 tr/tháng</option>
-                                        <option value="3500000">Dưới 3.5 tr/tháng</option>
-                                        <option value="5000000">Dưới 5.0 tr/tháng</option>
-                                    </select>
-
-                                    <button
-                                        type="button"
-                                        onClick={() => setShowWeightsPanel((v) => !v)}
-                                        className={`px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 border transition-colors shrink-0 ${showWeightsPanel
-                                            ? 'bg-primary text-white border-primary'
-                                            : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
-                                            }`}
-                                    >
-                                        <SlidersHorizontal className="w-3.5 h-3.5" />
-                                        <span>Độ ưu tiên</span>
-                                    </button>
-                                </div>
-                            </div>
-
-                            {/* Custom Match Weights Drawer */}
-                            {showWeightsPanel && (
-                                <div className="pt-3 border-t border-slate-100 space-y-3">
-                                    <div className="flex items-center justify-between">
-                                        <h3 className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                                            <SlidersHorizontal className="w-3.5 h-3.5 text-primary" />
-                                            Trọng số ưu tiên ghép cặp RentMate (1 - 10)
-                                        </h3>
-                                        {appliedWeights && (
-                                            <span className="text-xs text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                                                Đang áp dụng độ ưu tiên riêng
-                                            </span>
-                                        )}
-                                    </div>
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2">
-                                        {Object.keys(DEFAULT_WEIGHTS).map((key) => (
-                                            <div key={key} className="flex items-center gap-3">
-                                                <span className="text-xs text-slate-500 w-32 shrink-0">{CRITERION_LABELS[key]}</span>
-                                                <input
-                                                    type="range"
-                                                    min={1}
-                                                    max={10}
-                                                    step={1}
-                                                    value={customWeights[key]}
-                                                    onChange={(e) => setCustomWeights((prev) => ({ ...prev, [key]: Number(e.target.value) }))}
-                                                    className="flex-1 accent-[#7A5197] h-1.5 bg-slate-200 rounded-lg cursor-pointer"
-                                                />
-                                                <span className="text-xs font-bold text-slate-900 w-4 text-right shrink-0">{customWeights[key]}</span>
-                                            </div>
-                                        ))}
-                                    </div>
-                                    <div className="flex items-center gap-2 pt-2">
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                setAppliedWeights(customWeights);
-                                                loadSuggestions(customWeights);
-                                            }}
-                                            className="px-4 py-1.5 bg-primary text-white text-xs font-bold rounded-lg hover:bg-primary-hover transition-colors"
-                                        >
-                                            Áp dụng
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                setCustomWeights(DEFAULT_WEIGHTS);
-                                                setAppliedWeights(null);
-                                                loadSuggestions(null);
-                                            }}
-                                            className="px-3 py-1.5 border border-slate-200 text-slate-600 hover:text-slate-900 text-xs font-semibold rounded-lg hover:bg-slate-50 transition-colors"
-                                        >
-                                            Đặt lại
-                                        </button>
-                                    </div>
-                                </div>
+                {/* Unified High-Density Filter Toolbar */}
+                <div className="bg-card border border-border rounded-xl p-3 mb-5 space-y-2.5">
+                    <div className="flex flex-col sm:flex-row items-center gap-2.5">
+                        {/* Search Input */}
+                        <div className="relative flex-1 w-full">
+                            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                            <input
+                                type="text"
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                placeholder="Tìm theo tên hoặc địa điểm..."
+                                className="w-full pl-8 pr-7 py-1.5 bg-muted/50 border border-input rounded-md text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors"
+                            />
+                            {searchQuery && (
+                                <button
+                                    type="button"
+                                    onClick={() => setSearchQuery('')}
+                                    className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                                >
+                                    <X className="w-3 h-3" />
+                                </button>
                             )}
                         </div>
 
-                        {/* Suggestions Header & Count */}
-                        <div className="flex items-center justify-between">
-                            <h3 className="font-heading text-base font-bold text-slate-900 flex items-center gap-2">
-                                <Users className="w-4 h-4 text-primary" />
-                                Danh sách ứng viên ở ghép
-                                <span className="text-xs font-semibold text-slate-500 bg-slate-200/70 px-2.5 py-0.5 rounded-full">
-                                    {filteredSuggestions.length} ứng viên
-                                </span>
-                            </h3>
+                        {/* Gender Segmented Filter */}
+                        <div className="flex items-center gap-1 bg-muted/60 p-0.5 rounded-md w-full sm:w-auto shrink-0">
+                            {[
+                                { id: '', label: 'Tất cả' },
+                                { id: 'Nam', label: 'Nam' },
+                                { id: 'Nữ', label: 'Nữ' },
+                            ].map((g) => (
+                                <button
+                                    key={g.id}
+                                    type="button"
+                                    onClick={() => setFilterGender(g.id)}
+                                    className={`flex-1 sm:flex-none px-2.5 py-1 text-xs font-medium rounded transition-colors ${filterGender === g.id
+                                        ? 'bg-card text-foreground shadow-2xs font-semibold'
+                                        : 'text-muted-foreground hover:text-foreground'
+                                        }`}
+                                >
+                                    {g.label}
+                                </button>
+                            ))}
                         </div>
 
-                        {/* 2-Column Roommate Cards Grid inside Discovery Pane */}
+                        {/* Budget Dropdown */}
+                        <select
+                            value={filterBudgetMax}
+                            onChange={(e) => setFilterBudgetMax(e.target.value ? Number(e.target.value) : '')}
+                            aria-label="Lọc theo ngân sách tối đa"
+                            className="w-full sm:w-auto px-2.5 py-1.5 bg-muted/50 border border-input rounded-md text-xs font-medium text-foreground focus:outline-none focus:border-primary shrink-0"
+                        >
+                            <option value="">Tất cả ngân sách</option>
+                            <option value="2500000">&lt; 2.5 tr/tháng</option>
+                            <option value="3500000">&lt; 3.5 tr/tháng</option>
+                            <option value="5000000">&lt; 5.0 tr/tháng</option>
+                        </select>
+                    </div>
+
+                    {/* District Quick Filter Chips */}
+                    <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none pt-0.5 border-t border-border/50">
+                        {DANANG_DISTRICTS.map((d) => (
+                            <button
+                                key={d.id}
+                                type="button"
+                                onClick={() => setSelectedDistrict(d.id)}
+                                className={`shrink-0 px-2.5 py-1 rounded-md text-xs transition-colors flex items-center gap-1 ${selectedDistrict === d.id
+                                    ? 'bg-primary text-white font-semibold'
+                                    : 'bg-muted/40 hover:bg-muted text-muted-foreground hover:text-foreground border border-transparent'
+                                    }`}
+                            >
+                                <span>{d.name}</span>
+                                <span className={`text-[10px] tabular-nums ${selectedDistrict === d.id ? 'text-white/80' : 'text-muted-foreground'}`}>
+                                    {d.count}
+                                </span>
+                            </button>
+                        ))}
+                    </div>
+                </div>
+
+                {/* 2-Column Responsive Workspace */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+                    {/* LEFT COLUMN: Candidate Cards (8 cols) */}
+                    <div className="lg:col-span-8 space-y-4">
                         {loadingSuggestions ? (
-                            <div className="flex items-center justify-center py-16 bg-white border border-slate-200/80 rounded-2xl">
-                                <Loader2 className="w-8 h-8 animate-spin text-primary" />
-                                <span className="ml-3 text-slate-500 text-sm font-medium">Đang đối soát ứng viên ở ghép...</span>
+                            <div className="flex flex-col items-center justify-center py-20 bg-card border border-border rounded-xl">
+                                <Loader2 className="w-6 h-6 animate-spin text-primary mb-2" />
+                                <span className="text-xs text-muted-foreground">Đang tải danh sách ứng viên...</span>
                             </div>
                         ) : filteredSuggestions.length === 0 ? (
-                            <div className="text-center py-12 bg-white border border-dashed border-slate-200 rounded-2xl p-6">
-                                <Filter className="w-10 h-10 text-muted-foreground mx-auto mb-3 opacity-40" />
-                                <p className="text-slate-900 font-bold text-base mb-1">Không tìm thấy ứng viên phù hợp</p>
-                                <p className="text-slate-500 text-xs mb-4">Thử mở rộng phạm vi quận hoặc điều chỉnh khoảng ngân sách của bạn.</p>
+                            <div className="text-center py-16 bg-card border border-dashed border-border rounded-xl p-6">
+                                <p className="text-foreground font-semibold text-sm mb-1">Không có ứng viên phù hợp</p>
+                                <p className="text-muted-foreground text-xs mb-3">Thử xóa bộ lọc quận hoặc điều chỉnh ngân sách.</p>
                                 <button
                                     type="button"
                                     onClick={() => {
@@ -840,125 +821,116 @@ export function FindRoommatePage() {
                                         setFilterGender('');
                                         setFilterBudgetMax('');
                                     }}
-                                    className="px-4 py-2 bg-primary text-white text-xs font-bold rounded-xl hover:bg-primary-hover"
+                                    className="px-3 py-1.5 bg-primary text-white text-xs font-medium rounded-md hover:bg-primary-hover"
                                 >
-                                    Xóa tất cả bộ lọc
+                                    Xóa bộ lọc
                                 </button>
                             </div>
                         ) : (
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                                 {filteredSuggestions.map((item) => {
                                     const matchPercent = Math.round(item.matchScore || 85);
+
                                     return (
                                         <div
                                             key={item.user.id}
-                                            className="bg-white border border-slate-200/80 hover:border-primary/40 rounded-2xl p-4 sm:p-5 transition-colors duration-200 flex flex-col justify-between relative group"
+                                            className="bg-card border border-border hover:border-primary/40 rounded-xl p-3.5 transition-colors flex flex-col justify-between"
                                         >
-                                            {/* Match Score Floating Badge */}
-                                            <div className="absolute top-4 right-4 z-10">
-                                                <span className={`inline-flex items-center text-xs font-bold px-2.5 py-1 rounded-full border ${matchPercent >= 90
-                                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                                    : matchPercent >= 85
-                                                        ? 'bg-purple-50 text-purple-700 border-purple-200'
-                                                        : 'bg-blue-50 text-blue-700 border-blue-200'
-                                                    }`}>
-                                                    {matchPercent}% Phù hợp
-                                                </span>
-                                            </div>
-
                                             <div>
-                                                {/* Header: Avatar & Info */}
-                                                <div className="flex items-start gap-3 mb-3 pr-24">
-                                                    <div className="relative">
-                                                        <ImageWithFallback
-                                                            src={item.user.avatarUrl || AVATAR_PLACEHOLDER}
-                                                            alt={item.user.fullName}
-                                                            className="w-12 h-12 rounded-xl object-cover border border-slate-200"
-                                                        />
-                                                        <span className="absolute -bottom-1 -right-1 w-3.5 h-3.5 bg-emerald-500 border-2 border-white rounded-full" title="Đang tìm phòng" />
-                                                    </div>
-                                                    <div className="min-w-0">
-                                                        <h4 className="font-heading font-bold text-base text-slate-900 truncate group-hover:text-primary transition-colors flex items-center gap-1">
-                                                            {item.user.fullName}
-                                                            <CheckCircle2 className="w-4 h-4 text-blue-500 shrink-0" />
-                                                        </h4>
-                                                        <div className="flex items-center gap-2 mt-0.5 text-xs text-slate-500 flex-wrap">
-                                                            {item.user.gender && (
-                                                                <span className="font-semibold text-slate-700">{item.user.gender}</span>
-                                                            )}
-                                                            {item.lifestyle?.sleep_schedule && (
-                                                                <>
-                                                                    <span>•</span>
-                                                                    <span>Ngủ {item.lifestyle.sleep_schedule}</span>
-                                                                </>
-                                                            )}
+                                                {/* Header: Avatar, Name, Score */}
+                                                <div className="flex items-start justify-between gap-2.5">
+                                                    <div className="flex items-center gap-2.5 min-w-0">
+                                                        <div className="relative shrink-0">
+                                                            <ImageWithFallback
+                                                                src={item.user.avatarUrl || AVATAR_PLACEHOLDER}
+                                                                alt={item.user.fullName}
+                                                                className="w-10 h-10 rounded-lg object-cover border border-border"
+                                                            />
+                                                            <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-500 border-2 border-white rounded-full" />
+                                                        </div>
+                                                        <div className="min-w-0">
+                                                            <div className="flex items-center gap-1">
+                                                                <span className="font-semibold text-sm text-foreground truncate">
+                                                                    {item.user.fullName}
+                                                                </span>
+                                                                <CheckCircle2 className="w-3.5 h-3.5 text-primary shrink-0" />
+                                                            </div>
+                                                            <div className="text-xs text-muted-foreground truncate">
+                                                                {item.user.gender || 'Đà Nẵng'}
+                                                            </div>
                                                         </div>
                                                     </div>
+
+                                                    {/* Match Percent Pill */}
+                                                    <span className={`shrink-0 text-xs font-semibold px-2 py-0.5 rounded-md border tabular-nums ${matchPercent >= 90
+                                                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                                        : 'bg-primary-soft text-primary border-primary/20'
+                                                        }`}>
+                                                        {matchPercent}%
+                                                    </span>
                                                 </div>
 
                                                 {/* Location & Budget Row */}
-                                                <div className="grid grid-cols-2 gap-2 p-2.5 bg-slate-50 rounded-xl mb-3 text-xs">
-                                                    <div className="flex items-center gap-1.5 text-slate-600 truncate">
-                                                        <MapPin className="w-3.5 h-3.5 text-primary shrink-0" />
-                                                        <span className="truncate font-semibold text-slate-800">
-                                                            {item.preference?.preferred_districts?.join(', ') || item.preference?.preferredLocation || 'Đà Nẵng'}
+                                                <div className="flex items-center justify-between gap-2 mt-2 pt-2 border-t border-border/60 text-xs">
+                                                    <div className="flex items-center gap-1 text-muted-foreground truncate">
+                                                        <MapPin className="w-3.5 h-3.5 shrink-0 text-primary" />
+                                                        <span className="truncate text-foreground font-medium">
+                                                            {item.preference?.preferred_districts?.slice(0, 2).join(', ') || item.preference?.preferredLocation || 'Đà Nẵng'}
                                                         </span>
                                                     </div>
-                                                    <div className="flex items-center gap-1.5 text-slate-600 justify-end">
-                                                        <Banknote className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                                                        <span className="font-bold text-emerald-600">
-                                                            {item.preference?.budget_max
-                                                                ? `${(item.preference.budget_max / 1000000).toFixed(1)} tr/tháng`
-                                                                : 'Thỏa thuận'}
-                                                        </span>
+                                                    <div className="flex items-center gap-1 shrink-0 font-semibold text-price tabular-nums">
+                                                        {item.preference?.budget_max
+                                                            ? `${(item.preference.budget_max / 1000000).toFixed(1)} tr/th`
+                                                            : 'Thỏa thuận'}
                                                     </div>
                                                 </div>
 
-                                                {/* Lifestyle Tags */}
-                                                <LifestyleTags item={item} />
+                                                {/* Concise Lifestyle Badges */}
+                                                <LifestyleBadges item={item} />
                                             </div>
 
                                             {/* Action Buttons */}
-                                            <div className="flex items-center gap-2 pt-3 mt-4 border-t border-slate-100">
+                                            <div className="flex items-center gap-1.5 pt-2.5 mt-3 border-t border-border/60">
                                                 <button
                                                     type="button"
                                                     onClick={() => setViewingProfile({ userId: item.user.id, matchScore: matchPercent })}
-                                                    className="flex-1 py-2 px-3 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors flex items-center justify-center gap-1"
+                                                    className="px-2.5 py-1.5 rounded-md border border-input text-xs font-medium text-foreground hover:bg-muted transition-colors flex items-center gap-1 shrink-0"
+                                                    title="Xem chi tiết hồ sơ"
                                                 >
                                                     <Eye className="w-3.5 h-3.5 text-muted-foreground" />
-                                                    Xem hồ sơ
+                                                    <span>Hồ sơ</span>
                                                 </button>
 
                                                 {item.matchStatus === 'PENDING' ? (
                                                     <button
                                                         type="button"
                                                         disabled
-                                                        className="flex-1 py-2 px-3 rounded-xl bg-amber-50 text-amber-700 text-xs font-semibold flex items-center justify-center gap-1 cursor-default"
+                                                        className="flex-1 py-1.5 px-3 rounded-md bg-amber-50 text-amber-800 border border-amber-200 text-xs font-medium flex items-center justify-center gap-1 cursor-default"
                                                     >
-                                                        <Loader2 className="w-3.5 h-3.5" />
-                                                        Đang chờ
+                                                        <Clock className="w-3.5 h-3.5 text-amber-600" />
+                                                        <span>Đang chờ</span>
                                                     </button>
                                                 ) : (
                                                     <button
                                                         type="button"
                                                         disabled={sendingId === item.user.id}
                                                         onClick={() => handleSendRequest(item.user.id)}
-                                                        className="flex-1 py-2 px-3 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-semibold flex items-center justify-center gap-1 transition-colors disabled:opacity-60"
+                                                        className="flex-1 py-1.5 px-3 rounded-md bg-primary hover:bg-primary-hover text-white text-xs font-semibold flex items-center justify-center gap-1 transition-colors disabled:opacity-60"
                                                     >
                                                         {sendingId === item.user.id ? (
                                                             <Loader2 className="w-3.5 h-3.5 animate-spin" />
                                                         ) : (
                                                             <UserPlus className="w-3.5 h-3.5" />
                                                         )}
-                                                        Mời ở ghép
+                                                        <span>Mời ở ghép</span>
                                                     </button>
                                                 )}
 
                                                 <button
                                                     type="button"
-                                                    title="Mời ở ghép phòng đang thuê của bạn"
+                                                    title="Mời vào phòng bạn đang thuê"
                                                     onClick={() => openInviteModal(item.user.id, item.user.fullName)}
-                                                    className="p-2 rounded-xl border border-slate-200 text-slate-500 hover:text-primary hover:border-primary/40 hover:bg-primary/5 transition-colors"
+                                                    className="p-1.5 rounded-md border border-input text-muted-foreground hover:text-primary hover:border-primary/40 hover:bg-primary-soft transition-colors shrink-0"
                                                 >
                                                     <DoorOpen className="w-4 h-4" />
                                                 </button>
@@ -970,35 +942,35 @@ export function FindRoommatePage() {
                         )}
                     </div>
 
-                    {/* RIGHT COLUMN: Interactive Sidebar Dashboard (4 cols) */}
-                    <div className="lg:col-span-4 space-y-5">
+                    {/* RIGHT COLUMN: Sidebar (4 cols) */}
+                    <div className="lg:col-span-4 space-y-4">
 
-                        {/* WIDGET 1: Matches & Requests Center */}
-                        <div className="bg-white border border-slate-200/80 rounded-2xl p-5 space-y-4">
-                            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                                <h3 className="font-heading font-bold text-sm text-slate-900 flex items-center gap-2">
-                                    <MessageCircle className="w-4 h-4 text-primary" />
-                                    Lời mời & Ghép cặp
-                                </h3>
-                                <span className="text-xs bg-primary/10 text-primary font-bold px-2 py-0.5 rounded-full">
+                        {/* WIDGET 1: Requests & Matches Center */}
+                        <div className="bg-card border border-border rounded-xl p-4 space-y-3">
+                            <div className="flex items-center justify-between border-b border-border/80 pb-2.5">
+                                <span className="font-semibold text-xs text-foreground flex items-center gap-1.5">
+                                    <MessageCircle className="w-3.5 h-3.5 text-primary" />
+                                    Lời mời & Kết nối
+                                </span>
+                                <span className="text-xs bg-muted px-2 py-0.5 rounded-full font-semibold tabular-nums text-foreground">
                                     {receivedPending.length + acceptedList.length}
                                 </span>
                             </div>
 
-                            {/* Segmented Tab Headers */}
-                            <div className="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl text-xs font-semibold">
+                            {/* Tabs */}
+                            <div className="grid grid-cols-3 gap-1 bg-muted/60 p-0.5 rounded-md text-xs">
                                 <button
                                     type="button"
                                     onClick={() => setRequestTab('received')}
-                                    className={`py-1.5 rounded-lg transition-colors ${requestTab === 'received' ? 'bg-white text-slate-900' : 'text-slate-500 hover:text-slate-900'
+                                    className={`py-1 rounded text-center transition-colors ${requestTab === 'received' ? 'bg-card text-foreground font-semibold shadow-2xs' : 'text-muted-foreground hover:text-foreground'
                                         }`}
                                 >
-                                    Đã nhận ({receivedPending.length})
+                                    Chờ duyệt ({receivedPending.length})
                                 </button>
                                 <button
                                     type="button"
                                     onClick={() => setRequestTab('sent')}
-                                    className={`py-1.5 rounded-lg transition-colors ${requestTab === 'sent' ? 'bg-white text-slate-900' : 'text-slate-500 hover:text-slate-900'
+                                    className={`py-1 rounded text-center transition-colors ${requestTab === 'sent' ? 'bg-card text-foreground font-semibold shadow-2xs' : 'text-muted-foreground hover:text-foreground'
                                         }`}
                                 >
                                     Đã gửi ({sentPending.length})
@@ -1006,48 +978,48 @@ export function FindRoommatePage() {
                                 <button
                                     type="button"
                                     onClick={() => setRequestTab('accepted')}
-                                    className={`py-1.5 rounded-lg transition-colors ${requestTab === 'accepted' ? 'bg-white text-slate-900' : 'text-slate-500 hover:text-slate-900'
+                                    className={`py-1 rounded text-center transition-colors ${requestTab === 'accepted' ? 'bg-card text-foreground font-semibold shadow-2xs' : 'text-muted-foreground hover:text-foreground'
                                         }`}
                                 >
                                     Đã ghép ({acceptedList.length})
                                 </button>
                             </div>
 
-                            {/* Tab Content List */}
-                            <div className="space-y-3 max-h-80 overflow-y-auto pr-1">
+                            {/* Tab Content */}
+                            <div className="space-y-2 max-h-72 overflow-y-auto pr-0.5">
                                 {requestTab === 'received' && (
                                     receivedPending.length === 0 ? (
-                                        <p className="text-xs text-muted-foreground text-center py-6">Chưa có lời mời ở ghép nào mới.</p>
+                                        <p className="text-xs text-muted-foreground text-center py-5">Không có lời mời nào.</p>
                                     ) : (
                                         receivedPending.map((m) => {
                                             const targetUser = m.otherUser;
                                             return (
-                                                <div key={m.id} className="p-3 bg-slate-50 border border-slate-200/60 rounded-xl space-y-2">
-                                                    <div className="flex items-center gap-2.5">
+                                                <div key={m.id} className="p-2.5 bg-muted/40 border border-border rounded-lg space-y-2">
+                                                    <div className="flex items-center gap-2">
                                                         <ImageWithFallback
                                                             src={targetUser?.avatarUrl || AVATAR_PLACEHOLDER}
                                                             alt={targetUser?.fullName || 'Người dùng'}
-                                                            className="w-9 h-9 rounded-full object-cover border border-slate-200"
+                                                            className="w-8 h-8 rounded-full object-cover border border-border"
                                                         />
                                                         <div className="min-w-0 flex-1">
-                                                            <p className="text-xs font-bold text-slate-900 truncate">{targetUser?.fullName}</p>
-                                                            <p className="text-xs text-primary font-semibold">Lời mời mới</p>
+                                                            <p className="text-xs font-semibold text-foreground truncate">{targetUser?.fullName}</p>
+                                                            <p className="text-[11px] text-muted-foreground">Muốn ghép phòng với bạn</p>
                                                         </div>
                                                     </div>
-                                                    <div className="flex gap-2 pt-1">
+                                                    <div className="flex gap-1.5 pt-1">
                                                         <button
                                                             type="button"
                                                             disabled={updatingId === m.id}
                                                             onClick={() => handleAcceptReject(m.id, 'ACCEPTED')}
-                                                            className="flex-1 py-1 px-2 bg-primary text-white text-xs font-semibold rounded-lg hover:bg-primary-hover transition-colors"
+                                                            className="flex-1 py-1 px-2 bg-primary text-white text-xs font-medium rounded hover:bg-primary-hover transition-colors"
                                                         >
-                                                            Chấp nhận
+                                                            Đồng ý
                                                         </button>
                                                         <button
                                                             type="button"
                                                             disabled={updatingId === m.id}
                                                             onClick={() => handleAcceptReject(m.id, 'REJECTED')}
-                                                            className="py-1 px-2 border border-slate-200 text-slate-600 hover:bg-slate-100 text-xs font-semibold rounded-lg transition-colors"
+                                                            className="py-1 px-2 border border-input text-muted-foreground hover:text-foreground text-xs font-medium rounded hover:bg-muted transition-colors"
                                                         >
                                                             Từ chối
                                                         </button>
@@ -1060,21 +1032,21 @@ export function FindRoommatePage() {
 
                                 {requestTab === 'sent' && (
                                     sentPending.length === 0 ? (
-                                        <p className="text-xs text-muted-foreground text-center py-6">Bạn chưa gửi lời mời ở ghép nào.</p>
+                                        <p className="text-xs text-muted-foreground text-center py-5">Chưa gửi lời mời nào.</p>
                                     ) : (
                                         sentPending.map((m) => {
                                             const targetUser = m.otherUser;
                                             return (
-                                                <div key={m.id} className="p-3 bg-slate-50 border border-slate-200/60 rounded-xl flex items-center justify-between">
-                                                    <div className="flex items-center gap-2.5">
+                                                <div key={m.id} className="p-2.5 bg-muted/40 border border-border rounded-lg flex items-center justify-between">
+                                                    <div className="flex items-center gap-2 min-w-0">
                                                         <ImageWithFallback
                                                             src={targetUser?.avatarUrl || AVATAR_PLACEHOLDER}
                                                             alt={targetUser?.fullName || 'Người dùng'}
-                                                            className="w-9 h-9 rounded-full object-cover border border-slate-200"
+                                                            className="w-8 h-8 rounded-full object-cover border border-border shrink-0"
                                                         />
                                                         <div className="min-w-0">
-                                                            <p className="text-xs font-bold text-slate-900 truncate">{targetUser?.fullName}</p>
-                                                            <span className="text-xs text-amber-600 font-semibold">Đang chờ phản hồi</span>
+                                                            <p className="text-xs font-semibold text-foreground truncate">{targetUser?.fullName}</p>
+                                                            <span className="text-[11px] text-amber-700 font-medium">Đang chờ phản hồi</span>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -1085,21 +1057,21 @@ export function FindRoommatePage() {
 
                                 {requestTab === 'accepted' && (
                                     acceptedList.length === 0 ? (
-                                        <p className="text-xs text-muted-foreground text-center py-6">Chưa có ai ghép đôi thành công.</p>
+                                        <p className="text-xs text-muted-foreground text-center py-5">Chưa có kết nối nào.</p>
                                     ) : (
                                         acceptedList.map((m) => {
                                             const targetUser = m.otherUser;
                                             return (
-                                                <div key={m.id} className="p-3 bg-emerald-50 border border-emerald-200/80 rounded-xl flex items-center justify-between gap-2">
-                                                    <div className="flex items-center gap-2.5 min-w-0">
+                                                <div key={m.id} className="p-2.5 bg-emerald-50/60 border border-emerald-200/80 rounded-lg flex items-center justify-between gap-2">
+                                                    <div className="flex items-center gap-2 min-w-0">
                                                         <ImageWithFallback
                                                             src={targetUser?.avatarUrl || AVATAR_PLACEHOLDER}
                                                             alt={targetUser?.fullName || 'Người dùng'}
-                                                            className="w-9 h-9 rounded-full object-cover border border-emerald-300"
+                                                            className="w-8 h-8 rounded-full object-cover border border-emerald-200 shrink-0"
                                                         />
                                                         <div className="min-w-0">
-                                                            <p className="text-xs font-bold text-slate-900 truncate">{targetUser?.fullName}</p>
-                                                            <span className="text-xs text-emerald-700 font-bold">Đã đồng ý ghép phòng</span>
+                                                            <p className="text-xs font-semibold text-foreground truncate">{targetUser?.fullName}</p>
+                                                            <span className="text-[11px] text-emerald-700 font-medium">Đã kết nối</span>
                                                         </div>
                                                     </div>
                                                     <button
@@ -1109,10 +1081,10 @@ export function FindRoommatePage() {
                                                                 chatBox.openChatWith(targetUser.id);
                                                             }
                                                         }}
-                                                        className="shrink-0 py-1.5 px-3 bg-emerald-600 text-white rounded-xl text-xs font-bold hover:bg-emerald-700 transition-colors flex items-center gap-1"
+                                                        className="shrink-0 py-1 px-2.5 bg-emerald-600 text-white rounded text-xs font-medium hover:bg-emerald-700 transition-colors flex items-center gap-1"
                                                     >
-                                                        <MessageCircle className="w-3.5 h-3.5" />
-                                                        Nhắn tin
+                                                        <MessageCircle className="w-3 h-3" />
+                                                        <span>Nhắn tin</span>
                                                     </button>
                                                 </div>
                                             );
@@ -1122,50 +1094,55 @@ export function FindRoommatePage() {
                             </div>
                         </div>
 
-                        {/* WIDGET 2: Hot District Info Cards */}
-                        <div className="bg-white border border-slate-200/80 rounded-2xl p-5 space-y-3">
-                            <h3 className="font-heading font-bold text-xs uppercase text-slate-500 flex items-center gap-1.5">
-                                <TrendingUp className="w-4 h-4 text-emerald-600" />
-                                Khu vực Hot ở ghép Đà Nẵng
-                            </h3>
-                            <div className="grid grid-cols-2 gap-2.5">
+                        {/* WIDGET 2: Hot District Rankings */}
+                        <div className="bg-card border border-border rounded-xl p-4 space-y-2.5">
+                            <span className="font-semibold text-xs text-foreground flex items-center gap-1.5">
+                                <TrendingUp className="w-3.5 h-3.5 text-primary" />
+                                Khu vực tìm nhiều
+                            </span>
+                            <div className="grid grid-cols-2 gap-2">
                                 {DANANG_DISTRICTS.slice(1, 5).map((d) => (
                                     <button
                                         key={d.id}
                                         type="button"
                                         onClick={() => setSelectedDistrict(d.id)}
-                                        className="p-3 bg-slate-50 hover:bg-slate-100 border border-slate-200/60 rounded-xl text-left transition-colors group"
+                                        className="p-2.5 bg-muted/40 hover:bg-muted border border-border/80 rounded-lg text-left transition-colors group"
                                     >
-                                        <p className="text-xs font-bold text-slate-900 group-hover:text-primary transition-colors flex items-center justify-between">
-                                            {d.name}
-                                            <ChevronRight className="w-3 h-3 text-muted-foreground transition-transform" />
-                                        </p>
-                                        <p className="text-xs text-slate-500 mt-1">{d.count} hồ sơ open</p>
-                                        <p className="text-xs text-emerald-600 font-semibold">{d.avgBudget}</p>
+                                        <div className="flex items-center justify-between text-xs font-semibold text-foreground group-hover:text-primary">
+                                            <span>{d.name}</span>
+                                            <ChevronRight className="w-3 h-3 text-muted-foreground" />
+                                        </div>
+                                        <div className="flex items-center justify-between text-[11px] text-muted-foreground mt-1">
+                                            <span>{d.count} hồ sơ</span>
+                                            <span className="font-semibold text-price tabular-nums">{d.avgBudget}</span>
+                                        </div>
                                     </button>
                                 ))}
                             </div>
                         </div>
 
-                        {/* WIDGET 3: RentMate Roommate Safety Tips */}
-                        <div className="bg-emerald-50/70 border border-emerald-200/80 rounded-2xl p-5 space-y-3">
-                            <div className="flex items-center gap-2 text-emerald-800 font-bold text-xs">
-                                <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                                Lưu ý khi ở ghép RentMate
+                        {/* WIDGET 3: User Roommate Profile Status (Replaces verbose rules) */}
+                        <div className="bg-card border border-border rounded-xl p-4 space-y-2.5">
+                            <div className="flex items-center gap-2 text-foreground font-semibold text-xs">
+                                <ShieldCheck className="w-4 h-4 text-primary" />
+                                <span>Hồ sơ ở ghép của bạn</span>
                             </div>
-                            <div className="space-y-2 text-xs text-slate-600">
-                                <div className="flex items-start gap-2">
-                                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                                    <span><strong>Xác thực giấy tờ:</strong> Đối chiếu CCCD và hợp đồng thuê phòng trước khi đặt cọc.</span>
-                                </div>
-                                <div className="flex items-start gap-2">
-                                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                                    <span><strong>Hẹn gặp trực tiếp:</strong> Trao đổi thói quen sống và giờ giấc trước khi chốt ở chung.</span>
-                                </div>
-                                <div className="flex items-start gap-2">
-                                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                                    <span><strong>Thỏa thuận quy tắc:</strong> Thống nhất chi phí điện nước và việc dẫn bạn về phòng.</span>
-                                </div>
+
+                            <p className="text-xs text-muted-foreground leading-relaxed">
+                                {user ? 'Cập nhật giờ giấc sinh hoạt và mức ngân sách để nhận gợi ý chuẩn xác nhất.' : 'Đăng nhập để kết nối và nhận lời mời ở ghép.'}
+                            </p>
+
+                            <button
+                                type="button"
+                                onClick={() => navigate(user ? '/profile' : '/login')}
+                                className="w-full py-1.5 px-3 rounded-md bg-muted hover:bg-muted/80 text-foreground text-xs font-medium border border-input transition-colors text-center"
+                            >
+                                {user ? 'Chỉnh sửa tiêu chí sống' : 'Đăng nhập ngay'}
+                            </button>
+
+                            <div className="pt-2 border-t border-border/60 text-[11px] text-muted-foreground flex items-center gap-1.5">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                                <span>Khuyên dùng: Xác thực hợp đồng trước khi đặt cọc.</span>
                             </div>
                         </div>
 
@@ -1181,49 +1158,46 @@ export function FindRoommatePage() {
 
                 {/* Invite Roommate Modal */}
                 {inviteTarget && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={closeInviteModal}>
+                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={closeInviteModal}>
                         <div
-                            className="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-lg mx-4 max-h-[80vh] overflow-hidden flex flex-col"
+                            className="bg-card rounded-xl border border-border w-full max-w-md max-h-[85vh] overflow-hidden flex flex-col"
                             onClick={(e) => e.stopPropagation()}
                         >
-                            {/* Header */}
-                            <div className="flex items-center justify-between p-5 border-b border-slate-100">
-                                <h2 className="font-heading text-base font-bold text-slate-900 flex items-center gap-2">
-                                    <DoorOpen className="w-5 h-5 text-primary" />
+                            {/* Modal Header */}
+                            <div className="flex items-center justify-between px-4 py-3 border-b border-border">
+                                <h2 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+                                    <DoorOpen className="w-4 h-4 text-primary" />
                                     Mời {inviteTarget.fullName} ở ghép
                                 </h2>
                                 <button
                                     type="button"
                                     onClick={closeInviteModal}
-                                    className="p-1.5 rounded-lg hover:bg-slate-100 transition-colors"
+                                    className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
                                 >
-                                    <X className="w-5 h-5 text-muted-foreground" />
+                                    <X className="w-4 h-4" />
                                 </button>
                             </div>
 
-                            {/* Body */}
-                            <div className="p-5 overflow-y-auto flex-1">
+                            {/* Modal Body */}
+                            <div className="p-4 overflow-y-auto flex-1 text-xs">
                                 {inviteSuccess ? (
-                                    <div className="text-center py-8">
-                                        <div className="w-14 h-14 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center mx-auto mb-4">
-                                            <Check className="w-7 h-7 text-emerald-600" />
+                                    <div className="text-center py-6 space-y-3">
+                                        <div className="w-10 h-10 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center mx-auto">
+                                            <Check className="w-5 h-5 text-emerald-600" />
                                         </div>
-                                        <p className="text-base font-bold text-slate-900 mb-1">Tạo link thành công!</p>
-                                        <p className="text-slate-500 text-xs">{inviteSuccess}</p>
+                                        <div>
+                                            <p className="font-semibold text-sm text-foreground">Tạo link thành công</p>
+                                            <p className="text-muted-foreground text-xs mt-0.5">{inviteSuccess}</p>
+                                        </div>
 
-                                        {/* Shareable room link */}
                                         {selectedRoomId && (
-                                            <div className="mt-5 bg-slate-50 rounded-xl p-4 text-left border border-slate-200/60">
-                                                <p className="text-xs font-medium text-slate-500 mb-2 flex items-center gap-1.5">
-                                                    <Link2 className="w-3.5 h-3.5" />
-                                                    Link phòng – gửi cho bạn bè để xem trực tiếp:
-                                                </p>
-                                                <div className="flex items-center gap-2">
+                                            <div className="mt-3 bg-muted/50 rounded-lg p-3 text-left border border-border">
+                                                <div className="flex items-center gap-1.5">
                                                     <input
                                                         type="text"
                                                         readOnly
                                                         value={`${window.location.origin}/room/${selectedRoomId}`}
-                                                        className="flex-1 px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 select-all focus:outline-none focus:ring-2 focus:ring-primary/20"
+                                                        className="flex-1 px-2.5 py-1.5 bg-card border border-input rounded text-xs select-all focus:outline-none"
                                                         onClick={(e) => (e.target as HTMLInputElement).select()}
                                                     />
                                                     <button
@@ -1233,26 +1207,20 @@ export function FindRoommatePage() {
                                                             setCopiedLink(true);
                                                             setTimeout(() => setCopiedLink(false), 2000);
                                                         }}
-                                                        className={`shrink-0 px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors ${copiedLink
-                                                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                                            : 'bg-primary text-white hover:bg-primary-hover'
-                                                            }`}
+                                                        className="shrink-0 px-2.5 py-1.5 rounded bg-primary text-white font-medium flex items-center gap-1"
                                                     >
-                                                        {copiedLink ? (
-                                                            <><Check className="w-3.5 h-3.5" /> Đã sao chép</>
-                                                        ) : (
-                                                            <><Copy className="w-3.5 h-3.5" /> Sao chép</>
-                                                        )}
+                                                        {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                                                        <span>{copiedLink ? 'Đã sao chép' : 'Sao chép'}</span>
                                                     </button>
                                                 </div>
                                                 <a
                                                     href={`/room/${selectedRoomId}`}
                                                     target="_blank"
                                                     rel="noopener noreferrer"
-                                                    className="inline-flex items-center gap-1.5 mt-2.5 text-xs text-primary font-semibold hover:underline"
+                                                    className="inline-flex items-center gap-1 mt-2 text-primary font-medium hover:underline text-xs"
                                                 >
                                                     <ExternalLink className="w-3 h-3" />
-                                                    Mở trang phòng
+                                                    Xem phòng trực tiếp
                                                 </a>
                                             </div>
                                         )}
@@ -1260,41 +1228,40 @@ export function FindRoommatePage() {
                                         <button
                                             type="button"
                                             onClick={closeInviteModal}
-                                            className="mt-6 px-6 py-2 rounded-xl bg-primary text-white hover:bg-primary-hover text-xs font-bold"
+                                            className="mt-4 px-4 py-1.5 rounded-md bg-primary text-white text-xs font-semibold"
                                         >
                                             Đóng
                                         </button>
                                     </div>
                                 ) : loadingRooms ? (
-                                    <div className="flex items-center justify-center py-12">
-                                        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+                                    <div className="flex items-center justify-center py-10">
+                                        <Loader2 className="w-6 h-6 animate-spin text-primary" />
                                     </div>
                                 ) : activeRooms.length === 0 ? (
-                                    <div className="text-center py-8">
-                                        <Home className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
-                                        <p className="text-slate-700 font-bold text-sm">Bạn chưa có phòng đang thuê nào.</p>
-                                        <p className="text-slate-500 text-xs mt-1">Hãy thuê phòng trước hoặc gửi lời mời ghép phòng trực tiếp.</p>
+                                    <div className="text-center py-6 text-muted-foreground">
+                                        <DoorOpen className="w-8 h-8 mx-auto mb-2 opacity-50" />
+                                        <p className="font-semibold text-foreground text-xs">Bạn chưa có phòng đang thuê</p>
+                                        <p className="text-xs mt-0.5">Hãy thuê phòng trước hoặc gửi lời mời ghép phòng trực tiếp.</p>
                                     </div>
                                 ) : (
-                                    <>
-                                        <p className="text-xs text-slate-500 mb-4">
-                                            Chọn phòng bạn đang thuê để mời <strong>{inviteTarget.fullName}</strong> ở ghép:
+                                    <div className="space-y-2.5">
+                                        <p className="text-muted-foreground text-xs">
+                                            Chọn phòng bạn đang thuê để mời ở ghép:
                                         </p>
-                                        <div className="space-y-3">
+                                        <div className="space-y-2">
                                             {activeRooms.map((room) => {
-                                                const rId = room.roomId || (room as any).id;
-                                                const rName = room.roomName || (room as any).title || 'Phòng trọ';
-                                                const pName = room.propertyName || (room as any).rentalTitle || '';
-                                                const rImg = room.image || ((room as any).images && (room as any).images[0]);
-                                                const rAddr = room.address || '';
+                                                const rId = room.roomId || (room as unknown as { id: string }).id;
+                                                const rName = room.roomName || (room as unknown as { title: string }).title || 'Phòng trọ';
+                                                const pName = room.propertyName || (room as unknown as { rentalTitle: string }).rentalTitle || '';
+                                                const rImg = room.image || ((room as unknown as { images: string[] }).images && (room as unknown as { images: string[] }).images[0]);
                                                 const rPrice = room.price;
 
                                                 return (
                                                     <label
                                                         key={rId}
-                                                        className={`flex items-center gap-4 p-4 rounded-xl border cursor-pointer transition-colors ${selectedRoomId === rId
-                                                            ? 'border-primary bg-primary/5 ring-2 ring-primary/20'
-                                                            : 'border-slate-200 hover:border-primary/30 hover:bg-slate-50'
+                                                        className={`flex items-center gap-3 p-2.5 rounded-lg border cursor-pointer transition-colors ${selectedRoomId === rId
+                                                            ? 'border-primary bg-primary-soft'
+                                                            : 'border-border hover:bg-muted/50'
                                                             }`}
                                                     >
                                                         <input
@@ -1302,27 +1269,22 @@ export function FindRoommatePage() {
                                                             name="invite-room"
                                                             checked={selectedRoomId === rId}
                                                             onChange={() => setSelectedRoomId(rId)}
-                                                            className="w-4 h-4 text-primary accent-[#7A5197] shrink-0"
+                                                            className="w-3.5 h-3.5 accent-[#7A5197] shrink-0"
                                                         />
                                                         {rImg && (
                                                             <ImageWithFallback
                                                                 src={rImg}
                                                                 alt={rName}
-                                                                className="w-14 h-14 rounded-lg object-cover shrink-0"
+                                                                className="w-10 h-10 rounded object-cover shrink-0"
                                                             />
                                                         )}
                                                         <div className="min-w-0 flex-1">
-                                                            <p className="font-bold text-slate-900 text-sm truncate">
+                                                            <p className="font-medium text-foreground truncate">
                                                                 {rName} {pName ? `– ${pName}` : ''}
                                                             </p>
-                                                            {rAddr && (
-                                                                <p className="text-xs text-slate-500 mt-0.5 flex items-center gap-1">
-                                                                    <MapPin className="w-3 h-3 text-primary" />{rAddr}
-                                                                </p>
-                                                            )}
                                                             {rPrice != null && (
-                                                                <p className="text-xs text-slate-500 mt-0.5 flex items-center gap-1">
-                                                                    <Banknote className="w-3 h-3 text-emerald-600" />{Number(rPrice).toLocaleString('vi-VN')} VNĐ/tháng
+                                                                <p className="text-price font-semibold tabular-nums text-xs mt-0.5">
+                                                                    {Number(rPrice).toLocaleString('vi-VN')} đ/tháng
                                                                 </p>
                                                             )}
                                                         </div>
@@ -1330,17 +1292,17 @@ export function FindRoommatePage() {
                                                 );
                                             })}
                                         </div>
-                                    </>
+                                    </div>
                                 )}
                             </div>
 
-                            {/* Footer */}
+                            {/* Modal Footer */}
                             {!inviteSuccess && activeRooms.length > 0 && !loadingRooms && (
-                                <div className="flex items-center justify-end gap-3 p-4 border-t border-slate-100">
+                                <div className="flex items-center justify-end gap-2 px-4 py-3 border-t border-border">
                                     <button
                                         type="button"
                                         onClick={closeInviteModal}
-                                        className="px-4 py-2 rounded-xl font-semibold border border-slate-200 hover:bg-slate-100 transition-colors text-xs text-slate-700"
+                                        className="px-3 py-1.5 rounded-md border border-input text-xs font-medium text-foreground hover:bg-muted"
                                     >
                                         Hủy
                                     </button>
@@ -1348,14 +1310,14 @@ export function FindRoommatePage() {
                                         type="button"
                                         disabled={!selectedRoomId || sendingInvite}
                                         onClick={handleSendInvite}
-                                        className="px-5 py-2 rounded-xl font-bold bg-primary text-white hover:bg-primary-hover disabled:opacity-60 flex items-center gap-2 transition-colors text-xs"
+                                        className="px-4 py-1.5 rounded-md font-semibold bg-primary text-white hover:bg-primary-hover disabled:opacity-60 flex items-center gap-1.5 text-xs"
                                     >
                                         {sendingInvite ? (
                                             <Loader2 className="w-3.5 h-3.5 animate-spin" />
                                         ) : (
                                             <Link2 className="w-3.5 h-3.5" />
                                         )}
-                                        Tạo link mời ở ghép
+                                        Tạo link mời
                                     </button>
                                 </div>
                             )}

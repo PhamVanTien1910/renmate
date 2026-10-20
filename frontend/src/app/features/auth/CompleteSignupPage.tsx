@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { User, Mail, Phone, Loader2 } from 'lucide-react';
 import { registerOAuthRequest } from '@/lib/api';
+import { Logo } from '@/app/components/Logo';
 
 const PENDING_KEY = 'pendingOAuth';
 
@@ -61,6 +62,11 @@ export function CompleteSignupPage() {
     return (
         <div className="min-h-dvh flex items-center justify-center bg-background px-4 py-10.5">
             <div className="w-full max-w-md">
+                <div className="flex justify-center mb-6">
+                    <Link to="/home" className="inline-flex items-center transition-opacity hover:opacity-90">
+                        <Logo size="lg" />
+                    </Link>
+                </div>
                 <div className="bg-card rounded-lg border border-border p-6.5">
                     <h1 className="text-2xl font-semibold text-foreground text-center mb-2">{t('completeSignup.title')}</h1>
                     <p className="text-muted-foreground text-sm text-center mb-8">

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { Logo } from '@/app/components/Logo';
 
 export function Footer() {
     const { t } = useTranslation();
@@ -18,8 +19,8 @@ export function Footer() {
             <div className="max-w-7xl mx-auto px-4 sm:px-6.5 py-10.5">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-6.5 mb-6.5">
                     <div>
-                        <Link to="/home" className="text-lg font-semibold text-foreground no-underline">
-                            RentMate
+                        <Link to="/home" className="no-underline inline-block mb-1">
+                            <Logo size="md" />
                         </Link>
                         <p className="text-sm text-muted-foreground mt-1.5 mb-0 max-w-xs">
                             {getT('home.whyRentMateSubtitle', 'Nền tảng cho thuê phòng trọ và ở ghép an toàn, tiện lợi.')}

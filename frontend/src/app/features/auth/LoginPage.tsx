@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Alert, Button, Card, Divider, Form, Input, Typography } from 'antd';
 import { useAuth } from '@/app/context/useAuth';
 import { getRedirectByRole } from '@/lib/auth/roleRedirect';
+import { Logo } from '@/app/components/Logo';
 
 const { Title, Paragraph } = Typography;
 
@@ -58,6 +59,11 @@ export function LoginPage() {
     return (
         <div className="min-h-dvh flex items-center justify-center bg-background px-4 py-10.5">
             <div className="w-full max-w-md">
+                <div className="flex justify-center mb-6">
+                    <Link to="/home" className="inline-flex items-center transition-opacity hover:opacity-90">
+                        <Logo size="lg" />
+                    </Link>
+                </div>
                 <Card className="rounded-lg border-border [&_.ant-card-body]:!p-5 sm:[&_.ant-card-body]:!p-6.5" styles={{ body: { padding: 0 } }}>
                     <div className="text-center mb-6.5">
                         <Title level={1} className="!text-2xl !font-semibold !mb-1">{t('auth.login')}</Title>

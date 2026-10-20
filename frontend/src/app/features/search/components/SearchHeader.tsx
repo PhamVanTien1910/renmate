@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { Heart } from 'lucide-react';
 import { useFavorites } from '@/app/context/useFavorites';
+import { Logo } from '@/app/components/Logo';
 
 interface SearchHeaderProps {
     title?: string;
@@ -18,8 +19,8 @@ export function SearchHeader({
         <header data-ui className="bg-card border-b border-border sticky top-0 z-40">
             <div className="max-w-7xl mx-auto px-4 sm:px-6.5 py-6.5">
                 <div className="flex items-center justify-between mb-4">
-                    <Link to="/home" className="no-underline">
-                        <span className="text-lg font-semibold text-foreground">RentMate</span>
+                    <Link to="/home" className="no-underline flex items-center">
+                        <Logo size="md" />
                     </Link>
                     <button
                         type="button"

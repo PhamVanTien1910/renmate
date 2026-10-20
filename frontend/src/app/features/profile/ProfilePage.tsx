@@ -1,14 +1,16 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Header } from '@/app/features/home/components';
 import {
     User, Heart, Sliders, Loader2, Save, Mail, Phone, Check,
-    Sparkles, MapPin, Banknote, Crown, X,
-    Users, Home, Calendar, Star, Languages,
-    Volume2, ChevronDown,
-    CreditCard, Building2, AlertCircle, ExternalLink, RefreshCw, Lock,
+    MapPin, Banknote, Crown, X,
+    Users, Calendar, Star,
+    ChevronDown,
+    CreditCard, AlertCircle, ExternalLink, RefreshCw, Lock,
     CheckCircle2, XCircle, Clock3, ArrowRight, MessageCircle, Flag, Eye,
+    Cigarette, CigaretteOff, PawPrint, Laptop, Sparkles, Moon,
+    Volume2, UtensilsCrossed, ShieldCheck,
 } from 'lucide-react';
 import { useAuth } from '@/app/context/useAuth';
 import { ImageUpload } from '@/app/components/ImageUpload';
@@ -44,10 +46,10 @@ import type { ProvinceItem, WardItem } from '@/lib/provinces-api';
 
 type Tab = 'profile' | 'lifestyle' | 'preference' | 'bookings';
 
-// ─── Option sets ────────────────────────────────────────────────────────────
+// ─── Option sets (without emoji, crisp descriptions) ──────────────────────────
 
 const PROFILE_GENDER_OPTIONS = [
-    { value: '', label: '— Chọn —' },
+    { value: '', label: 'Chọn giới tính' },
     { value: 'Nam', label: 'Nam' },
     { value: 'Nữ', label: 'Nữ' },
     { value: 'Khác', label: 'Khác' },
@@ -55,100 +57,111 @@ const PROFILE_GENDER_OPTIONS = [
 ];
 
 const SLEEP_SCHEDULE_OPTIONS = [
-    { value: '', label: '— Chọn —' },
-    { value: 'Sớm (trước 22h)', label: '🌙 Sớm (trước 22h)' },
-    { value: 'Bình thường (22h-0h)', label: '🌛 Bình thường (22h–0h)' },
-    { value: 'Khuya (sau 0h)', label: '🦉 Khuya (sau 0h)' },
+    { value: '', label: 'Chọn giờ ngủ' },
+    { value: 'Sớm (trước 22h)', label: 'Sớm (trước 22:00)' },
+    { value: 'Bình thường (22h-0h)', label: 'Bình thường (22:00 - 00:00)' },
+    { value: 'Khuya (sau 0h)', label: 'Khuya (sau 00:00)' },
 ];
 
 const SOCIAL_LEVEL_OPTIONS = [
-    { value: '', label: '— Chọn —' },
-    { value: 'Thấp', label: '🔇 Hướng nội' },
-    { value: 'Trung bình', label: '💬 Bình thường' },
-    { value: 'Cao', label: '🎉 Rất thích giao lưu' },
+    { value: '', label: 'Chọn mức độ' },
+    { value: 'Thấp', label: 'Hướng nội, thích yên tĩnh' },
+    { value: 'Trung bình', label: 'Hòa đồng, vừa phải' },
+    { value: 'Cao', label: 'Cởi mở, thích giao lưu' },
 ];
 
 const CLEANLINESS_OPTIONS = [
-    { value: '', label: '— Chọn —' },
-    { value: 'Rất sạch', label: '✨ Rất sạch sẽ' },
-    { value: 'Bình thường', label: '😐 Bình thường' },
-    { value: 'Không quan tâm', label: '🤷 Không quan tâm' },
+    { value: '', label: 'Chọn mức độ' },
+    { value: 'Rất sạch', label: 'Rất sạch sẽ, kỷ luật' },
+    { value: 'Bình thường', label: 'Gọn gàng vừa phải' },
+    { value: 'Không quan tâm', label: 'Thoải mái' },
 ];
 
 const NOISE_TOLERANCE_OPTIONS = [
-    { value: '', label: '— Chọn —' },
-    { value: 'Thấp', label: '🤫 Cần yên tĩnh' },
-    { value: 'Trung bình', label: '🎵 Chấp nhận được' },
-    { value: 'Cao', label: '🔊 Chịu được ồn ào' },
+    { value: '', label: 'Chọn mức độ' },
+    { value: 'Thấp', label: 'Cần yên tĩnh' },
+    { value: 'Trung bình', label: 'Mức độ vừa phải' },
+    { value: 'Cao', label: 'Thoải mái với tiếng ồn' },
 ];
 
 const GUEST_FREQUENCY_OPTIONS = [
-    { value: '', label: '— Chọn —' },
-    { value: 'Không bao giờ', label: '🚫 Không bao giờ' },
-    { value: 'Hiếm', label: '😶 Rất hiếm' },
-    { value: 'Thỉnh thoảng', label: '🙂 Thỉnh thoảng' },
+    { value: '', label: 'Chọn tần suất' },
+    { value: 'Không bao giờ', label: 'Không bao giờ' },
+    { value: 'Hiếm', label: 'Rất hiếm' },
+    { value: 'Thỉnh thoảng', label: 'Thỉnh thoảng' },
 ];
 
 const COOKING_FREQUENCY_OPTIONS = [
-    { value: '', label: '— Chọn —' },
-    { value: 'không nấu', label: '🍕 Không nấu' },
-    { value: 'ít', label: '🥡 Ít khi nấu' },
-    { value: 'thường xuyên', label: '🍳 Thường xuyên' },
+    { value: '', label: 'Chọn tần suất' },
+    { value: 'không nấu', label: 'Không nấu ăn' },
+    { value: 'ít', label: 'Ít khi nấu' },
+    { value: 'thường xuyên', label: 'Nấu ăn thường xuyên' },
 ];
 
 const ROOM_TYPE_OPTIONS = [
-    { value: '', label: '— Chọn —' },
+    { value: '', label: 'Chọn loại phòng' },
     { value: 'PRIVATE', label: 'Phòng riêng' },
     { value: 'SHARED', label: 'Ở ghép' },
     { value: 'STUDIO', label: 'Studio' },
     { value: 'APARTMENT', label: 'Căn hộ' },
 ];
 
-const INTEREST_SUGGESTIONS = ['Đọc sách', 'Thể thao', 'Âm nhạc', 'Du lịch', 'Gaming', 'Phim ảnh', 'Yoga', 'Chạy bộ', 'Nhiếp ảnh'];
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-const LANGUAGE_SUGGESTIONS = ['Tiếng Việt', 'English', '中文', '한국어', '日本語', 'Français'];
+const PREFERRED_GENDER_OPTIONS = [
+    { value: '', label: 'Không phân biệt' },
+    { value: 'Nam', label: 'Nam' },
+    { value: 'Nữ', label: 'Nữ' },
+];
+
+const INTEREST_SUGGESTIONS = ['Công nghệ', 'Đọc sách', 'Thể thao', 'Âm nhạc', 'Du lịch', 'Gaming', 'Phim ảnh', 'Yoga', 'Chạy bộ', 'Nhiếp ảnh', 'Cà phê'];
 
 // ─── Shared UI helpers ───────────────────────────────────────────────────────
 
 const inputClass =
-    'w-full h-8 px-3 bg-card border border-input rounded-md text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors text-sm';
-const labelClass = 'block text-sm font-medium text-foreground mb-1.5';
+    'w-full h-9 px-3 bg-card border border-input rounded-md text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors text-sm';
+const labelClass = 'block text-xs font-semibold text-foreground mb-1.5';
 
-function SectionCard({ title, subtitle, children }: {
+function SectionCard({ icon, title, subtitle, children }: {
     icon?: React.ReactNode;
     title: string;
     subtitle?: string;
     children: React.ReactNode;
 }) {
     return (
-        <div className="rounded-lg border border-border bg-card">
-            <div className="px-5 pt-5">
-                <h3 className="text-base font-semibold text-foreground">{title}</h3>
-                {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
+        <div className="rounded-xl border border-border bg-card">
+            <div className="px-5 pt-5 pb-1">
+                <div className="flex items-center gap-2">
+                    {icon && <span className="text-primary">{icon}</span>}
+                    <h3 className="text-base font-semibold text-foreground">{title}</h3>
+                </div>
+                {subtitle && <p className="text-xs text-muted-foreground mt-0.5">{subtitle}</p>}
             </div>
             <div className="p-5 space-y-4">{children}</div>
         </div>
     );
 }
 
-function ToggleSwitch({ checked, onChange, label, description, disabled }: {
+function ToggleSwitch({ checked, onChange, label, description, disabled, icon }: {
     checked: boolean;
     onChange: (v: boolean) => void;
     label: string;
     description?: string;
     disabled?: boolean;
+    icon?: React.ReactNode;
 }) {
     return (
-        <label className={`flex items-center justify-between gap-4 py-1 ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}>
-            <div className="min-w-0">
-                <p className="text-sm font-medium text-foreground">{label}</p>
-                {description && <p className="text-xs text-muted-foreground mt-0.5">{description}</p>}
+        <label className={`flex items-center justify-between gap-4 py-2 ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer group'}`}>
+            <div className="flex items-start gap-2.5 min-w-0">
+                {icon && <span className="mt-0.5 text-muted-foreground group-hover:text-primary transition-colors">{icon}</span>}
+                <div className="min-w-0">
+                    <p className="text-sm font-medium text-foreground">{label}</p>
+                    {description && <p className="text-xs text-muted-foreground mt-0.5">{description}</p>}
+                </div>
             </div>
             <div
                 onClick={() => !disabled && onChange(!checked)}
-                className={`relative shrink-0 w-11 h-6 rounded-full transition-colors ${checked ? 'bg-primary' : 'bg-input'}`}
+                className={`relative shrink-0 w-10 h-5 rounded-full transition-colors ${checked ? 'bg-primary' : 'bg-input'}`}
             >
-                <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full transition-transform ${checked ? 'translate-x-5' : 'translate-x-0'}`} />
+                <span className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full transition-transform ${checked ? 'translate-x-5' : 'translate-x-0'}`} />
             </div>
         </label>
     );
@@ -180,22 +193,25 @@ function PreferredDistrictsField({ preference, setPreference }: {
             {preferredSet.size > 0 && (
                 <div className="flex flex-wrap gap-1.5">
                     {Array.from(preferredSet).map((ward) => (
-                        <div key={ward} className="inline-flex items-center gap-1 bg-primary-soft text-foreground px-2.5 py-0.5 rounded-full text-xs font-medium">
+                        <div key={ward} className="inline-flex items-center gap-1 bg-primary-soft text-primary px-2.5 py-0.5 rounded-md text-xs font-medium">
                             {ward}
-                            <button type="button" onClick={() => toggleWard(ward)} className="hover:bg-muted rounded-full p-0.5">
+                            <button type="button" onClick={() => toggleWard(ward)} className="hover:bg-primary/20 rounded p-0.5">
                                 <X className="w-3 h-3" />
                             </button>
                         </div>
                     ))}
                 </div>
             )}
-            <button type="button" onClick={() => setOpen(!open)}
-                className="w-full flex items-center justify-between h-8 px-3 bg-card border border-input rounded-md text-sm text-muted-foreground hover:border-primary/50 transition-colors">
-                <span className="flex items-center gap-2"><MapPin className="w-4 h-4" /> Chọn khu vực từ danh sách</span>
+            <button
+                type="button"
+                onClick={() => setOpen(!open)}
+                className="w-full flex items-center justify-between h-9 px-3 bg-card border border-input rounded-md text-sm text-muted-foreground hover:border-primary/50 transition-colors"
+            >
+                <span className="flex items-center gap-2"><MapPin className="w-4 h-4 text-primary" /> Chọn khu vực từ danh sách</span>
                 <ChevronDown className={`w-4 h-4 transition-transform ${open ? 'rotate-180' : ''}`} />
             </button>
             {open && (
-                <div className="border border-border rounded-md bg-card p-4 space-y-2.5">
+                <div className="border border-border rounded-lg bg-card p-4 space-y-3">
                     <select value={selectedProvince} onChange={(e) => setSelectedProvince(e.target.value)} className={inputClass}>
                         <option value="">Chọn tỉnh / thành phố</option>
                         {provinces.map((p: ProvinceItem) => (
@@ -203,12 +219,16 @@ function PreferredDistrictsField({ preference, setPreference }: {
                         ))}
                     </select>
                     {wardList.length > 0 && (
-                        <div className="flex flex-wrap gap-2 max-h-40 overflow-y-auto">
+                        <div className="flex flex-wrap gap-2 max-h-40 overflow-y-auto pt-1">
                             {wardList.map((w: WardItem) => (
-                                <label key={w.code} className="flex items-center gap-1.5 cursor-pointer">
-                                    <input type="checkbox" checked={preferredSet.has(w.name)} onChange={() => toggleWard(w.name)}
-                                        className="rounded border-border text-primary" />
-                                    <span className="text-xs">{w.name}</span>
+                                <label key={w.code} className="flex items-center gap-1.5 cursor-pointer text-xs p-1 rounded hover:bg-muted">
+                                    <input
+                                        type="checkbox"
+                                        checked={preferredSet.has(w.name)}
+                                        onChange={() => toggleWard(w.name)}
+                                        className="rounded border-input text-primary accent-[#7A5197]"
+                                    />
+                                    <span>{w.name}</span>
                                 </label>
                             ))}
                         </div>
@@ -227,7 +247,7 @@ function toLifestyleForm(p: LifestyleProfileResponse | null) {
         sleep_schedule: '', wake_time: '', bedtime: '', quiet_hours_preference: '', temperature_preference: '',
         social_level: '', cleanliness: '', noise_tolerance: '',
         occupation_type: '', cooking_frequency: '', guest_frequency: '',
-        interests: '', languages: '',
+        interests: '', languages: '', deal_breakers: '',
     };
     if (!p) return defaults;
     return {
@@ -238,7 +258,9 @@ function toLifestyleForm(p: LifestyleProfileResponse | null) {
         cleanliness: p.cleanliness ?? '', noise_tolerance: p.noise_tolerance ?? '',
         occupation_type: p.occupation_type ?? '', cooking_frequency: p.cooking_frequency ?? '',
         guest_frequency: p.guest_frequency ?? '',
-        interests: (p.interests ?? []).filter(i => i !== 'Nấu ăn').join(', '), languages: (p.languages ?? []).join(', '),
+        interests: (p.interests ?? []).filter(i => i !== 'Nấu ăn').join(', '),
+        languages: (p.languages ?? []).join(', '),
+        deal_breakers: (p as unknown as { deal_breakers?: string }).deal_breakers ?? '',
     };
 }
 
@@ -255,7 +277,6 @@ function toPreferenceForm(p: UserPreferenceResponse | null) {
         lifestyle_match_weight: '' as number | '', safety_priority: '' as number | '',
     };
     if (!p) return defaults;
-    // Parse city/ward from preferred_districts if available
     const districts = p.preferred_districts ?? [];
     return {
         budget_min: p.budget_min ?? ('' as number | ''), budget_max: p.budget_max ?? ('' as number | ''),
@@ -332,7 +353,14 @@ export function ProfilePage() {
     } | null>(null);
 
     useEffect(() => {
-        if (user) setProfileForm({ fullName: user.fullName ?? '', phone: user.phone ?? '', avatarUrl: user.avatarUrl ?? '', gender: user.gender ?? '' });
+        if (user) {
+            setProfileForm({
+                fullName: user.fullName ?? '',
+                phone: user.phone ?? '',
+                avatarUrl: user.avatarUrl ?? '',
+                gender: user.gender ?? '',
+            });
+        }
     }, [user]);
 
     useEffect(() => {
@@ -349,15 +377,39 @@ export function ProfilePage() {
             .finally(() => setPreferenceLoading(false));
     }, [t]);
 
+    // Profile completion computation
+    const completionPercent = useMemo(() => {
+        let score = 0;
+        let total = 8;
+        if (profileForm.fullName.trim()) score++;
+        if (profileForm.phone.trim()) score++;
+        if (profileForm.gender.trim()) score++;
+        if (profileForm.avatarUrl.trim() || user?.avatarUrl) score++;
+        if (lifestyle.sleep_schedule) score++;
+        if (lifestyle.cleanliness) score++;
+        if (preference.budget_max) score++;
+        if (preference.preferred_districts) score++;
+        return Math.round((score / total) * 100);
+    }, [profileForm, lifestyle, preference, user]);
+
     const handleSaveProfile = async (e: React.FormEvent) => {
         e.preventDefault();
         setProfileError(null); setProfileSuccess(false); setProfileSaving(true);
         try {
-            await updateProfileRequest({ fullName: profileForm.fullName.trim(), phone: profileForm.phone.trim() || undefined, avatarUrl: profileForm.avatarUrl.trim() || undefined, gender: profileForm.gender.trim() || null });
+            await updateProfileRequest({
+                fullName: profileForm.fullName.trim(),
+                phone: profileForm.phone.trim() || undefined,
+                avatarUrl: profileForm.avatarUrl.trim() || undefined,
+                gender: profileForm.gender.trim() || null,
+            });
             await refreshUser();
-            setProfileSuccess(true); setTimeout(() => setProfileSuccess(false), 3000);
-        } catch (err) { setProfileError(err instanceof Error ? err.message : t('common.error')); }
-        finally { setProfileSaving(false); }
+            setProfileSuccess(true);
+            setTimeout(() => setProfileSuccess(false), 3000);
+        } catch (err) {
+            setProfileError(err instanceof Error ? err.message : t('common.error'));
+        } finally {
+            setProfileSaving(false);
+        }
     };
 
     const handleChangePassword = async (e: React.FormEvent) => {
@@ -405,9 +457,13 @@ export function ProfilePage() {
                 interests: lifestyle.interests ? lifestyle.interests.split(',').map((s) => s.trim()).filter(Boolean) : [],
                 languages: lifestyle.languages ? lifestyle.languages.split(',').map((s) => s.trim()).filter(Boolean) : [],
             });
-            setLifestyleSuccess(true); setTimeout(() => setLifestyleSuccess(false), 3000);
-        } catch (err) { setLifestyleError(err instanceof Error ? err.message : t('common.error')); }
-        finally { setLifestyleSaving(false); }
+            setLifestyleSuccess(true);
+            setTimeout(() => setLifestyleSuccess(false), 3000);
+        } catch (err) {
+            setLifestyleError(err instanceof Error ? err.message : t('common.error'));
+        } finally {
+            setLifestyleSaving(false);
+        }
     };
 
     const handleSavePreference = async (e: React.FormEvent) => {
@@ -434,9 +490,13 @@ export function ProfilePage() {
                 lifestyle_match_weight: preference.lifestyle_match_weight === '' ? null : Number(preference.lifestyle_match_weight),
                 safety_priority: preference.safety_priority === '' ? null : Number(preference.safety_priority),
             });
-            setPreferenceSuccess(true); setTimeout(() => setPreferenceSuccess(false), 3000);
-        } catch (err) { setPreferenceError(err instanceof Error ? err.message : t('common.error')); }
-        finally { setPreferenceSaving(false); }
+            setPreferenceSuccess(true);
+            setTimeout(() => setPreferenceSuccess(false), 3000);
+        } catch (err) {
+            setPreferenceError(err instanceof Error ? err.message : t('common.error'));
+        } finally {
+            setPreferenceSaving(false);
+        }
     };
 
     const loadBookings = async () => {
@@ -466,150 +526,291 @@ export function ProfilePage() {
 
     const avatarUrl = profileForm.avatarUrl?.trim() || user?.avatarUrl;
     const tabs: { id: Tab; label: string; icon: typeof User }[] = [
-        { id: 'profile', label: t('profile.tabBasic'), icon: User },
-        { id: 'lifestyle', label: t('profile.tabLifestyle'), icon: Heart },
-        { id: 'preference', label: t('profile.tabPreference'), icon: Sliders },
-        ...(isTenant ? [{ id: 'bookings' as Tab, label: t('profile.tabBookings'), icon: CreditCard }] : []),
+        { id: 'profile', label: 'Thông tin cá nhân', icon: User },
+        { id: 'lifestyle', label: 'Lối sống & Thói quen', icon: Heart },
+        { id: 'preference', label: 'Tiêu chí tìm phòng', icon: Sliders },
+        ...(isTenant ? [{ id: 'bookings' as Tab, label: 'Lịch sử thuê phòng', icon: CreditCard }] : []),
     ];
 
     return (
-        <div className="min-h-dvh bg-background">
+        <div className="min-h-dvh bg-background text-foreground flex flex-col font-sans">
             <Header onLogin={() => navigate('/login')} onRegister={() => navigate('/register')} />
-            <main className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-6.5">
 
-                {/* Profile header */}
-                <div className="bg-card rounded-lg border border-border p-5 mb-6.5">
-                    <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4">
-                        <div className="shrink-0">
-                            {avatarUrl ? (
-                                <img src={avatarUrl} alt="" className="w-16 h-16 rounded-full object-cover" />
-                            ) : (
-                                <img src="/avatar-facebook-mac-dinh.jpg" alt="Default Avatar" className="w-16 h-16 rounded-full object-cover" />
-                            )}
-                        </div>
-                        <div className="text-center sm:text-left flex-1 min-w-0">
-                            <h1 className="text-2xl font-semibold text-foreground truncate">{user?.fullName || t('profile.noName')}</h1>
-                            <p className="text-muted-foreground text-sm mt-0.5 flex items-center justify-center sm:justify-start gap-1.5">
-                                <Mail className="w-4 h-4 shrink-0" /><span className="truncate">{user?.email || '—'}</span>
-                            </p>
-                            <div className="flex flex-wrap items-center gap-2 mt-2.5 justify-center sm:justify-start">
-                                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-muted text-muted-foreground`}>
-                                    {user?.role === 'LANDLORD' ? t('profile.roleLandlord') : t('profile.roleTenant')}
-                                </span>
-                                {canUpgradeVip ? (
-                                    <button type="button" onClick={() => { trackEvent('vip_cta_clicked', { source: 'profile' }); navigate('/vip-plans?source=profile'); }}
-                                        className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-50 text-xs font-medium text-amber-800 hover:bg-amber-100 transition-colors">
-                                        <Crown className="h-3.5 w-3.5" />{t('profile.upgradeVip')}
-                                    </button>
-                                ) : (
-                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-xs font-medium text-emerald-800">
-                                        <Crown className="h-3.5 w-3.5" />{t('profile.vipActive')}
+            <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full space-y-6">
+
+                {/* Profile Header Card */}
+                <div className="bg-card rounded-xl border border-border p-5">
+                    <div className="flex flex-col sm:flex-row items-center sm:items-start justify-between gap-5">
+                        <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 text-center sm:text-left min-w-0">
+                            <div className="shrink-0 relative">
+                                <ImageWithFallback
+                                    src={avatarUrl || '/avatar-facebook-mac-dinh.jpg'}
+                                    alt={user?.fullName || 'Avatar'}
+                                    className="w-18 h-18 rounded-xl object-cover border border-border"
+                                />
+                                {user?.isVip && (
+                                    <span className="absolute -bottom-1 -right-1 p-1 bg-amber-500 text-white rounded-full" title="Tài khoản VIP">
+                                        <Crown className="w-3 h-3" />
                                     </span>
                                 )}
                             </div>
+
+                            <div className="min-w-0 space-y-1">
+                                <div className="flex items-center gap-2 justify-center sm:justify-start flex-wrap">
+                                    <h1 className="text-xl sm:text-2xl font-bold text-foreground truncate">
+                                        {user?.fullName || t('profile.noName')}
+                                    </h1>
+                                    <CheckCircle2 className="w-4 h-4 text-primary shrink-0" />
+                                </div>
+
+                                <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground justify-center sm:justify-start">
+                                    <span className="flex items-center gap-1 truncate">
+                                        <Mail className="w-3.5 h-3.5 shrink-0" />
+                                        <span className="truncate">{user?.email || 'Chưa cập nhật'}</span>
+                                    </span>
+                                    {user?.phone && (
+                                        <span className="flex items-center gap-1">
+                                            <Phone className="w-3.5 h-3.5 shrink-0" />
+                                            <span>{user.phone}</span>
+                                        </span>
+                                    )}
+                                </div>
+
+                                <div className="flex flex-wrap items-center gap-2 pt-1 justify-center sm:justify-start">
+                                    <span className="px-2.5 py-0.5 rounded-md text-xs font-medium bg-muted text-foreground">
+                                        {user?.role === 'LANDLORD' ? 'Chủ nhà' : 'Người thuê phòng'}
+                                    </span>
+
+                                    {canUpgradeVip ? (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                trackEvent('vip_cta_clicked', { source: 'profile' });
+                                                navigate('/vip-plans?source=profile');
+                                            }}
+                                            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-amber-50 text-xs font-semibold text-amber-800 hover:bg-amber-100 border border-amber-200 transition-colors"
+                                        >
+                                            <Crown className="w-3 h-3 text-amber-600" />
+                                            Nâng cấp VIP
+                                        </button>
+                                    ) : (
+                                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-emerald-50 text-xs font-semibold text-emerald-800 border border-emerald-200">
+                                            <Crown className="w-3 h-3 text-emerald-600" />
+                                            VIP Thành viên
+                                        </span>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Profile Completion Indicator */}
+                        <div className="w-full sm:w-48 bg-muted/50 border border-border/80 rounded-lg p-3 shrink-0 text-left">
+                            <div className="flex items-center justify-between text-xs mb-1">
+                                <span className="text-muted-foreground font-medium">Hồ sơ hoàn thiện</span>
+                                <span className="font-bold tabular-nums text-foreground">{completionPercent}%</span>
+                            </div>
+                            <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden">
+                                <div
+                                    className="h-full bg-primary transition-[width] duration-300"
+                                    style={{ width: `${completionPercent}%` }}
+                                />
+                            </div>
+                            <p className="text-[11px] text-muted-foreground mt-1.5 leading-tight">
+                                {completionPercent >= 80 ? 'Hồ sơ đã đầy đủ thông tin' : 'Hoàn thiện để tăng tỷ lệ kết nối'}
+                            </p>
                         </div>
                     </div>
                 </div>
 
-                {/* Tab bar */}
-                <div className="flex flex-wrap gap-1 mb-6.5 border-b border-border">
+                {/* Tab Navigation */}
+                <div className="flex items-center gap-1 border-b border-border overflow-x-auto scrollbar-none">
                     {tabs.map((t) => (
-                        <button key={t.id} type="button" onClick={() => setTab(t.id)}
-                            className={`flex items-center gap-1.5 h-10 px-4 -mb-px border-b-2 text-sm transition-colors shrink-0 touch-manipulation ${tab === t.id ? 'border-primary text-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
-                            <t.icon className="w-4 h-4" strokeWidth={2} />{t.label}
+                        <button
+                            key={t.id}
+                            type="button"
+                            onClick={() => setTab(t.id)}
+                            className={`flex items-center gap-2 h-10 px-4 text-xs font-medium border-b-2 transition-colors shrink-0 ${tab === t.id
+                                ? 'border-primary text-foreground font-semibold'
+                                : 'border-transparent text-muted-foreground hover:text-foreground'
+                                }`}
+                        >
+                            <t.icon className="w-4 h-4" />
+                            <span>{t.label}</span>
                         </button>
                     ))}
                 </div>
 
                 {/* ── PROFILE TAB ── */}
                 {tab === 'profile' && (
-                    <div className="space-y-4">
-                        <div className="bg-card rounded-lg border border-border">
-                            <div className="px-5 pt-5">
-                                <h2 className="text-lg font-semibold text-foreground">
-                                    {t('profile.sectionBasic')}
-                                </h2>
-                                <p className="text-muted-foreground text-sm">{t('profile.sectionBasicSub')}</p>
-                            </div>
-                            <form onSubmit={handleSaveProfile} className="p-5 space-y-4">
-                                {profileError && <div className="p-2.5 bg-red-50 rounded-md text-red-800 text-sm">{profileError}</div>}
-                                {profileSuccess && (
-                                    <div className="p-2.5 bg-emerald-50 rounded-md text-emerald-800 text-sm flex items-center gap-2">
-                                        <Check className="w-4 h-4 shrink-0" />{t('profile.savedChanges')}
+                    <div className="space-y-5">
+                        <SectionCard
+                            icon={<User className="w-4 h-4" />}
+                            title="Thông tin cơ bản"
+                            subtitle="Họ tên, ảnh đại diện và thông tin liên lạc của bạn"
+                        >
+                            <form onSubmit={handleSaveProfile} className="space-y-4">
+                                {profileError && (
+                                    <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-rose-700 text-xs">
+                                        {profileError}
                                     </div>
                                 )}
-                                <div>
-                                    <label className={labelClass}>{t('profile.fullName')}</label>
-                                    <input value={profileForm.fullName} onChange={(e) => setProfileForm((f) => ({ ...f, fullName: e.target.value }))} className={inputClass} placeholder="Nguyễn Văn A" required />
-                                </div>
-                                <div>
-                                    <label className={labelClass}>{t('profile.email')}</label>
-                                    <input type="email" value={user?.email ?? ''} disabled className="w-full h-8 px-3 bg-muted border border-border rounded-md text-muted-foreground cursor-not-allowed text-sm" />
-                                    <p className="text-xs text-muted-foreground mt-1">{t('profile.emailNote')}</p>
-                                </div>
-                                <div>
-                                    <label className={labelClass}>{t('profile.phone')}</label>
-                                    <div className="relative">
-                                        <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                                        <input type="tel" value={profileForm.phone} onChange={(e) => setProfileForm((f) => ({ ...f, phone: e.target.value }))} placeholder="0123456789" className={`${inputClass} pl-9`} />
+                                {profileSuccess && (
+                                    <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-800 text-xs flex items-center gap-2">
+                                        <Check className="w-4 h-4 shrink-0 text-emerald-600" />
+                                        <span>Đã lưu thông tin cá nhân thành công</span>
+                                    </div>
+                                )}
+
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div>
+                                        <label className={labelClass}>Họ và tên</label>
+                                        <input
+                                            value={profileForm.fullName}
+                                            onChange={(e) => setProfileForm((f) => ({ ...f, fullName: e.target.value }))}
+                                            className={inputClass}
+                                            placeholder="Nguyễn Văn A"
+                                            required
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label className={labelClass}>Số điện thoại</label>
+                                        <div className="relative">
+                                            <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                                            <input
+                                                type="tel"
+                                                value={profileForm.phone}
+                                                onChange={(e) => setProfileForm((f) => ({ ...f, phone: e.target.value }))}
+                                                placeholder="0912 345 678"
+                                                className={`${inputClass} pl-9`}
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label className={labelClass}>Giới tính</label>
+                                        <select
+                                            value={profileForm.gender}
+                                            onChange={(e) => setProfileForm((f) => ({ ...f, gender: e.target.value }))}
+                                            className={inputClass}
+                                        >
+                                            {PROFILE_GENDER_OPTIONS.map((o) => (
+                                                <option key={o.value || 'empty'} value={o.value}>{o.label}</option>
+                                            ))}
+                                        </select>
+                                    </div>
+
+                                    <div>
+                                        <label className={labelClass}>Email đăng nhập</label>
+                                        <input
+                                            type="email"
+                                            value={user?.email ?? ''}
+                                            disabled
+                                            className="w-full h-9 px-3 bg-muted border border-border rounded-md text-muted-foreground cursor-not-allowed text-sm"
+                                        />
                                     </div>
                                 </div>
-                                <div>
-                                    <label className={labelClass}>{t('profile.gender')}</label>
-                                    <select value={profileForm.gender} onChange={(e) => setProfileForm((f) => ({ ...f, gender: e.target.value }))} className={inputClass}>
-                                        {PROFILE_GENDER_OPTIONS.map((o) => <option key={o.value || 'empty'} value={o.value}>{o.label}</option>)}
-                                    </select>
-                                    <p className="text-xs text-muted-foreground mt-1">{t('profile.genderNote')}</p>
-                                </div>
-                                <div>
-                                    <ImageUpload label={t('profile.avatar')} value={profileForm.avatarUrl} onChange={(url) => setProfileForm((f) => ({ ...f, avatarUrl: url }))} placeholder={t('profile.avatarPlaceholder')} previewClassName="w-16 h-16 rounded-full object-cover" />
-                                </div>
-                                <button type="submit" disabled={profileSaving} className="flex items-center gap-2 h-8 px-3 bg-primary text-primary-foreground rounded-md font-medium text-sm hover:bg-primary-hover disabled:opacity-60 transition-colors">
-                                    {profileSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}{t('profile.saveBtn')}
-                                </button>
-                            </form>
-                        </div>
 
-                        {canChangePassword ? (
-                            <div className="bg-card rounded-lg border border-border">
-                                <div className="px-5 pt-5">
-                                    <h2 className="text-lg font-semibold text-foreground">
-                                        {t('profile.sectionPassword')}
-                                    </h2>
-                                    <p className="text-muted-foreground text-sm">{t('profile.sectionPasswordSub')}</p>
+                                <div className="pt-2">
+                                    <ImageUpload
+                                        label="Ảnh đại diện"
+                                        value={profileForm.avatarUrl}
+                                        onChange={(url) => setProfileForm((f) => ({ ...f, avatarUrl: url }))}
+                                        placeholder="Tải ảnh đại diện từ thiết bị"
+                                        previewClassName="w-16 h-16 rounded-xl object-cover"
+                                    />
                                 </div>
-                                <form onSubmit={handleChangePassword} className="p-5 space-y-4">
+
+                                <div className="flex justify-end pt-2">
+                                    <button
+                                        type="submit"
+                                        disabled={profileSaving}
+                                        className="flex items-center gap-2 h-9 px-4 bg-primary text-white rounded-md font-semibold text-xs hover:bg-primary-hover disabled:opacity-60 transition-colors"
+                                    >
+                                        {profileSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                                        <span>Lưu thay đổi</span>
+                                    </button>
+                                </div>
+                            </form>
+                        </SectionCard>
+
+                        {/* Password Section */}
+                        {canChangePassword ? (
+                            <SectionCard
+                                icon={<Lock className="w-4 h-4" />}
+                                title="Bảo mật & Mật khẩu"
+                                subtitle="Đổi mật khẩu tài khoản RentMate"
+                            >
+                                <form onSubmit={handleChangePassword} className="space-y-4">
                                     {pwSuccess && (
-                                        <div className="p-2.5 bg-emerald-50 rounded-md text-emerald-800 text-sm flex items-center gap-2">
-                                            <Check className="w-4 h-4 shrink-0" />{t('profile.passwordSuccess')}
+                                        <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-800 text-xs flex items-center gap-2">
+                                            <Check className="w-4 h-4 shrink-0 text-emerald-600" />
+                                            <span>Đổi mật khẩu thành công</span>
                                         </div>
                                     )}
-                                    {pwError && <div className="p-2.5 bg-red-50 rounded-md text-red-800 text-sm">{pwError}</div>}
+                                    {pwError && (
+                                        <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-rose-800 text-xs">
+                                            {pwError}
+                                        </div>
+                                    )}
                                     {pwFieldErrors.length > 0 && (
-                                        <ul className="list-disc pl-5 text-sm text-destructive space-y-0.5">
+                                        <ul className="list-disc pl-5 text-xs text-rose-700 space-y-0.5">
                                             {pwFieldErrors.map((msg) => <li key={msg}>{msg}</li>)}
                                         </ul>
                                     )}
-                                    <div>
-                                        <label className={labelClass}>{t('profile.currentPassword')}</label>
-                                        <input type="password" autoComplete="current-password" value={pwCurrent} onChange={(e) => setPwCurrent(e.target.value)} className={inputClass} required />
+
+                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                        <div>
+                                            <label className={labelClass}>Mật khẩu hiện tại</label>
+                                            <input
+                                                type="password"
+                                                autoComplete="current-password"
+                                                value={pwCurrent}
+                                                onChange={(e) => setPwCurrent(e.target.value)}
+                                                className={inputClass}
+                                                required
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className={labelClass}>Mật khẩu mới</label>
+                                            <input
+                                                type="password"
+                                                autoComplete="new-password"
+                                                value={pwNew}
+                                                onChange={(e) => setPwNew(e.target.value)}
+                                                className={inputClass}
+                                                required
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className={labelClass}>Xác nhận mật khẩu mới</label>
+                                            <input
+                                                type="password"
+                                                autoComplete="new-password"
+                                                value={pwConfirm}
+                                                onChange={(e) => setPwConfirm(e.target.value)}
+                                                className={inputClass}
+                                                required
+                                            />
+                                        </div>
                                     </div>
-                                    <div>
-                                        <label className={labelClass}>{t('profile.newPassword')}</label>
-                                        <input type="password" autoComplete="new-password" value={pwNew} onChange={(e) => setPwNew(e.target.value)} className={inputClass} required />
+
+                                    <div className="flex justify-end pt-2">
+                                        <button
+                                            type="submit"
+                                            disabled={pwSaving}
+                                            className="flex items-center gap-2 h-9 px-4 bg-primary text-white rounded-md font-semibold text-xs hover:bg-primary-hover disabled:opacity-60 transition-colors"
+                                        >
+                                            {pwSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Lock className="w-3.5 h-3.5" />}
+                                            <span>Cập nhật mật khẩu</span>
+                                        </button>
                                     </div>
-                                    <div>
-                                        <label className={labelClass}>{t('profile.confirmPassword')}</label>
-                                        <input type="password" autoComplete="new-password" value={pwConfirm} onChange={(e) => setPwConfirm(e.target.value)} className={inputClass} required />
-                                    </div>
-                                    <button type="submit" disabled={pwSaving} className="flex items-center gap-2 h-8 px-3 bg-primary text-primary-foreground rounded-md font-medium text-sm hover:bg-primary-hover disabled:opacity-60 transition-colors">
-                                        {pwSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Lock className="w-4 h-4" />}{t('profile.changePasswordBtn')}
-                                    </button>
                                 </form>
-                            </div>
+                            </SectionCard>
                         ) : (
-                            <div className="rounded-lg bg-muted px-4 py-2.5 text-sm text-muted-foreground">
-                                {t('profile.passwordOAuthNote')}
+                            <div className="rounded-xl border border-border bg-muted/40 p-4 text-xs text-muted-foreground flex items-center gap-2">
+                                <ShieldCheck className="w-4 h-4 text-primary shrink-0" />
+                                <span>Tài khoản đang đăng nhập thông qua xác thực phiên liên kết Google.</span>
                             </div>
                         )}
                     </div>
@@ -617,92 +818,171 @@ export function ProfilePage() {
 
                 {/* ── LIFESTYLE TAB ── */}
                 {tab === 'lifestyle' && (
-                    <div className="space-y-4">
-                        <div>
-                            <h2 className="text-lg font-semibold text-foreground">{t('profile.tabLifestyle')}</h2>
-                            <p className="text-muted-foreground text-sm">{t('profile.lifestyleSub')}</p>
-                        </div>
+                    <div className="space-y-5">
                         {lifestyleLoading ? (
-                            <div className="p-6.5 text-center text-sm text-muted-foreground flex items-center justify-center gap-2"><Loader2 className="w-4 h-4 animate-spin" />{t('common.loading')}</div>
+                            <div className="p-16 text-center text-xs text-muted-foreground flex flex-col items-center justify-center gap-2">
+                                <Loader2 className="w-5 h-5 animate-spin text-primary" />
+                                <span>Đang tải thông tin lối sống...</span>
+                            </div>
                         ) : (
-                            <form onSubmit={handleSaveLifestyle} className="space-y-4">
-                                {lifestyleError && <div className="p-2.5 bg-red-50 rounded-md text-red-800 text-sm">{lifestyleError}</div>}
-                                {lifestyleSuccess && <div className="p-2.5 bg-emerald-50 rounded-md text-emerald-800 text-sm flex items-center gap-2"><Check className="w-4 h-4 shrink-0" />{t('profile.savedLifestyle')}</div>}
+                            <form onSubmit={handleSaveLifestyle} className="space-y-5">
+                                {lifestyleError && (
+                                    <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-rose-800 text-xs">
+                                        {lifestyleError}
+                                    </div>
+                                )}
+                                {lifestyleSuccess && (
+                                    <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-800 text-xs flex items-center gap-2">
+                                        <Check className="w-4 h-4 shrink-0 text-emerald-600" />
+                                        <span>Đã lưu phong cách sống thành công</span>
+                                    </div>
+                                )}
 
-                                {/* Habits */}
-                                <SectionCard title={t('profile.habits')} subtitle={t('profile.habitsSub')}>
+                                {/* Habits Switchers */}
+                                <SectionCard
+                                    icon={<Heart className="w-4 h-4" />}
+                                    title="Thói quen sinh hoạt"
+                                    subtitle="Các đặc điểm chính giúp tìm bạn cùng phòng tương thích"
+                                >
                                     <div className="divide-y divide-border">
-                                        <div className="pb-2.5"><ToggleSwitch checked={lifestyle.smoking} onChange={(v) => setLifestyle((l) => ({ ...l, smoking: v }))} label={t('profile.smoking')} description={t('profile.smokingDesc')} /></div>
-                                        <div className="py-2.5"><ToggleSwitch checked={lifestyle.pets_allowed} onChange={(v) => setLifestyle((l) => ({ ...l, pets_allowed: v }))} label={t('profile.pets')} description={t('profile.petsDesc')} /></div>
-                                        <div className="pt-2.5"><ToggleSwitch checked={lifestyle.work_from_home} onChange={(v) => setLifestyle((l) => ({ ...l, work_from_home: v }))} label={t('profile.wfh')} description={t('profile.wfhDesc')} /></div>
+                                        <ToggleSwitch
+                                            icon={<CigaretteOff className="w-4 h-4" />}
+                                            checked={lifestyle.smoking}
+                                            onChange={(v) => setLifestyle((l) => ({ ...l, smoking: v }))}
+                                            label="Hút thuốc"
+                                            description="Bật nếu bạn có hút thuốc"
+                                        />
+                                        <ToggleSwitch
+                                            icon={<PawPrint className="w-4 h-4" />}
+                                            checked={lifestyle.pets_allowed}
+                                            onChange={(v) => setLifestyle((l) => ({ ...l, pets_allowed: v }))}
+                                            label="Nuôi thú cưng"
+                                            description="Bật nếu bạn đang nuôi hoặc muốn ở cùng thú cưng"
+                                        />
+                                        <ToggleSwitch
+                                            icon={<Laptop className="w-4 h-4" />}
+                                            checked={lifestyle.work_from_home}
+                                            onChange={(l) => setLifestyle((prev) => ({ ...prev, work_from_home: l }))}
+                                            label="Làm việc tại nhà (WFH)"
+                                            description="Làm việc từ xa hoặc học tập thường xuyên tại phòng"
+                                        />
                                     </div>
                                 </SectionCard>
 
-                                {/* Personality & Daily Life */}
-                                <SectionCard title={t('profile.personality')} subtitle={t('profile.personalitySub')}>
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                {/* Personality & Schedule */}
+                                <SectionCard
+                                    icon={<Sparkles className="w-4 h-4" />}
+                                    title="Giờ giấc & Môi trường sống"
+                                    subtitle="Tiêu chí đánh giá mức độ tương thích môi trường sinh hoạt"
+                                >
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         <div>
                                             <label className={labelClass}>Mức độ giao tiếp</label>
-                                            <select value={lifestyle.social_level} onChange={(e) => setLifestyle((l) => ({ ...l, social_level: e.target.value }))} className={inputClass}>
-                                                {SOCIAL_LEVEL_OPTIONS.map((o) => <option key={o.value || 'empty'} value={o.value}>{o.label}</option>)}
+                                            <select
+                                                value={lifestyle.social_level}
+                                                onChange={(e) => setLifestyle((l) => ({ ...l, social_level: e.target.value }))}
+                                                className={inputClass}
+                                            >
+                                                {SOCIAL_LEVEL_OPTIONS.map((o) => (
+                                                    <option key={o.value || 'empty'} value={o.value}>{o.label}</option>
+                                                ))}
                                             </select>
                                         </div>
+
                                         <div>
-                                            <label className={labelClass}>{t('profile.noiseTolerance')}</label>
-                                            <select value={lifestyle.noise_tolerance} onChange={(e) => setLifestyle((l) => ({ ...l, noise_tolerance: e.target.value }))} className={inputClass}>
-                                                {NOISE_TOLERANCE_OPTIONS.map((o) => <option key={o.value || 'empty'} value={o.value}>{o.label}</option>)}
+                                            <label className={labelClass}>Mức độ chịu ồn</label>
+                                            <select
+                                                value={lifestyle.noise_tolerance}
+                                                onChange={(e) => setLifestyle((l) => ({ ...l, noise_tolerance: e.target.value }))}
+                                                className={inputClass}
+                                            >
+                                                {NOISE_TOLERANCE_OPTIONS.map((o) => (
+                                                    <option key={o.value || 'empty'} value={o.value}>{o.label}</option>
+                                                ))}
                                             </select>
                                         </div>
+
                                         <div>
-                                            <label className={labelClass}>{t('profile.cleanliness')}</label>
-                                            <select value={lifestyle.cleanliness} onChange={(e) => setLifestyle((l) => ({ ...l, cleanliness: e.target.value }))} className={inputClass}>
-                                                {CLEANLINESS_OPTIONS.map((o) => <option key={o.value || 'empty'} value={o.value}>{o.label}</option>)}
+                                            <label className={labelClass}>Mức độ sạch sẽ</label>
+                                            <select
+                                                value={lifestyle.cleanliness}
+                                                onChange={(e) => setLifestyle((l) => ({ ...l, cleanliness: e.target.value }))}
+                                                className={inputClass}
+                                            >
+                                                {CLEANLINESS_OPTIONS.map((o) => (
+                                                    <option key={o.value || 'empty'} value={o.value}>{o.label}</option>
+                                                ))}
                                             </select>
                                         </div>
+
                                         <div>
-                                            <label className={labelClass}>{t('profile.guestFreq')}</label>
-                                            <select value={lifestyle.guest_frequency} onChange={(e) => setLifestyle((l) => ({ ...l, guest_frequency: e.target.value }))} className={inputClass}>
-                                                {GUEST_FREQUENCY_OPTIONS.map((o) => <option key={o.value || 'empty'} value={o.value}>{o.label}</option>)}
+                                            <label className={labelClass}>Tần suất đón khách</label>
+                                            <select
+                                                value={lifestyle.guest_frequency}
+                                                onChange={(e) => setLifestyle((l) => ({ ...l, guest_frequency: e.target.value }))}
+                                                className={inputClass}
+                                            >
+                                                {GUEST_FREQUENCY_OPTIONS.map((o) => (
+                                                    <option key={o.value || 'empty'} value={o.value}>{o.label}</option>
+                                                ))}
                                             </select>
                                         </div>
+
                                         <div>
-                                            <label className={labelClass}>Nấu ăn</label>
-                                            <select value={lifestyle.cooking_frequency} onChange={(e) => setLifestyle((l) => ({ ...l, cooking_frequency: e.target.value }))} className={inputClass}>
-                                                {COOKING_FREQUENCY_OPTIONS.map((o) => <option key={o.value || 'empty'} value={o.value}>{o.label}</option>)}
+                                            <label className={labelClass}>Nấu ăn tại phòng</label>
+                                            <select
+                                                value={lifestyle.cooking_frequency}
+                                                onChange={(e) => setLifestyle((l) => ({ ...l, cooking_frequency: e.target.value }))}
+                                                className={inputClass}
+                                            >
+                                                {COOKING_FREQUENCY_OPTIONS.map((o) => (
+                                                    <option key={o.value || 'empty'} value={o.value}>{o.label}</option>
+                                                ))}
                                             </select>
                                         </div>
+
                                         <div>
-                                            <label className={labelClass}>{t('profile.sleepHabit')}</label>
-                                            <select value={lifestyle.sleep_schedule} onChange={(e) => setLifestyle((l) => ({ ...l, sleep_schedule: e.target.value }))} className={inputClass}>
-                                                {SLEEP_SCHEDULE_OPTIONS.map((o) => <option key={o.value || 'empty'} value={o.value}>{o.label}</option>)}
+                                            <label className={labelClass}>Khung giờ đi ngủ</label>
+                                            <select
+                                                value={lifestyle.sleep_schedule}
+                                                onChange={(e) => setLifestyle((l) => ({ ...l, sleep_schedule: e.target.value }))}
+                                                className={inputClass}
+                                            >
+                                                {SLEEP_SCHEDULE_OPTIONS.map((o) => (
+                                                    <option key={o.value || 'empty'} value={o.value}>{o.label}</option>
+                                                ))}
                                             </select>
                                         </div>
                                     </div>
                                 </SectionCard>
 
                                 {/* Interests */}
-                                <SectionCard title={t('profile.interests')} subtitle={t('profile.interestsLangSub')}>
+                                <SectionCard
+                                    icon={<Star className="w-4 h-4" />}
+                                    title="Sở thích cá nhân"
+                                    subtitle="Chọn các sở thích để kết nối với bạn cùng phòng có cùng gu"
+                                >
                                     <div className="flex flex-wrap gap-2">
                                         {INTEREST_SUGGESTIONS.map((interest) => {
-                                            const currentInterests = lifestyle.interests ? lifestyle.interests.split(',').map(s => s.trim()).filter(Boolean) : [];
-                                            const selected = currentInterests.some(i => i.toLowerCase() === interest.toLowerCase());
+                                            const currentInterests = lifestyle.interests ? lifestyle.interests.split(',').map((s) => s.trim()).filter(Boolean) : [];
+                                            const selected = currentInterests.some((i) => i.toLowerCase() === interest.toLowerCase());
                                             return (
                                                 <button
                                                     key={interest}
                                                     type="button"
                                                     onClick={() => setLifestyle((l) => {
-                                                        const interestsList = l.interests ? l.interests.split(',').map(s => s.trim()).filter(Boolean) : [];
+                                                        const interestsList = l.interests ? l.interests.split(',').map((s) => s.trim()).filter(Boolean) : [];
                                                         const newInterests = selected
-                                                            ? interestsList.filter(i => i.toLowerCase() !== interest.toLowerCase())
+                                                            ? interestsList.filter((i) => i.toLowerCase() !== interest.toLowerCase())
                                                             : [...interestsList, interest];
                                                         return {
                                                             ...l,
                                                             interests: newInterests.join(', '),
                                                         };
                                                     })}
-                                                    className={`h-8 px-3 rounded-full text-sm border transition-colors ${selected
-                                                        ? 'bg-primary-soft text-foreground border-primary font-medium'
-                                                        : 'bg-card text-foreground border-border hover:bg-muted'
+                                                    className={`h-8 px-3 rounded-md text-xs font-medium border transition-colors ${selected
+                                                        ? 'bg-primary-soft text-primary border-primary/40 font-semibold'
+                                                        : 'bg-card text-muted-foreground border-input hover:text-foreground hover:bg-muted'
                                                         }`}
                                                 >
                                                     {interest}
@@ -712,9 +992,16 @@ export function ProfilePage() {
                                     </div>
                                 </SectionCard>
 
-                                <button type="submit" disabled={lifestyleSaving} className="flex items-center gap-2 h-8 px-3 bg-primary text-primary-foreground rounded-md font-medium text-sm hover:bg-primary-hover disabled:opacity-60 transition-colors">
-                                    {lifestyleSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}{t('profile.saveLifestyle')}
-                                </button>
+                                <div className="flex justify-end pt-2">
+                                    <button
+                                        type="submit"
+                                        disabled={lifestyleSaving}
+                                        className="flex items-center gap-2 h-9 px-4 bg-primary text-white rounded-md font-semibold text-xs hover:bg-primary-hover disabled:opacity-60 transition-colors"
+                                    >
+                                        {lifestyleSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                                        <span>Lưu lối sống</span>
+                                    </button>
+                                </div>
                             </form>
                         )}
                     </div>
@@ -722,61 +1009,124 @@ export function ProfilePage() {
 
                 {/* ── PREFERENCE TAB ── */}
                 {tab === 'preference' && (
-                    <div className="space-y-4">
-                        <div>
-                            <h2 className="text-lg font-semibold text-foreground">{t('profile.tabPreference')}</h2>
-                            <p className="text-muted-foreground text-sm">{t('profile.preferenceSub')}</p>
-                        </div>
+                    <div className="space-y-5">
                         {preferenceLoading ? (
-                            <div className="p-6.5 text-center text-sm text-muted-foreground flex items-center justify-center gap-2"><Loader2 className="w-4 h-4 animate-spin" />{t('common.loading')}</div>
+                            <div className="p-16 text-center text-xs text-muted-foreground flex flex-col items-center justify-center gap-2">
+                                <Loader2 className="w-5 h-5 animate-spin text-primary" />
+                                <span>Đang tải tiêu chí tìm phòng...</span>
+                            </div>
                         ) : (
-                            <form onSubmit={handleSavePreference} className="space-y-4">
-                                {preferenceError && <div className="p-2.5 bg-red-50 rounded-md text-red-800 text-sm">{preferenceError}</div>}
-                                {preferenceSuccess && <div className="p-2.5 bg-emerald-50 rounded-md text-emerald-800 text-sm flex items-center gap-2"><Check className="w-4 h-4 shrink-0" />{t('profile.savedPreference')}</div>}
+                            <form onSubmit={handleSavePreference} className="space-y-5">
+                                {preferenceError && (
+                                    <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-rose-800 text-xs">
+                                        {preferenceError}
+                                    </div>
+                                )}
+                                {preferenceSuccess && (
+                                    <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-800 text-xs flex items-center gap-2">
+                                        <Check className="w-4 h-4 shrink-0 text-emerald-600" />
+                                        <span>Đã lưu tiêu chí tìm phòng thành công</span>
+                                    </div>
+                                )}
 
                                 {/* Budget */}
-                                <SectionCard title={t('profile.budget')} subtitle={t('profile.budgetSub')}>
-                                    <div className="grid grid-cols-2 gap-3">
+                                <SectionCard
+                                    icon={<Banknote className="w-4 h-4" />}
+                                    title="Khoảng ngân sách dự kiến"
+                                    subtitle="Ngân sách mỗi tháng cho tiền thuê phòng"
+                                >
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         <div>
-                                            <label className={labelClass}>{t('profile.budgetMin')}</label>
-                                            <input type="number" value={preference.budget_min} onChange={(e) => setPreference((p) => ({ ...p, budget_min: e.target.value === '' ? '' : Number(e.target.value) }))} placeholder="0" min={0} className={inputClass} />
+                                            <label className={labelClass}>Ngân sách tối thiểu (VNĐ)</label>
+                                            <input
+                                                type="number"
+                                                value={preference.budget_min}
+                                                onChange={(e) => setPreference((p) => ({ ...p, budget_min: e.target.value === '' ? '' : Number(e.target.value) }))}
+                                                placeholder="VD: 1500000"
+                                                min={0}
+                                                step={100000}
+                                                className={inputClass}
+                                            />
                                         </div>
                                         <div>
-                                            <label className={labelClass}>{t('profile.budgetMax')}</label>
-                                            <input type="number" value={preference.budget_max} onChange={(e) => setPreference((p) => ({ ...p, budget_max: e.target.value === '' ? '' : Number(e.target.value) }))} placeholder="VD: 5000000" min={0} className={inputClass} />
+                                            <label className={labelClass}>Ngân sách tối đa (VNĐ)</label>
+                                            <input
+                                                type="number"
+                                                value={preference.budget_max}
+                                                onChange={(e) => setPreference((p) => ({ ...p, budget_max: e.target.value === '' ? '' : Number(e.target.value) }))}
+                                                placeholder="VD: 3500000"
+                                                min={0}
+                                                step={100000}
+                                                className={inputClass}
+                                            />
                                         </div>
                                     </div>
                                 </SectionCard>
 
                                 {/* Location */}
-                                <SectionCard title={t('profile.location')} subtitle={t('profile.locationSub')}>
-                                    <div>
-                                        <label className={labelClass}>{t('profile.preferredWard')}</label>
-                                        <p className="text-xs text-muted-foreground mb-2">{t('profile.preferredWardNote')}</p>
-                                        <PreferredDistrictsField preference={preference} setPreference={setPreference} />
-                                    </div>
+                                <SectionCard
+                                    icon={<MapPin className="w-4 h-4" />}
+                                    title="Khu vực mong muốn"
+                                    subtitle="Chọn các quận hoặc khu vực bạn ưu tiên thuê"
+                                >
+                                    <PreferredDistrictsField preference={preference} setPreference={setPreference} />
                                 </SectionCard>
 
-                                {/* Room requirements */}
-                                <SectionCard title={t('profile.roomReq')} subtitle={t('profile.roomReqSub')}>
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                {/* Room Requirements & Roommate Preferences */}
+                                <SectionCard
+                                    icon={<Users className="w-4 h-4" />}
+                                    title="Yêu cầu phòng & Bạn cùng phòng"
+                                    subtitle="Loại phòng và đối tượng bạn cùng phòng mong muốn"
+                                >
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         <div>
-                                            <label className={labelClass}>{t('profile.preferredRoomType')}</label>
-                                            <select value={preference.room_type} onChange={(e) => setPreference((p) => ({ ...p, room_type: e.target.value }))} className={inputClass}>
-                                                {ROOM_TYPE_OPTIONS.map((o) => <option key={o.value || 'empty'} value={o.value}>{o.label}</option>)}
+                                            <label className={labelClass}>Loại phòng</label>
+                                            <select
+                                                value={preference.room_type}
+                                                onChange={(e) => setPreference((p) => ({ ...p, room_type: e.target.value }))}
+                                                className={inputClass}
+                                            >
+                                                {ROOM_TYPE_OPTIONS.map((o) => (
+                                                    <option key={o.value || 'empty'} value={o.value}>{o.label}</option>
+                                                ))}
                                             </select>
                                         </div>
-                                        <div className="flex items-end pb-1">
-                                            <ToggleSwitch checked={preference.pet_friendly === true} onChange={(v) => setPreference((p) => ({ ...p, pet_friendly: v ? true : null }))} label={t('profile.petFriendly')} description={t('profile.petFriendlyDesc')} />
+
+                                        <div>
+                                            <label className={labelClass}>Giới tính bạn cùng phòng</label>
+                                            <select
+                                                value={preference.preferred_gender}
+                                                onChange={(e) => setPreference((p) => ({ ...p, preferred_gender: e.target.value }))}
+                                                className={inputClass}
+                                            >
+                                                {PREFERRED_GENDER_OPTIONS.map((o) => (
+                                                    <option key={o.value || 'empty'} value={o.value}>{o.label}</option>
+                                                ))}
+                                            </select>
                                         </div>
+                                    </div>
+
+                                    <div className="pt-2">
+                                        <ToggleSwitch
+                                            icon={<PawPrint className="w-4 h-4" />}
+                                            checked={preference.pet_friendly === true}
+                                            onChange={(v) => setPreference((p) => ({ ...p, pet_friendly: v ? true : null }))}
+                                            label="Phòng chấp nhận thú cưng"
+                                            description="Chỉ tìm phòng trọ cho phép nuôi mèo/chó"
+                                        />
                                     </div>
                                 </SectionCard>
 
-
-
-                                <button type="submit" disabled={preferenceSaving} className="flex items-center gap-2 h-8 px-3 bg-primary text-primary-foreground rounded-md font-medium text-sm hover:bg-primary-hover disabled:opacity-60 transition-colors">
-                                    {preferenceSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}{t('profile.savePreference')}
-                                </button>
+                                <div className="flex justify-end pt-2">
+                                    <button
+                                        type="submit"
+                                        disabled={preferenceSaving}
+                                        className="flex items-center gap-2 h-9 px-4 bg-primary text-white rounded-md font-semibold text-xs hover:bg-primary-hover disabled:opacity-60 transition-colors"
+                                    >
+                                        {preferenceSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                                        <span>Lưu tiêu chí tìm phòng</span>
+                                    </button>
+                                </div>
                             </form>
                         )}
                     </div>
@@ -784,39 +1134,49 @@ export function ProfilePage() {
 
                 {/* ── BOOKINGS & PAYMENTS TAB ── */}
                 {tab === 'bookings' && isTenant && (
-                    <div className="space-y-6.5">
+                    <div className="space-y-6">
                         <div className="flex items-center justify-between">
                             <div>
-                                <h2 className="text-lg font-semibold text-foreground">{t('profile.tabBookings')}</h2>
-                                <p className="text-muted-foreground text-sm">{t('profile.bookingsSub')}</p>
+                                <h2 className="text-base font-semibold text-foreground">Lịch sử đặt cọc & thuê phòng</h2>
+                                <p className="text-xs text-muted-foreground">Quản lý giao dịch cọc phòng và đánh giá trải nghiệm thuê</p>
                             </div>
-                            <button type="button" onClick={loadBookings} disabled={bookingsLoading}
-                                className="flex items-center gap-1.5 h-8 px-3 text-sm font-medium rounded-md border border-border hover:bg-muted transition-colors disabled:opacity-50">
-                                <RefreshCw className={`w-4 h-4 ${bookingsLoading ? 'animate-spin' : ''}`} />{t('profile.refresh')}
+                            <button
+                                type="button"
+                                onClick={loadBookings}
+                                disabled={bookingsLoading}
+                                className="flex items-center gap-1.5 h-8 px-3 text-xs font-medium rounded-md border border-input hover:bg-muted transition-colors disabled:opacity-50"
+                            >
+                                <RefreshCw className={`w-3.5 h-3.5 ${bookingsLoading ? 'animate-spin' : ''}`} />
+                                <span>Làm mới</span>
                             </button>
                         </div>
 
                         {bookingsError && (
-                            <div className="p-2.5 bg-red-50 rounded-md text-red-800 text-sm flex items-center gap-2">
-                                <AlertCircle className="w-4 h-4 shrink-0" />{bookingsError}
+                            <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-rose-800 text-xs flex items-center gap-2">
+                                <AlertCircle className="w-4 h-4 shrink-0" />
+                                <span>{bookingsError}</span>
                             </div>
                         )}
 
                         {bookingsLoading ? (
-                            <div className="p-10.5 text-center text-sm text-muted-foreground flex items-center justify-center gap-2">
-                                <Loader2 className="w-4 h-4 animate-spin" />{t('common.loading')}
+                            <div className="p-16 text-center text-xs text-muted-foreground flex flex-col items-center justify-center gap-2">
+                                <Loader2 className="w-5 h-5 animate-spin text-primary" />
+                                <span>Đang tải thông tin đặt phòng...</span>
                             </div>
                         ) : (
                             <>
                                 {/* ── Deposits / Pre-orders ── */}
-                                <div>
-                                    <h3 className="text-base font-semibold text-foreground flex items-center gap-2 mb-2.5">
-                                        {t('profile.depositsTitle')}
-                                        <span className="ml-auto text-sm font-normal text-muted-foreground tabular-nums">{preorders.length} {t('profile.items')}</span>
-                                    </h3>
+                                <div className="space-y-3">
+                                    <div className="flex items-center justify-between">
+                                        <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+                                            <span>Danh sách đặt cọc giữ phòng</span>
+                                        </h3>
+                                        <span className="text-xs text-muted-foreground tabular-nums">{preorders.length} đơn</span>
+                                    </div>
+
                                     {preorders.length === 0 ? (
-                                        <div className="bg-card border border-border rounded-lg p-6.5 text-center text-muted-foreground text-sm">
-                                            {t('profile.noDeposits')}
+                                        <div className="bg-card border border-border rounded-xl p-8 text-center text-muted-foreground text-xs">
+                                            Bạn chưa có đơn đặt cọc phòng nào.
                                         </div>
                                     ) : (
                                         <div className="space-y-3">
@@ -835,17 +1195,20 @@ export function ProfilePage() {
                                 </div>
 
                                 {/* ── Rental History ── */}
-                                <div>
-                                    <h3 className="text-base font-semibold text-foreground flex items-center gap-2 mb-2.5">
-                                        {t('profile.rentalsTitle')}
-                                        <span className="ml-auto text-sm font-normal text-muted-foreground tabular-nums">{bookings.length} {t('profile.items')}</span>
-                                    </h3>
+                                <div className="space-y-3 pt-2">
+                                    <div className="flex items-center justify-between">
+                                        <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+                                            <span>Phòng đã thuê</span>
+                                        </h3>
+                                        <span className="text-xs text-muted-foreground tabular-nums">{bookings.length} phòng</span>
+                                    </div>
+
                                     {bookings.length === 0 ? (
-                                        <div className="bg-card border border-border rounded-lg p-6.5 text-center text-muted-foreground text-sm">
-                                            {t('profile.noRentals')}
+                                        <div className="bg-card border border-border rounded-xl p-8 text-center text-muted-foreground text-xs">
+                                            Bạn chưa có lịch sử thuê phòng nào.
                                         </div>
                                     ) : (
-                                        <div className="space-y-4">
+                                        <div className="space-y-3">
                                             {bookings.map((b) => (
                                                 <ProfileBookingCard
                                                     key={b.id}
@@ -858,7 +1221,8 @@ export function ProfilePage() {
                                                             const res = await getFeedbackByRentalPeriodRequest(b.rentalPeriodId || b.id);
                                                             if (res.data) {
                                                                 setViewFeedbackData({
-                                                                    rating: res.data.rating, comment: res.data.comment,
+                                                                    rating: res.data.rating,
+                                                                    comment: res.data.comment,
                                                                     cleanlinessRating: res.data.cleanlinessRating,
                                                                     locationRating: res.data.locationRating,
                                                                     valueRating: res.data.valueRating,
@@ -866,8 +1230,12 @@ export function ProfilePage() {
                                                                     status: res.data.status as FeedbackStatus,
                                                                     moderatorNote: res.data.moderatorNote,
                                                                 });
-                                                            } else { setViewFeedbackData(null); }
-                                                        } catch { setViewFeedbackData(null); }
+                                                            } else {
+                                                                setViewFeedbackData(null);
+                                                            }
+                                                        } catch {
+                                                            setViewFeedbackData(null);
+                                                        }
                                                     }}
                                                     onReport={() => { setSelectedBookingItem(b); setModalState('report'); }}
                                                     onContactLandlord={() => {
@@ -894,19 +1262,22 @@ export function ProfilePage() {
                                 await createFeedbackRequest({
                                     rentalPeriodId: rpid,
                                     roomId: rid,
-                                    rating: data.rating, comment: data.comment,
+                                    rating: data.rating,
+                                    comment: data.comment,
                                     cleanlinessRating: data.cleanlinessRating,
                                     locationRating: data.locationRating,
                                     valueRating: data.valueRating,
                                     landlordRating: data.landlordRating,
                                 });
-                                setModalState('none'); setSelectedBookingItem(null);
+                                setModalState('none');
+                                setSelectedBookingItem(null);
                                 loadBookings();
                             }}
                             propertyName={selectedBookingItem?.roomName || selectedBookingItem?.propertyName || ''}
                             existingRating={selectedBookingItem?.feedbackStatus === 'REJECTED' ? selectedBookingItem?.userRating : undefined}
                             isEditMode={selectedBookingItem?.feedbackStatus === 'REJECTED'}
                         />
+
                         <ViewFeedbackModal
                             isOpen={modalState === 'viewFeedback'}
                             onClose={() => { setModalState('none'); setSelectedBookingItem(null); setViewFeedbackData(null); }}
@@ -920,6 +1291,7 @@ export function ProfilePage() {
                             status={viewFeedbackData?.status ?? 'PENDING'}
                             moderatorNote={viewFeedbackData?.moderatorNote}
                         />
+
                         <ReportModal
                             isOpen={modalState === 'report'}
                             onClose={() => { setModalState('none'); setSelectedBookingItem(null); }}
@@ -951,7 +1323,7 @@ type TFunc = (key: string, opts?: Record<string, unknown>) => string;
 const PREORDER_STATUS_CONFIG: Record<string, { label: string; icon: typeof CheckCircle2; color: string; bg: string }> = {
     PENDING: { label: 'Chờ xác nhận', icon: Clock3, color: 'text-amber-800', bg: 'bg-amber-50' },
     CONFIRMED: { label: 'Đã xác nhận', icon: CheckCircle2, color: 'text-emerald-800', bg: 'bg-emerald-50' },
-    CANCELLED: { label: 'Đã hủy', icon: XCircle, color: 'text-red-800', bg: 'bg-red-50' },
+    CANCELLED: { label: 'Đã hủy', icon: XCircle, color: 'text-rose-800', bg: 'bg-rose-50' },
     EXPIRED: { label: 'Hết hạn', icon: AlertCircle, color: 'text-muted-foreground', bg: 'bg-muted' },
 };
 
@@ -984,15 +1356,13 @@ function PreorderCard({
 
     const depositFormatted = item.depositAmount > 0
         ? new Intl.NumberFormat('vi-VN').format(item.depositAmount) + ' ₫'
-        : '—';
+        : 'Chưa xác định';
     const dateFormatted = item.createdAt
         ? new Date(item.createdAt).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })
-        : '—';
+        : 'Gần đây';
 
-    // PENDING + UNPAID → user can resume the existing payment link
     const canResume = item.status === 'PENDING' && item.paymentStatus === 'UNPAID';
     const canCancel = item.status === 'PENDING' && item.paymentStatus === 'UNPAID';
-    // CANCELLED + UNPAID (failed payment) → user can go back to room and start fresh
     const canRetry = item.status === 'CANCELLED' && item.paymentStatus === 'UNPAID';
 
     const handleResume = async () => {
@@ -1029,9 +1399,9 @@ function PreorderCard({
     };
 
     return (
-        <div className="bg-card border border-border rounded-lg p-4">
+        <div className="bg-card border border-border rounded-xl p-4">
             <div className="flex flex-col gap-2.5">
-                <div className="flex flex-col sm:flex-row sm:items-start gap-3">
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                     <div className="flex-1 min-w-0">
                         <div className="flex items-start justify-between gap-2 flex-wrap">
                             <div>
@@ -1042,12 +1412,12 @@ function PreorderCard({
                                     <p className="text-xs text-muted-foreground truncate">{item.rental.title}</p>
                                 )}
                             </div>
-                            <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium ${statusCfg.bg} ${statusCfg.color}`}>
+                            <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-medium ${statusCfg.bg} ${statusCfg.color}`}>
                                 <StatusIcon className="w-3 h-3" />{statusCfg.label}
                             </span>
                         </div>
 
-                        <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-muted-foreground">
+                        <div className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-muted-foreground">
                             <span className="flex items-center gap-1">
                                 <Banknote className="w-3.5 h-3.5" />
                                 <span className="font-semibold text-foreground tabular-nums">{depositFormatted}</span>
@@ -1058,26 +1428,30 @@ function PreorderCard({
                             </span>
                             {item.refundStatus === 'ELIGIBLE' && (
                                 <span className="flex items-center gap-1 text-foreground font-medium">
-                                    <ArrowRight className="w-3 h-3" />{t('profile.refundEligible')}
+                                    <ArrowRight className="w-3 h-3" />Đủ điều kiện hoàn tiền
                                 </span>
                             )}
                             {item.refundStatus === 'REFUNDED' && (
                                 <span className="flex items-center gap-1 text-emerald-700 font-medium">
-                                    <CheckCircle2 className="w-3 h-3" />{t('profile.refunded')}
+                                    <CheckCircle2 className="w-3 h-3" />Đã hoàn tiền
                                 </span>
                             )}
                         </div>
 
                         {item.cancelReason && (
                             <p className="mt-2 text-xs text-muted-foreground italic">
-                                {t('profile.cancelReason')}: {item.cancelReason}
+                                Lý do hủy: {item.cancelReason}
                             </p>
                         )}
                     </div>
 
-                    <button type="button" onClick={onViewRoom}
-                        className="shrink-0 flex items-center gap-1.5 h-8 px-3 text-sm font-medium rounded-md border border-border hover:bg-muted transition-colors">
-                        <ExternalLink className="w-4 h-4" />{t('profile.viewRoom')}
+                    <button
+                        type="button"
+                        onClick={onViewRoom}
+                        className="shrink-0 flex items-center gap-1.5 h-8 px-3 text-xs font-medium rounded-md border border-input hover:bg-muted transition-colors"
+                    >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>Xem phòng</span>
                     </button>
                 </div>
 
@@ -1089,23 +1463,20 @@ function PreorderCard({
                                 type="button"
                                 onClick={handleResume}
                                 disabled={resuming}
-                                className="flex items-center gap-1.5 h-8 px-3 bg-primary text-primary-foreground rounded-md text-sm font-medium hover:bg-primary-hover disabled:opacity-60 transition-colors"
+                                className="flex items-center gap-1.5 h-8 px-3 bg-primary text-white rounded-md text-xs font-semibold hover:bg-primary-hover disabled:opacity-60 transition-colors"
                             >
-                                {resuming
-                                    ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                    : <CreditCard className="w-3.5 h-3.5" />
-                                }
-                                {resuming ? t('common.loading') : t('profile.resumePayment')}
+                                {resuming ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CreditCard className="w-3.5 h-3.5" />}
+                                <span>Tiếp tục thanh toán cọc</span>
                             </button>
                         )}
                         {canRetry && (
                             <button
                                 type="button"
                                 onClick={onRetryRoom}
-                                className="flex items-center gap-1.5 h-8 px-3 border border-border bg-card text-foreground rounded-md text-sm font-medium hover:bg-muted transition-colors"
+                                className="flex items-center gap-1.5 h-8 px-3 border border-input bg-card text-foreground rounded-md text-xs font-medium hover:bg-muted transition-colors"
                             >
                                 <RefreshCw className="w-3.5 h-3.5" />
-                                {t('profile.retryDeposit')}
+                                <span>Đặt cọc lại</span>
                             </button>
                         )}
                         {canCancel && (
@@ -1113,17 +1484,14 @@ function PreorderCard({
                                 type="button"
                                 onClick={handleCancel}
                                 disabled={cancelling}
-                                className="flex items-center gap-1.5 h-8 px-3 text-red-700 rounded-md text-sm font-medium hover:bg-red-50 disabled:opacity-60 transition-colors"
+                                className="flex items-center gap-1.5 h-8 px-3 text-rose-700 rounded-md text-xs font-medium hover:bg-rose-50 disabled:opacity-60 transition-colors"
                             >
-                                {cancelling
-                                    ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                    : <XCircle className="w-3.5 h-3.5" />
-                                }
-                                {cancelling ? t('common.loading') : t('profile.cancelPayment')}
+                                {cancelling ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <XCircle className="w-3.5 h-3.5" />}
+                                <span>Hủy đơn cọc</span>
                             </button>
                         )}
                         {resumeError && (
-                            <p className="text-sm text-red-700 flex items-center gap-1">
+                            <p className="text-xs text-rose-700 flex items-center gap-1">
                                 <AlertCircle className="w-3.5 h-3.5" />{resumeError}
                             </p>
                         )}
@@ -1134,18 +1502,18 @@ function PreorderCard({
     );
 }
 
-// ─── ProfileBookingCard (full-featured with Review, Report, Contact, Roommates) ──
+// ─── ProfileBookingCard ───────────────────────────────────────────────────────
 
 const BOOKING_STATUS_CONFIG: Record<string, { label: string; icon: typeof CheckCircle2; color: string; bg: string }> = {
     active: { label: 'Đang thuê', icon: CheckCircle2, color: 'text-emerald-800', bg: 'bg-emerald-50' },
     completed: { label: 'Đã kết thúc', icon: Clock3, color: 'text-muted-foreground', bg: 'bg-muted' },
-    cancelled: { label: 'Đã hủy', icon: XCircle, color: 'text-red-800', bg: 'bg-red-50' },
+    cancelled: { label: 'Đã hủy', icon: XCircle, color: 'text-rose-800', bg: 'bg-rose-50' },
 };
 
 const FEEDBACK_STATUS_CFG: Record<string, { bg: string; text: string; label: string }> = {
     PENDING: { bg: 'bg-amber-50', text: 'text-amber-800', label: 'Đang chờ duyệt' },
     APPROVED: { bg: 'bg-emerald-50', text: 'text-emerald-800', label: 'Đã công khai' },
-    REJECTED: { bg: 'bg-red-50', text: 'text-red-800', label: 'Bị từ chối' },
+    REJECTED: { bg: 'bg-rose-50', text: 'text-rose-800', label: 'Bị từ chối' },
 };
 
 function ProfileBookingCard({ item, onWriteReview, onViewReview, onReport, onContactLandlord, onViewRoom }: {
@@ -1164,14 +1532,13 @@ function ProfileBookingCard({ item, onWriteReview, onViewReview, onReport, onCon
 
     const startFmt = item.startDate
         ? new Date(item.startDate).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })
-        : '—';
+        : 'Bắt đầu';
     const endFmt = item.endDate
         ? new Date(item.endDate).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })
         : 'Đang thuê';
 
     const roommates = item.roommates || [];
 
-    // Check which roommates already have ratings
     useEffect(() => {
         if (roommates.length === 0) return;
         Promise.all(
@@ -1188,201 +1555,205 @@ function ProfileBookingCard({ item, onWriteReview, onViewReview, onReport, onCon
     }, [item.rentalPeriodId]);
 
     return (
-        <div className="bg-card border border-border rounded-lg overflow-hidden">
-            <div className="p-4">
-                <div className="flex flex-col sm:flex-row gap-4">
-                    {/* Image */}
-                    {item.propertyImage && (
-                        <div className="w-full sm:w-32 aspect-[4/3] shrink-0">
-                            <ImageWithFallback
-                                src={item.propertyImage}
-                                alt={item.roomName}
-                                className="w-full h-full object-cover rounded-md"
-                            />
-                        </div>
-                    )}
+        <div className="bg-card border border-border rounded-xl p-4 space-y-3">
+            <div className="flex flex-col sm:flex-row gap-4">
+                {/* Thumbnail */}
+                {item.propertyImage && (
+                    <div className="w-full sm:w-28 aspect-[4/3] shrink-0">
+                        <ImageWithFallback
+                            src={item.propertyImage}
+                            alt={item.roomName}
+                            className="w-full h-full object-cover rounded-lg border border-border"
+                        />
+                    </div>
+                )}
 
-                    {/* Info */}
-                    <div className="flex-1 min-w-0">
-                        <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0">
-                                <h4 className="font-semibold text-base text-foreground truncate">{item.roomName}</h4>
-                                <p className="text-xs text-muted-foreground truncate">{item.propertyName}</p>
-                            </div>
-                            <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium shrink-0 ${statusCfg.bg} ${statusCfg.color}`}>
-                                <StatusIcon className="w-3 h-3" />{statusCfg.label}
+                {/* Info */}
+                <div className="flex-1 min-w-0">
+                    <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                            <h4 className="font-semibold text-sm sm:text-base text-foreground truncate">{item.roomName}</h4>
+                            <p className="text-xs text-muted-foreground truncate">{item.propertyName}</p>
+                        </div>
+                        <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-medium shrink-0 ${statusCfg.bg} ${statusCfg.color}`}>
+                            <StatusIcon className="w-3 h-3" />{statusCfg.label}
+                        </span>
+                    </div>
+
+                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                        {item.address && (
+                            <span className="flex items-center gap-1 truncate max-w-xs">
+                                <MapPin className="w-3.5 h-3.5 shrink-0 text-primary" />{item.address}
                             </span>
-                        </div>
-
-                        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                            {item.address && (
-                                <span className="flex items-center gap-1 truncate max-w-xs">
-                                    <MapPin className="w-3.5 h-3.5 shrink-0" />{item.address}
-                                </span>
-                            )}
+                        )}
+                        <span className="flex items-center gap-1">
+                            <Calendar className="w-3.5 h-3.5" />{startFmt} - {endFmt}
+                        </span>
+                        {item.landlordName && (
                             <span className="flex items-center gap-1">
-                                <Calendar className="w-3.5 h-3.5" />{startFmt} - {endFmt}
+                                <User className="w-3.5 h-3.5" />Chủ nhà: {item.landlordName}
                             </span>
-                            {item.landlordName && (
-                                <span className="flex items-center gap-1">
-                                    <User className="w-3.5 h-3.5" />{item.landlordName}
-                                </span>
+                        )}
+                    </div>
+
+                    {/* User rating */}
+                    {item.hasReview && item.userRating != null && (
+                        <div className="mt-2 flex items-center gap-2">
+                            <div className="flex items-center gap-0.5">
+                                {[...Array(5)].map((_, i) => (
+                                    <Star
+                                        key={i}
+                                        className={`w-3.5 h-3.5 ${i < item.userRating! ? 'fill-amber-500 text-amber-500' : 'text-input'}`}
+                                    />
+                                ))}
+                            </div>
+                            <span className="text-xs text-muted-foreground">Đánh giá của bạn</span>
+                        </div>
+                    )}
+
+                    {/* Feedback status */}
+                    {item.hasReview && item.feedbackStatus && (
+                        <div className="mt-2">
+                            {(() => {
+                                const fbCfg = FEEDBACK_STATUS_CFG[item.feedbackStatus] || { bg: 'bg-muted', text: 'text-muted-foreground', label: item.feedbackStatus };
+                                return (
+                                    <span className={`px-2 py-0.5 rounded-md text-xs font-medium ${fbCfg.bg} ${fbCfg.text}`}>
+                                        {fbCfg.label}
+                                    </span>
+                                );
+                            })()}
+                            {item.feedbackStatus === 'REJECTED' && item.moderatorNote && (
+                                <p className="mt-1 text-xs text-muted-foreground italic">{item.moderatorNote}</p>
                             )}
                         </div>
-
-                        {/* User rating */}
-                        {item.hasReview && item.userRating != null && (
-                            <div className="mt-2 flex items-center gap-2">
-                                <div className="flex items-center gap-0.5">
-                                    {[...Array(5)].map((_, i) => (
-                                        <Star key={i} className={`w-3.5 h-3.5 ${i < item.userRating! ? 'fill-amber-500 text-amber-500' : 'text-input'}`} />
-                                    ))}
-                                </div>
-                                <span className="text-xs text-muted-foreground">Đánh giá của bạn</span>
-                            </div>
-                        )}
-
-                        {/* Feedback status */}
-                        {item.hasReview && item.feedbackStatus && (
-                            <div className="mt-2">
-                                {(() => {
-                                    const fbCfg = FEEDBACK_STATUS_CFG[item.feedbackStatus] || { bg: 'bg-muted', text: 'text-muted-foreground', label: item.feedbackStatus };
-                                    return (
-                                        <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${fbCfg.bg} ${fbCfg.text}`}>
-                                            {fbCfg.label}
-                                        </span>
-                                    );
-                                })()}
-                                {item.feedbackStatus === 'REJECTED' && item.moderatorNote && (
-                                    <p className="mt-1 text-xs text-muted-foreground italic">{item.moderatorNote}</p>
-                                )}
-                            </div>
-                        )}
-                    </div>
+                    )}
                 </div>
+            </div>
 
-                {/* Roommates section */}
-                {roommates.length > 0 && (
-                    <div className="mt-3 pt-3 border-t border-border">
-                        <button
-                            type="button"
-                            onClick={() => setShowRoommates(!showRoommates)}
-                            className="flex items-center gap-2 text-sm font-medium text-foreground hover:text-primary transition-colors w-full"
-                        >
-                            <Users className="w-4 h-4 text-muted-foreground" />
-                            <span>Bạn cùng trọ ({roommates.length})</span>
-                            {/* Avatar group */}
-                            <div className="flex -space-x-2 ml-1">
-                                {roommates.slice(0, 4).map((rm) => (
-                                    rm.avatarUrl ? (
-                                        <img key={rm.id} src={rm.avatarUrl} alt={rm.fullName}
-                                            className="w-6 h-6 rounded-full border-2 border-card object-cover" title={rm.fullName} />
-                                    ) : (
-                                        <img key={rm.id} src="/avatar-facebook-mac-dinh.jpg" alt={rm.fullName}
-                                            className="w-6 h-6 rounded-full border-2 border-card object-cover" title={rm.fullName} />
-                                    )
-                                ))}
-                                {roommates.length > 4 && (
-                                    <div className="w-6 h-6 rounded-full border-2 border-card bg-muted flex items-center justify-center">
-                                        <span className="text-xs font-medium text-muted-foreground">+{roommates.length - 4}</span>
-                                    </div>
-                                )}
-                            </div>
-                            <ChevronDown className={`w-3.5 h-3.5 ml-auto transition-transform ${showRoommates ? 'rotate-180' : ''}`} />
-                        </button>
+            {/* Roommates section */}
+            {roommates.length > 0 && (
+                <div className="pt-2 border-t border-border">
+                    <button
+                        type="button"
+                        onClick={() => setShowRoommates(!showRoommates)}
+                        className="flex items-center gap-2 text-xs font-semibold text-foreground hover:text-primary transition-colors w-full"
+                    >
+                        <Users className="w-3.5 h-3.5 text-primary" />
+                        <span>Bạn cùng trọ ({roommates.length})</span>
+                        <div className="flex -space-x-1.5 ml-1">
+                            {roommates.slice(0, 4).map((rm) => (
+                                <img
+                                    key={rm.id}
+                                    src={rm.avatarUrl || '/avatar-facebook-mac-dinh.jpg'}
+                                    alt={rm.fullName}
+                                    className="w-5 h-5 rounded-full border border-card object-cover"
+                                    title={rm.fullName}
+                                />
+                            ))}
+                        </div>
+                        <ChevronDown className={`w-3.5 h-3.5 ml-auto transition-transform ${showRoommates ? 'rotate-180' : ''}`} />
+                    </button>
 
-                        {showRoommates && (
-                            <div className="mt-2 space-y-2">
-                                {roommates.map((rm) => (
-                                    <div key={rm.id} className="flex items-center gap-2.5 p-2.5 bg-muted rounded-md">
-                                        {rm.avatarUrl ? (
-                                            <img src={rm.avatarUrl} alt={rm.fullName} className="w-8 h-8 rounded-full object-cover" />
-                                        ) : (
-                                            <img src="/avatar-facebook-mac-dinh.jpg" alt={rm.fullName} className="w-8 h-8 rounded-full object-cover" />
-                                        )}
-                                        <div className="flex-1 min-w-0">
-                                            <p className="text-sm font-medium text-foreground truncate">{rm.fullName}</p>
-                                            <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
-                                                {rm.phone && (
-                                                    <span className="flex items-center gap-1">
-                                                        <Phone className="w-3 h-3" />{rm.phone}
-                                                    </span>
-                                                )}
-                                                {rm.email && (
-                                                    <span className="flex items-center gap-1">
-                                                        <Mail className="w-3 h-3" />{rm.email}
-                                                    </span>
-                                                )}
-                                            </div>
+                    {showRoommates && (
+                        <div className="mt-2.5 space-y-2">
+                            {roommates.map((rm) => (
+                                <div key={rm.id} className="flex items-center justify-between gap-2 p-2 bg-muted/40 rounded-lg">
+                                    <div className="flex items-center gap-2 min-w-0">
+                                        <img
+                                            src={rm.avatarUrl || '/avatar-facebook-mac-dinh.jpg'}
+                                            alt={rm.fullName}
+                                            className="w-7 h-7 rounded-full object-cover border border-border"
+                                        />
+                                        <div className="min-w-0">
+                                            <p className="text-xs font-medium text-foreground truncate">{rm.fullName}</p>
+                                            <p className="text-[11px] text-muted-foreground truncate">{rm.phone || rm.email || 'Thành viên'}</p>
                                         </div>
-                                        {ratedIds.has(rm.id) ? (
-                                            <span className="flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-xs font-medium shrink-0">
-                                                <Check className="w-3.5 h-3.5" />
-                                                Đã đánh giá
-                                            </span>
-                                        ) : (
-                                            <button
-                                                type="button"
-                                                onClick={() => setRatingTarget({ id: rm.id, fullName: rm.fullName })}
-                                                className="flex items-center gap-1 h-8 px-3 rounded-md border border-border bg-card text-foreground hover:bg-muted transition-colors text-sm font-medium shrink-0"
-                                            >
-                                                <Star className="w-3.5 h-3.5" />
-                                                Trải nghiệm sống chung
-                                            </button>
-                                        )}
                                     </div>
-                                ))}
-                            </div>
-                        )}
-                    </div>
-                )}
-
-                {/* Roommate Rating Modal */}
-                {ratingTarget && (
-                    <RoommateRatingModal
-                        isOpen={true}
-                        onClose={() => setRatingTarget(null)}
-                        onSuccess={() => setRatedIds((prev) => new Set([...prev, ratingTarget.id]))}
-                        targetId={ratingTarget.id}
-                        targetName={ratingTarget.fullName}
-                        rentalPeriodId={item.rentalPeriodId}
-                    />
-                )}
-
-                {/* Action buttons */}
-                <div className="mt-3 pt-3 border-t border-border flex flex-wrap gap-2">
-                    {item.canReview && (
-                        <button onClick={onWriteReview}
-                            className="h-8 px-3 bg-primary text-primary-foreground rounded-md hover:bg-primary-hover transition-colors text-sm font-medium flex items-center gap-1.5">
-                            <Star className="w-3.5 h-3.5" />
-                            {item.feedbackStatus === 'REJECTED' ? 'Gửi lại đánh giá' : 'Đánh giá'}
-                        </button>
+                                    {ratedIds.has(rm.id) ? (
+                                        <span className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 text-[11px] font-medium shrink-0">
+                                            <Check className="w-3 h-3 text-emerald-600" />
+                                            Đã đánh giá
+                                        </span>
+                                    ) : (
+                                        <button
+                                            type="button"
+                                            onClick={() => setRatingTarget({ id: rm.id, fullName: rm.fullName })}
+                                            className="flex items-center gap-1 h-7 px-2.5 rounded-md border border-input bg-card text-foreground hover:bg-muted text-xs font-medium shrink-0 transition-colors"
+                                        >
+                                            <Star className="w-3 h-3 text-amber-500" />
+                                            <span>Đánh giá</span>
+                                        </button>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
                     )}
-                    {item.canReviewDisabled && (
-                        <button disabled title="Có thể đánh giá sau ít phút nữa"
-                            className="h-8 px-3 bg-muted text-muted-foreground rounded-md cursor-not-allowed text-sm font-medium flex items-center gap-1.5">
-                            <Star className="w-3.5 h-3.5" />Đánh giá
-                        </button>
-                    )}
-                    {item.hasReview && (
-                        <button onClick={onViewReview}
-                            className="h-8 px-3 border border-border text-foreground rounded-md hover:bg-muted transition-colors text-sm font-medium flex items-center gap-1.5">
-                            <Eye className="w-3.5 h-3.5" />Xem đánh giá
-                        </button>
-                    )}
-                    <button onClick={onContactLandlord}
-                        className="h-8 px-3 border border-border rounded-md hover:bg-muted transition-colors text-sm font-medium flex items-center gap-1.5">
-                        <MessageCircle className="w-3.5 h-3.5" />Liên hệ chủ nhà
-                    </button>
-                    <button onClick={onReport}
-                        className="h-8 px-3 rounded-md hover:bg-red-50 text-muted-foreground hover:text-red-700 transition-colors text-sm font-medium flex items-center gap-1.5">
-                        <Flag className="w-3.5 h-3.5" />Báo cáo
-                    </button>
-                    <button onClick={onViewRoom}
-                        className="h-8 px-3 border border-border rounded-md hover:bg-muted transition-colors text-sm font-medium flex items-center gap-1.5 ml-auto">
-                        <ExternalLink className="w-3.5 h-3.5" />Xem phòng
-                    </button>
                 </div>
+            )}
+
+            {/* Roommate Rating Modal */}
+            {ratingTarget && (
+                <RoommateRatingModal
+                    isOpen={true}
+                    onClose={() => setRatingTarget(null)}
+                    onSuccess={() => setRatedIds((prev) => new Set([...prev, ratingTarget.id]))}
+                    targetId={ratingTarget.id}
+                    targetName={ratingTarget.fullName}
+                    rentalPeriodId={item.rentalPeriodId}
+                />
+            )}
+
+            {/* Actions Toolbar */}
+            <div className="pt-2 border-t border-border flex flex-wrap items-center gap-2">
+                {item.canReview && (
+                    <button
+                        onClick={onWriteReview}
+                        className="h-8 px-3 bg-primary text-white rounded-md hover:bg-primary-hover transition-colors text-xs font-semibold flex items-center gap-1.5"
+                    >
+                        <Star className="w-3.5 h-3.5" />
+                        <span>{item.feedbackStatus === 'REJECTED' ? 'Gửi lại đánh giá' : 'Đánh giá phòng'}</span>
+                    </button>
+                )}
+                {item.canReviewDisabled && (
+                    <button
+                        disabled
+                        title="Có thể đánh giá sau ít phút nữa"
+                        className="h-8 px-3 bg-muted text-muted-foreground rounded-md cursor-not-allowed text-xs font-medium flex items-center gap-1.5"
+                    >
+                        <Star className="w-3.5 h-3.5" />
+                        <span>Đánh giá</span>
+                    </button>
+                )}
+                {item.hasReview && (
+                    <button
+                        onClick={onViewReview}
+                        className="h-8 px-3 border border-input text-foreground rounded-md hover:bg-muted transition-colors text-xs font-medium flex items-center gap-1.5"
+                    >
+                        <Eye className="w-3.5 h-3.5 text-muted-foreground" />
+                        <span>Xem đánh giá</span>
+                    </button>
+                )}
+                <button
+                    onClick={onContactLandlord}
+                    className="h-8 px-3 border border-input text-foreground rounded-md hover:bg-muted transition-colors text-xs font-medium flex items-center gap-1.5"
+                >
+                    <MessageCircle className="w-3.5 h-3.5 text-primary" />
+                    <span>Liên hệ chủ nhà</span>
+                </button>
+                <button
+                    onClick={onReport}
+                    className="h-8 px-3 rounded-md hover:bg-rose-50 text-muted-foreground hover:text-rose-700 transition-colors text-xs font-medium flex items-center gap-1.5"
+                >
+                    <Flag className="w-3.5 h-3.5" />
+                    <span>Báo cáo</span>
+                </button>
+                <button
+                    onClick={onViewRoom}
+                    className="h-8 px-3 border border-input text-foreground rounded-md hover:bg-muted transition-colors text-xs font-medium flex items-center gap-1.5 ml-auto"
+                >
+                    <ExternalLink className="w-3.5 h-3.5 text-muted-foreground" />
+                    <span>Xem phòng</span>
+                </button>
             </div>
         </div>
     );

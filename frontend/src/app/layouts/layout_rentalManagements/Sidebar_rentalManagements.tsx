@@ -54,7 +54,7 @@ export default function SidebarRentalManagements({
                 to="/home"
                 className="flex h-14 shrink-0 items-center gap-2 overflow-hidden border-b border-border px-4 text-sm"
             >
-                <img src="/Logo-32x32.png" alt="" className="h-6 w-6 shrink-0" />
+                <img src="/rentmate-logo.png" alt="RentMate" className="h-7 w-7 rounded-md object-contain shrink-0" />
                 <span
                     className={cn(
                         'whitespace-nowrap font-semibold text-foreground transition-opacity',

@@ -10,6 +10,7 @@ import { useChatBox } from '@/app/context/useChatBox';
 import { supportedLngs, type SupportedLng } from '@/i18n';
 import { trackEvent } from '@/lib/analytics';
 import { useAppLanguage, type AppLanguage } from '@/app/context/useAppLanguage';
+import { Logo } from '@/app/components/Logo';
 import {
     getNotificationsRequest,
     getUnreadCountRequest,
@@ -294,8 +295,8 @@ export function Header({ onLogin, onRegister }: HeaderProps) {
         <header data-ui className="sticky top-0 z-40 bg-card border-b border-border safe-area-inset-top">
             <div className="max-w-7xl mx-auto px-4 sm:px-6.5">
                 <div className="flex items-center justify-between h-14">
-                    <Link to="/home" className="no-underline min-w-0">
-                        <span className="font-semibold text-lg text-foreground truncate">RentMate</span>
+                    <Link to="/home" className="no-underline min-w-0 flex items-center">
+                        <Logo size="md" />
                     </Link>
 
                     <nav className="hidden md:flex items-center gap-1">
@@ -580,7 +581,7 @@ export function Header({ onLogin, onRegister }: HeaderProps) {
                 placement="right"
                 size={320}
                 className="md:hidden [&_.ant-drawer-body]:p-4"
-                title={<span className="font-semibold text-foreground">RentMate</span>}
+                title={<Logo size="sm" />}
             >
                 <nav className="flex flex-col">
                     <Link to="/home" className={navLinkClass} onClick={() => setMobileMenuOpen(false)}>
