@@ -1,0 +1,717 @@
+using DotnetBoilerplate.Domain.Entities;
+using DotnetBoilerplate.Domain.Enums;
+using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace DotnetBoilerplate.Infrastructure.Migrations.Data
+{
+    public static class DatabaseSeeder
+    {
+        public static readonly Guid DemoTenantId = Guid.Parse("11111111-1111-1111-1111-111111111111");
+        public static readonly Guid DemoLandlordId = Guid.Parse("22222222-2222-2222-2222-222222222222");
+        public static readonly Guid DemoAdminId = Guid.Parse("33333333-3333-3333-3333-333333333333");
+        public static readonly Guid DemoRoommate1Id = Guid.Parse("44444444-4444-4444-4444-444444444444");
+        public static readonly Guid DemoRoommate2Id = Guid.Parse("55555555-5555-5555-5555-555555555555");
+        public static readonly Guid DemoRoommate3Id = Guid.Parse("66666666-6666-6666-6666-666666666666");
+
+        public static async Task SeedAsync(DataContext context)
+        {
+            if (await context.Users.AnyAsync())
+            {
+                return;
+            }
+
+            // Clear existing TP.HCM or legacy seed data to prepare clean Da Nang environment
+            await context.Database.ExecuteSqlRawAsync(@"
+                TRUNCATE TABLE 
+                    users, locations, rentals, rooms, amenities, room_amenities, room_images, 
+                    rental_images, rental_documents, favorite_rooms, preorders, room_rental_periods, 
+                    feedback, tenant_reviews, wallets, wallet_transactions, notifications, reports, 
+                    lifestyle_profiles, user_preferences, user_preference_districts, user_preference_amenities, 
+                    interests, user_interests, languages, user_languages, roommate_matches, 
+                    roommate_ratings, user_room_interactions, vip_packages, user_vip_purchases 
+                RESTART IDENTITY CASCADE;
+            ");
+
+            var passwordHash = BCrypt.Net.BCrypt.HashPassword("Password123@");
+
+            // ==================== 1. USERS (ĐÀ NẴNG) ====================
+            var tenant = new User
+            {
+                Id = DemoTenantId,
+                Email = "tenant.danang@rentmate.vn",
+                PasswordHash = passwordHash,
+                FullName = "Nguyễn Văn Thuê Phòng (Đà Nẵng)",
+                Phone = "0905123456",
+                Role = UserRoleEnum.TENANT,
+                Status = UserStatusEnum.ACTIVE,
+                Gender = "MALE",
+                BirthYear = 2001,
+                IsVip = true,
+                AvatarUrl = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80",
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+
+            var landlord = new User
+            {
+                Id = DemoLandlordId,
+                Email = "chunha.danang@rentmate.vn",
+                PasswordHash = passwordHash,
+                FullName = "Trần Văn Chủ Nhà (Đà Nẵng)",
+                Phone = "0905888999",
+                Role = UserRoleEnum.LANDLORD,
+                Status = UserStatusEnum.ACTIVE,
+                Gender = "MALE",
+                BirthYear = 1982,
+                IsVip = true,
+                AvatarUrl = "https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=300&q=80",
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+
+            var admin = new User
+            {
+                Id = DemoAdminId,
+                Email = "admin.danang@rentmate.vn",
+                PasswordHash = passwordHash,
+                FullName = "Quản Trị Viên Đà Nẵng",
+                Phone = "0905000001",
+                Role = UserRoleEnum.ADMIN,
+                Status = UserStatusEnum.ACTIVE,
+                Gender = "MALE",
+                BirthYear = 1992,
+                IsVip = true,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+
+            var roommate1 = new User
+            {
+                Id = DemoRoommate1Id,
+                Email = "le.thi.mai@danang.vn",
+                PasswordHash = passwordHash,
+                FullName = "Lê Thị Mai (Kinh Tế Đà Nẵng)",
+                Phone = "0905333444",
+                Role = UserRoleEnum.TENANT,
+                Status = UserStatusEnum.ACTIVE,
+                Gender = "FEMALE",
+                BirthYear = 2003,
+                AvatarUrl = "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=300&q=80",
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+
+            var roommate2 = new User
+            {
+                Id = DemoRoommate2Id,
+                Email = "hoang.nam.fpt@danang.vn",
+                PasswordHash = passwordHash,
+                FullName = "Hoàng Nam (Dev FPT Đà Nẵng)",
+                Phone = "0905555666",
+                Role = UserRoleEnum.TENANT,
+                Status = UserStatusEnum.ACTIVE,
+                Gender = "MALE",
+                BirthYear = 2000,
+                AvatarUrl = "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80",
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+
+            var roommate3 = new User
+            {
+                Id = DemoRoommate3Id,
+                Email = "nhat.huy.dut@danang.vn",
+                PasswordHash = passwordHash,
+                FullName = "Nguyễn Nhật Huy (Bách Khoa Đà Nẵng)",
+                Phone = "0905777888",
+                Role = UserRoleEnum.TENANT,
+                Status = UserStatusEnum.ACTIVE,
+                Gender = "MALE",
+                BirthYear = 2002,
+                AvatarUrl = "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=300&q=80",
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+
+            await context.Users.AddRangeAsync(tenant, landlord, admin, roommate1, roommate2, roommate3);
+
+            // ==================== 2. WALLETS ====================
+            var tenantWallet = new Wallet
+            {
+                Id = Guid.NewGuid(),
+                UserId = DemoTenantId,
+                Balance = 6500000m,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+
+            var landlordWallet = new Wallet
+            {
+                Id = Guid.NewGuid(),
+                UserId = DemoLandlordId,
+                Balance = 25000000m,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+
+            await context.Wallets.AddRangeAsync(tenantWallet, landlordWallet);
+
+            // ==================== 3. AMENITIES ====================
+            var wifi = new Amenity { Id = Guid.NewGuid(), Name = "Wifi tốc độ cao", Icon = "wifi" };
+            var ac = new Amenity { Id = Guid.NewGuid(), Name = "Điều hòa", Icon = "air-vent" };
+            var heater = new Amenity { Id = Guid.NewGuid(), Name = "Bình nóng lạnh", Icon = "flame" };
+            var washer = new Amenity { Id = Guid.NewGuid(), Name = "Máy giặt", Icon = "washer" };
+            var fridge = new Amenity { Id = Guid.NewGuid(), Name = "Tủ lạnh", Icon = "refrigerator" };
+            var parking = new Amenity { Id = Guid.NewGuid(), Name = "Chỗ để xe an ninh", Icon = "bike" };
+            var security = new Amenity { Id = Guid.NewGuid(), Name = "Khóa vân tay / Camera 24/7", Icon = "shield-check" };
+            var balcony = new Amenity { Id = Guid.NewGuid(), Name = "Ban công view thoáng", Icon = "sun" };
+            var kitchen = new Amenity { Id = Guid.NewGuid(), Name = "Bếp nấu ăn riêng", Icon = "utensils" };
+            var elevator = new Amenity { Id = Guid.NewGuid(), Name = "Thang máy", Icon = "chevrons-up-down" };
+
+            await context.Amenities.AddRangeAsync(wifi, ac, heater, washer, fridge, parking, security, balcony, kitchen, elevator);
+
+            // ==================== 4. LOCATIONS (ĐÀ NẴNG) ====================
+            var locHaiChau = new Location
+            {
+                Id = Guid.NewGuid(),
+                Address = "154 Bạch Đằng, Phường Hải Châu 1",
+                District = "Hải Châu",
+                City = "Đà Nẵng",
+                Latitude = 16.0678,
+                Longitude = 108.2241,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            var locNguHanhSon = new Location
+            {
+                Id = Guid.NewGuid(),
+                Address = "72 Châu Thị Vĩnh Tế, Phường Mỹ An",
+                District = "Ngũ Hành Sơn",
+                City = "Đà Nẵng",
+                Latitude = 16.0504,
+                Longitude = 108.2392,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            var locSonTra = new Location
+            {
+                Id = Guid.NewGuid(),
+                Address = "35 Võ Văn Kiệt, Phường An Hải Đông",
+                District = "Sơn Trà",
+                City = "Đà Nẵng",
+                Latitude = 16.0615,
+                Longitude = 108.2355,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            var locThanhKhe = new Location
+            {
+                Id = Guid.NewGuid(),
+                Address = "85 Dũng Sĩ Thanh Khê, Phường Thanh Khê Tây",
+                District = "Thanh Khê",
+                City = "Đà Nẵng",
+                Latitude = 16.0732,
+                Longitude = 108.1725,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            var locLienChieu = new Location
+            {
+                Id = Guid.NewGuid(),
+                Address = "120 Nguyễn Lương Bằng, Phường Hòa Khánh Bắc",
+                District = "Liên Chiểu",
+                City = "Đà Nẵng",
+                Latitude = 16.0755,
+                Longitude = 108.1502,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            await context.Locations.AddRangeAsync(locHaiChau, locNguHanhSon, locSonTra, locThanhKhe, locLienChieu);
+
+            // ==================== 5. RENTALS (ĐÀ NẴNG) ====================
+            var rental1 = new Rental
+            {
+                Id = Guid.NewGuid(),
+                OwnerId = DemoLandlordId,
+                LocationId = locHaiChau.Id,
+                Title = "Tòa căn hộ cao cấp Sông Hàn Riverside Hải Châu",
+                Summary = "Căn hộ dịch vụ cao cấp ngay trung tâm Bạch Đằng, view trực diện Sông Hàn",
+                Description = "Tòa nhà 7 tầng thang máy thẻ từ, bảo vệ và camera an ninh 24/7. Tọa lạc ngay cung đường Bạch Đằng sầm uất nhất Đà Nẵng, ngắm trọn Cầu Rồng và pháo hoa quốc tế DIFF.",
+                PropertyType = PropertyTypeEnum.apartment,
+                AvailableRooms = 4,
+                Status = RentalStatusEnum.AVAILABLE,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+
+            var rental2 = new Rental
+            {
+                Id = Guid.NewGuid(),
+                OwnerId = DemoLandlordId,
+                LocationId = locNguHanhSon.Id,
+                Title = "Khu trọ sinh viên & KTX An Thượng Ngũ Hành Sơn",
+                Summary = "Cách ĐH Kinh Tế Đà Nẵng 300m, đi bộ 5 phút ra bãi biển Mỹ Khê",
+                Description = "Khu trọ sinh viên và người trẻ năng động tại khu phố du lịch An Thượng. Giờ giấc tự do, có gác lửng cao ráo, máy giặt sấy tầng thượng, wifi cáp quang tốc độ cao.",
+                PropertyType = PropertyTypeEnum.boarding_house,
+                AvailableRooms = 6,
+                Status = RentalStatusEnum.AVAILABLE,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+
+            var rental3 = new Rental
+            {
+                Id = Guid.NewGuid(),
+                OwnerId = DemoLandlordId,
+                LocationId = locSonTra.Id,
+                Title = "Studio Luxury view Cầu Rồng & Biển Sơn Trà",
+                Summary = "Căn hộ Studio tiện nghi đón gió biển, trục đường huyết mạch Võ Văn Kiệt",
+                Description = "Căn hộ studio full nội thất sang trọng, trang bị smart lock vân tay, bếp từ âm, tủ lạnh inverter, sofa giường êm ái. Rất thích hợp cho chuyên viên, lập trình viên remote.",
+                PropertyType = PropertyTypeEnum.studio,
+                AvailableRooms = 3,
+                Status = RentalStatusEnum.AVAILABLE,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+
+            var rental4 = new Rental
+            {
+                Id = Guid.NewGuid(),
+                OwnerId = DemoLandlordId,
+                LocationId = locThanhKhe.Id,
+                Title = "Nhà nguyên căn sinh viên Bách Khoa Thanh Khê",
+                Summary = "Phòng trọ khép kín giá rẻ gần ĐH Bách Khoa và ĐH Sư Phạm Đà Nẵng",
+                Description = "Nhà nguyên căn 3 tầng chia phòng độc lập, có nhà để xe tầng trệt có camera giám sát. Khu dân trí cao, gần chợ và bến xe buýt.",
+                PropertyType = PropertyTypeEnum.house,
+                AvailableRooms = 5,
+                Status = RentalStatusEnum.AVAILABLE,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+
+            var rental5 = new Rental
+            {
+                Id = Guid.NewGuid(),
+                OwnerId = DemoLandlordId,
+                LocationId = locLienChieu.Id,
+                Title = "Căn hộ mini Làng Đại Học Liên Chiểu",
+                Summary = "Căn hộ mini 1 phòng ngủ khép kín, tiện ích đồng bộ giá ưu đãi cho sinh viên",
+                Description = "Tòa nhà căn hộ mini mới xây 100%, trang bị đầy đủ điều hòa, bình nóng lạnh, bàn học rộng rãi. Nằm ngay trục Nguyễn Lương Bằng, thuận tiện học tập.",
+                PropertyType = PropertyTypeEnum.apartment,
+                AvailableRooms = 4,
+                Status = RentalStatusEnum.AVAILABLE,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+
+            await context.Rentals.AddRangeAsync(rental1, rental2, rental3, rental4, rental5);
+
+            // Rental Images
+            await context.RentalImages.AddRangeAsync(
+                new RentalImage { Id = Guid.NewGuid(), RentalId = rental1.Id, ImageUrl = "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=800&q=80", DisplayOrder = 0, CreatedAt = DateTime.UtcNow },
+                new RentalImage { Id = Guid.NewGuid(), RentalId = rental2.Id, ImageUrl = "https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=800&q=80", DisplayOrder = 0, CreatedAt = DateTime.UtcNow },
+                new RentalImage { Id = Guid.NewGuid(), RentalId = rental3.Id, ImageUrl = "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=800&q=80", DisplayOrder = 0, CreatedAt = DateTime.UtcNow },
+                new RentalImage { Id = Guid.NewGuid(), RentalId = rental4.Id, ImageUrl = "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80", DisplayOrder = 0, CreatedAt = DateTime.UtcNow },
+                new RentalImage { Id = Guid.NewGuid(), RentalId = rental5.Id, ImageUrl = "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=800&q=80", DisplayOrder = 0, CreatedAt = DateTime.UtcNow }
+            );
+
+            // ==================== 6. ROOMS (ĐÀ NẴNG) ====================
+            var room1 = new Room
+            {
+                Id = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"),
+                RentalId = rental1.Id,
+                RoomName = "Studio Penthouse 601 Sông Hàn",
+                Title = "Studio cao cấp view trực diện Sông Hàn & Cầu Rồng lung linh",
+                Description = "Căn hộ studio 35m2 nội thất chuẩn khách sạn 4 sao, ban công kính lớn ngắm trọn sông Hàn và pháo hoa quốc tế. Đầy đủ bếp từ, máy giặt riêng, smart TV, sofa cao cấp.",
+                RoomType = RoomTypeEnum.STUDIO,
+                Price = 6500000m,
+                SizeM2 = 35m,
+                MaxOccupants = 2,
+                Status = RoomStatusEnum.AVAILABLE,
+                SearchCount = 128,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+
+            var room2 = new Room
+            {
+                Id = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"),
+                RentalId = rental1.Id,
+                RoomName = "Phòng 302 Ban Công Hải Châu",
+                Title = "Phòng riêng full đồ trung tâm Hải Châu gần ĐH Ngoại Ngữ",
+                Description = "Phòng riêng 24m2 thoáng mát, cửa sổ lớn đón ánh sáng tự nhiên. Giường nệm cao su non 1m6, tủ âm tường, bàn làm việc rộng rãi cho người đi làm.",
+                RoomType = RoomTypeEnum.PRIVATE,
+                Price = 3800000m,
+                SizeM2 = 24m,
+                MaxOccupants = 1,
+                Status = RoomStatusEnum.AVAILABLE,
+                SearchCount = 85,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+
+            var room3 = new Room
+            {
+                Id = Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc"),
+                RentalId = rental2.Id,
+                RoomName = "Phòng Ghép Nam Châu Thị Vĩnh Tế",
+                Title = "Tìm bạn nam sinh viên ghép phòng gần ĐH Kinh Tế Đà Nẵng",
+                Description = "Phòng 32m2 có gác lửng kiên cố, cách ĐH Kinh Tế ĐHĐN 300m, đi bộ 5 phút ra biển Mỹ Khê. Hiện đã có 1 bạn nam sinh viên năm 3 hiền lành sạch sẽ, chia đôi chi phí chỉ 1tr5/người/tháng.",
+                RoomType = RoomTypeEnum.SHARED,
+                Price = 1500000m,
+                SizeM2 = 32m,
+                MaxOccupants = 2,
+                Status = RoomStatusEnum.AVAILABLE,
+                SearchCount = 92,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+
+            var room4 = new Room
+            {
+                Id = Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddddd"),
+                RentalId = rental2.Id,
+                RoomName = "Phòng Đơn Nữ Mỹ An",
+                Title = "Phòng đơn khép kín an ninh cho nữ gần biển Mỹ Khê",
+                Description = "Phòng trọ yên tĩnh, giờ giấc tự do không chung chủ, bảo vệ và camera 24/7, khóa vân tay thẻ từ. Thích hợp cho bạn nữ sinh viên hoặc người đi làm thích không gian riêng tư gần biển.",
+                RoomType = RoomTypeEnum.PRIVATE,
+                Price = 2700000m,
+                SizeM2 = 20m,
+                MaxOccupants = 1,
+                Status = RoomStatusEnum.AVAILABLE,
+                SearchCount = 76,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+
+            var room5 = new Room
+            {
+                Id = Guid.Parse("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee"),
+                RentalId = rental3.Id,
+                RoomName = "Studio Ocean View 401 Võ Văn Kiệt",
+                Title = "Căn hộ Studio tiện nghi đón gió biển Sơn Trà",
+                Description = "Tọa lạc trên trục đường lớn Võ Văn Kiệt nối thẳng Cầu Rồng ra bãi tắm Mỹ Khê. Trang bị sofa, tủ lạnh inverter, bếp riêng. Tối ưu cho remote worker / IT nomad làm việc hiệu quả.",
+                RoomType = RoomTypeEnum.STUDIO,
+                Price = 5200000m,
+                SizeM2 = 30m,
+                MaxOccupants = 2,
+                Status = RoomStatusEnum.AVAILABLE,
+                SearchCount = 110,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+
+            var room6 = new Room
+            {
+                Id = Guid.Parse("ffffffff-ffff-ffff-ffff-ffffffffffff"),
+                RentalId = rental4.Id,
+                RoomName = "Phòng Trọ Thanh Khê 201",
+                Title = "Phòng trọ có gác lửng giá rẻ gần ĐH Bách Khoa & ĐH Sư Phạm",
+                Description = "Phòng trọ sinh viên sạch sẽ, có gác lửng cao ráo, điện nước đồng hồ riêng tính giá nhà nước. Gần chợ Thanh Khê và trạm xe buýt thuận tiện di chuyển.",
+                RoomType = RoomTypeEnum.PRIVATE,
+                Price = 2000000m,
+                SizeM2 = 22m,
+                MaxOccupants = 2,
+                Status = RoomStatusEnum.AVAILABLE,
+                SearchCount = 64,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+
+            var room7 = new Room
+            {
+                Id = Guid.Parse("12345678-1234-1234-1234-123456789abc"),
+                RentalId = rental5.Id,
+                RoomName = "Căn Hộ 1PN Làng Đại Học Liên Chiểu",
+                Title = "Căn hộ 1 phòng ngủ thoáng mát khu đô thị sinh viên Liên Chiểu",
+                Description = "Căn hộ 1 phòng ngủ riêng biệt, phòng khách và bếp liên thông, ban công đón gió mát. Tiện ích đầy đủ máy giặt, điều hòa inverter, wifi cực mạnh.",
+                RoomType = RoomTypeEnum.APARTMENT,
+                Price = 3500000m,
+                SizeM2 = 40m,
+                MaxOccupants = 3,
+                Status = RoomStatusEnum.AVAILABLE,
+                SearchCount = 58,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+
+            await context.Rooms.AddRangeAsync(room1, room2, room3, room4, room5, room6, room7);
+
+            // Room Images
+            await context.RoomImages.AddRangeAsync(
+                new RoomImage { Id = Guid.NewGuid(), RoomId = room1.Id, ImageUrl = "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=800&q=80", IsPrimary = true, CreatedAt = DateTime.UtcNow },
+                new RoomImage { Id = Guid.NewGuid(), RoomId = room1.Id, ImageUrl = "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80", IsPrimary = false, CreatedAt = DateTime.UtcNow },
+                new RoomImage { Id = Guid.NewGuid(), RoomId = room2.Id, ImageUrl = "https://images.unsplash.com/photo-1598928506311-c55ded91a20c?auto=format&fit=crop&w=800&q=80", IsPrimary = true, CreatedAt = DateTime.UtcNow },
+                new RoomImage { Id = Guid.NewGuid(), RoomId = room3.Id, ImageUrl = "https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=800&q=80", IsPrimary = true, CreatedAt = DateTime.UtcNow },
+                new RoomImage { Id = Guid.NewGuid(), RoomId = room4.Id, ImageUrl = "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=800&q=80", IsPrimary = true, CreatedAt = DateTime.UtcNow },
+                new RoomImage { Id = Guid.NewGuid(), RoomId = room5.Id, ImageUrl = "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=800&q=80", IsPrimary = true, CreatedAt = DateTime.UtcNow },
+                new RoomImage { Id = Guid.NewGuid(), RoomId = room6.Id, ImageUrl = "https://images.unsplash.com/photo-1505691938895-1758d7feb511?auto=format&fit=crop&w=800&q=80", IsPrimary = true, CreatedAt = DateTime.UtcNow },
+                new RoomImage { Id = Guid.NewGuid(), RoomId = room7.Id, ImageUrl = "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=800&q=80", IsPrimary = true, CreatedAt = DateTime.UtcNow }
+            );
+
+            // Room Amenities
+            await context.RoomAmenities.AddRangeAsync(
+                new RoomAmenity { RoomId = room1.Id, AmenityId = wifi.Id },
+                new RoomAmenity { RoomId = room1.Id, AmenityId = ac.Id },
+                new RoomAmenity { RoomId = room1.Id, AmenityId = heater.Id },
+                new RoomAmenity { RoomId = room1.Id, AmenityId = balcony.Id },
+                new RoomAmenity { RoomId = room1.Id, AmenityId = security.Id },
+                new RoomAmenity { RoomId = room1.Id, AmenityId = kitchen.Id },
+                new RoomAmenity { RoomId = room1.Id, AmenityId = elevator.Id },
+
+                new RoomAmenity { RoomId = room2.Id, AmenityId = wifi.Id },
+                new RoomAmenity { RoomId = room2.Id, AmenityId = ac.Id },
+                new RoomAmenity { RoomId = room2.Id, AmenityId = heater.Id },
+                new RoomAmenity { RoomId = room2.Id, AmenityId = parking.Id },
+
+                new RoomAmenity { RoomId = room3.Id, AmenityId = wifi.Id },
+                new RoomAmenity { RoomId = room3.Id, AmenityId = ac.Id },
+                new RoomAmenity { RoomId = room3.Id, AmenityId = washer.Id },
+                new RoomAmenity { RoomId = room3.Id, AmenityId = parking.Id },
+
+                new RoomAmenity { RoomId = room4.Id, AmenityId = wifi.Id },
+                new RoomAmenity { RoomId = room4.Id, AmenityId = ac.Id },
+                new RoomAmenity { RoomId = room4.Id, AmenityId = security.Id },
+                new RoomAmenity { RoomId = room4.Id, AmenityId = heater.Id },
+
+                new RoomAmenity { RoomId = room5.Id, AmenityId = wifi.Id },
+                new RoomAmenity { RoomId = room5.Id, AmenityId = ac.Id },
+                new RoomAmenity { RoomId = room5.Id, AmenityId = kitchen.Id },
+                new RoomAmenity { RoomId = room5.Id, AmenityId = fridge.Id },
+                new RoomAmenity { RoomId = room5.Id, AmenityId = balcony.Id },
+
+                new RoomAmenity { RoomId = room6.Id, AmenityId = wifi.Id },
+                new RoomAmenity { RoomId = room6.Id, AmenityId = parking.Id },
+                new RoomAmenity { RoomId = room6.Id, AmenityId = heater.Id },
+
+                new RoomAmenity { RoomId = room7.Id, AmenityId = wifi.Id },
+                new RoomAmenity { RoomId = room7.Id, AmenityId = ac.Id },
+                new RoomAmenity { RoomId = room7.Id, AmenityId = kitchen.Id },
+                new RoomAmenity { RoomId = room7.Id, AmenityId = washer.Id }
+            );
+
+            // ==================== 7. FAVORITE ROOM FOR TENANT ====================
+            await context.FavoriteRooms.AddAsync(new FavoriteRoom
+            {
+                UserId = DemoTenantId,
+                RoomId = room1.Id,
+                CreatedAt = DateTime.UtcNow
+            });
+
+            // ==================== 8. LIFESTYLE PROFILES ====================
+            var tenantLifestyle = new LifestyleProfile
+            {
+                Id = Guid.NewGuid(),
+                UserId = DemoTenantId,
+                Smoking = false,
+                Drinking = false,
+                PetsAllowed = true,
+                WorkFromHome = true,
+                SleepSchedule = "EARLY_BIRD",
+                Bedtime = "22:30",
+                WakeTime = "06:00",
+                Cleanliness = "HIGH",
+                NoiseTolerance = "LOW",
+                CookingFrequency = "DAILY",
+                GuestFrequency = "RARELY",
+                SocialLevel = "INTROVERT",
+                PersonalityType = "INTJ",
+                OccupationType = "IT / Lập trình viên Remote",
+                TemperaturePreference = "COOL",
+                QuietHoursPreference = "22:00 - 07:00",
+                DealBreakers = "Hút thuốc trong phòng, tụ tập ồn ào sau 22h đêm",
+                MoveInDate = DateTime.UtcNow.AddDays(5),
+                PreferredLeaseMonths = 12,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+
+            var roommate2Lifestyle = new LifestyleProfile
+            {
+                Id = Guid.NewGuid(),
+                UserId = DemoRoommate2Id,
+                Smoking = false,
+                Drinking = false,
+                PetsAllowed = true,
+                WorkFromHome = true,
+                SleepSchedule = "EARLY_BIRD",
+                Bedtime = "23:00",
+                WakeTime = "06:30",
+                Cleanliness = "HIGH",
+                NoiseTolerance = "LOW",
+                CookingFrequency = "DAILY",
+                GuestFrequency = "RARELY",
+                SocialLevel = "BALANCED",
+                PersonalityType = "INTP",
+                OccupationType = "Kỹ sư phần mềm FPT Complex",
+                TemperaturePreference = "COOL",
+                DealBreakers = "Không dọn dẹp vệ sinh chung, hút thuốc",
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+
+            var roommate3Lifestyle = new LifestyleProfile
+            {
+                Id = Guid.NewGuid(),
+                UserId = DemoRoommate3Id,
+                Smoking = false,
+                Drinking = true,
+                PetsAllowed = false,
+                WorkFromHome = false,
+                SleepSchedule = "NIGHT_OWL",
+                Bedtime = "01:00",
+                WakeTime = "08:00",
+                Cleanliness = "MEDIUM",
+                NoiseTolerance = "MEDIUM",
+                CookingFrequency = "SOMETIMES",
+                GuestFrequency = "SOMETIMES",
+                SocialLevel = "EXTROVERT",
+                PersonalityType = "ENFP",
+                OccupationType = "Sinh viên ĐH Bách Khoa Đà Nẵng",
+                TemperaturePreference = "NORMAL",
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+
+            await context.LifestyleProfiles.AddRangeAsync(tenantLifestyle, roommate2Lifestyle, roommate3Lifestyle);
+
+            // ==================== 9. TENANT PREFERENCES (ĐÀ NẴNG) ====================
+            var tenantPreference = new UserPreference
+            {
+                Id = Guid.NewGuid(),
+                UserId = DemoTenantId,
+                BudgetMin = 2000000m,
+                BudgetMax = 7000000m,
+                PreferredGender = "MALE",
+                PreferredRoommateAgeMin = 20,
+                PreferredRoommateAgeMax = 30,
+                RoomType = RoomTypeEnum.STUDIO,
+                MaxDistanceKm = 8m,
+                LifestyleMatchWeight = 0.85m,
+                PetFriendly = true,
+                TransportNearby = true,
+                SafetyPriority = 1,
+                PreferredLeaseMonths = 6,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+
+            await context.UserPreferences.AddAsync(tenantPreference);
+
+            // Preference Districts (Đà Nẵng)
+            await context.UserPreferenceDistricts.AddRangeAsync(
+                new UserPreferenceDistrict { Id = Guid.NewGuid(), PreferenceId = tenantPreference.Id, City = "Đà Nẵng", District = "Hải Châu" },
+                new UserPreferenceDistrict { Id = Guid.NewGuid(), PreferenceId = tenantPreference.Id, City = "Đà Nẵng", District = "Ngũ Hành Sơn" },
+                new UserPreferenceDistrict { Id = Guid.NewGuid(), PreferenceId = tenantPreference.Id, City = "Đà Nẵng", District = "Sơn Trà" }
+            );
+
+            // ==================== 10. INTERESTS & LANGUAGES ====================
+            var interestTech = new Interest { Id = Guid.NewGuid(), Name = "Công nghệ / Lập trình", Category = "Sở thích" };
+            var interestBeach = new Interest { Id = Guid.NewGuid(), Name = "Chạy bộ bãi biển Mỹ Khê", Category = "Thể thao" };
+            var interestCoffee = new Interest { Id = Guid.NewGuid(), Name = "Cà phê ngắm Sông Hàn", Category = "Lối sống" };
+            var interestBook = new Interest { Id = Guid.NewGuid(), Name = "Đọc sách", Category = "Thói quen" };
+
+            var langVi = new Language { Id = Guid.NewGuid(), Code = "vi", Name = "Tiếng Việt" };
+            var langEn = new Language { Id = Guid.NewGuid(), Code = "en", Name = "Tiếng Anh" };
+
+            await context.Interests.AddRangeAsync(interestTech, interestBeach, interestCoffee, interestBook);
+            await context.Languages.AddRangeAsync(langVi, langEn);
+
+            await context.UserInterests.AddRangeAsync(
+                new UserInterest { UserId = DemoTenantId, InterestId = interestTech.Id },
+                new UserInterest { UserId = DemoTenantId, InterestId = interestBeach.Id },
+                new UserInterest { UserId = DemoRoommate2Id, InterestId = interestTech.Id },
+                new UserInterest { UserId = DemoRoommate2Id, InterestId = interestBeach.Id }
+            );
+
+            await context.UserLanguages.AddRangeAsync(
+                new UserLanguage { UserId = DemoTenantId, LanguageId = langVi.Id },
+                new UserLanguage { UserId = DemoTenantId, LanguageId = langEn.Id }
+            );
+
+            // ==================== 11. ROOMMATE MATCHES ====================
+            await context.RoommateMatches.AddAsync(new RoommateMatch
+            {
+                Id = Guid.NewGuid(),
+                RequesterId = DemoRoommate2Id,
+                TargetId = DemoTenantId,
+                CompatibilityScore = 95.0m,
+                Status = MatchStatusEnum.PENDING,
+                CreatedAt = DateTime.UtcNow.AddDays(-1),
+                UpdatedAt = DateTime.UtcNow.AddDays(-1)
+            });
+
+            // ==================== 12. RENTAL PERIOD & BOOKING ====================
+            var pastPeriod = new RoomRentalPeriod
+            {
+                Id = Guid.NewGuid(),
+                RoomId = room1.Id,
+                UserId = DemoTenantId,
+                StartDate = DateTime.UtcNow.AddMonths(-2),
+                EndDate = DateTime.UtcNow.AddMonths(4),
+                ActualPrice = 6500000m,
+                Deposit = 6500000m,
+                Status = RentalPeriodStatusEnum.ACTIVE,
+                CreatedAt = DateTime.UtcNow.AddMonths(-2),
+                UpdatedAt = DateTime.UtcNow.AddMonths(-2)
+            };
+
+            await context.RoomRentalPeriods.AddAsync(pastPeriod);
+
+            // ==================== 13. FEEDBACK ON ROOM 1 ====================
+            await context.Feedbacks.AddAsync(new Feedback
+            {
+                Id = Guid.NewGuid(),
+                RentalPeriodId = pastPeriod.Id,
+                RoomId = room1.Id,
+                UserId = DemoTenantId,
+                Rating = 5,
+                Comment = "Phòng cực kỳ đẹp và yên tĩnh, mở cửa ban công là thấy trọn Sông Hàn và Cầu Rồng. Chủ nhà nhiệt tình hỗ trợ chu đáo!",
+                CleanlinessRating = 5,
+                LocationRating = 5,
+                ValueRating = 5,
+                LandlordRating = 5,
+                Status = ReviewStatusEnum.APPROVED,
+                CreatedAt = DateTime.UtcNow.AddDays(-10),
+                UpdatedAt = DateTime.UtcNow.AddDays(-10)
+            });
+
+            // ==================== 14. NOTIFICATIONS ====================
+            await context.Notifications.AddRangeAsync(
+                new Notification
+                {
+                    Id = Guid.NewGuid(),
+                    UserId = DemoTenantId,
+                    Title = "Chào mừng bạn đến với RentMate Đà Nẵng!",
+                    Body = "Khám phá phòng trọ view biển, căn hộ ven Sông Hàn và kết nối bạn cùng phòng lý tưởng tại Đà Nẵng ngay hôm nay.",
+                    Type = "WELCOME",
+                    Status = "UNREAD",
+                    CreatedAt = DateTime.UtcNow.AddDays(-2)
+                },
+                new Notification
+                {
+                    Id = Guid.NewGuid(),
+                    UserId = DemoTenantId,
+                    Title = "Lời mời ghép phòng tương thích cao (95%)",
+                    Body = "Hoàng Nam (Dev FPT Đà Nẵng) vừa gửi lời mời kết nối ghép phòng với bạn tại khu vực Ngũ Hành Sơn.",
+                    Type = "ROOMMATE_REQUEST",
+                    Status = "UNREAD",
+                    CreatedAt = DateTime.UtcNow.AddHours(-3)
+                }
+            );
+
+            // ==================== 15. VIP PACKAGES ====================
+            await context.VipPackages.AddRangeAsync(
+                new VipPackage { Id = Guid.NewGuid(), Name = "VIP Đồng", TargetRole = UserRoleEnum.TENANT, Price = 49000m, DurationDays = 30, Description = "Huy hiệu thành viên VIP, Ưu tiên hiển thị hồ sơ tìm phòng tại Đà Nẵng", IsActive = true, CreatedAt = DateTime.UtcNow },
+                new VipPackage { Id = Guid.NewGuid(), Name = "VIP Bạc", TargetRole = UserRoleEnum.TENANT, Price = 99000m, DurationDays = 60, Description = "Huy hiệu VIP Bạc, Gợi ý bạn cùng phòng thông minh, Thông báo phòng ven biển mới tức thì", IsActive = true, CreatedAt = DateTime.UtcNow },
+                new VipPackage { Id = Guid.NewGuid(), Name = "VIP Vàng", TargetRole = UserRoleEnum.LANDLORD, Price = 199000m, DurationDays = 30, Description = "Ghim tin đăng lên đầu trang Đà Nẵng, Tiếp cận gấp 5 lần người thuê phòng", IsActive = true, CreatedAt = DateTime.UtcNow }
+            );
+
+            await context.SaveChangesAsync();
+        }
+    }
+}
