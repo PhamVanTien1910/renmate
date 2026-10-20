@@ -78,7 +78,7 @@ export function AdminSettingsPage() {
                 />
 
                 <Form form={form} layout="vertical">
-                    <h2 className="m-0 mb-4 text-lg font-semibold text-foreground">{t('admin.settings.sections.depositRules')}</h2>
+                    <h2 className="m-0 mb-3 text-sm font-semibold text-foreground sm:text-base">{t('admin.settings.sections.depositRules')}</h2>
                     <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
                         <Form.Item
                             label={t('admin.settings.fields.defaultPercent')}
@@ -110,7 +110,7 @@ export function AdminSettingsPage() {
                         </Form.Item>
                     </div>
 
-                    <h2 className="m-0 mt-6.5 mb-4 text-lg font-semibold text-foreground">{t('admin.settings.sections.platformCommission')}</h2>
+                    <h2 className="m-0 mt-6 mb-3 text-sm font-semibold text-foreground sm:text-base">{t('admin.settings.sections.platformCommission')}</h2>
                     <Form.Item
                         label={t('admin.settings.fields.preorderFeeBps')}
                         name="preorderFeeBps"

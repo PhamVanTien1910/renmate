@@ -150,8 +150,8 @@ export function ModerateRoomPostListPage() {
     return (
         <section className="mx-auto w-full max-w-7xl space-y-6.5">
             <header>
-                <h1 className="text-2xl font-semibold text-foreground">Duyệt bài đăng phòng</h1>
-                <p className="mt-1 text-sm text-muted-foreground">
+                <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-[1.375rem]">Duyệt bài đăng phòng</h1>
+                <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
                     Xem xét và duyệt các bài đăng phòng trước khi công khai cho người thuê.
                 </p>
             </header>
@@ -281,7 +281,7 @@ export function ModerateRoomPostListPage() {
                                                     selectedItem.listing_status}
                                             </span>
                                         </div>
-                                        <p className="mt-1 text-sm text-muted-foreground">
+                                        <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
                                             <Home className="mr-1 inline h-3.5 w-3.5 align-[-2px]" />
                                             Bài đăng: {selectedItem.rental_title}
                                         </p>

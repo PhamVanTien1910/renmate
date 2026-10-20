@@ -124,8 +124,8 @@ export function HandleReportsPage() {
     return (
         <section className="mx-auto w-full max-w-7xl space-y-6.5">
             <header>
-                <h1 className="text-2xl font-semibold text-foreground">Xử lý báo cáo vi phạm</h1>
-                <p className="mt-1 text-sm text-muted-foreground">
+                <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-[1.375rem]">Xử lý báo cáo vi phạm</h1>
+                <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
                     Xem xét và xử lý các báo cáo vi phạm từ người dùng.
                 </p>
             </header>

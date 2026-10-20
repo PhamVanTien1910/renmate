@@ -47,22 +47,22 @@ export function NearbyPlaceholder({ onSearchNearby, isSearching, isLoggedIn }: N
     };
 
     return (
-        <div className="mb-6.5 p-5 rounded-lg border border-border bg-card">
-            <h2 className="text-lg font-semibold text-foreground mb-1.5">
+        <div className="mb-6 p-4 sm:p-5 rounded-lg bg-muted/40">
+            <h2 className="text-base sm:text-lg font-semibold text-foreground mb-1">
                 {t('nearby.title')}
             </h2>
-            <p className="text-sm text-muted-foreground mb-4">
+            <p className="text-xs sm:text-sm text-muted-foreground mb-3">
                 {t('nearby.desc')}
             </p>
 
-            <div className="flex flex-wrap items-center gap-2.5 mb-4">
+            <div className="flex flex-wrap items-center gap-2 mb-3">
                 {/* Radius selector */}
-                <div className="flex items-center gap-2">
-                    <label className="text-sm font-medium text-foreground">{t('nearby.radius')}</label>
+                <div className="flex items-center gap-1.5">
+                    <label className="text-xs sm:text-sm text-foreground">{t('nearby.radius')}</label>
                     <select
                         value={radius}
                         onChange={(e) => setRadius(Number(e.target.value))}
-                        className="h-8 px-2.5 bg-card border border-input rounded-md text-sm focus:outline-none focus:border-primary transition-colors"
+                        className="h-8 px-2 bg-muted/60 focus:bg-background focus:ring-1 focus:ring-primary rounded-md text-xs sm:text-sm text-foreground transition-colors cursor-pointer"
                     >
                         {RADIUS_OPTIONS.map((opt) => (
                             <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -75,39 +75,39 @@ export function NearbyPlaceholder({ onSearchNearby, isSearching, isLoggedIn }: N
                     onClick={handleGetLocationAndSearch}
                     disabled={isSearching || geo.loading}
                     type="button"
-                    className="inline-flex items-center gap-1.5 h-8 px-3 bg-primary text-primary-foreground rounded-md text-sm font-medium hover:bg-primary-hover transition-colors disabled:bg-muted disabled:text-muted-foreground disabled:cursor-not-allowed cursor-pointer"
+                    className="inline-flex items-center gap-1.5 h-8 px-3.5 bg-primary text-primary-foreground rounded-md text-xs sm:text-sm font-medium hover:bg-primary-hover active:scale-[0.98] transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                 >
                     {geo.loading ? (
                         <>
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                            {t('nearby.gettingLocation')}
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            <span>{t('nearby.gettingLocation')}</span>
                         </>
                     ) : isSearching ? (
                         <>
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                            {t('search.searching')}
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            <span>{t('search.searching')}</span>
                         </>
                     ) : (
                         <>
-                            <MapPin className="w-4 h-4" />
-                            {t('nearby.findNearby')}
+                            <MapPin className="w-3.5 h-3.5" />
+                            <span>{t('nearby.findNearby')}</span>
                         </>
                     )}
                 </button>
 
                 {/* Location status */}
                 {geo.hasLocation && (
-                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-xs font-medium">
-                        <MapPin className="w-3.5 h-3.5" />
-                        {t('nearby.locationDetected')}
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 text-xs font-medium">
+                        <MapPin className="w-3 h-3" />
+                        <span>{t('nearby.locationDetected')}</span>
                         <button
                             type="button"
                             onClick={geo.clearLocation}
-                            className="ml-1 text-emerald-800 hover:text-emerald-900 transition-colors cursor-pointer"
+                            className="ml-0.5 text-emerald-800 hover:text-emerald-950 transition-colors cursor-pointer"
                             title={t('nearby.clearLocation')}
                             aria-label={t('nearby.clearLocation')}
                         >
-                            <X className="w-3.5 h-3.5" />
+                            <X className="w-3 h-3" />
                         </button>
                     </span>
                 )}
@@ -115,7 +115,7 @@ export function NearbyPlaceholder({ onSearchNearby, isSearching, isLoggedIn }: N
 
             {/* Error message */}
             {geo.error && (
-                <div className="mb-4 px-4 py-2.5 bg-red-50 rounded-md text-sm text-red-800">
+                <div className="mb-3 px-3 py-2 bg-red-50 rounded-md text-xs sm:text-sm text-red-800">
                     {geo.error}
                 </div>
             )}
@@ -124,18 +124,18 @@ export function NearbyPlaceholder({ onSearchNearby, isSearching, isLoggedIn }: N
             <button
                 type="button"
                 onClick={() => setShowDetails(!showDetails)}
-                className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
             >
-                {showDetails ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                {t('nearby.showCategories')}
+                {showDetails ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                <span>{t('nearby.showCategories')}</span>
             </button>
 
             {showDetails && (
-                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                <div className="mt-2 flex flex-wrap gap-1">
                     {Object.entries(CATEGORY_ICONS).map(([key, icon]) => (
                         <span
                             key={key}
-                            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-muted text-muted-foreground text-xs"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-muted text-muted-foreground text-xs"
                         >
                             {icon} {t(`nearby.categories.${key}`)}
                         </span>
@@ -145,7 +145,3 @@ export function NearbyPlaceholder({ onSearchNearby, isSearching, isLoggedIn }: N
         </div>
     );
 }
-
-// Previously this component auto-triggered a nearby search as soon as
-// location was available. To ensure "Tìm phòng gần bạn" only runs when
-// the user explicitly turns it on, all auto-trigger behavior has been removed.

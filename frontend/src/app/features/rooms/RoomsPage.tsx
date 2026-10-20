@@ -1,12 +1,14 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { MapPin, Camera, SlidersHorizontal, List, LayoutGrid } from 'lucide-react';
+import { MapPin, Camera, SlidersHorizontal, List, LayoutGrid, Search, X } from 'lucide-react';
 import { Header, Footer } from '@/app/features/home/components';
 import { RoomFavoriteButton } from '@/app/components/RoomFavoriteButton';
+import { ImageWithFallback } from '@/app/components/ImageWithFallback';
 import { getPublicRoomsRequest, type PublicRoomItem, type PublicRoomsSort } from '@/lib/api';
 import { useRoomTypes } from '@/app/hooks/useRoomTypes';
 import { mapPublicRoomToFavorite } from '@/lib/utils/mapPublicRoomToFavorite';
+import { CustomDropdown, type DropdownOption } from '@/app/components/CustomDropdown';
 import './RoomsPage.css';
 
 const PAGE_SIZE = 10;
@@ -81,12 +83,22 @@ export function RoomsPage() {
     const [loading, setLoading] = useState(true);
     const [viewMode, setViewMode] = useState<ViewMode>('list');
     const [pagination, setPagination] = useState({ page: 1, limit: PAGE_SIZE, total: 0, pages: 0 });
+    const [showCustomPrice, setShowCustomPrice] = useState(false);
 
+    const queryFromUrl = searchParams.get('q') || '';
     const roomTypeFromUrl = searchParams.get('roomType') || '';
     const pageFromUrl = Math.max(1, parseInt(searchParams.get('page') || '1', 10));
     const sortFromUrl = parseSortParam(searchParams.get('sort'));
     const minPriceFromUrl = parsePriceQuery(searchParams.get('minPrice'));
     const maxPriceFromUrl = parsePriceQuery(searchParams.get('maxPrice'));
+
+    const [draftQuery, setDraftQuery] = useState(queryFromUrl);
+    const [prevQuery, setPrevQuery] = useState(queryFromUrl);
+
+    if (queryFromUrl !== prevQuery) {
+        setPrevQuery(queryFromUrl);
+        setDraftQuery(queryFromUrl);
+    }
 
     const [draftMinPrice, setDraftMinPrice] = useState(minPriceFromUrl != null ? String(minPriceFromUrl) : '');
     const [draftMaxPrice, setDraftMaxPrice] = useState(maxPriceFromUrl != null ? String(maxPriceFromUrl) : '');
@@ -113,9 +125,22 @@ export function RoomsPage() {
         return [{ value: '', label: t('rooms.typeAll') }, ...fromApi];
     }, [roomTypeOptions, t]);
 
+    const priceDropdownOptions: DropdownOption[] = useMemo(() => [
+        ...PRICE_PRESETS.map((p) => ({
+            value: p.id,
+            label: p.id === 'any' ? t('rooms.priceAny') || 'Mọi mức giá' : t(p.labelKey),
+        })),
+        { value: 'custom', label: t('rooms.customPrice') || 'Tự nhập giá...' },
+    ], [t]);
+
+    const sortDropdownOptions: DropdownOption<PublicRoomsSort>[] = useMemo(() =>
+        SORT_OPTIONS.map((opt) => ({
+            value: opt.value,
+            label: t(opt.labelKey),
+        })),
+    [t]);
+
     useEffect(() => {
-        // Phải set loading để show UI skeleton mỗi khi URL params thay đổi
-        // eslint-disable-next-line react-hooks/set-state-in-effect
         setLoading(true);
         getPublicRoomsRequest({
             page: pageFromUrl,
@@ -124,6 +149,7 @@ export function RoomsPage() {
             minPrice: minPriceFromUrl,
             maxPrice: maxPriceFromUrl,
             sort: sortFromUrl,
+            q: queryFromUrl || undefined,
         })
             .then((res) => {
                 setRooms(res.data || []);
@@ -134,7 +160,7 @@ export function RoomsPage() {
                 setPagination({ page: 1, limit: PAGE_SIZE, total: 0, pages: 0 });
             })
             .finally(() => setLoading(false));
-    }, [pageFromUrl, roomTypeFromUrl, minPriceFromUrl, maxPriceFromUrl, sortFromUrl]);
+    }, [pageFromUrl, roomTypeFromUrl, minPriceFromUrl, maxPriceFromUrl, sortFromUrl, queryFromUrl]);
 
     const updateParams = useCallback(
         (updates: Record<string, string | undefined>) => {
@@ -150,13 +176,21 @@ export function RoomsPage() {
         [setSearchParams]
     );
 
-    const handleTypeChange = (type: string) => {
+    const handleSearchSubmit = (e?: React.FormEvent) => {
+        e?.preventDefault();
+        updateParams({ q: draftQuery.trim() || undefined, page: undefined });
+    };
 
+    const handleClearQuery = () => {
+        setDraftQuery('');
+        updateParams({ q: undefined, page: undefined });
+    };
+
+    const handleTypeChange = (type: string) => {
         updateParams({ roomType: type || undefined, page: undefined });
     };
 
     const handleSortChange = (sort: PublicRoomsSort) => {
-
         updateParams({
             sort: sort === 'newest' ? undefined : sort,
             page: undefined,
@@ -165,6 +199,7 @@ export function RoomsPage() {
 
     const handlePricePreset = (preset: PricePreset) => {
         setPriceApplyError('');
+        setShowCustomPrice(false);
         if (preset.id === 'any') {
             updateParams({ minPrice: undefined, maxPrice: undefined, page: undefined });
             return;
@@ -195,11 +230,14 @@ export function RoomsPage() {
 
     const handleClearPrice = () => {
         setPriceApplyError('');
+        setShowCustomPrice(false);
         updateParams({ minPrice: undefined, maxPrice: undefined, page: undefined });
     };
 
     const handleResetAllFilters = () => {
         setPriceApplyError('');
+        setShowCustomPrice(false);
+        setDraftQuery('');
         const p = new URLSearchParams();
         setSearchParams(p);
     };
@@ -228,6 +266,7 @@ export function RoomsPage() {
     const activeTypeLabel =
         typeTabs.find((tab) => tab.value === roomTypeFromUrl)?.label || t('rooms.typeAll');
     const hasActiveFilters =
+        !!queryFromUrl ||
         !!roomTypeFromUrl ||
         sortFromUrl !== 'newest' ||
         minPriceFromUrl != null ||
@@ -243,10 +282,37 @@ export function RoomsPage() {
                     <p>{t('rooms.subtitle')}</p>
                 </div>
 
-                {/* Unified Filter Card Container */}
+                {/* Compact Unified Search & Filter Card */}
                 <div className="rooms-filter-card">
-                    {/* Row 1: Category Filter Pills & Reset Button */}
-                    <div className="rooms-filter-row-top">
+                    {/* Row 1: Search input bar */}
+                    <form onSubmit={handleSearchSubmit} className="rooms-search-bar">
+                        <div className="rooms-search-input-wrap">
+                            <Search className="w-4 h-4 text-muted-foreground shrink-0 mr-2" />
+                            <input
+                                type="text"
+                                value={draftQuery}
+                                onChange={(e) => setDraftQuery(e.target.value)}
+                                placeholder="Tìm phòng theo tên, đường, quận huyện, trường học..."
+                                className="rooms-search-input"
+                            />
+                            {draftQuery && (
+                                <button
+                                    type="button"
+                                    onClick={handleClearQuery}
+                                    className="p-1 text-muted-foreground hover:text-foreground cursor-pointer"
+                                    title="Xóa từ khóa"
+                                >
+                                    <X className="w-3.5 h-3.5" />
+                                </button>
+                            )}
+                        </div>
+                        <button type="submit" className="rooms-search-btn">
+                            Tìm phòng
+                        </button>
+                    </form>
+
+                    {/* Row 2: Category pills + Price + Sort + Advanced Link */}
+                    <div className="rooms-filter-row-compact">
                         <div className="rooms-category-bar">
                             {typeTabs.map((tab) => (
                                 <button
@@ -260,121 +326,100 @@ export function RoomsPage() {
                             ))}
                         </div>
 
-                        {hasActiveFilters && (
-                            <button type="button" className="rooms-reset-filters" onClick={handleResetAllFilters}>
-                                {t('rooms.resetAllFilters')}
+                        <div className="rooms-filter-controls">
+                            {/* Price Selector */}
+                            <CustomDropdown
+                                value={
+                                    hasCustomPrice
+                                        ? 'custom'
+                                        : activePreset?.id || 'any'
+                                }
+                                options={priceDropdownOptions}
+                                onChange={(val) => {
+                                    if (val === 'custom') {
+                                        setShowCustomPrice(true);
+                                    } else {
+                                        const p = PRICE_PRESETS.find((x) => x.id === val);
+                                        if (p) handlePricePreset(p);
+                                    }
+                                }}
+                                ariaLabel="Lọc theo khoảng giá"
+                            />
+
+                            {/* Sort Selector */}
+                            <CustomDropdown<PublicRoomsSort>
+                                value={sortFromUrl}
+                                options={sortDropdownOptions}
+                                onChange={(val) => handleSortChange(val as PublicRoomsSort)}
+                                ariaLabel="Sắp xếp danh sách"
+                            />
+
+                            {/* Advanced Search Link */}
+                            <button
+                                type="button"
+                                className="rooms-advanced-link-btn"
+                                onClick={() => navigate('/search')}
+                                title="Bộ lọc nâng cao"
+                            >
+                                <SlidersHorizontal size={13} aria-hidden />
+                                <span className="hidden sm:inline">{t('rooms.advancedSearch')}</span>
                             </button>
-                        )}
-                    </div>
 
-                    {/* Row 2: Sort Options & Advanced Search Link */}
-                    <div className="rooms-filter-row-bottom">
-                        <div className="rooms-sort-bar">
-                            <span className="rooms-sort-label">Sắp xếp:</span>
-                            <div className="rooms-sort-options" role="group" aria-label={t('rooms.sortNewest')}>
-                                {SORT_OPTIONS.map((opt) => (
-                                    <button
-                                        key={opt.value}
-                                        type="button"
-                                        className={`rooms-sort-tab ${sortFromUrl === opt.value ? 'active' : ''}`}
-                                        onClick={() => handleSortChange(opt.value)}
-                                    >
-                                        {t(opt.labelKey)}
-                                    </button>
-                                ))}
-                            </div>
+                            {/* Reset Button */}
+                            {hasActiveFilters && (
+                                <button type="button" className="rooms-reset-filters" onClick={handleResetAllFilters}>
+                                    {t('rooms.resetAllFilters')}
+                                </button>
+                            )}
                         </div>
-
-                        <button
-                            type="button"
-                            className="rooms-advanced-link-btn"
-                            onClick={() => navigate('/search')}
-                        >
-                            <SlidersHorizontal size={16} aria-hidden />
-                            <span>{t('rooms.advancedSearch')}</span>
-                        </button>
                     </div>
 
-                    {/* Row 3: Collapsible Price Panel */}
-                    <details className="rooms-price-panel">
-                        <summary className="rooms-price-summary">
-                            <div className="rooms-price-summary-title">
-                                <span>{t('rooms.filtersToggle')}</span>
-                                <span className="rooms-price-summary-badge">
-                                    {activePreset
-                                        ? t(activePreset.labelKey)
-                                        : hasCustomPrice
-                                            ? t('rooms.customPrice')
-                                            : t('rooms.priceAny')}
+                    {/* Inline Custom Price Row */}
+                    {(showCustomPrice || hasCustomPrice) && (
+                        <div className="rooms-custom-price-strip">
+                            <span className="rooms-custom-price-label">{t('rooms.customPrice')}:</span>
+                            <div className="rooms-custom-price-inputs">
+                                <input
+                                    type="text"
+                                    inputMode="numeric"
+                                    className="rooms-price-input"
+                                    placeholder={t('rooms.minPriceShort')}
+                                    value={draftMinPrice}
+                                    onChange={(e) => setDraftMinPrice(e.target.value)}
+                                    aria-label={t('rooms.minPriceShort')}
+                                />
+                                <span className="rooms-price-input-sep">–</span>
+                                <input
+                                    type="text"
+                                    inputMode="numeric"
+                                    className="rooms-price-input"
+                                    placeholder={t('rooms.maxPriceShort')}
+                                    value={draftMaxPrice}
+                                    onChange={(e) => setDraftMaxPrice(e.target.value)}
+                                    aria-label={t('rooms.maxPriceShort')}
+                                />
+                                <button type="button" className="rooms-price-action-primary" onClick={handleApplyCustomPrice}>
+                                    {t('rooms.applyPrice')}
+                                </button>
+                                <button type="button" className="rooms-price-action-secondary" onClick={handleClearPrice}>
+                                    {t('rooms.clearPrice')}
+                                </button>
+                            </div>
+                            {priceApplyError && (
+                                <span className="rooms-price-error" role="alert">
+                                    {t('rooms.priceInvalidRange')}
                                 </span>
-                            </div>
-                        </summary>
-                        <div className="rooms-price-content">
-                            <div className="rooms-price-chips">
-                                {PRICE_PRESETS.map((preset) => (
-                                    <button
-                                        key={preset.id}
-                                        type="button"
-                                        className={`rooms-price-chip ${preset.id === 'any'
-                                            ? minPriceFromUrl == null && maxPriceFromUrl == null
-                                                ? 'active'
-                                                : ''
-                                            : activePreset?.id === preset.id
-                                                ? 'active'
-                                                : ''
-                                            }`}
-                                        onClick={() => handlePricePreset(preset)}
-                                    >
-                                        {t(preset.labelKey)}
-                                    </button>
-                                ))}
-                            </div>
-                            <div className="rooms-custom-price">
-                                <span className="rooms-custom-price-label">{t('rooms.customPrice')}</span>
-                                <div className="rooms-custom-price-inputs">
-                                    <input
-                                        type="text"
-                                        inputMode="numeric"
-                                        className="rooms-price-input"
-                                        placeholder={t('rooms.minPriceShort')}
-                                        value={draftMinPrice}
-                                        onChange={(e) => setDraftMinPrice(e.target.value)}
-                                        aria-label={t('rooms.minPriceShort')}
-                                    />
-                                    <span className="rooms-price-input-sep">–</span>
-                                    <input
-                                        type="text"
-                                        inputMode="numeric"
-                                        className="rooms-price-input"
-                                        placeholder={t('rooms.maxPriceShort')}
-                                        value={draftMaxPrice}
-                                        onChange={(e) => setDraftMaxPrice(e.target.value)}
-                                        aria-label={t('rooms.maxPriceShort')}
-                                    />
-                                </div>
-                                <div className="rooms-custom-price-actions">
-                                    <button type="button" className="rooms-price-action-primary" onClick={handleApplyCustomPrice}>
-                                        {t('rooms.applyPrice')}
-                                    </button>
-                                    <button type="button" className="rooms-price-action-secondary" onClick={handleClearPrice}>
-                                        {t('rooms.clearPrice')}
-                                    </button>
-                                </div>
-                                {priceApplyError ? (
-                                    <p className="rooms-price-error" role="alert">
-                                        {t('rooms.priceInvalidRange')}
-                                    </p>
-                                ) : null}
-                            </div>
+                            )}
                         </div>
-                    </details>
+                    )}
                 </div>
 
+                {/* Stats row & view toggle */}
                 <div className="rooms-stats">
                     <span>
                         {loading
-                            ? '...'
-                            : roomTypeFromUrl
+                            ? 'Đang tải danh sách...'
+                            : roomTypeFromUrl || queryFromUrl
                                 ? t('rooms.showingFiltered', {
                                     total: pagination.total,
                                     type: activeTypeLabel,
@@ -408,9 +453,10 @@ export function RoomsPage() {
                     </div>
                 </div>
 
+                {/* Results list / grid */}
                 <div className={`rooms-results rooms-results--${viewMode}`}>
                     {loading ? (
-                        [...Array(3)].map((_, i) => (
+                        [...Array(6)].map((_, i) => (
                             <div key={i} className="room-card-skeleton">
                                 <div className="skel-img" />
                                 <div className="skel-body">
@@ -418,16 +464,15 @@ export function RoomsPage() {
                                     <div className="skel-line w60" />
                                     <div className="skel-line w40" />
                                     <div className="skel-line w80" />
-                                    <div className="skel-line w30" />
                                 </div>
                             </div>
                         ))
                     ) : rooms.length === 0 ? (
                         <div className="rooms-empty">
-                            <p className="text-muted-foreground text-base mb-0">{t('rooms.empty')}</p>
+                            <p className="text-muted-foreground text-sm mb-0">{t('rooms.empty')}</p>
                             <button
                                 type="button"
-                                className="mt-2.5 text-sm text-primary font-medium hover:underline cursor-pointer"
+                                className="mt-2 text-xs font-medium text-primary hover:underline cursor-pointer"
                                 onClick={() => handleResetAllFilters()}
                             >
                                 {t('rooms.viewAll')}
@@ -435,110 +480,106 @@ export function RoomsPage() {
                         </div>
                     ) : (
                         rooms.map((room) => {
-                        const images = room.images || [];
-                        const loc = room.rental?.location;
-                        const address = loc ? [loc.district, loc.city].filter(Boolean).join(', ') : '';
-                        const name = room.roomName || room.title || t('rooms.title');
-                        const desc = room.description || '';
-                        const amenities = room.amenities || [];
-                        const created = room.createdAt;
+                            const images = room.images || [];
+                            const loc = room.rental?.location;
+                            const address = loc ? [loc.district, loc.city].filter(Boolean).join(', ') : '';
+                            const name = room.roomName || room.title || t('rooms.title');
+                            const desc = room.description || '';
+                            const amenities = room.amenities || [];
+                            const created = room.createdAt;
 
-                        return (
-                            <div
-                                key={room.id}
-                                className="room-card"
-                                onClick={() => handleRoomClick(room.id)}
-                                role="button"
-                                tabIndex={0}
-                                onKeyDown={(e) => e.key === 'Enter' && handleRoomClick(room.id)}
-                            >
-                                <div className="room-card-images">
-                                    <div className="img-main">
-                                        <img
-                                            src={
-                                                images[0] ||
-                                                'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=800'
-                                            }
+                            return (
+                                <div
+                                    key={room.id}
+                                    className="room-card group"
+                                    onClick={() => handleRoomClick(room.id)}
+                                    role="button"
+                                    tabIndex={0}
+                                    onKeyDown={(e) => e.key === 'Enter' && handleRoomClick(room.id)}
+                                >
+                                    <div className="room-card-cover">
+                                        <ImageWithFallback
+                                            src={images[0]}
                                             alt={name}
-                                            crossOrigin="anonymous"
-                                            loading="lazy"
+                                            className="room-cover-img"
                                         />
-                                    </div>
-                                    {images.length > 1 && (
-                                        <div className="img-sub">
-                                            <img src={images[1] || undefined} alt="" crossOrigin="anonymous" loading="lazy" />
-                                        </div>
-                                    )}
-                                    {images.length > 2 && (
-                                        <div className="img-sub">
-                                            <img src={images[2] || undefined} alt="" crossOrigin="anonymous" loading="lazy" />
-                                        </div>
-                                    )}
-                                    {images.length > 3 && (
-                                        <div className="img-count">
-                                            <Camera size={12} />
-                                            {images.length}
-                                        </div>
-                                    )}
-                                </div>
-
-                                <div className="room-card-body">
-                                    <h3 className="room-card-title">{name}</h3>
-
-                                    <div className="room-card-meta">
-                                        <span className="room-card-price">
-                                            {formatPrice(room.price, t('listing.pricePerMillion'), t('listing.pricePerDong'))}
-                                        </span>
-                                        {room.sizeM2 && <span className="room-card-area">{room.sizeM2} m²</span>}
-                                        {address && (
-                                            <span className="room-card-location">
-                                                <MapPin size={14} />
-                                                {address}
-                                            </span>
+                                        {images.length > 1 && (
+                                            <div className="img-count">
+                                                <Camera size={12} />
+                                                <span>{images.length}</span>
+                                            </div>
                                         )}
+                                        <div
+                                            className="room-card-fav-corner"
+                                            onClick={(e) => e.stopPropagation()}
+                                        >
+                                            <RoomFavoriteButton
+                                                favoritePayload={mapPublicRoomToFavorite(room, name, address)}
+                                                className="room-card-fav-btn"
+                                            />
+                                        </div>
                                     </div>
 
-                                    {amenities.length > 0 && (
-                                        <div className="room-card-amenities">
-                                            {amenities.slice(0, 5).map((a) => (
-                                                <span key={a.id} className="room-card-amenity">
-                                                    {a.name}
+                                    <div className="room-card-body">
+                                        <div className="room-card-main">
+                                            <h3 className="room-card-title">{name}</h3>
+
+                                            <div className="room-card-meta">
+                                                <span className="room-card-price">
+                                                    {formatPrice(room.price, t('listing.pricePerMillion'), t('listing.pricePerDong'))}
                                                 </span>
-                                            ))}
-                                            {amenities.length > 5 && (
-                                                <span className="room-card-amenity">+{amenities.length - 5}</span>
+                                                {room.sizeM2 && <span className="room-card-area">{room.sizeM2} m²</span>}
+                                                {address && (
+                                                    <span className="room-card-location">
+                                                        <MapPin size={13} />
+                                                        <span className="truncate">{address}</span>
+                                                    </span>
+                                                )}
+                                            </div>
+
+                                            {amenities.length > 0 && (
+                                                <div className="room-card-amenities">
+                                                    {amenities.slice(0, 3).map((a) => (
+                                                        <span key={a.id} className="room-card-amenity">
+                                                            {a.name}
+                                                        </span>
+                                                    ))}
+                                                    {amenities.length > 3 && (
+                                                        <span className="room-card-amenity">+{amenities.length - 3}</span>
+                                                    )}
+                                                </div>
                                             )}
-                                        </div>
-                                    )}
 
-                                    {desc && <p className="room-card-desc">{desc}</p>}
-
-                                    <div className="room-card-owner">
-                                        <div className="room-card-owner-info">
-                                            <div className="room-card-owner-avatar">
-                                                {(room.rental?.title || '?')[0]}
-                                            </div>
-                                            <div>
-                                                <div className="room-card-owner-name">
-                                                    {room.rental?.title || t('rooms.landlordFallback')}
-                                                </div>
-                                                <div className="room-card-owner-date">
-                                                    {created ? timeAgoLabel(created, t) : ''}
-                                                </div>
-                                            </div>
+                                            {desc && <p className="room-card-desc">{desc}</p>}
                                         </div>
-                                        <RoomFavoriteButton
-                                            favoritePayload={mapPublicRoomToFavorite(room, name, address)}
-                                            className="room-card-fav-btn"
-                                        />
+
+                                        <div className="room-card-owner">
+                                            <div className="room-card-owner-info">
+                                                <div className="room-card-owner-avatar">
+                                                    {(room.rental?.title || '?')[0]}
+                                                </div>
+                                                <div className="room-card-owner-text">
+                                                    <div className="room-card-owner-name">
+                                                        {room.rental?.title || t('rooms.landlordFallback')}
+                                                    </div>
+                                                    <div className="room-card-owner-date">
+                                                        {created ? timeAgoLabel(created, t) : ''}
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <span className="room-card-view-btn">
+                                                Xem phòng
+                                            </span>
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
-                        );
+                            );
                         })
                     )}
                 </div>
 
+                {/* Pagination */}
                 {pagination.pages > 1 && (
                     <div className="rooms-pagination">
                         <button
@@ -546,6 +587,7 @@ export function RoomsPage() {
                             className="rooms-page-btn"
                             disabled={pagination.page <= 1}
                             onClick={() => goToPage(pagination.page - 1)}
+                            aria-label="Trang trước"
                         >
                             ‹
                         </button>
@@ -564,6 +606,7 @@ export function RoomsPage() {
                             className="rooms-page-btn"
                             disabled={pagination.page >= pagination.pages}
                             onClick={() => goToPage(pagination.page + 1)}
+                            aria-label="Trang sau"
                         >
                             ›
                         </button>

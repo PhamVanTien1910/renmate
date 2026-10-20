@@ -1,5 +1,5 @@
-# THIẾT KẾ CƠ SỞ DỮ LIỆU HỆ THỐNG EZ-ROOM / RENTMATE
-> **Dự án**: Nền tảng Tìm kiếm Phòng trọ & Ghép bạn cùng phòng thông minh (EZ-Room / RentMate)  
+# THIẾT KẾ CƠ SỞ DỮ LIỆU HỆ THỐNG RentMate / RENTMATE
+> **Dự án**: Nền tảng Tìm kiếm Phòng trọ & Ghép bạn cùng phòng thông minh (RentMate / RentMate)  
 > **Phiên bản tài liệu**: 2.0 (Chuẩn hóa toàn diện từ mã nguồn Front-End & Back-End)  
 > **Mục tiêu**: Đảm bảo chuẩn hóa dữ liệu 1NF, 2NF, 3NF; toàn vẹn tham chiếu, tối ưu hóa hiệu năng và cung cấp mã nguồn DBML (dbdiagram.io) sẵn sàng sử dụng.
 
@@ -26,7 +26,7 @@
 
 ## 1. TỔNG QUAN NGHIỆP VỤ TỪ MÃ NGUỒN FRONT-END
 
-Qua phân tích chi tiết toàn bộ các module trên Front-End (`ez-room-fe`):
+Qua phân tích chi tiết toàn bộ các module trên Front-End (`RentMate-fe`):
 - **Phân hệ Người dùng & Phân quyền**: Hỗ trợ 5 vai trò (`ADMIN`, `MODERATOR`, `LANDLORD`, `TENANT`, `GUEST`). Người dùng có trạng thái (`ACTIVE`, `INACTIVE`, `SUSPENDED`, `BANNED`). Có tính năng xác minh CCCD/eKYC với hình ảnh mặt trước/sau và trạng thái duyệt.
 - **Phân hệ Nhà cho thuê & Phòng trọ**: Mô hình phân cấp 2 tầng: `Rental` (Tòa nhà/Khu trọ) chứa nhiều `Room` (Phòng trọ cụ thể). Đi kèm là hồ sơ pháp lý (`RentalDocument` như sổ đỏ, GPKD, CCCD chủ nhà), danh sách ảnh tòa nhà và ảnh phòng trọ. Tiện ích phòng (`amenities`) liên kết nhiều-nhiều.
 - **Phân hệ Tìm bạn ở ghép (Roommate Finder)**: Dựa trên hồ sơ lối sống (`LifestyleProfile` gồm giờ ngủ, độ sạch sẽ, hút thuốc, thú cưng, làm việc tại nhà, sở thích...) và tiêu chí tìm kiếm (`UserPreference` gồm ngân sách, khu vực, loại phòng mong muốn). Tương thích qua thuật toán tính điểm `compatibility_score` và gửi yêu cầu kết đôi (`RoommateMatch`).
@@ -729,7 +729,7 @@ Sao chép toàn bộ khối mã DBML dưới đây và dán trực tiếp vào t
 
 ```dbml
 // =========================================================================
-// HỆ THỐNG CƠ SỞ DỮ LIỆU EZ-ROOM / RENTMATE
+// HỆ THỐNG CƠ SỞ DỮ LIỆU RentMate / RENTMATE
 // Chuẩn hóa 1NF, 2NF, 3NF - Đầy đủ quan hệ thực thể
 // =========================================================================
 

@@ -314,7 +314,7 @@
     "paymentLinkError": "Payment link not received from PayOS."
   },
   "admin": {
-    "brand": "EZ-Room Admin",
+    "brand": "RentMate Admin",
     "defaultUser": "Admin",
     "menu": {
       "dashboard": "Dashboard",
@@ -721,7 +721,7 @@
     },
     "dashboard": {
       "title": "Dashboard",
-      "subtitle": "EZ-Room system overview",
+      "subtitle": "RentMate system overview",
       "kpis": {
         "totalUsers": "Total Users",
         "activeUsers": "Active Users",

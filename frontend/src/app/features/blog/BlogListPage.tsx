@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Search, X, ChevronLeft, ChevronRight, BookOpen, ArrowRight } from 'lucide-react';
 import { Header, Footer } from '@/app/features/home/components';
 import { ImageWithFallback } from '@/app/components/ImageWithFallback';
 import { getPublicBlogPostsRequest, type BlogPostItem } from '@/lib/api';
@@ -66,91 +67,126 @@ export function BlogListPage() {
 
     const headerText = useMemo(() => {
         if (search) return `Kết quả cho "${search}"`;
-        return 'Blog & tin tức';
+        return 'Blog & Kinh Nghiệm Thuê Trọ';
     }, [search]);
 
     return (
-        <div className="min-h-dvh bg-background">
+        <div className="min-h-dvh bg-background text-foreground flex flex-col font-sans">
             <Header onLogin={() => navigate('/login')} onRegister={() => navigate('/register')} />
 
-            <main className="max-w-6xl mx-auto px-4 sm:px-6.5 py-10.5">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-6.5">
+            <main className="max-w-7xl mx-auto px-4 sm:px-6.5 py-8 flex-1 w-full">
+                {/* Clean golden ratio title bar */}
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
                     <div>
-                        <h1 className="text-2xl font-semibold text-foreground mb-1.5">{headerText}</h1>
-                        <p className="text-base text-muted-foreground mb-0">Khám phá bài viết, kinh nghiệm và tin tức phòng trọ.</p>
+                        <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-primary-soft text-primary text-xs font-semibold mb-2">
+                            <BookOpen className="w-3.5 h-3.5" />
+                            <span>Kiến thức & Chia sẻ</span>
+                        </div>
+                        <h1 className="text-xl sm:text-[1.375rem] font-semibold tracking-tight text-foreground m-0">
+                            {headerText}
+                        </h1>
+                        <p className="text-xs sm:text-sm text-muted-foreground mt-1 mb-0 max-w-xl leading-relaxed">
+                            Khám phá bài viết, kinh nghiệm tìm phòng trọ, mẹo sống cùng roommate và cập nhật thị trường mới nhất.
+                        </p>
                     </div>
-                    <form onSubmit={handleSearchSubmit} className="flex items-center gap-2 w-full sm:w-auto">
-                        <input
-                            value={draftSearch}
-                            onChange={(e) => setDraftSearch(e.target.value)}
-                            placeholder="Tìm bài viết..."
-                            aria-label="Tìm bài viết"
-                            className="w-full sm:w-72 h-8 px-2.5 rounded-md border border-input bg-card text-sm text-foreground focus:outline-none focus:border-primary"
-                        />
+
+                    <form onSubmit={handleSearchSubmit} className="flex items-center gap-2 w-full sm:w-auto shrink-0">
+                        <div className="relative w-full sm:w-72">
+                            <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                            <input
+                                value={draftSearch}
+                                onChange={(e) => setDraftSearch(e.target.value)}
+                                placeholder="Tìm bài viết..."
+                                aria-label="Tìm bài viết"
+                                className="w-full h-8.5 pl-9 pr-8 rounded-lg border border-input bg-card text-xs sm:text-sm text-foreground focus:outline-none focus:border-primary transition-colors"
+                            />
+                            {draftSearch && (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setDraftSearch('');
+                                        updateParams({ search: '', page: 1 });
+                                    }}
+                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+                                    title="Xóa tìm kiếm"
+                                >
+                                    <X className="w-3.5 h-3.5" />
+                                </button>
+                            )}
+                        </div>
                         <button
                             type="submit"
-                            className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary-hover transition-colors cursor-pointer"
+                            className="h-8.5 px-3.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer shrink-0"
                         >
-                            Tìm
+                            Tìm kiếm
                         </button>
                     </form>
                 </div>
 
                 {loading ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                         {Array.from({ length: 6 }).map((_, i) => (
-                            <div key={i} className="bg-card border border-border rounded-lg overflow-hidden animate-pulse">
-                                <div className="aspect-[16/10] bg-muted" />
-                                <div className="p-5 space-y-2.5">
-                                    <div className="h-5 bg-muted rounded w-3/4" />
-                                    <div className="h-4 bg-muted rounded w-5/6" />
-                                    <div className="h-4 bg-muted rounded w-2/3" />
+                            <div key={i} data-ui className="bg-card border border-border rounded-xl overflow-hidden">
+                                <div className="aspect-[16/10] bg-muted/70" />
+                                <div className="p-5 space-y-3">
+                                    <div className="h-4 bg-muted/80 rounded w-1/3" />
+                                    <div className="h-5 bg-muted rounded w-4/5" />
+                                    <div className="h-4 bg-muted/60 rounded w-full" />
                                 </div>
                             </div>
                         ))}
                     </div>
                 ) : posts.length === 0 ? (
-                    <div className="py-10.5 text-center rounded-lg border border-dashed border-border bg-card">
-                        <p className="text-base text-muted-foreground mb-0">Chưa có bài viết phù hợp.</p>
+                    <div data-ui className="py-16 text-center rounded-xl border border-dashed border-border bg-card p-6">
+                        <p className="text-sm sm:text-base text-muted-foreground m-0">Chưa tìm thấy bài viết phù hợp với từ khóa.</p>
                         <button
                             type="button"
                             onClick={() => updateParams({ search: '', page: 1 })}
-                            className="mt-2.5 text-sm text-primary font-medium hover:underline cursor-pointer"
+                            className="mt-3 text-xs sm:text-sm text-primary font-semibold hover:text-primary-hover transition-colors cursor-pointer"
                         >
                             Xem tất cả bài viết
                         </button>
                     </div>
                 ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                         {posts.map((post) => (
                             <article
                                 key={post.id}
+                                data-ui
                                 onClick={() => navigate(`/blog/${post.slug}`)}
-                                className="bg-card border border-border rounded-lg overflow-hidden hover:border-primary/30 transition-colors cursor-pointer"
+                                className="bg-card border border-border rounded-xl overflow-hidden hover:border-primary/40 transition-colors cursor-pointer group flex flex-col"
                             >
-                                <div className="aspect-[16/10] overflow-hidden bg-muted">
+                                <div className="aspect-[16/10] overflow-hidden bg-muted relative">
                                     <ImageWithFallback
                                         src={post.coverImageUrl || ''}
                                         alt={post.title}
-                                        className="w-full h-full object-cover"
+                                        className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
                                     />
+                                    {post.category?.name && (
+                                        <span className="absolute top-3 left-3 bg-card text-foreground text-[11px] font-semibold px-2.5 py-0.5 rounded-md">
+                                            {post.category.name}
+                                        </span>
+                                    )}
                                 </div>
-                                <div className="p-5">
-                                    <h2 className="text-lg font-semibold text-foreground mb-1 line-clamp-2">
+                                <div className="p-5 flex-1 flex flex-col">
+                                    <h2 className="text-base sm:text-lg font-semibold text-foreground group-hover:text-primary transition-colors line-clamp-2 leading-snug m-0">
                                         {post.title}
                                     </h2>
-                                    <p className="text-sm text-muted-foreground mb-2.5">
-                                        {post.category?.name || 'Tin tức'}
-                                    </p>
-                                    <p className="text-base text-muted-foreground line-clamp-3 mb-4">
+                                    <p className="text-xs sm:text-sm text-muted-foreground line-clamp-2 mt-2 mb-4 leading-relaxed flex-1 m-0">
                                         {post.excerpt || post.content.slice(0, 120) + '...'}
                                     </p>
-                                    <div className="flex flex-wrap items-center gap-2">
-                                        {post.tags.slice(0, 3).map((tag) => (
-                                            <span key={tag.id} className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
-                                                #{tag.name}
-                                            </span>
-                                        ))}
+                                    <div className="flex items-center justify-between pt-2">
+                                        <div className="flex flex-wrap items-center gap-1.5">
+                                            {post.tags.slice(0, 2).map((tag) => (
+                                                <span key={tag.id} className="text-[11px] px-2 py-0.5 rounded-md bg-muted text-muted-foreground font-medium">
+                                                    #{tag.name}
+                                                </span>
+                                            ))}
+                                        </div>
+                                        <span className="text-xs font-semibold text-primary group-hover:translate-x-0.5 transition-transform inline-flex items-center gap-1">
+                                            Đọc tiếp
+                                            <ArrowRight className="w-3 h-3" />
+                                        </span>
                                     </div>
                                 </div>
                             </article>
@@ -159,25 +195,27 @@ export function BlogListPage() {
                 )}
 
                 {pagination.totalPages > 1 && (
-                    <div className="flex items-center justify-center gap-2.5 mt-10.5">
+                    <div className="flex items-center justify-center gap-3 mt-10">
                         <button
                             type="button"
                             onClick={() => goToPage(pagination.page - 1)}
-                            className="h-8 px-3 rounded-md border border-input bg-card text-sm font-medium text-foreground hover:bg-muted transition-colors disabled:text-muted-subtle disabled:hover:bg-card cursor-pointer disabled:cursor-not-allowed"
+                            className="inline-flex items-center gap-1 h-8 px-3 rounded-lg border border-border bg-card text-xs sm:text-sm font-semibold text-foreground hover:bg-muted transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
                             disabled={pagination.page <= 1}
                         >
-                            Trước
+                            <ChevronLeft className="w-3.5 h-3.5" />
+                            <span>Trước</span>
                         </button>
-                        <span className="text-sm text-muted-foreground tabular-nums">
+                        <span className="text-xs sm:text-sm text-muted-foreground tabular-nums">
                             Trang {pagination.page} / {pagination.totalPages}
                         </span>
                         <button
                             type="button"
                             onClick={() => goToPage(pagination.page + 1)}
-                            className="h-8 px-3 rounded-md border border-input bg-card text-sm font-medium text-foreground hover:bg-muted transition-colors disabled:text-muted-subtle disabled:hover:bg-card cursor-pointer disabled:cursor-not-allowed"
+                            className="inline-flex items-center gap-1 h-8 px-3 rounded-lg border border-border bg-card text-xs sm:text-sm font-semibold text-foreground hover:bg-muted transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
                             disabled={pagination.page >= pagination.totalPages}
                         >
-                            Sau
+                            <span>Sau</span>
+                            <ChevronRight className="w-3.5 h-3.5" />
                         </button>
                     </div>
                 )}

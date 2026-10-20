@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Check } from 'lucide-react';
+import { Check, Crown, RefreshCw, ArrowLeft, AlertCircle, ShieldCheck } from 'lucide-react';
 import {
     createVipPurchaseRequest,
     fetchAuthMe,
@@ -187,25 +187,33 @@ export function VipPlansPage() {
     };
 
     const roleTabClass = (role: SupportedRole) =>
-        `h-8 px-3 rounded-md text-sm transition-colors ${activeRole === role
-            ? 'bg-card text-foreground font-medium'
-            : 'text-muted-foreground hover:text-foreground'
+        `h-8 px-3.5 rounded-md text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+            activeRole === role
+                ? 'bg-card text-foreground'
+                : 'text-muted-foreground hover:text-foreground'
         }`;
 
     return (
-        <div className="min-h-dvh bg-background">
+        <div className="min-h-dvh bg-background text-foreground flex flex-col font-sans">
             <Header onLogin={() => navigate('/login')} onRegister={() => navigate('/register')} />
 
-            <main className="max-w-6xl mx-auto px-4 sm:px-6 py-10.5">
-                <section className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+            <main className="max-w-7xl mx-auto px-4 sm:px-6.5 py-8 flex-1 w-full">
+                {/* Header section with golden ratio typography */}
+                <section className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
                     <div>
-                        <h1 className="text-2xl font-semibold text-foreground">Nâng cấp RentMate VIP</h1>
-                        <p className="mt-1.5 text-base text-muted-foreground max-w-2xl">
-                            Mở khóa tính năng cao cấp cho {roleLabel.toLowerCase()}, ưu tiên trải nghiệm và tăng hiệu quả tìm kiếm/đăng tin.
+                        <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-primary-soft text-primary text-xs font-semibold mb-2">
+                            <Crown className="w-3.5 h-3.5" />
+                            <span>Đặc quyền RentMate VIP</span>
+                        </div>
+                        <h1 className="text-xl sm:text-[1.375rem] font-semibold tracking-tight text-foreground m-0">
+                            Nâng cấp gói VIP RentMate
+                        </h1>
+                        <p className="mt-1 text-xs sm:text-sm text-muted-foreground max-w-2xl leading-relaxed m-0">
+                            Mở khóa tính năng cao cấp cho {roleLabel.toLowerCase()}, ưu tiên trải nghiệm tìm kiếm thông minh và gia tăng hiệu quả tối đa.
                         </p>
                     </div>
 
-                    <div className="inline-flex gap-1 p-1 rounded-md bg-muted shrink-0">
+                    <div data-ui className="inline-flex gap-1 p-1 rounded-lg bg-muted shrink-0">
                         <button
                             type="button"
                             onClick={() => {
@@ -214,7 +222,7 @@ export function VipPlansPage() {
                             }}
                             className={roleTabClass('TENANT')}
                         >
-                            Gói cho Tenant
+                            Gói cho Người thuê
                         </button>
                         <button
                             type="button"
@@ -224,26 +232,28 @@ export function VipPlansPage() {
                             }}
                             className={roleTabClass('LANDLORD')}
                         >
-                            Gói cho Landlord
+                            Gói cho Chủ trọ
                         </button>
                     </div>
                 </section>
 
                 {verifyMessage && (
                     <section
-                        className={`mt-6.5 rounded-lg p-4 ${verifyState === 'success'
-                            ? 'bg-emerald-50 text-emerald-800'
-                            : verifyState === 'loading' || verifyState === 'pending'
-                                ? 'bg-muted text-foreground'
-                                : 'bg-amber-50 text-amber-800'
-                            }`}
+                        data-ui
+                        className={`mb-6.5 rounded-xl p-4 ${
+                            verifyState === 'success'
+                                ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                                : verifyState === 'loading' || verifyState === 'pending'
+                                    ? 'bg-muted text-foreground'
+                                    : 'bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                        }`}
                     >
-                        <p className="text-sm font-medium">{verifyMessage}</p>
+                        <p className="text-xs sm:text-sm font-semibold m-0">{verifyMessage}</p>
                         {verifyState === 'pending' && (
                             <button
                                 type="button"
                                 onClick={() => void handleRetryVerify()}
-                                className="mt-2.5 h-8 rounded-md border border-border bg-card px-3 text-sm font-medium text-foreground hover:bg-muted transition-colors"
+                                className="mt-2.5 h-8 rounded-md border border-border bg-card px-3 text-xs sm:text-sm font-medium text-foreground hover:bg-muted transition-colors cursor-pointer"
                             >
                                 Kiểm tra lại trạng thái thanh toán
                             </button>
@@ -252,69 +262,132 @@ export function VipPlansPage() {
                 )}
 
                 {pageError && (
-                    <section className="mt-6.5 rounded-lg bg-red-50 p-4">
-                        <p className="text-sm text-red-800">{pageError}</p>
+                    <section data-ui className="mb-6.5 rounded-xl bg-red-500/10 text-red-700 dark:text-red-400 p-4 flex items-center gap-2">
+                        <AlertCircle className="w-4 h-4 shrink-0" />
+                        <p className="text-xs sm:text-sm m-0">{pageError}</p>
                     </section>
                 )}
 
-                <section className="mt-6.5 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                {/* Plans Grid */}
+                <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
                     {loadingPackages && (
-                        <div className="col-span-full rounded-lg border border-border bg-card p-6.5 text-base text-muted-foreground">
-                            Đang tải danh sách gói VIP...
+                        <div data-ui className="col-span-full rounded-xl border border-border bg-card p-8 text-center text-sm text-muted-foreground flex items-center justify-center gap-2">
+                            <RefreshCw className="w-4 h-4 animate-spin" />
+                            <span>Đang tải danh sách gói VIP...</span>
                         </div>
                     )}
 
                     {!loadingPackages && packages.length === 0 && (
-                        <div className="col-span-full rounded-lg border border-border bg-card p-6.5 text-base text-muted-foreground">
+                        <div data-ui className="col-span-full rounded-xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">
                             Hiện chưa có gói VIP nào cho nhóm người dùng này.
                         </div>
                     )}
 
-                    {!loadingPackages && packages.map((pkg) => (
-                        <article key={pkg.id} className="flex flex-col rounded-lg border border-border bg-card p-6.5">
-                            <header className="flex items-start justify-between gap-2.5">
-                                <h2 className="text-lg font-semibold text-foreground">{pkg.name}</h2>
-                                <span className="text-xs px-2.5 py-0.5 rounded-full bg-muted text-muted-foreground shrink-0">
-                                    {formatDuration(pkg.durationDays)}
-                                </span>
-                            </header>
+                    {!loadingPackages && packages.map((pkg, index) => {
+                        const isPopular = pkg.durationDays === 30 || index === 1;
+                        const pricePerMonth = pkg.durationDays >= 30
+                            ? Math.round(pkg.price / (pkg.durationDays / 30))
+                            : pkg.price;
+                        const benefits = activeRole === 'TENANT'
+                            ? [
+                                'Tìm phòng trọ bằng hệ thống AI thông minh',
+                                'Xem trực tiếp số điện thoại & liên hệ chủ trọ',
+                                'Không giới hạn gửi lời mời tìm bạn ở ghép',
+                                'Ưu tiên hiển thị hồ sơ ghép phòng',
+                                'Huy hiệu VIP uy tín trên tài khoản',
+                              ]
+                            : [
+                                'Đăng thêm số lượng tin phòng trọ',
+                                'Tin đăng được ưu tiên hiển thị đầu trang',
+                                'Huy hiệu xác minh tin đăng uy tín',
+                                'Báo cáo thống kê lượt xem & tiếp cận',
+                                'Nhận thông báo ngay khi có khách quan tâm',
+                              ];
 
-                            <p className="mt-1.5 text-base text-muted-foreground min-h-10">
-                                {pkg.description || 'Gói nâng cấp quyền lợi VIP cho trải nghiệm cao cấp hơn.'}
-                            </p>
-
-                            <p className="mt-4 text-2xl font-bold text-foreground tabular-nums">{formatPrice(pkg.price)}</p>
-
-                            <ul className="mt-4 space-y-2 text-base text-foreground flex-1">
-                                <li className="flex items-start gap-2">
-                                    <Check className="w-4 h-4 mt-1 text-muted-foreground shrink-0" />
-                                    Mở khóa tính năng nâng cao theo gói {pkg.targetRole}
-                                </li>
-                                <li className="flex items-start gap-2">
-                                    <Check className="w-4 h-4 mt-1 text-muted-foreground shrink-0" />
-                                    Thanh toán an toàn qua PayOS
-                                </li>
-                                <li className="flex items-start gap-2">
-                                    <Check className="w-4 h-4 mt-1 text-muted-foreground shrink-0" />
-                                    Kích hoạt tự động ngay sau xác nhận thanh toán
-                                </li>
-                            </ul>
-
-                            <button
-                                type="button"
-                                onClick={() => handlePurchase(pkg)}
-                                disabled={purchasePendingId === pkg.id}
-                                className="mt-6.5 w-full h-10 px-4 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary-hover transition-colors disabled:opacity-60"
+                        return (
+                            <article
+                                key={pkg.id}
+                                data-ui
+                                className={`flex flex-col rounded-xl border p-6 transition-colors ${
+                                    isPopular
+                                        ? 'border-primary/80 bg-primary/[0.02]'
+                                        : 'border-border bg-card hover:border-primary/40'
+                                }`}
                             >
-                                {purchasePendingId === pkg.id ? 'Đang tạo thanh toán...' : 'Mua gói này'}
-                            </button>
-                        </article>
-                    ))}
+                                <header className="flex items-start justify-between gap-2.5">
+                                    <div>
+                                        <h2 className="text-base sm:text-lg font-semibold tracking-tight text-foreground m-0">
+                                            {pkg.name}
+                                        </h2>
+                                        <p className="text-xs text-muted-foreground mt-0.5 mb-0">
+                                            Thời hạn: {formatDuration(pkg.durationDays)}
+                                        </p>
+                                    </div>
+                                    {isPopular ? (
+                                        <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-primary text-white shrink-0">
+                                            Phổ biến nhất
+                                        </span>
+                                    ) : (
+                                        <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-muted text-muted-foreground shrink-0">
+                                            {formatDuration(pkg.durationDays)}
+                                        </span>
+                                    )}
+                                </header>
+
+                                <div className="my-5">
+                                    <div className="flex items-baseline gap-1">
+                                        <span className="text-3xl font-bold tracking-tight text-foreground tabular-nums">
+                                            {formatPrice(pkg.price)}
+                                        </span>
+                                    </div>
+                                    {pkg.durationDays >= 60 && (
+                                        <p className="text-xs text-muted-foreground mt-1 mb-0 tabular-nums">
+                                            Tương đương ~ {formatPrice(pricePerMonth)}/tháng
+                                        </p>
+                                    )}
+                                </div>
+
+                                <p className="text-xs sm:text-sm text-muted-foreground min-h-9 leading-relaxed m-0 pb-3">
+                                    {pkg.description || 'Gói nâng cấp quyền lợi VIP giúp bạn tối ưu hiệu quả và tiết kiệm chi phí.'}
+                                </p>
+
+                                <ul className="my-4 space-y-2.5 text-xs sm:text-sm text-foreground flex-1 list-none p-0">
+                                    {benefits.slice(0, 4).map((b, bi) => (
+                                        <li key={bi} className="flex items-start gap-2.5">
+                                            <span className="w-4 h-4 rounded-full bg-primary-soft text-primary flex items-center justify-center shrink-0 mt-0.5">
+                                                <Check className="w-3 h-3" />
+                                            </span>
+                                            <span className="text-muted-foreground leading-normal">{b}</span>
+                                        </li>
+                                    ))}
+                                </ul>
+
+                                <button
+                                    type="button"
+                                    onClick={() => handlePurchase(pkg)}
+                                    disabled={purchasePendingId === pkg.id}
+                                    className={`w-full h-9.5 px-4 rounded-lg text-xs sm:text-sm font-semibold transition-colors disabled:opacity-60 cursor-pointer flex items-center justify-center gap-1.5 ${
+                                        isPopular
+                                            ? 'bg-primary hover:bg-primary-hover text-white'
+                                            : 'border border-border bg-card text-foreground hover:bg-muted'
+                                    }`}
+                                >
+                                    <Crown className="w-4 h-4" />
+                                    <span>{purchasePendingId === pkg.id ? 'Đang tạo thanh toán...' : 'Nâng cấp gói này'}</span>
+                                </button>
+                            </article>
+                        );
+                    })}
                 </section>
 
-                <div className="mt-6.5 text-sm">
-                    <Link to="/search" className="text-primary hover:underline">
-                        Quay lại tìm kiếm
+                {/* Bottom Back Nav */}
+                <div className="mt-8 flex items-center justify-between text-xs sm:text-sm">
+                    <Link to="/vip-management" className="text-primary hover:text-primary-hover font-semibold inline-flex items-center gap-1.5 no-underline">
+                        <ArrowLeft className="w-3.5 h-3.5" />
+                        <span>Xem trạng thái VIP hiện tại</span>
+                    </Link>
+                    <Link to="/rooms" className="text-muted-foreground hover:text-foreground transition-colors no-underline">
+                        Quay lại xem phòng
                     </Link>
                 </div>
             </main>

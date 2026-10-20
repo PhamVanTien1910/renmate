@@ -212,7 +212,7 @@ namespace DotnetBoilerplate.Infrastructure.Services
         {
             var config = new
             {
-                siteName = "RentMate / EZ-Room",
+                siteName = "RentMate / RentMate",
                 tagline = "Nền tảng tìm phòng trọ & bạn cùng phòng thông minh",
                 supportEmail = "support@rentmate.vn",
                 supportPhone = "1900 6868",

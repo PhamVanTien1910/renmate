@@ -84,8 +84,8 @@ export function AdminDashboardPage() {
     return (
         <div className="space-y-6.5">
             <div>
-                <h1 className="m-0 text-2xl font-semibold text-foreground">{t('admin.dashboard.title')}</h1>
-                <p className="mt-1 mb-0 text-sm text-muted-foreground">{t('admin.dashboard.subtitle')}</p>
+                <h1 className="m-0 text-xl font-semibold tracking-tight text-foreground sm:text-[1.375rem]">{t('admin.dashboard.title')}</h1>
+                <p className="mt-0.5 mb-0 text-xs text-muted-foreground sm:text-sm">{t('admin.dashboard.subtitle')}</p>
             </div>
 
             <div className="space-y-4">
@@ -95,7 +95,7 @@ export function AdminDashboardPage() {
 
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 <section className="rounded-lg border border-border bg-card p-5">
-                    <h2 className="m-0 text-lg font-semibold text-foreground">{t('admin.dashboard.charts.usersByRole')}</h2>
+                    <h2 className="m-0 text-sm font-semibold text-foreground sm:text-base">{t('admin.dashboard.charts.usersByRole')}</h2>
                     <ul className="m-0 mt-4 list-none space-y-4 p-0">
                         {userRoleData.map((row) => (
                             <li key={row.name}>
@@ -119,7 +119,7 @@ export function AdminDashboardPage() {
                 </section>
 
                 <section className="rounded-lg border border-border bg-card p-5">
-                    <h2 className="m-0 text-lg font-semibold text-foreground">{t('admin.dashboard.charts.rentalsByStatus')}</h2>
+                    <h2 className="m-0 text-sm font-semibold text-foreground sm:text-base">{t('admin.dashboard.charts.rentalsByStatus')}</h2>
                     <div className="mt-4">
                         <ResponsiveContainer width="100%" height={240}>
                             <BarChart data={rentalStatusData} layout="vertical" margin={{ top: 0, right: 16, bottom: 0, left: 0 }}>
@@ -143,7 +143,7 @@ export function AdminDashboardPage() {
                                 <Bar
                                     dataKey="value"
                                     name={t('admin.dashboard.charts.count')}
-                                    fill="#7A5197"
+                                    fill="#1F3D99"
                                     barSize={14}
                                     radius={[0, 2, 2, 0]}
                                 />

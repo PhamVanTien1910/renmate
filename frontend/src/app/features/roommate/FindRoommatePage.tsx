@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+﻿import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Header } from '@/app/features/home/components';
 import { useAuth } from '@/app/context/useAuth';
@@ -613,10 +613,10 @@ export function FindRoommatePage() {
             <Header onLogin={() => navigate('/login')} onRegister={() => navigate('/register')} />
 
             {/* Clean, Functional App Workspace Title Bar */}
-            <div className="border-b border-border bg-card px-4 sm:px-6 lg:px-8 py-4">
-                <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div data-ui className="border-b border-border bg-card">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6.5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div>
-                        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+                        <h1 className="text-lg sm:text-[1.375rem] font-semibold tracking-tight text-foreground">
                             Tìm bạn ở ghép
                         </h1>
                         <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
@@ -655,7 +655,7 @@ export function FindRoommatePage() {
             </div>
 
             {/* Main Content Area */}
-            <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex-1 w-full">
+            <main className="max-w-7xl mx-auto px-4 sm:px-6.5 py-5 flex-1 w-full">
                 {message && (
                     <div className="mb-4 p-3 bg-rose-50 border border-rose-200 rounded-lg text-rose-700 text-xs flex items-center justify-between">
                         <span>{message}</span>
@@ -711,7 +711,7 @@ export function FindRoommatePage() {
                                         step={1}
                                         value={customWeights[key]}
                                         onChange={(e) => setCustomWeights((prev) => ({ ...prev, [key]: Number(e.target.value) }))}
-                                        className="w-full h-1 bg-muted rounded-md accent-[#7A5197] cursor-pointer"
+                                        className="w-full h-1 bg-muted rounded-md accent-[#1F3D99] cursor-pointer"
                                     />
                                 </div>
                             ))}
@@ -1269,7 +1269,7 @@ export function FindRoommatePage() {
                                                             name="invite-room"
                                                             checked={selectedRoomId === rId}
                                                             onChange={() => setSelectedRoomId(rId)}
-                                                            className="w-3.5 h-3.5 accent-[#7A5197] shrink-0"
+                                                            className="w-3.5 h-3.5 accent-[#1F3D99] shrink-0"
                                                         />
                                                         {rImg && (
                                                             <ImageWithFallback

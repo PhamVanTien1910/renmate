@@ -1,8 +1,9 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+﻿import { useState, useEffect, useCallback, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { LoginOutlined, HeartOutlined, LogoutOutlined, UserOutlined, GlobalOutlined, MenuOutlined, MessageOutlined, WalletOutlined, BellOutlined, EnvironmentOutlined, TeamOutlined, CheckOutlined, DownOutlined } from '@ant-design/icons';
-import { Button, Avatar, Badge, Dropdown, Drawer, Modal, Spin } from 'antd';
+import { LoginOutlined, HeartOutlined, LogoutOutlined, UserOutlined, MenuOutlined, MessageOutlined, WalletOutlined, EnvironmentOutlined, TeamOutlined, CheckOutlined } from '@ant-design/icons';
+import { Globe, MessageSquare, Bell } from 'lucide-react';
+import { Button, Avatar, Dropdown, Drawer, Modal, Spin } from 'antd';
 import type { MenuProps } from 'antd';
 import { useFavorites } from '@/app/context/useFavorites';
 import { useAuth } from '@/app/context/useAuth';
@@ -31,12 +32,12 @@ const langLabels: Record<SupportedLng, string> = { en: 'English', vi: 'Tiếng V
 function timeAgo(dateStr: string): string {
     const diff = Date.now() - new Date(dateStr).getTime();
     const mins = Math.floor(diff / 60000);
-    if (mins < 1) return 'Vừa xong';
-    if (mins < 60) return `${mins} phút trước`;
+    if (mins < 1) return 'Vá»«a xong';
+    if (mins < 60) return `${mins} phÃºt trÆ°á»›c`;
     const hours = Math.floor(mins / 60);
-    if (hours < 24) return `${hours} giờ trước`;
+    if (hours < 24) return `${hours} giá» trÆ°á»›c`;
     const days = Math.floor(hours / 24);
-    if (days < 7) return `${days} ngày trước`;
+    if (days < 7) return `${days} ngÃ y trÆ°á»›c`;
     return new Date(dateStr).toLocaleDateString('vi-VN');
 }
 
@@ -64,7 +65,7 @@ function parseRoomPreview(data: Record<string, unknown>): RoomPreview {
         : [];
     return {
         id: String(data.id ?? ''),
-        name: String(data.roomName ?? data.title ?? 'Phòng'),
+        name: String(data.roomName ?? data.title ?? 'PhÃ²ng'),
         price: Number(data.price ?? 0),
         area: Number(data.sizeM2 ?? data.area ?? 0),
         maxPeople: Number(data.maxPeople ?? 1),
@@ -165,7 +166,7 @@ export function Header({ onLogin, onRegister }: HeaderProps) {
         }
         setNotifOpen(false);
 
-        // If ROOMMATE_INVITE with roomId → show room preview modal
+        // If ROOMMATE_INVITE with roomId â†’ show room preview modal
         if (notif.roomId && notif.type === 'ROOMMATE_INVITE') {
             setRoomLoading(true);
             setRoomModalOpen(true);
@@ -232,7 +233,7 @@ export function Header({ onLogin, onRegister }: HeaderProps) {
                         <Avatar icon={<UserOutlined />} size={32} className="bg-muted text-muted-foreground shrink-0" />
                     )}
                     <div className="min-w-0 flex-1">
-                        <p className="font-semibold text-sm text-foreground truncate m-0">{user?.fullName || 'Người dùng'}</p>
+                        <p className="font-semibold text-sm text-foreground truncate m-0">{user?.fullName || 'NgÆ°á»i dÃ¹ng'}</p>
                         <p className="text-xs text-muted-foreground truncate m-0">{user?.email}</p>
                     </div>
                 </div>
@@ -241,7 +242,7 @@ export function Header({ onLogin, onRegister }: HeaderProps) {
         {
             key: 'profile',
             icon: <UserOutlined />,
-            label: <span className="font-medium text-sm">{t('nav.account') || 'Tài khoản cá nhân'}</span>,
+            label: <span className="font-medium text-sm">{t('nav.account') || 'TÃ i khoáº£n cÃ¡ nhÃ¢n'}</span>,
             onClick: () => navigate('/profile'),
         },
         {
@@ -249,7 +250,7 @@ export function Header({ onLogin, onRegister }: HeaderProps) {
             icon: <HeartOutlined />,
             label: (
                 <div className="flex items-center justify-between w-full font-medium text-sm gap-4">
-                    <span>{t('nav.favorites') || 'Danh sách yêu thích'}</span>
+                    <span>{t('nav.favorites') || 'Danh sÃ¡ch yÃªu thÃ­ch'}</span>
                     {favorites.length > 0 && (
                         <span className="bg-muted text-muted-foreground text-xs font-medium px-2 py-0.5 rounded-full tabular-nums">
                             {favorites.length}
@@ -262,7 +263,7 @@ export function Header({ onLogin, onRegister }: HeaderProps) {
         ...(showConsumerWallet ? [{
             key: 'wallet',
             icon: <WalletOutlined />,
-            label: <span className="font-medium text-sm">{t('nav.wallet') || 'Ví cá nhân'}</span>,
+            label: <span className="font-medium text-sm">{t('nav.wallet') || 'VÃ­ cÃ¡ nhÃ¢n'}</span>,
             onClick: () => navigate('/wallet'),
         }] : []),
         {
@@ -272,7 +273,7 @@ export function Header({ onLogin, onRegister }: HeaderProps) {
             key: 'logout',
             icon: <LogoutOutlined />,
             danger: true,
-            label: <span className="font-medium text-sm">{t('nav.logout') || 'Đăng xuất'}</span>,
+            label: <span className="font-medium text-sm">{t('nav.logout') || 'ÄÄƒng xuáº¥t'}</span>,
             onClick: () => signOut(),
         },
     ];
@@ -322,7 +323,7 @@ export function Header({ onLogin, onRegister }: HeaderProps) {
                             </Link>
                         )}
                         {user?.role === 'LANDLORD' && navLink('/rental-management', t('nav.rentalManagement'))}
-                        {user?.role === 'MODERATOR' && navLink('/moderator', 'Kiểm duyệt')}
+                        {user?.role === 'MODERATOR' && navLink('/moderator', 'Kiá»ƒm duyá»‡t')}
                         {navLink('/blog', t('nav.blog'))}
                     </nav>
 
@@ -337,37 +338,45 @@ export function Header({ onLogin, onRegister }: HeaderProps) {
                             />
                         </div>
                         <Dropdown menu={{ items: langMenuItems }} placement="bottomRight" trigger={['click']} disabled={isTranslating}>
-                            <Button
-                                type="text"
-                                icon={isTranslating
-                                    ? <span className="inline-block w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                                    : <GlobalOutlined />}
-                                className="text-foreground touch-manipulation"
+                            <button
+                                type="button"
                                 title={isTranslating ? t('header.translating') : (langLabels[language] ?? 'Language')}
-                            />
+                                className="w-8 h-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors touch-manipulation outline-none"
+                            >
+                                {isTranslating
+                                    ? <span className="inline-block w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                                    : <Globe size={16} />}
+                            </button>
                         </Dropdown>
                         {user && (
-                            <Button
-                                type="text"
-                                icon={<MessageOutlined />}
+                            <button
+                                type="button"
                                 onClick={() => (chatBox ? chatBox.openChat() : navigate('/chat'))}
-                                className="flex items-center justify-center text-foreground touch-manipulation"
                                 title={t('nav.chat')}
-                            />
+                                className="w-8 h-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors touch-manipulation outline-none"
+                            >
+                                <MessageSquare size={16} />
+                            </button>
                         )}
 
                         {/* Notification Bell */}
                         {user && (
                             <div className="relative" ref={notifRef}>
-                                <Badge count={unreadCount} size="small" offset={[-2, 2]}>
-                                    <Button
-                                        type="text"
-                                        icon={<BellOutlined />}
+                                <div className="relative">
+                                    <button
+                                        type="button"
                                         onClick={toggleNotifications}
-                                        className="flex items-center justify-center text-foreground touch-manipulation"
                                         title={t('nav.notifications')}
-                                    />
-                                </Badge>
+                                        className="w-8 h-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors touch-manipulation outline-none"
+                                    >
+                                        <Bell size={16} />
+                                    </button>
+                                    {unreadCount > 0 && (
+                                        <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center leading-none pointer-events-none">
+                                            {unreadCount > 9 ? '9+' : unreadCount}
+                                        </span>
+                                    )}
+                                </div>
 
                                 {/* Notification Dropdown */}
                                 {notifOpen && (
@@ -444,19 +453,22 @@ export function Header({ onLogin, onRegister }: HeaderProps) {
                             <Dropdown menu={{ items: userMenuItems }} placement="bottomRight" trigger={['click']}>
                                 <button
                                     type="button"
-                                    className="flex items-center gap-2 h-8 pl-1 pr-2 rounded-full hover:bg-muted transition-colors touch-manipulation cursor-pointer"
+                                    title={user.fullName || user.email}
+                                    aria-label="Tai khoan"
+                                    className="relative w-8 h-8 rounded-full overflow-hidden hover:ring-2 hover:ring-primary/50 transition-all touch-manipulation cursor-pointer outline-none flex-shrink-0"
                                 >
-                                    <Badge count={favorites.length} size="small" offset={[-2, 2]}>
-                                        {user.avatarUrl ? (
-                                            <Avatar src={user.avatarUrl} size={24} />
-                                        ) : (
-                                            <Avatar icon={<UserOutlined />} size={24} className="bg-muted text-muted-foreground" />
-                                        )}
-                                    </Badge>
-                                    <span className="hidden sm:inline-block font-medium text-sm max-w-[120px] truncate text-foreground">
-                                        {user.fullName || user.email}
-                                    </span>
-                                    <DownOutlined className="text-xs text-muted-foreground" />
+                                    {user.avatarUrl ? (
+                                        <img src={user.avatarUrl} alt="" className="w-full h-full object-cover" />
+                                    ) : (
+                                        <span className="w-full h-full bg-primary/10 flex items-center justify-center">
+                                            <UserOutlined className="text-primary text-sm" />
+                                        </span>
+                                    )}
+                                    {favorites.length > 0 && (
+                                        <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center leading-none">
+                                            {favorites.length > 9 ? '9+' : favorites.length}
+                                        </span>
+                                    )}
                                 </button>
                             </Dropdown>
                         ) : (
@@ -534,7 +546,7 @@ export function Header({ onLogin, onRegister }: HeaderProps) {
                                     </div>
                                     {roomPreview.area > 0 && (
                                         <span className="text-sm text-muted-foreground">
-                                            {roomPreview.area} m²
+                                            {roomPreview.area} mÂ²
                                         </span>
                                     )}
                                     <div className="flex items-center gap-1 text-sm text-muted-foreground">

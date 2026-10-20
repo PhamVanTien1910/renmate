@@ -363,12 +363,12 @@ export function ModerationQueuePage() {
         <section className="mx-auto w-full max-w-7xl space-y-6.5">
             <header>
                 <div className="flex items-baseline gap-2.5">
-                    <h1 className="text-2xl font-semibold text-foreground">Hàng đợi kiểm duyệt</h1>
+                    <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-[1.375rem]">Hàng đợi kiểm duyệt</h1>
                     {pagination.total > 0 && (
                         <span className="text-sm text-muted-foreground tabular-nums">{pagination.total} mục</span>
                     )}
                 </div>
-                <p className="mt-1 text-sm text-muted-foreground">
+                <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
                     Nhận một task để khóa nó cho riêng bạn, tránh hai người cùng duyệt một nội dung.
                 </p>
             </header>

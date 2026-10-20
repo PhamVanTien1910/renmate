@@ -177,8 +177,8 @@ export function ModerateRentalListPage() {
     return (
         <section className="mx-auto w-full max-w-7xl space-y-6.5">
             <header>
-                <h1 className="text-2xl font-semibold text-foreground">Duyệt nhà cho thuê</h1>
-                <p className="mt-1 text-sm text-muted-foreground">
+                <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-[1.375rem]">Duyệt nhà cho thuê</h1>
+                <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
                     Xem xét và duyệt các bài đăng nhà cho thuê trước khi công khai.
                 </p>
             </header>
@@ -300,7 +300,7 @@ export function ModerateRentalListPage() {
                                                 {statusLabel[selectedItem.listing_status] ?? selectedItem.listing_status}
                                             </span>
                                         </div>
-                                        <p className="mt-1 text-sm text-muted-foreground">
+                                        <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
                                             <MapPin className="mr-1 inline h-3.5 w-3.5 align-[-2px]" />
                                             {selectedItem.address}, {selectedItem.district}, {selectedItem.city}
                                         </p>

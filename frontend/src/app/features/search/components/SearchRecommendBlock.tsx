@@ -66,12 +66,14 @@ export function SearchRecommendBlock() {
     if (!accessToken || loading || rooms.length === 0) return null;
 
     return (
-        <div className="mb-10.5">
-            <h2 className="flex items-baseline gap-2 text-xl font-semibold text-foreground mb-4">
-                Gợi ý cho bạn
-                {hint && <span className="text-sm font-normal text-muted-foreground">({hint})</span>}
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="mb-8">
+            <div className="flex items-baseline gap-2 mb-4">
+                <h2 className="text-lg sm:text-xl font-semibold text-foreground mb-0">
+                    Gợi ý dành cho bạn
+                </h2>
+                {hint && <span className="text-xs sm:text-sm font-normal text-muted-foreground">({hint})</span>}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
                 {rooms.slice(0, 6).map((room) => (
                     <SearchResultCard
                         key={room.id}

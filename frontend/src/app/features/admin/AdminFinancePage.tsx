@@ -358,7 +358,7 @@ export function AdminFinancePage() {
             </div>
 
             <section className="mt-6.5 rounded-lg border border-border p-5">
-                <h2 className="m-0 text-lg font-semibold text-foreground">Trạng thái thanh toán</h2>
+                <h2 className="m-0 text-sm font-semibold text-foreground sm:text-base">Trạng thái thanh toán</h2>
                 <div className="mt-4">
                     {paymentStatusTags.length > 0 ? (
                         <div className="flex flex-wrap gap-1.5">{paymentStatusTags}</div>
@@ -369,7 +369,7 @@ export function AdminFinancePage() {
             </section>
 
             <section className="mt-4 rounded-lg border border-border p-5">
-                <h2 className="m-0 text-lg font-semibold text-foreground">{t('admin.finance.charts.title')}</h2>
+                <h2 className="m-0 text-sm font-semibold text-foreground sm:text-base">{t('admin.finance.charts.title')}</h2>
                 <div className="mt-4">
                     <ResponsiveContainer width="100%" height={260}>
                         <BarChart data={chartData} margin={{ top: 4, right: 8, bottom: 0, left: 8 }}>
@@ -388,14 +388,14 @@ export function AdminFinancePage() {
                                 tickFormatter={(v: number) => Number(v).toLocaleString('vi-VN')}
                             />
                             <Tooltip cursor={{ fill: '#F7F7F8' }} formatter={(value) => formatMoney(Number(value || 0))} />
-                            <Bar dataKey="amount" name={t('admin.finance.charts.amount')} fill="#7A5197" maxBarSize={42} radius={[2, 2, 0, 0]} />
+                            <Bar dataKey="amount" name={t('admin.finance.charts.amount')} fill="#1F3D99" maxBarSize={42} radius={[2, 2, 0, 0]} />
                         </BarChart>
                     </ResponsiveContainer>
                 </div>
             </section>
 
             <section className="mt-6.5">
-                <h2 className="m-0 mb-4 text-lg font-semibold text-foreground">{t('admin.finance.reconciliation.title')}</h2>
+                <h2 className="m-0 mb-3 text-sm font-semibold text-foreground sm:text-base">{t('admin.finance.reconciliation.title')}</h2>
                 {mismatchTypeTags.length > 0 ? (
                     <div className="mb-4 flex flex-wrap gap-1.5">{mismatchTypeTags}</div>
                 ) : (

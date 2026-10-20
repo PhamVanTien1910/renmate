@@ -136,7 +136,7 @@ export function AdminHomeConfigPage() {
                 />
 
                 <Form form={form} layout="vertical" initialValues={{ sections: defaultSections(), enabled: true }}>
-                    <h2 className="m-0 mb-4 text-lg font-semibold text-foreground">{t('admin.homeConfig.bannerSection')}</h2>
+                    <h2 className="m-0 mb-3 text-sm font-semibold text-foreground sm:text-base">{t('admin.homeConfig.bannerSection')}</h2>
 
                     <Form.Item label={t('admin.homeConfig.fields.enabled')} name="enabled" valuePropName="checked">
                         <Switch />
@@ -184,7 +184,7 @@ export function AdminHomeConfigPage() {
                         </Form.Item>
                     </div>
 
-                    <h2 className="m-0 mt-6.5 mb-2.5 text-lg font-semibold text-foreground">{t('admin.homeConfig.layoutSection')}</h2>
+                    <h2 className="m-0 mt-6 mb-2.5 text-sm font-semibold text-foreground sm:text-base">{t('admin.homeConfig.layoutSection')}</h2>
                     <div className="divide-y divide-border rounded-lg border border-border">
                         {HOME_SECTION_KEYS.map((key) => (
                             <div key={key} className="flex items-center justify-between gap-4 px-4 py-2.5">

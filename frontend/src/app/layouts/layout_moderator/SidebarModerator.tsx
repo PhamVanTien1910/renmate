@@ -1,3 +1,4 @@
+﻿import { Link } from 'react-router-dom';
 import { NavLink } from 'react-router-dom';
 import {
     LayoutDashboard,
@@ -39,25 +40,38 @@ export default function SidebarModerator({
     collapsedWidth = defaultCollapsedWidth,
 }: SidebarProps) {
     return (
-        <aside
+        <aside data-ui
             className="fixed inset-y-0 left-0 z-50 flex flex-col overflow-hidden border-r border-border bg-card"
             style={{
                 width: open ? sidebarWidth : collapsedWidth,
                 transition: 'width 220ms ease',
             }}
         >
-            <div className="flex h-12 shrink-0 items-center gap-2.5 border-b border-border px-4">
-                <img src="/rentmate-logo.png" alt="RentMate" className="h-7 w-7 rounded-md object-contain shrink-0" />
-                <div
-                    className={cn(
-                        'flex min-w-0 items-baseline gap-1.5 whitespace-nowrap transition-opacity',
-                        open ? 'opacity-100' : 'pointer-events-none opacity-0'
-                    )}
-                >
-                    <span className="text-sm font-semibold text-foreground">RentMate</span>
-                    <span className="text-xs text-muted-foreground">Kiểm duyệt</span>
-                </div>
-            </div>
+            <Link
+                to="/moderator"
+                className="flex h-14 shrink-0 items-center overflow-hidden border-b border-border px-4 transition-colors no-underline"
+            >
+                {open ? (
+                    <div className="flex items-center gap-2 min-w-0">
+                        <img
+                            src="/rentmate-logo-full.png"
+                            alt="RentMate"
+                            className="h-8 w-auto object-contain shrink-0"
+                        />
+                        <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-muted text-muted-foreground shrink-0">
+                            Kiểm duyệt
+                        </span>
+                    </div>
+                ) : (
+                    <div className="w-full flex justify-center">
+                        <img
+                            src="/rentmate-app-icon.png"
+                            alt="RentMate"
+                            className="h-7 w-7 object-contain shrink-0"
+                        />
+                    </div>
+                )}
+            </Link>
 
             <nav className="flex min-h-0 flex-1 flex-col">
                 <ul className="flex-1 space-y-0.5 overflow-y-auto p-2">

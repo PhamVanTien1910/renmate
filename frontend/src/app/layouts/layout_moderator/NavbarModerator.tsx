@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Bell, Home, LogOut, Menu, Settings, UserCircle2 } from 'lucide-react';
 import { useAuth } from '@/app/context/useAuth';
@@ -61,7 +61,7 @@ export default function NavbarModerator({
 
     return (
         <header
-            className="fixed top-0 z-40 h-12 border-b border-border bg-card"
+            className="fixed top-0 z-40 h-14 border-b border-border bg-card"
             style={{
                 left: leftOffset,
                 width: navbarWidth,

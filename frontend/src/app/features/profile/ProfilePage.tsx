@@ -226,7 +226,7 @@ function PreferredDistrictsField({ preference, setPreference }: {
                                         type="checkbox"
                                         checked={preferredSet.has(w.name)}
                                         onChange={() => toggleWard(w.name)}
-                                        className="rounded border-input text-primary accent-[#7A5197]"
+                                        className="rounded border-input text-primary accent-[#1F3D99]"
                                     />
                                     <span>{w.name}</span>
                                 </label>

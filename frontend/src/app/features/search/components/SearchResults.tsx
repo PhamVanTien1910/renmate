@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowUpDown, RotateCcw } from 'lucide-react';
+import { ArrowUpDown, RotateCcw, Loader2 } from 'lucide-react';
 import type { Room, SortOption } from '../types';
 import { SORT_OPTIONS } from '../constants';
 import { sortRooms } from '../utils';
@@ -55,10 +55,10 @@ export function SearchResults({ results, isSearching, hasSearched, searchError =
     // Loading state
     if (isSearching) {
         return (
-            <div className="mt-6.5 text-center py-10.5">
-                <div className="inline-flex items-center gap-2.5 text-muted-foreground">
-                    <div className="w-4 h-4 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
-                    <span className="text-sm">{t('search.searching')}</span>
+            <div className="mt-8 text-center py-12">
+                <div className="inline-flex items-center gap-2 text-muted-foreground text-sm">
+                    <Loader2 className="w-5 h-5 animate-spin text-primary" />
+                    <span>{t('search.searching')}</span>
                 </div>
             </div>
         );
@@ -72,30 +72,28 @@ export function SearchResults({ results, isSearching, hasSearched, searchError =
     // Empty state
     if (results.length === 0) {
         return (
-            <div className="mt-6.5">
-                <div className="bg-card rounded-lg border border-border p-10.5 text-center">
-                    <div className="flex flex-col items-center space-y-4">
-                        <div className="space-y-1.5">
-                            <h3 className="text-lg font-semibold text-foreground">
-                                {t('search.results.noResults')}
-                            </h3>
-                            <p className="text-base text-muted-foreground max-w-md mb-0">
-                                {t('search.results.noResultsHint')}
+            <div className="mt-8">
+                <div className="bg-muted/30 rounded-lg p-8 sm:p-12 text-center">
+                    <div className="max-w-md mx-auto space-y-3">
+                        <h3 className="text-base sm:text-lg font-semibold text-foreground mb-1">
+                            {t('search.results.noResults')}
+                        </h3>
+                        <p className="text-sm text-muted-foreground mb-4">
+                            {t('search.results.noResultsHint')}
+                        </p>
+                        {searchError && (
+                            <p className="text-destructive text-sm mb-4">
+                                {searchError}
                             </p>
-                            {searchError && (
-                                <p className="text-destructive text-sm max-w-md">
-                                    {searchError}
-                                </p>
-                            )}
-                        </div>
+                        )}
                         {onReset && (
                             <button
                                 onClick={onReset}
                                 type="button"
-                                className="h-8 px-3 border border-input rounded-md text-sm font-medium hover:bg-muted transition-colors flex items-center gap-1.5 cursor-pointer"
+                                className="h-8 px-3.5 bg-muted hover:bg-muted-hover text-foreground rounded-md text-xs sm:text-sm font-medium transition-colors inline-flex items-center gap-1.5 cursor-pointer active:scale-[0.98]"
                             >
-                                <RotateCcw className="w-4 h-4" />
-                                {t('search.results.tryOther')}
+                                <RotateCcw className="w-3.5 h-3.5" />
+                                <span>{t('search.results.tryOther')}</span>
                             </button>
                         )}
                     </div>
@@ -105,23 +103,25 @@ export function SearchResults({ results, isSearching, hasSearched, searchError =
     }
 
     return (
-        <div className="mt-6.5 space-y-4">
+        <div className="mt-8 space-y-4">
             {/* Results Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
                 <div>
-                    <h2 className="text-xl font-semibold text-foreground">{t('search.results.title')}</h2>
-                    <p className="text-sm text-muted-foreground mt-1 mb-0">
+                    <h2 className="text-lg sm:text-xl font-semibold text-foreground mb-0">
+                        {t('search.results.title')}
+                    </h2>
+                    <p className="text-xs sm:text-sm text-muted-foreground mb-0">
                         {t('search.results.found', { count: results.length })}
                     </p>
                 </div>
 
                 {/* Sort Options */}
-                <div className="flex items-center gap-2">
-                    <ArrowUpDown className="w-4 h-4 text-muted-foreground" />
+                <div className="flex items-center gap-2 self-start sm:self-auto">
+                    <ArrowUpDown className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                     <select
                         value={sortBy}
                         onChange={(e) => setSortBy(e.target.value as SortOption)}
-                        className="h-8 px-2.5 bg-card border border-input rounded-md focus:outline-none focus:border-primary transition-colors text-sm"
+                        className="h-8 px-2.5 bg-muted/60 focus:bg-background focus:ring-1 focus:ring-primary rounded-md text-xs sm:text-sm text-foreground transition-colors cursor-pointer"
                     >
                         {SORT_OPTIONS.map((opt) => (
                             <option key={opt.value} value={opt.value}>
@@ -133,7 +133,7 @@ export function SearchResults({ results, isSearching, hasSearched, searchError =
             </div>
 
             {/* Results Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
                 {sortedResults.map((room) => (
                     <SearchResultCard
                         key={room.id}

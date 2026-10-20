@@ -27,13 +27,14 @@ function TabButton({ value, activeTab, onClick, icon, label }: TabButtonProps) {
         <button
             onClick={() => onClick(value)}
             type="button"
-            className={`flex-1 flex items-center justify-center gap-1.5 h-8 px-3 rounded-md text-sm font-medium transition-colors cursor-pointer ${isActive
-                    ? 'bg-card text-foreground'
+            className={`flex items-center justify-center gap-1.5 h-8 px-3.5 rounded-md text-xs sm:text-sm font-medium transition-colors cursor-pointer active:scale-[0.98] ${
+                isActive
+                    ? 'bg-card text-foreground font-semibold'
                     : 'text-muted-foreground hover:text-foreground'
-                }`}
+            }`}
         >
             {icon}
-            {label}
+            <span>{label}</span>
         </button>
     );
 }
@@ -50,22 +51,24 @@ export function SearchTabs({ defaultTab = 'text', onTabChange, showImageTab = tr
     return (
         <div className="w-full">
             {showImageTab && (
-            <div className="flex bg-muted p-1 rounded-lg max-w-md mx-auto mb-4">
-                <TabButton
-                    value="text"
-                    activeTab={activeTab}
-                    onClick={handleTabChange}
-                    icon={<Search className="w-4 h-4" />}
-                    label={t('search.tabText')}
-                />
-                <TabButton
-                    value="image"
-                    activeTab={activeTab}
-                    onClick={handleTabChange}
-                    icon={<Image className="w-4 h-4" />}
-                    label={t('search.tabImage')}
-                />
-            </div>
+                <div className="flex justify-center mb-4">
+                    <div className="inline-flex bg-muted/70 p-0.5 rounded-lg">
+                        <TabButton
+                            value="text"
+                            activeTab={activeTab}
+                            onClick={handleTabChange}
+                            icon={<Search className="w-3.5 h-3.5" />}
+                            label={t('search.tabText')}
+                        />
+                        <TabButton
+                            value="image"
+                            activeTab={activeTab}
+                            onClick={handleTabChange}
+                            icon={<Image className="w-3.5 h-3.5" />}
+                            label={t('search.tabImage')}
+                        />
+                    </div>
+                </div>
             )}
 
             {/* Tab Content */}

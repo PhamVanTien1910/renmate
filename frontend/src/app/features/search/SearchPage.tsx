@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
     SearchTabs,
@@ -8,6 +7,7 @@ import {
     SearchByImage,
     SearchResults,
     NearbyPlaceholder,
+    SearchRecommendBlock,
 } from './components';
 import { useSearch, useAuthLevel } from './hooks';
 import { Header } from '@/app/features/home/components';
@@ -31,8 +31,6 @@ export function SearchPage() {
         resetSearch,
         imageSearchError,
         searchError,
-        searchMode,
-        translatedQuery,
     } = useSearch(isLoggedIn);
 
     // Image tab: logged-in tenants/landlord/staff see the tab; non-VIP see locked upgrade UI inside the panel.
@@ -42,35 +40,15 @@ export function SearchPage() {
         <div className="min-h-dvh bg-background">
             <Header onLogin={() => navigate('/login')} onRegister={() => navigate('/register')} />
 
-            {/* Hero section with search */}
-            <section className="pt-10.5 pb-6.5">
-                <div className="max-w-4xl mx-auto px-4 sm:px-6.5 text-center mb-6.5">
-                    <h1 className="text-2xl font-semibold text-foreground mb-1.5">
+            {/* Hero section */}
+            <section className="pt-8 sm:pt-10 pb-6 sm:pb-8">
+                <div className="max-w-4xl mx-auto px-4 sm:px-6.5 text-center mb-6">
+                    <h1 className="text-xl sm:text-2xl font-semibold text-foreground tracking-tight mb-1.5">
                         {isLoggedIn ? t('search.pageTitle') : t('search.pageTitleGuest')}
                     </h1>
-                    <p className="text-muted-foreground text-base mb-0">
+                    <p className="text-sm text-muted-foreground max-w-lg mx-auto mb-0">
                         {isLoggedIn ? t('search.aiSubtitle') : t('search.guestSubtitle')}
-                        {showImageTab && isVip && ` · ${t('search.subtitleImageSearchVip')}`}
-                        {showImageTab && !isVip && ` · ${t('search.subtitleImageSearchLocked')}`}
                     </p>
-                    <div className="mt-2.5 flex flex-wrap items-center justify-center gap-1.5">
-                        {isLoggedIn && searchMode && (
-                            <div className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-muted text-muted-foreground">
-                                {searchMode === 'ai_embedding' && 'AI Embedding Search'}
-                                {searchMode === 'smart_keyword' && 'Smart Keyword Search'}
-                                {searchMode === 'clip_visual' && 'CLIP Visual Search'}
-                                {searchMode === 'clip_multimodal' && 'CLIP Multimodal Search (Image + Text)'}
-                                {searchMode === 'basic' && 'Basic Search'}
-                                {searchMode === 'advanced' && 'Advanced Search'}
-                                {searchMode === 'nearby' && 'Nearby Search'}
-                            </div>
-                        )}
-                        {translatedQuery && (
-                            <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-800">
-                                Searching as: <span className="font-semibold">"{translatedQuery}"</span>
-                            </div>
-                        )}
-                    </div>
                 </div>
 
                 <div className="max-w-4xl mx-auto px-4 sm:px-6.5">
@@ -98,18 +76,16 @@ export function SearchPage() {
                     </SearchTabs>
 
                     {basicOnly && (
-                        <div className="mt-4 text-center">
-                            <p className="text-sm text-muted-foreground mb-2">
-                                {t('search.guestLoginPrompt')}
-                            </p>
+                        <p className="mt-3 text-center text-xs text-muted-foreground mb-0">
+                            {t('search.guestLoginPrompt')}{' '}
                             <button
                                 type="button"
                                 onClick={() => navigate('/login')}
-                                className="text-sm font-medium text-primary hover:text-primary-hover transition-colors cursor-pointer"
+                                className="font-medium text-foreground underline underline-offset-4 hover:text-primary transition-colors cursor-pointer"
                             >
                                 {t('search.loginNow')}
                             </button>
-                        </div>
+                        </p>
                     )}
                 </div>
             </section>
@@ -122,6 +98,10 @@ export function SearchPage() {
                         isSearching={isSearching}
                         isLoggedIn={isLoggedIn}
                     />
+                )}
+
+                {!hasSearched && !isSearching && (
+                    <SearchRecommendBlock />
                 )}
 
                 <SearchResults

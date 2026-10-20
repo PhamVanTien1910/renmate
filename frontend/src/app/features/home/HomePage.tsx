@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect, type ReactNode } from 'react';
+﻿import { useMemo, useState, useEffect, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -19,7 +19,7 @@ import { ImageWithFallback } from '@/app/components/ImageWithFallback';
 import { RoomFavoriteButton } from '@/app/components/RoomFavoriteButton';
 import { T } from '@/app/components/T';
 import type { FavoriteRoom } from '@/app/context/favorites-context';
-import { MapPin, ChevronRight } from 'lucide-react';
+import { MapPin, ChevronRight, ArrowRight, ShieldCheck, Clock, SlidersHorizontal } from 'lucide-react';
 import { buildSearchUrl } from '@/lib/utils/searchUrlBuilder';
 import { getPublicRoomsRequest, getPublicSiteConfigRequest, type PublicRoomItem, type PublicSiteConfig } from '@/lib/api';
 import { mapPublicRoomToFavorite } from '@/lib/utils/mapPublicRoomToFavorite';
@@ -138,19 +138,40 @@ export function HomePage() {
 
             {isSectionEnabled('aiFeature') && (
                 <section className={SECTION_CLASS}>
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg border border-border bg-card p-5">
-                        <div>
-                            <h2 className="text-lg! font-semibold text-foreground mb-1">
-                                {t('home.aiTitle') || 'Tìm Bạn Ở Ghép Phù Hợp Lối Sống'}
+                    <div data-ui className="bg-card border border-border/80 rounded-xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-5">
+                        <div className="space-y-2 max-w-2xl">
+                            <h2 className="text-lg sm:text-xl font-semibold tracking-tight text-foreground m-0">
+                                Tìm bạn ở ghép bằng hệ thống lọc hiện đại
                             </h2>
-                            <p className="text-base text-muted-foreground mb-0">
-                                {t('home.aiDesc') || 'Gợi ý roommate theo khu vực, ngân sách và thói quen sinh hoạt.'}
+                            <p className="text-sm text-muted-foreground leading-relaxed m-0">
+                                Hệ thống hiện đại phân tích tính cách, thói quen sinh hoạt để tìm roommate phù hợp nhất với bạn.
                             </p>
+                            <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-muted text-foreground font-medium">
+                                    <Clock className="w-3.5 h-3.5 text-primary" />
+                                    Giờ giấc sinh hoạt
+                                </span>
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-muted text-foreground font-medium">
+                                    <SlidersHorizontal className="w-3.5 h-3.5 text-primary" />
+                                    Thói quen & Vệ sinh
+                                </span>
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-muted text-foreground font-medium">
+                                    <ShieldCheck className="w-3.5 h-3.5 text-primary" />
+                                    Hồ sơ xác thực
+                                </span>
+                            </div>
                         </div>
-                        <Button type="primary" onClick={() => navigate('/roommate')} className="shrink-0 self-start sm:self-auto">
-                            {t('home.aiCta') || 'Khám phá ứng viên ở ghép'}
-                            <ChevronRight className="w-4 h-4" />
-                        </Button>
+
+                        <div className="shrink-0 flex items-center">
+                            <button
+                                type="button"
+                                onClick={() => navigate('/roommate')}
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-medium transition-colors cursor-pointer"
+                            >
+                                <span>Tìm bạn ở ghép ngay</span>
+                                <ArrowRight className="w-3.5 h-3.5" />
+                            </button>
+                        </div>
                     </div>
                 </section>
             )}

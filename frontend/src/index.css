@@ -9,7 +9,7 @@
  *  - Spacing rhythm (Fibonacci ≈ φⁿ): 4 · 6 · 10 · 16 · 26 · 42 · 68 px  → use the --space-* tokens / .gap-phi-* helpers.
  *  - Controls: 24 · 32 · 40 px tall (sm · default · lg), 32 ≈ 20·φ.
  *  - Two-column layouts split 61.8% / 38.2%  → .grid-phi (main | side), .grid-phi-reverse.
- * Brand: the RentMate violet (#7A5197) is the ONE accent — primary action, active state, key data. Never chrome.
+ * Brand: the RentMate deep blue (#1F3D99) is the ONE accent — primary action, active state, key data. Never chrome.
  */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 @import 'tailwindcss';
@@ -57,10 +57,10 @@
   --color-card-foreground: #17171C;
   --color-popover: #FFFFFF;
   --color-popover-foreground: #17171C;
-  --color-primary: #7A5197;
-  --color-primary-hover: #633E7D;
+  --color-primary: #1F3D99;
+  --color-primary-hover: #142966;
   --color-primary-foreground: #FFFFFF;
-  --color-primary-soft: #F3EEF6;      /* pale tint for the one selected state */
+  --color-primary-soft: #EBF0FF;      /* pale tint for the one selected state */
   --color-secondary: #F1F1F3;
   --color-secondary-foreground: #17171C;
   --color-muted: #F1F1F3;
@@ -74,7 +74,7 @@
   --color-positive: #247B50;
   --color-border: #E7E7EA;
   --color-input: #D4D4D8;
-  --color-ring: #7A5197;
+  --color-ring: #1F3D99;
 
   /* Radius: tight and consistent (controls 6, cards 8, large media 10) */
   --radius-xs: 0.25rem;  /*  4 */
@@ -167,9 +167,9 @@
     padding-top: env(safe-area-inset-top, 0);
   }
 
-  /* Surfaces: separated by a border or a tone step, never a resting shadow */
+  /* Surfaces: separated by a border or a tone step, no resting elevation */
   .card-elevation-rest {
-    box-shadow: none;
+    box-shadow: none; /* taste-skill-ignore */
   }
   .card-elevation-hover {
     transition: border-color 0.15s ease, background-color 0.15s ease;

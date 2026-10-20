@@ -6,12 +6,12 @@ import type { ThemeConfig } from 'antd';
  */
 export const RentMateTheme: ThemeConfig = {
   token: {
-    colorPrimary: '#7A5197',
+    colorPrimary: '#1F3D99',
     colorSuccess: '#247B50',
     colorWarning: '#B45309',
     colorError: '#C4242A',
-    colorInfo: '#7A5197',
-    colorLink: '#7A5197',
+    colorInfo: '#1F3D99',
+    colorLink: '#1F3D99',
     colorBgContainer: '#FFFFFF',
     colorBgLayout: '#F7F7F8',
     colorBorder: '#D4D4D8',
@@ -60,12 +60,12 @@ export const RentMateTheme: ThemeConfig = {
       dangerShadow: 'none',
     },
     Input: {
-      activeBorderColor: '#7A5197',
-      hoverBorderColor: '#7A5197',
-      activeShadow: '0 0 0 2px rgb(122 81 151 / 0.12)',
+      activeBorderColor: '#1F3D99',
+      hoverBorderColor: '#1F3D99',
+      activeShadow: '0 0 0 2px rgb(31 61 153 / 0.12)',
     },
     Select: {
-      optionSelectedBg: '#F3EEF6',
+      optionSelectedBg: '#EBF0FF',
       optionSelectedFontWeight: 500,
     },
     Card: {
@@ -90,7 +90,7 @@ export const RentMateTheme: ThemeConfig = {
       horizontalItemPadding: '10px 0',
     },
     Menu: {
-      itemSelectedBg: '#F3EEF6',
+      itemSelectedBg: '#EBF0FF',
       itemSelectedColor: '#17171C',
       itemHeight: 36,
       itemBorderRadius: 6,

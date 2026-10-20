@@ -1821,6 +1821,8 @@ export async function getPublicRoomsRequest(params?: {
     minPrice?: number;
     maxPrice?: number;
     sort?: PublicRoomsSort;
+    q?: string;
+    search?: string;
 }): Promise<{
     success: boolean;
     data: PublicRoomItem[];
@@ -1832,8 +1834,27 @@ export async function getPublicRoomsRequest(params?: {
         const roomType = params?.roomType ?? '';
         const minPrice = params?.minPrice ?? undefined;
         const maxPrice = params?.maxPrice ?? undefined;
+        const query = (params?.q || params?.search || '').toLowerCase().trim();
 
         let filtered = [...DEMO_ROOMS];
+        if (query) {
+            filtered = filtered.filter((room) => {
+                const title = (room.title || room.roomName || '').toLowerCase();
+                const address = (room.rental?.location?.address || '').toLowerCase();
+                const district = (room.rental?.location?.district || '').toLowerCase();
+                const city = (room.rental?.location?.city || '').toLowerCase();
+                const desc = (room.description || '').toLowerCase();
+                const rentalTitle = (room.rental?.title || '').toLowerCase();
+                return (
+                    title.includes(query) ||
+                    address.includes(query) ||
+                    district.includes(query) ||
+                    city.includes(query) ||
+                    desc.includes(query) ||
+                    rentalTitle.includes(query)
+                );
+            });
+        }
         if (roomType) filtered = filtered.filter((room) => room.roomType === roomType);
         if (minPrice !== undefined) filtered = filtered.filter((room) => room.price >= minPrice);
         if (maxPrice !== undefined) filtered = filtered.filter((room) => room.price <= maxPrice);
@@ -1867,6 +1888,8 @@ export async function getPublicRoomsRequest(params?: {
     if (params?.roomType) search.set('roomType', params.roomType);
     if (params?.minPrice) search.set('minPrice', String(params.minPrice));
     if (params?.maxPrice) search.set('maxPrice', String(params.maxPrice));
+    if (params?.q) search.set('q', params.q);
+    if (params?.search) search.set('search', params.search);
     if (params?.sort && params.sort !== 'newest') search.set('sort', params.sort);
     const qs = search.toString();
     const url = getApiUrl(`/rooms${qs ? `?${qs}` : ''}`);

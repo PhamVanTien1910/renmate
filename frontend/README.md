@@ -1,6 +1,6 @@
-# EZ-Room Frontend
+# RentMate Frontend
 
-Dự án Frontend cho hệ thống EZ-Room, được xây dựng với các công nghệ hiện đại nhằm cung cấp trải nghiệm học tập/thuê phòng/quản lý tốt nhất với hiệu năng cao.
+Dự án Frontend cho hệ thống RentMate, được xây dựng với các công nghệ hiện đại nhằm cung cấp trải nghiệm học tập/thuê phòng/quản lý tốt nhất với hiệu năng cao.
 
 ## Công Nghệ Sử Dụng
 

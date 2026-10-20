@@ -1,52 +1,68 @@
-import React from 'react';
+﻿import React from 'react';
 
 export interface LogoProps {
     className?: string;
     showText?: boolean;
-    size?: 'sm' | 'md' | 'lg';
+    size?: 'sm' | 'md' | 'lg' | 'xl';
+}
+
+/**
+ * RentMate Official App Icon (Square Badge)
+ */
+export function LogoIcon({ size = 36, className = '' }: { size?: number; className?: string }) {
+    return (
+        <img
+            src="/rentmate-app-icon.png"
+            alt="RentMate"
+            width={size}
+            height={size}
+            className={`shrink-0 select-none object-contain ${className}`}
+            style={{ width: `${size}px`, height: `${size}px` }}
+            loading="eager"
+            decoding="async"
+        />
+    );
 }
 
 /**
  * RentMate Official Brand Logo
- * Combines roof architecture (Rent) with twin interlocking links forming 'M' (Roommate)
- * in signature violet and warm terracotta.
+ * High-res official brandmark with stylized custom typography.
  */
 export function Logo({ className = '', showText = true, size = 'md' }: LogoProps) {
     const sizeConfig = {
         sm: {
-            icon: 26,
-            textClass: 'text-base',
-            gapClass: 'gap-2',
+            height: 28,
+            iconSize: 28,
         },
         md: {
-            icon: 32,
-            textClass: 'text-lg',
-            gapClass: 'gap-2.5',
+            height: 36,
+            iconSize: 36,
         },
         lg: {
-            icon: 42,
-            textClass: 'text-2xl',
-            gapClass: 'gap-3',
+            height: 48,
+            iconSize: 48,
+        },
+        xl: {
+            height: 60,
+            iconSize: 60,
         },
     }[size];
 
-    return (
-        <div className={`inline-flex items-center ${sizeConfig.gapClass} ${className} select-none`}>
-            <img
-                src="/rentmate-logo.png"
-                alt="RentMate Logo"
-                width={sizeConfig.icon}
-                height={sizeConfig.icon}
-                className="shrink-0 rounded-md object-contain"
-                style={{ width: `${sizeConfig.icon}px`, height: `${sizeConfig.icon}px` }}
-            />
+    if (!showText) {
+        return <LogoIcon size={sizeConfig.iconSize} className={className} />;
+    }
 
-            {showText && (
-                <div className={`font-bold tracking-tight ${sizeConfig.textClass} leading-none flex items-center`}>
-                    <span className="text-foreground">Rent</span>
-                    <span className="text-primary">Mate</span>
-                </div>
-            )}
+    return (
+        <div className={`inline-flex items-center select-none ${className}`}>
+            <img
+                src="/rentmate-logo-full.png"
+                alt="RentMate"
+                height={sizeConfig.height}
+                className="shrink-0 object-contain w-auto transition-transform"
+                style={{ height: `${sizeConfig.height}px` }}
+                loading="eager"
+                decoding="async"
+            />
         </div>
     );
 }

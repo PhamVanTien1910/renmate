@@ -192,8 +192,8 @@ export function ModeratorDashboardPage() {
     return (
         <div className="mx-auto max-w-7xl space-y-6.5">
             <div>
-                <h1 className="text-2xl font-semibold text-foreground">Tổng quan kiểm duyệt</h1>
-                <p className="mt-1 text-sm text-muted-foreground">Những việc đang chờ xử lý và các thao tác gần đây.</p>
+                <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-[1.375rem]">Tổng quan kiểm duyệt</h1>
+                <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">Những việc đang chờ xử lý và các thao tác gần đây.</p>
             </div>
 
             {error && (
@@ -203,7 +203,7 @@ export function ModeratorDashboardPage() {
             )}
 
             <section aria-labelledby="pending-heading" className="space-y-2.5">
-                <h2 id="pending-heading" className="text-sm font-medium text-muted-foreground">
+                <h2 id="pending-heading" className="text-xs font-semibold text-muted-foreground">
                     Đang chờ xử lý
                 </h2>
                 <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border lg:grid-cols-5">
@@ -219,11 +219,11 @@ export function ModeratorDashboardPage() {
                                     index === queueLinks.length - 1 && 'col-span-2 lg:col-span-1'
                                 )}
                             >
-                                <span className="block text-sm text-muted-foreground">{item.label}</span>
+                                <span className="block text-xs font-medium text-muted-foreground">{item.label}</span>
                                 {valueOrSkeleton(
                                     value,
                                     cn(
-                                        'mt-1 block text-2xl font-semibold tabular-nums',
+                                        'mt-1 block text-xl font-semibold tabular-nums sm:text-2xl',
                                         needsAttention ? 'text-red-700' : 'text-foreground'
                                     )
                                 )}
@@ -234,14 +234,14 @@ export function ModeratorDashboardPage() {
             </section>
 
             <section aria-labelledby="done-heading" className="space-y-2.5">
-                <h2 id="done-heading" className="text-sm font-medium text-muted-foreground">
+                <h2 id="done-heading" className="text-xs font-semibold text-muted-foreground">
                     Đã xử lý
                 </h2>
                 <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-4">
                     {doneStats.map((item) => (
                         <div key={item.key} className="bg-card px-4 py-2.5">
-                            <span className="block text-sm text-muted-foreground">{item.label}</span>
-                            {valueOrSkeleton(overview[item.key], 'mt-0.5 block text-xl font-semibold tabular-nums text-foreground')}
+                            <span className="block text-xs font-medium text-muted-foreground">{item.label}</span>
+                            {valueOrSkeleton(overview[item.key], 'mt-0.5 block text-lg font-semibold tabular-nums text-foreground sm:text-xl')}
                         </div>
                     ))}
                 </div>
@@ -250,7 +250,7 @@ export function ModeratorDashboardPage() {
             <div className="grid-phi">
                 <section className="rounded-lg border border-border bg-card">
                     <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
-                        <h2 className="text-lg font-semibold text-foreground">Lịch sử kiểm duyệt gần đây</h2>
+                        <h2 className="text-sm font-semibold text-foreground sm:text-base">Lịch sử kiểm duyệt gần đây</h2>
                         <Link to="/moderator/queue" className="text-sm text-primary hover:text-primary-hover">
                             Xem tất cả
                         </Link>
@@ -300,7 +300,7 @@ export function ModeratorDashboardPage() {
 
                 <section className="rounded-lg border border-border bg-card">
                     <div className="border-b border-border px-4 py-2.5">
-                        <h2 className="text-lg font-semibold text-foreground">Tiến độ theo loại</h2>
+                        <h2 className="text-sm font-semibold text-foreground sm:text-base">Tiến độ theo loại</h2>
                     </div>
                     <div className="p-4">
                         <ResponsiveContainer width="100%" height={260}>
@@ -310,7 +310,7 @@ export function ModeratorDashboardPage() {
                                 <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={32} tick={{ fontSize: 12, fill: '#5C5C66' }} />
                                 <Tooltip cursor={{ fill: '#F7F7F8' }} />
                                 <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12 }} />
-                                <Bar dataKey="Chờ xử lý" fill="#7A5197" radius={[3, 3, 0, 0]} maxBarSize={24} />
+                                <Bar dataKey="Chờ xử lý" fill="#1F3D99" radius={[3, 3, 0, 0]} maxBarSize={24} />
                                 <Bar dataKey="Đã xử lý" fill="#D4D4D8" radius={[3, 3, 0, 0]} maxBarSize={24} />
                             </BarChart>
                         </ResponsiveContainer>

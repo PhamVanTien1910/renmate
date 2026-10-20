@@ -20,7 +20,7 @@ type DeltaOptions = {
     isPercent?: boolean;
 };
 
-const CHART_MAIN = '#7A5197';
+const CHART_MAIN = '#1F3D99';
 const CHART_COMPARE = '#D4D4D8';
 const CHART_GRID = '#EFEFF1';
 const CHART_TICK = { fontSize: 12, fill: '#5C5C66' };

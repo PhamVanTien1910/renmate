@@ -1,4 +1,4 @@
-import { Link, NavLink } from 'react-router-dom';
+﻿import { Link, NavLink } from 'react-router-dom';
 import {
     Building2,
     CirclePlus,
@@ -52,17 +52,28 @@ export default function SidebarRentalManagements({
         >
             <Link
                 to="/home"
-                className="flex h-14 shrink-0 items-center gap-2 overflow-hidden border-b border-border px-4 text-sm"
+                className="flex h-14 shrink-0 items-center overflow-hidden border-b border-border px-4 transition-colors no-underline"
             >
-                <img src="/rentmate-logo.png" alt="RentMate" className="h-7 w-7 rounded-md object-contain shrink-0" />
-                <span
-                    className={cn(
-                        'whitespace-nowrap font-semibold text-foreground transition-opacity',
-                        open ? 'opacity-100' : 'pointer-events-none opacity-0'
-                    )}
-                >
-                    RentMate <span className="font-normal text-muted-foreground">· Chủ nhà</span>
-                </span>
+                {open ? (
+                    <div className="flex items-center gap-2 min-w-0">
+                        <img
+                            src="/rentmate-logo-full.png"
+                            alt="RentMate"
+                            className="h-8 w-auto object-contain shrink-0"
+                        />
+                        <span className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-muted text-muted-foreground shrink-0">
+                            Chủ nhà
+                        </span>
+                    </div>
+                ) : (
+                    <div className="w-full flex justify-center">
+                        <img
+                            src="/rentmate-app-icon.png"
+                            alt="RentMate"
+                            className="h-7 w-7 object-contain shrink-0"
+                        />
+                    </div>
+                )}
             </Link>
             <nav className="flex min-h-0 flex-1 flex-col">
                 <ul className="flex-1 space-y-0.5 overflow-y-auto overflow-x-hidden p-2">

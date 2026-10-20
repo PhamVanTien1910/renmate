@@ -433,7 +433,7 @@ export function AdminUsersPage() {
                                 className="!bg-muted !text-muted-foreground"
                             />
                             <div className="min-w-0">
-                                <div className="flex items-center gap-2 text-lg font-semibold text-foreground">
+                                <div className="flex items-center gap-2 text-base font-semibold text-foreground">
                                     {detailUser.fullName}
                                     {detailUser.isVip && (
                                         <CrownOutlined
@@ -478,7 +478,7 @@ export function AdminUsersPage() {
                             ].map((item) => (
                                 <div key={item.label} className="bg-card px-4 py-2.5">
                                     <div className="text-sm text-muted-foreground">{item.label}</div>
-                                    <div className="text-xl font-semibold tabular-nums text-foreground">{item.value}</div>
+                                    <div className="text-lg font-semibold tabular-nums text-foreground sm:text-xl">{item.value}</div>
                                 </div>
                             ))}
                         </div>

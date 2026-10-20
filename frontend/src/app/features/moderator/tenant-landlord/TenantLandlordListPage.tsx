@@ -230,18 +230,18 @@ function UserDetailModal({
                             {/* Stats */}
                             <div>
                                 <h4 className="mb-2 text-sm font-medium text-muted-foreground">Thống kê</h4>
-                                <dl className="grid grid-cols-3 divide-x divide-border rounded-lg border border-border">
+                                <dl data-ui className="grid grid-cols-3 divide-x divide-border rounded-lg border border-border">
                                     <div className="px-4 py-2.5">
-                                        <dt className="text-sm text-muted-foreground">Bài đăng</dt>
-                                        <dd className="text-xl font-semibold tabular-nums text-foreground">{user.stats.totalRentals}</dd>
+                                        <dt className="text-xs font-medium text-muted-foreground">Bài đăng</dt>
+                                        <dd className="text-lg font-semibold tabular-nums text-foreground sm:text-xl">{user.stats.totalRentals}</dd>
                                     </div>
                                     <div className="px-4 py-2.5">
-                                        <dt className="text-sm text-muted-foreground">Yêu thích</dt>
-                                        <dd className="text-xl font-semibold tabular-nums text-foreground">{user.stats.totalFavorites}</dd>
+                                        <dt className="text-xs font-medium text-muted-foreground">Yêu thích</dt>
+                                        <dd className="text-lg font-semibold tabular-nums text-foreground sm:text-xl">{user.stats.totalFavorites}</dd>
                                     </div>
                                     <div className="px-4 py-2.5">
-                                        <dt className="text-sm text-muted-foreground">Đặt cọc</dt>
-                                        <dd className="text-xl font-semibold tabular-nums text-foreground">{user.stats.totalPreorders}</dd>
+                                        <dt className="text-xs font-medium text-muted-foreground">Đặt cọc</dt>
+                                        <dd className="text-lg font-semibold tabular-nums text-foreground sm:text-xl">{user.stats.totalPreorders}</dd>
                                     </div>
                                 </dl>
                             </div>
@@ -251,7 +251,7 @@ function UserDetailModal({
                                 <div>
                                     <h4 className="mb-2 text-sm font-medium text-muted-foreground">Ví</h4>
                                     <div className="rounded-lg border border-border px-4 py-2.5">
-                                        <div className="text-xl font-semibold tabular-nums text-foreground">{formatMoney(user.wallet.balance)}</div>
+                                        <div className="text-lg font-semibold tabular-nums text-foreground sm:text-xl">{formatMoney(user.wallet.balance)}</div>
                                         <div className="mt-0.5 text-xs text-muted-foreground tabular-nums">Tạo ngày {formatDate(user.wallet.created_at)}</div>
                                     </div>
                                 </div>
@@ -457,8 +457,8 @@ export function TenantLandlordListPage() {
             {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
 
             <header>
-                <h1 className="text-2xl font-semibold text-foreground">Người thuê / Chủ trọ</h1>
-                <p className="mt-1 text-sm text-muted-foreground">
+                <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-[1.375rem]">Người thuê / Chủ trọ</h1>
+                <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
                     Xem danh sách người thuê và chủ trọ trên hệ thống.
                 </p>
             </header>

@@ -314,7 +314,7 @@
     "paymentLinkError": "Không nhận được link thanh toán từ PayOS."
   },
   "admin": {
-    "brand": "EZ-Room Admin",
+    "brand": "RentMate Admin",
     "defaultUser": "Admin",
     "menu": {
       "dashboard": "Tổng quan",
@@ -721,7 +721,7 @@
     },
     "dashboard": {
       "title": "Tổng quan",
-      "subtitle": "Tổng quan hệ thống EZ-Room",
+      "subtitle": "Tổng quan hệ thống RentMate",
       "kpis": {
         "totalUsers": "Tổng số Users",
         "activeUsers": "Users hoạt động",

@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Outlet, useNavigate, useLocation } from 'react-router-dom';
+﻿import { useState } from 'react';
+import { Outlet, useNavigate, useLocation, Link } from 'react-router-dom';
 import { Layout, Menu, Avatar, Dropdown, Button } from 'antd';
 import type { MenuProps } from 'antd';
 import {
@@ -142,7 +142,7 @@ export function AdminLayout() {
 
     return (
         <Layout className="min-h-screen !bg-background">
-            <Sider
+            <Sider data-ui
                 trigger={null}
                 collapsible
                 collapsed={collapsed}
@@ -156,11 +156,31 @@ export function AdminLayout() {
                 theme="light"
                 className="!fixed inset-y-0 left-0 z-30 h-screen overflow-auto border-r border-border !bg-card"
             >
-                <div className="flex h-14 items-center gap-2.5 border-b border-border px-5">
-                    <span className="truncate text-base font-semibold text-foreground">
-                        {collapsed ? 'EZ' : t('admin.brand')}
-                    </span>
-                </div>
+                <Link
+                    to="/admin"
+                    className="flex h-14 shrink-0 items-center overflow-hidden border-b border-border px-4 transition-colors no-underline"
+                >
+                    {!collapsed ? (
+                        <div className="flex items-center gap-2 min-w-0">
+                            <img
+                                src="/rentmate-logo-full.png"
+                                alt="RentMate"
+                                className="h-8 w-auto object-contain shrink-0"
+                            />
+                            <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-muted text-muted-foreground shrink-0">
+                                Admin
+                            </span>
+                        </div>
+                    ) : (
+                        <div className="w-full flex justify-center">
+                            <img
+                                src="/rentmate-app-icon.png"
+                                alt="RentMate"
+                                className="h-7 w-7 object-contain shrink-0"
+                            />
+                        </div>
+                    )}
+                </Link>
                 <Menu
                     theme="light"
                     mode="inline"
@@ -186,7 +206,7 @@ export function AdminLayout() {
                 className="!bg-background transition-[margin] duration-200"
                 style={{ marginLeft: contentOffset }}
             >
-                <Header className="sticky top-0 z-10 flex !h-14 items-center justify-between border-b border-border !bg-card !px-4 !leading-none">
+                <Header data-ui className="sticky top-0 z-10 flex !h-14 items-center justify-between border-b border-border !bg-card !px-4 !leading-none">
                     <Button
                         type="text"
                         icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}

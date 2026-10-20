@@ -21,6 +21,8 @@ import {
     Dog,
     Clock,
     Sparkles,
+    SlidersHorizontal,
+    X,
 } from 'lucide-react';
 import type { SearchCriteria, RoomType } from '../types';
 import { useProvinces } from '@/app/hooks/useProvinces';
@@ -85,17 +87,17 @@ const AREA_PRESETS = [
 
 const FALLBACK_AMENITIES = [
     { id: 'wifi', name: 'Wifi tốc độ cao', icon: Wifi },
-    { id: 'aircon', name: 'Điều hòa / Máy lạnh', icon: Wind },
-    { id: 'wc', name: 'Phòng tắm khép kín', icon: Bath },
-    { id: 'balcony', name: 'Ban công thoáng mát', icon: Flame },
-    { id: 'parking', name: 'Bãi đỗ xe an toàn', icon: Car },
-    { id: 'security', name: 'An ninh / Camera 24/7', icon: ShieldCheck },
-    { id: 'elevator', name: 'Thang máy tiện lợi', icon: Building },
-    { id: 'kitchen', name: 'Khu vực bếp riêng', icon: UtensilsCrossed },
-    { id: 'washer', name: 'Máy giặt chung / riêng', icon: Shirt },
-    { id: 'heater', name: 'Bình nóng lạnh', icon: Zap },
-    { id: 'pet', name: 'Cho nuôi thú cưng', icon: Dog },
-    { id: 'time', name: 'Tự do giờ giấc', icon: Clock },
+    { id: 'aircon', name: 'Điều hòa', icon: Wind },
+    { id: 'wc', name: 'WC khép kín', icon: Bath },
+    { id: 'balcony', name: 'Ban công', icon: Flame },
+    { id: 'parking', name: 'Chỗ để xe', icon: Car },
+    { id: 'security', name: 'An ninh 24/7', icon: ShieldCheck },
+    { id: 'elevator', name: 'Thang máy', icon: Building },
+    { id: 'kitchen', name: 'Khu bếp', icon: UtensilsCrossed },
+    { id: 'washer', name: 'Máy giặt', icon: Shirt },
+    { id: 'heater', name: 'Nóng lạnh', icon: Zap },
+    { id: 'pet', name: 'Nuôi thú cưng', icon: Dog },
+    { id: 'time', name: 'Giờ giấc tự do', icon: Clock },
 ];
 
 function getAmenityIcon(name: string, id?: string) {
@@ -118,7 +120,8 @@ function normalizeAdminPrefix(value: string): string {
     if (!value) return '';
     return value
         .trim()
-        .replace(/^(thành\s*phố|tp\.?|tỉnh)\s+/i, '');
+        .replace(/^(Thành phố|Tỉnh|Quận|Huyện|Thị xã|Phường|Xã)\s+/i, '')
+        .trim();
 }
 
 function formStateFromSearchParams(searchParams: URLSearchParams): FormState {
@@ -208,14 +211,15 @@ export function SearchByText({ onSearch, isSearching, basicOnly = false, onVoice
     const wardOptions = formState.city ? getWardsFor(formState.city) : [];
 
     const activeFilterCount = [
-        formState.city,
-        formState.district,
-        formState.address,
         formState.minPrice || formState.maxPrice,
         formState.minArea || formState.maxArea,
         formState.roomType,
         ...(formState.selectedAmenities || []),
+        formState.address,
+        useMyLocation,
     ].filter(Boolean).length;
+
+    const [showFilters, setShowFilters] = useState(() => activeFilterCount > 0);
 
     const handleInputChange = (key: keyof FormState, value: string) => {
         setFormState((prev) => {
@@ -242,28 +246,27 @@ export function SearchByText({ onSearch, isSearching, basicOnly = false, onVoice
         setFormState(prev => ({ ...prev, minArea: min, maxArea: max }));
     };
 
-    const validateInput = (): boolean => {
-        const { minPrice, maxPrice, minArea, maxArea } = formState;
-
-        if (minPrice && isNaN(Number(minPrice))) { setError(t('search.errors.minPriceInvalid') || 'Giá tối thiểu không hợp lệ'); return false; }
-        if (maxPrice && isNaN(Number(maxPrice))) { setError(t('search.errors.maxPriceInvalid') || 'Giá tối đa không hợp lệ'); return false; }
-        if (minPrice && Number(minPrice) < 0) { setError(t('search.errors.minPriceNegative') || 'Giá không được âm'); return false; }
-        if (maxPrice && Number(maxPrice) < 0) { setError(t('search.errors.maxPriceNegative') || 'Giá không được âm'); return false; }
-        if (minPrice && maxPrice && Number(minPrice) > Number(maxPrice)) { setError(t('search.errors.priceRange') || 'Khoảng giá không hợp lệ'); return false; }
-
-        if (minArea && isNaN(Number(minArea))) { setError(t('search.errors.minAreaInvalid') || 'Diện tích tối thiểu không hợp lệ'); return false; }
-        if (maxArea && isNaN(Number(maxArea))) { setError(t('search.errors.maxAreaInvalid') || 'Diện tích tối đa không hợp lệ'); return false; }
-        if (minArea && Number(minArea) < 0) { setError(t('search.errors.minAreaNegative') || 'Diện tích không được âm'); return false; }
-        if (maxArea && Number(maxArea) < 0) { setError(t('search.errors.maxAreaNegative') || 'Diện tích không được âm'); return false; }
-        if (minArea && maxArea && Number(minArea) > Number(maxArea)) { setError(t('search.errors.areaRange') || 'Khoảng diện tích không hợp lệ'); return false; }
-
-        return true;
-    };
-
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         setError('');
-        if (!validateInput()) return;
+
+        if (formState.minPrice && formState.maxPrice) {
+            const min = Number(formState.minPrice);
+            const max = Number(formState.maxPrice);
+            if (!Number.isNaN(min) && !Number.isNaN(max) && min > max) {
+                setError('Giá tối thiểu không được lớn hơn giá tối đa');
+                return;
+            }
+        }
+
+        if (formState.minArea && formState.maxArea) {
+            const min = Number(formState.minArea);
+            const max = Number(formState.maxArea);
+            if (!Number.isNaN(min) && !Number.isNaN(max) && min > max) {
+                setError('Diện tích tối thiểu không được lớn hơn diện tích tối đa');
+                return;
+            }
+        }
 
         const criteria: SearchCriteria = {
             q: formState.q.trim() || undefined,
@@ -286,6 +289,8 @@ export function SearchByText({ onSearch, isSearching, basicOnly = false, onVoice
     const handleReset = () => {
         setFormState(initialFormState);
         setError('');
+        setUseMyLocation(false);
+        onUseMyLocationChange?.(false);
     };
 
     const handleVoiceResult = useCallback(
@@ -313,129 +318,328 @@ export function SearchByText({ onSearch, isSearching, basicOnly = false, onVoice
         [formState, basicOnly, onSearch, onVoiceResult, useMyLocation, geo.hasLocation, geo.latitude, geo.longitude]
     );
 
-    const roomTypeOptionsFormatted = [
-        { value: '', label: 'Tất cả loại phòng' },
-        { value: 'single', label: 'Phòng đơn' },
-        { value: 'double', label: 'Phòng đôi' },
-        { value: 'studio', label: 'Studio' },
-        { value: 'apartment', label: 'Căn hộ' },
-    ];
+    const roomTypeOptionsFormatted = roomTypeOptions.length > 0
+        ? [{ value: '', label: 'Tất cả loại phòng' }, ...roomTypeOptions.map((o) => ({ value: o.value, label: o.label }))]
+        : [
+            { value: '', label: 'Tất cả loại phòng' },
+            { value: 'single', label: 'Phòng đơn' },
+            { value: 'double', label: 'Phòng đôi' },
+            { value: 'studio', label: 'Studio' },
+            { value: 'apartment', label: 'Căn hộ' },
+        ];
 
     const chipClass = (selected: boolean) =>
-        `h-8 px-3 rounded-md text-sm font-medium transition-colors cursor-pointer border ${selected ? 'bg-primary-soft text-foreground border-primary/40' : 'bg-card border-input text-foreground hover:bg-muted'}`;
+        `h-8 px-3 rounded-md text-xs sm:text-sm font-medium transition-colors cursor-pointer active:scale-[0.98] ${
+            selected
+                ? 'bg-primary-soft text-foreground font-semibold'
+                : 'bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground'
+        }`;
 
     return (
-        <div className="bg-card rounded-lg border border-border p-5 sm:p-6.5 max-w-4xl mx-auto">
-            <div className="flex flex-wrap items-start justify-between gap-2.5 mb-6.5">
-                <div>
-                    <h2 className="text-xl font-semibold text-foreground mb-1">
-                        Bộ lọc tìm kiếm nâng cao
-                    </h2>
-                    <p className="text-sm text-muted-foreground mb-0">Tùy chỉnh thông số để tìm phòng phù hợp nhất với nhu cầu của bạn</p>
-                </div>
-
-                {activeFilterCount > 0 && (
-                    <div className="flex items-center gap-2.5">
-                        <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-primary-soft text-foreground tabular-nums">
-                            Đang chọn {activeFilterCount} bộ lọc
-                        </span>
-                        <button
-                            type="button"
-                            onClick={handleReset}
-                            className="text-sm text-muted-foreground hover:text-foreground font-medium transition-colors cursor-pointer underline underline-offset-2"
-                        >
-                            Xóa tất cả
-                        </button>
-                    </div>
-                )}
-            </div>
-
+        <div className="w-full max-w-4xl mx-auto space-y-3">
             {error && (
-                <div className="mb-4 px-4 py-2.5 bg-red-50 rounded-md flex items-start gap-2.5">
-                    <AlertCircle className="h-4 w-4 text-red-800 shrink-0 mt-0.5" />
-                    <p className="text-red-800 text-sm mb-0">{error}</p>
+                <div className="px-4 py-2.5 bg-red-50 rounded-md flex items-center gap-2 text-red-800 text-sm">
+                    <AlertCircle className="h-4 w-4 shrink-0" />
+                    <span>{error}</span>
                 </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-6.5">
-                {/* Search keyword & voice assistant */}
-                <div>
-                    <label className="block text-sm font-medium text-foreground mb-1.5">
-                        Từ khóa / Tiện ích / Địa danh đặc biệt
-                    </label>
-                    <div className="flex gap-2.5">
+            {/* Primary Search Container */}
+            <form onSubmit={handleSubmit} className="bg-card rounded-lg p-3 sm:p-4 space-y-3">
+                {/* Search Bar Row: Keyword + City + District + Submit */}
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                    <div className="relative flex-1 flex items-center bg-muted/60 focus-within:bg-background focus-within:ring-1 focus-within:ring-primary rounded-md px-3 h-10 transition-colors">
+                        <Search className="w-4 h-4 text-muted-foreground shrink-0 mr-2" />
                         <input
                             type="text"
                             value={formState.q}
                             onChange={(e) => handleInputChange('q', e.target.value)}
-                            placeholder="Vd: Gần Đại học Bách Khoa, có ban công thoáng, chung chủ..."
+                            placeholder="Nhập địa điểm, trường học, mô tả..."
                             disabled={isSearching}
-                            className="flex-1 h-10 px-2.5 bg-card border border-input rounded-md text-foreground placeholder:text-muted-subtle focus:outline-none focus:border-primary transition-colors text-sm disabled:bg-muted"
+                            className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none disabled:opacity-50"
                         />
                         <VoiceSearchButton
                             onResult={handleVoiceResult}
                             onInterim={(text) => setFormState((prev) => ({ ...prev, q: text }))}
                             disabled={isSearching}
-                            size="md"
+                            size="sm"
                             getAccessToken={accessToken ? async () => accessToken : undefined}
                         />
                     </div>
-                </div>
 
-                {/* Location */}
-                <div>
-                    <label className="block text-sm font-medium text-foreground mb-1.5">
-                        Khu vực & Địa điểm
-                    </label>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div className="flex items-center gap-2">
                         <select
                             value={formState.city}
                             onChange={(e) => handleInputChange('city', e.target.value)}
                             disabled={isSearching || locationsLoading}
                             aria-label="Tỉnh / Thành phố"
-                            className="w-full h-8 px-2.5 bg-card border border-input rounded-md text-foreground text-sm focus:outline-none focus:border-primary transition-colors disabled:bg-muted"
+                            className="h-10 px-3 bg-muted/60 focus:bg-background focus:ring-1 focus:ring-primary rounded-md text-sm text-foreground transition-colors cursor-pointer disabled:opacity-50 min-w-[130px]"
                         >
-                            <option value="">Tất cả Tỉnh / Thành phố</option>
+                            <option value="">Tỉnh / TP</option>
                             {provinces.map((p) => (
                                 <option key={p.code} value={p.name}>{p.name}</option>
                             ))}
                         </select>
-                        <select
-                            value={formState.district}
-                            onChange={(e) => handleInputChange('district', e.target.value)}
-                            disabled={!formState.city || isSearching || locationsLoading}
-                            aria-label="Quận / Huyện"
-                            className="w-full h-8 px-2.5 bg-card border border-input rounded-md text-foreground text-sm focus:outline-none focus:border-primary transition-colors disabled:bg-muted"
+
+                        {formState.city && (
+                            <select
+                                value={formState.district}
+                                onChange={(e) => handleInputChange('district', e.target.value)}
+                                disabled={isSearching || locationsLoading}
+                                aria-label="Quận / Huyện"
+                                className="h-10 px-3 bg-muted/60 focus:bg-background focus:ring-1 focus:ring-primary rounded-md text-sm text-foreground transition-colors cursor-pointer disabled:opacity-50 min-w-[120px]"
+                            >
+                                <option value="">Quận / Huyện</option>
+                                {wardOptions.map((w) => (
+                                    <option key={w.code} value={w.name}>{w.name}</option>
+                                ))}
+                            </select>
+                        )}
+
+                        <button
+                            type="submit"
+                            disabled={isSearching}
+                            className="h-10 px-5 rounded-md font-medium text-sm text-primary-foreground bg-primary hover:bg-primary-hover active:scale-[0.98] transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 whitespace-nowrap"
                         >
-                            <option value="">Tất cả Quận / Huyện</option>
-                            {wardOptions.map((w) => (
-                                <option key={w.code} value={w.name}>{w.name}</option>
+                            {isSearching ? (
+                                <>
+                                    <Loader2 className="w-4 h-4 animate-spin" />
+                                    <span className="hidden sm:inline">Đang tìm...</span>
+                                </>
+                            ) : (
+                                <span>Tìm phòng</span>
+                            )}
+                        </button>
+                    </div>
+                </div>
+
+                {/* Sub-bar: Quick price chips & Filter Drawer toggle */}
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs sm:text-sm">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                            type="button"
+                            onClick={() => setShowFilters(!showFilters)}
+                            className={`h-8 px-3 rounded-md font-medium transition-colors cursor-pointer flex items-center gap-1.5 active:scale-[0.98] ${
+                                showFilters || activeFilterCount > 0
+                                    ? 'bg-primary-soft text-foreground'
+                                    : 'bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground'
+                            }`}
+                        >
+                            <SlidersHorizontal className="w-3.5 h-3.5" />
+                            <span>Bộ lọc chi tiết</span>
+                            {activeFilterCount > 0 && (
+                                <span className="ml-1 px-1.5 py-0.2 rounded-full text-xs font-semibold bg-primary text-primary-foreground tabular-nums">
+                                    {activeFilterCount}
+                                </span>
+                            )}
+                        </button>
+
+                        {/* Quick price presets */}
+                        <div className="hidden sm:flex items-center gap-1">
+                            {PRICE_PRESETS.slice(1, 4).map((p, idx) => {
+                                const isSelected = formState.minPrice === p.min && formState.maxPrice === p.max;
+                                return (
+                                    <button
+                                        key={idx}
+                                        type="button"
+                                        onClick={() => applyPricePreset(isSelected ? '' : p.min, isSelected ? '' : p.max)}
+                                        className={chipClass(isSelected)}
+                                    >
+                                        {p.label}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </div>
+
+                    {activeFilterCount > 0 && (
+                        <button
+                            type="button"
+                            onClick={handleReset}
+                            className="h-8 px-2 text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer flex items-center gap-1"
+                        >
+                            <X className="w-3 h-3" />
+                            <span>Xóa bộ lọc</span>
+                        </button>
+                    )}
+                </div>
+            </form>
+
+            {/* Collapsible Advanced Filters Panel */}
+            {showFilters && (
+                <div className="bg-card rounded-lg p-5 sm:p-6 space-y-5 animate-in fade-in-50 duration-200">
+                    {/* Price Range */}
+                    <div>
+                        <div className="flex items-center justify-between mb-2">
+                            <span className="text-sm font-medium text-foreground">Khoảng giá thuê (VNĐ / Tháng)</span>
+                            {(formState.minPrice || formState.maxPrice) && (
+                                <button
+                                    type="button"
+                                    onClick={() => applyPricePreset('', '')}
+                                    className="text-xs text-muted-foreground hover:text-foreground cursor-pointer"
+                                >
+                                    Bỏ chọn giá
+                                </button>
+                            )}
+                        </div>
+                        <div className="flex flex-wrap gap-1.5 mb-2.5">
+                            {PRICE_PRESETS.map((p, idx) => {
+                                const isSelected = formState.minPrice === p.min && formState.maxPrice === p.max;
+                                return (
+                                    <button
+                                        key={idx}
+                                        type="button"
+                                        onClick={() => applyPricePreset(p.min, p.max)}
+                                        className={chipClass(isSelected)}
+                                    >
+                                        {p.label}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                        <div className="grid grid-cols-2 gap-2 max-w-sm">
+                            <input
+                                type="number"
+                                value={formState.minPrice}
+                                onChange={(e) => handleInputChange('minPrice', e.target.value)}
+                                placeholder="Từ (vd: 2000000)"
+                                disabled={isSearching}
+                                className="h-8 px-2.5 bg-muted/60 focus:bg-background focus:ring-1 focus:ring-primary rounded-md text-xs sm:text-sm text-foreground tabular-nums disabled:opacity-50"
+                            />
+                            <input
+                                type="number"
+                                value={formState.maxPrice}
+                                onChange={(e) => handleInputChange('maxPrice', e.target.value)}
+                                placeholder="Đến (vd: 5000000)"
+                                disabled={isSearching}
+                                className="h-8 px-2.5 bg-muted/60 focus:bg-background focus:ring-1 focus:ring-primary rounded-md text-xs sm:text-sm text-foreground tabular-nums disabled:opacity-50"
+                            />
+                        </div>
+                    </div>
+
+                    {/* Area Range */}
+                    {!basicOnly && (
+                        <div>
+                            <div className="flex items-center justify-between mb-2">
+                                <span className="text-sm font-medium text-foreground">Diện tích (m²)</span>
+                                {(formState.minArea || formState.maxArea) && (
+                                    <button
+                                        type="button"
+                                        onClick={() => applyAreaPreset('', '')}
+                                        className="text-xs text-muted-foreground hover:text-foreground cursor-pointer"
+                                    >
+                                        Bỏ chọn diện tích
+                                    </button>
+                                )}
+                            </div>
+                            <div className="flex flex-wrap gap-1.5 mb-2.5">
+                                {AREA_PRESETS.map((a, idx) => {
+                                    const isSelected = formState.minArea === a.min && formState.maxArea === a.max;
+                                    return (
+                                        <button
+                                            key={idx}
+                                            type="button"
+                                            onClick={() => applyAreaPreset(a.min, a.max)}
+                                            className={chipClass(isSelected)}
+                                        >
+                                            {a.label}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                            <div className="grid grid-cols-2 gap-2 max-w-sm">
+                                <input
+                                    type="number"
+                                    value={formState.minArea}
+                                    onChange={(e) => handleInputChange('minArea', e.target.value)}
+                                    placeholder="Từ m²"
+                                    disabled={isSearching}
+                                    className="h-8 px-2.5 bg-muted/60 focus:bg-background focus:ring-1 focus:ring-primary rounded-md text-xs sm:text-sm text-foreground tabular-nums disabled:opacity-50"
+                                />
+                                <input
+                                    type="number"
+                                    value={formState.maxArea}
+                                    onChange={(e) => handleInputChange('maxArea', e.target.value)}
+                                    placeholder="Đến m²"
+                                    disabled={isSearching}
+                                    className="h-8 px-2.5 bg-muted/60 focus:bg-background focus:ring-1 focus:ring-primary rounded-md text-xs sm:text-sm text-foreground tabular-nums disabled:opacity-50"
+                                />
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Room Type */}
+                    <div>
+                        <span className="block text-sm font-medium text-foreground mb-2">Loại phòng</span>
+                        <div className="flex flex-wrap gap-1.5">
+                            {roomTypeOptionsFormatted.map((opt) => (
+                                <button
+                                    key={opt.value}
+                                    type="button"
+                                    onClick={() => handleInputChange('roomType', opt.value)}
+                                    className={chipClass(formState.roomType === opt.value)}
+                                >
+                                    {opt.label}
+                                </button>
                             ))}
-                        </select>
+                        </div>
+                    </div>
+
+                    {/* Amenities */}
+                    {!basicOnly && (
+                        <div>
+                            <div className="flex items-center justify-between mb-2">
+                                <span className="text-sm font-medium text-foreground">Tiện nghi</span>
+                                {formState.selectedAmenities.length > 0 && (
+                                    <span className="text-xs text-muted-foreground tabular-nums">
+                                        Đã chọn {formState.selectedAmenities.length}
+                                    </span>
+                                )}
+                            </div>
+                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-1.5">
+                                {amenitiesList.map((amenity) => {
+                                    const isSelected = formState.selectedAmenities.includes(amenity.id);
+                                    const Icon = amenity.IconComponent;
+                                    return (
+                                        <button
+                                            key={amenity.id}
+                                            type="button"
+                                            onClick={() => handleAmenityToggle(amenity.id)}
+                                            disabled={isSearching}
+                                            aria-pressed={isSelected}
+                                            className={`flex items-center gap-1.5 h-8 px-2.5 rounded-md text-xs sm:text-sm transition-colors text-left cursor-pointer active:scale-[0.98] ${
+                                                isSelected
+                                                    ? 'bg-primary-soft text-foreground font-semibold'
+                                                    : 'bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground'
+                                            }`}
+                                        >
+                                            {isSelected ? (
+                                                <Check className="w-3.5 h-3.5 shrink-0 text-foreground" />
+                                            ) : (
+                                                <Icon className="w-3.5 h-3.5 shrink-0 text-muted-foreground" />
+                                            )}
+                                            <span className="truncate">{amenity.name}</span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Street address & GPS */}
+                    <div className="space-y-2.5">
+                        <span className="block text-sm font-medium text-foreground">Tuyến đường & Vị trí</span>
                         <input
                             type="text"
                             value={formState.address}
                             onChange={(e) => handleInputChange('address', e.target.value)}
-                            placeholder="Tên đường, tuyến phố..."
+                            placeholder="Tên đường hoặc số nhà cụ thể..."
                             disabled={isSearching}
-                            aria-label="Tên đường"
-                            className="w-full h-8 px-2.5 bg-card border border-input rounded-md text-foreground text-sm focus:outline-none focus:border-primary transition-colors disabled:bg-muted"
+                            className="w-full h-8 px-2.5 bg-muted/60 focus:bg-background focus:ring-1 focus:ring-primary rounded-md text-xs sm:text-sm text-foreground disabled:opacity-50"
                         />
-                    </div>
 
-                    {/* Use my location toggle */}
-                    {!basicOnly && (
-                        <div className="flex items-center justify-between gap-4 mt-2.5 px-4 py-2.5 rounded-md bg-muted">
-                            <div className="flex items-center gap-2.5">
-                                <Navigation className={`w-4 h-4 ${useMyLocation ? 'text-primary' : 'text-muted-foreground'}`} />
-                                <div>
-                                    <span className="text-sm font-medium text-foreground block">Dùng vị trí định vị GPS hiện tại</span>
-                                    <span className="text-xs text-muted-foreground">Ưu tiên tìm các phòng trọ bán kính gần vị trí của bạn</span>
-                                </div>
-                            </div>
-
-                            <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                        {!basicOnly && (
+                            <label className="flex items-center gap-2.5 pt-1 cursor-pointer select-none">
                                 <input
                                     type="checkbox"
                                     checked={useMyLocation}
@@ -447,204 +651,42 @@ export function SearchByText({ onSearch, isSearching, basicOnly = false, onVoice
                                             geo.requestLocation();
                                         }
                                     }}
-                                    className="sr-only peer"
                                     disabled={isSearching}
+                                    className="rounded border-gray-300 text-primary focus:ring-primary w-4 h-4 cursor-pointer"
                                 />
-                                <div className="w-10 h-6 bg-input rounded-full peer peer-checked:bg-primary transition-colors after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-transform peer-checked:after:translate-x-4"></div>
+                                <div className="flex items-center gap-1.5 text-xs sm:text-sm text-muted-foreground">
+                                    <Navigation className={`w-3.5 h-3.5 ${useMyLocation ? 'text-primary' : ''}`} />
+                                    <span>Ưu tiên tìm phòng gần vị trí GPS của tôi</span>
+                                </div>
                             </label>
-                        </div>
-                    )}
-                </div>
-
-                {/* Price range */}
-                <div>
-                    <label className="block text-sm font-medium text-foreground mb-1.5">
-                        Khoảng giá thuê (VNĐ / Tháng)
-                    </label>
-
-                    <div className="flex flex-wrap gap-1.5 mb-2.5">
-                        {PRICE_PRESETS.map((p, idx) => {
-                            const isSelected = formState.minPrice === p.min && formState.maxPrice === p.max;
-                            return (
-                                <button
-                                    key={idx}
-                                    type="button"
-                                    onClick={() => applyPricePreset(p.min, p.max)}
-                                    className={chipClass(isSelected)}
-                                >
-                                    {p.label}
-                                </button>
-                            );
-                        })}
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2.5">
-                        <div>
-                            <span className="text-xs text-muted-foreground mb-1 block">Giá tối thiểu (VNĐ)</span>
-                            <input
-                                type="number"
-                                value={formState.minPrice}
-                                onChange={(e) => handleInputChange('minPrice', e.target.value)}
-                                placeholder="Vd: 2000000"
-                                disabled={isSearching}
-                                className="w-full h-8 px-2.5 bg-card border border-input rounded-md text-foreground text-sm focus:outline-none focus:border-primary transition-colors disabled:bg-muted"
-                            />
-                        </div>
-                        <div>
-                            <span className="text-xs text-muted-foreground mb-1 block">Giá tối đa (VNĐ)</span>
-                            <input
-                                type="number"
-                                value={formState.maxPrice}
-                                onChange={(e) => handleInputChange('maxPrice', e.target.value)}
-                                placeholder="Vd: 5000000"
-                                disabled={isSearching}
-                                className="w-full h-8 px-2.5 bg-card border border-input rounded-md text-foreground text-sm focus:outline-none focus:border-primary transition-colors disabled:bg-muted"
-                            />
-                        </div>
-                    </div>
-                </div>
-
-                {/* Area range */}
-                {!basicOnly && (
-                    <div>
-                        <label className="block text-sm font-medium text-foreground mb-1.5">
-                            Diện tích sử dụng (m²)
-                        </label>
-
-                        <div className="flex flex-wrap gap-1.5 mb-2.5">
-                            {AREA_PRESETS.map((a, idx) => {
-                                const isSelected = formState.minArea === a.min && formState.maxArea === a.max;
-                                return (
-                                    <button
-                                        key={idx}
-                                        type="button"
-                                        onClick={() => applyAreaPreset(a.min, a.max)}
-                                        className={chipClass(isSelected)}
-                                    >
-                                        {a.label}
-                                    </button>
-                                );
-                            })}
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-2.5">
-                            <div>
-                                <span className="text-xs text-muted-foreground mb-1 block">Diện tích từ (m²)</span>
-                                <input
-                                    type="number"
-                                    value={formState.minArea}
-                                    onChange={(e) => handleInputChange('minArea', e.target.value)}
-                                    placeholder="Vd: 20"
-                                    disabled={isSearching}
-                                    className="w-full h-8 px-2.5 bg-card border border-input rounded-md text-foreground text-sm focus:outline-none focus:border-primary transition-colors disabled:bg-muted"
-                                />
-                            </div>
-                            <div>
-                                <span className="text-xs text-muted-foreground mb-1 block">Diện tích đến (m²)</span>
-                                <input
-                                    type="number"
-                                    value={formState.maxArea}
-                                    onChange={(e) => handleInputChange('maxArea', e.target.value)}
-                                    placeholder="Vd: 45"
-                                    disabled={isSearching}
-                                    className="w-full h-8 px-2.5 bg-card border border-input rounded-md text-foreground text-sm focus:outline-none focus:border-primary transition-colors disabled:bg-muted"
-                                />
-                            </div>
-                        </div>
-                    </div>
-                )}
-
-                {/* Room type */}
-                <div>
-                    <label className="block text-sm font-medium text-foreground mb-1.5">
-                        Loại hình phòng
-                    </label>
-
-                    <div className="flex flex-wrap gap-1.5">
-                        {roomTypeOptionsFormatted.map((opt) => (
-                            <button
-                                key={opt.value}
-                                type="button"
-                                onClick={() => handleInputChange('roomType', opt.value)}
-                                className={chipClass(formState.roomType === opt.value)}
-                            >
-                                {opt.label}
-                            </button>
-                        ))}
-                    </div>
-                </div>
-
-                {/* Amenities */}
-                {!basicOnly && (
-                    <div>
-                        <div className="flex items-center justify-between mb-1.5">
-                            <label className="text-sm font-medium text-foreground">
-                                Tiện nghi & Đặc điểm phòng
-                            </label>
-                            {formState.selectedAmenities.length > 0 && (
-                                <span className="text-xs text-muted-foreground tabular-nums">
-                                    Đã chọn {formState.selectedAmenities.length} tiện nghi
-                                </span>
-                            )}
-                        </div>
-
-                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-1.5">
-                            {amenitiesList.map((amenity) => {
-                                const isSelected = formState.selectedAmenities.includes(amenity.id);
-                                const Icon = amenity.IconComponent;
-                                return (
-                                    <button
-                                        key={amenity.id}
-                                        type="button"
-                                        onClick={() => handleAmenityToggle(amenity.id)}
-                                        disabled={isSearching}
-                                        aria-pressed={isSelected}
-                                        className={`flex items-center gap-1.5 h-8 px-2.5 rounded-md text-sm transition-colors text-left cursor-pointer border ${
-                                            isSelected ? 'bg-primary-soft text-foreground border-primary/40' : 'bg-card border-input text-foreground hover:bg-muted'
-                                        }`}
-                                    >
-                                        {isSelected
-                                            ? <Check className="w-3.5 h-3.5 shrink-0 text-primary" />
-                                            : <Icon className="w-3.5 h-3.5 shrink-0 text-muted-foreground" />}
-                                        <span className="truncate">{amenity.name}</span>
-                                    </button>
-                                );
-                            })}
-                        </div>
-                    </div>
-                )}
-
-                {/* Actions */}
-                <div className="flex flex-col sm:flex-row gap-2.5">
-                    <button
-                        type="submit"
-                        disabled={isSearching}
-                        className="flex-1 h-10 px-4 rounded-md font-medium text-primary-foreground bg-primary hover:bg-primary-hover disabled:bg-muted disabled:text-muted-foreground transition-colors active:scale-[0.98] cursor-pointer flex items-center justify-center gap-1.5 text-sm"
-                    >
-                        {isSearching ? (
-                            <>
-                                <Loader2 className="w-4 h-4 animate-spin" />
-                                <span>Đang lọc kết quả...</span>
-                            </>
-                        ) : (
-                            <>
-                                <Search className="w-4 h-4" />
-                                <span>Áp dụng bộ lọc & Tìm ngay</span>
-                            </>
                         )}
-                    </button>
+                    </div>
 
-                    <button
-                        type="button"
-                        onClick={handleReset}
-                        disabled={isSearching}
-                        className="h-10 px-4 rounded-md font-medium border border-input bg-card text-foreground hover:bg-muted transition-colors cursor-pointer flex items-center justify-center gap-1.5 text-sm"
-                    >
-                        <RotateCcw className="w-4 h-4 text-muted-foreground" />
-                        <span>Đặt lại</span>
-                    </button>
+                    {/* Filter Actions */}
+                    <div className="flex items-center justify-end gap-2 pt-2">
+                        <button
+                            type="button"
+                            onClick={handleReset}
+                            disabled={isSearching}
+                            className="h-9 px-3 rounded-md text-xs sm:text-sm text-muted-foreground hover:text-foreground transition-colors cursor-pointer flex items-center gap-1"
+                        >
+                            <RotateCcw className="w-3.5 h-3.5" />
+                            <span>Đặt lại</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={(e) => {
+                                handleSubmit(e);
+                                setShowFilters(false);
+                            }}
+                            disabled={isSearching}
+                            className="h-9 px-4 rounded-md font-medium text-xs sm:text-sm text-primary-foreground bg-primary hover:bg-primary-hover active:scale-[0.98] transition-colors cursor-pointer"
+                        >
+                            Áp dụng bộ lọc
+                        </button>
+                    </div>
                 </div>
-            </form>
+            )}
         </div>
     );
 }
