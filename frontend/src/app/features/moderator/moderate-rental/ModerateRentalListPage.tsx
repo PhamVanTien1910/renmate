@@ -70,7 +70,7 @@ function groupDocumentsByType(documents: RentalDocument[]): Record<string, Renta
 }
 
 const DEFAULT_THUMB =
-    'https://images.unsplash.com/photo-1494526585095-c41746248156?auto=format&fit=crop&w=800&q=80';
+    '/placeholder-room.svg';
 
 export function ModerateRentalListPage() {
     const { user } = useAuth();
@@ -88,7 +88,6 @@ export function ModerateRentalListPage() {
     const [activeImageIdx, setActiveImageIdx] = useState(0);
     const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
     const [queueLock, setQueueLock] = useState<QueueLockStatus>({ hasQueue: false });
-    const { user } = useAuth();
 
     const loadData = async () => {
         setIsLoading(true);

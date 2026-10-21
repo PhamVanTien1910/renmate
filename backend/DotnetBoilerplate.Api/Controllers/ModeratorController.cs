@@ -1,13 +1,6 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text.Json.Serialization;
-using System.Threading.Tasks;
-using DotnetBoilerplate.Domain.Entities;
-using DotnetBoilerplate.Domain.Enums;
-using DotnetBoilerplate.Infrastructure.Migrations.Data;
+using DotnetBoilerplate.Application.Dtos;
+using DotnetBoilerplate.Application.Services.Moderation;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace DotnetBoilerplate.Api.Controllers
 {
@@ -16,355 +9,236 @@ namespace DotnetBoilerplate.Api.Controllers
     [Route("api/moderator")]
     public class ModeratorController : ControllerBase
     {
-        private readonly DataContext _context;
+        private readonly IModerationService _moderationService;
 
-        public ModeratorController(DataContext context)
+        public ModeratorController(IModerationService moderationService)
         {
-            _context = context;
+            _moderationService = moderationService;
         }
 
         // ==========================================
-        // 1. DUYỆT BÀI ĐĂNG PHÒNG (ROOM POSTS)
+        // 1. ROOM POSTS
         // ==========================================
 
         [HttpGet("rooms")]
         public async Task<IActionResult> GetRoomsForModeration([FromQuery] string? status = null)
         {
-            var query = _context.Rooms
-                .AsNoTracking()
-                .Include(r => r.Images)
-                .Include(r => r.Amenities)
-                    .ThenInclude(ra => ra.Amenity)
-                .AsQueryable();
-
-            if (!string.IsNullOrWhiteSpace(status) && status.ToLower() != "all")
-            {
-                if (Enum.TryParse<RoomStatusEnum>(status, true, out var st))
-                {
-                    query = query.Where(r => r.Status == st);
-                }
-            }
-
-            var rooms = await query.OrderByDescending(r => r.CreatedAt).ToListAsync();
-
-            var data = rooms.Select(r => new
-            {
-                room_post_id = r.Id,
-                rental_id = r.RentalId,
-                title = r.Title,
-                description = r.Description,
-                price = r.Price,
-                area = r.SizeM2 ?? 0,
-                max_occupants = r.MaxOccupants,
-                status = r.Status.ToString(),
-                moderation_status = r.Status == RoomStatusEnum.PENDING ? "pending_review" :
-                                    (r.Status == RoomStatusEnum.MAINTENANCE ? "rejected" : "approved"),
-                created_at = r.CreatedAt,
-                images = r.Images.OrderByDescending(img => img.IsPrimary).Select(img => img.ImageUrl).ToList(),
-                amenities = r.Amenities.Select(ra => new
-                {
-                    id = ra.AmenityId,
-                    name = ra.Amenity.Name
-                }).ToList()
-            }).ToList();
-
-            return Ok(new
-            {
-                success = true,
-                data = data
-            });
+            var result = await _moderationService.GetRoomsForModerationAsync(status);
+            return Ok(result);
         }
 
         [HttpPut("rooms/{roomPostId:guid}/moderate")]
-        public async Task<IActionResult> ModerateRoomPost(Guid roomPostId, [FromBody] ModerateRoomPostRequest request)
+        public async Task<IActionResult> ModerateRoomPost(Guid roomPostId, [FromBody] ModerateRoomPostRequestDto request)
         {
-            var room = await _context.Rooms.FirstOrDefaultAsync(r => r.Id == roomPostId);
-            if (room == null)
-            {
-                return NotFound(new { success = false, message = "Không tìm thấy phòng trọ" });
-            }
+            var result = await _moderationService.ModerateRoomPostAsync(roomPostId, request);
+            return Ok(result);
+        }
 
-            var decision = request.Decision?.ToLowerInvariant() ?? "approved";
-            if (decision == "approved")
-            {
-                room.Status = RoomStatusEnum.AVAILABLE;
-            }
-            else
-            {
-                room.Status = RoomStatusEnum.MAINTENANCE;
-            }
-
-            room.ModeratedAt = DateTime.UtcNow;
-            room.UpdatedAt = DateTime.UtcNow;
-            await _context.SaveChangesAsync();
-
-            return Ok(new
-            {
-                success = true,
-                message = decision == "approved" ? "Duyệt bài đăng phòng thành công" : "Từ chối bài đăng phòng thành công",
-                data = new
-                {
-                    room_post_id = room.Id,
-                    status = room.Status.ToString(),
-                    decision = decision,
-                    moderated_at = room.ModeratedAt
-                }
-            });
+        /// <summary>Room-management variant used by room-post-storage.ts (returns the room post).</summary>
+        [HttpPut("/rooms/{roomPostId:guid}/moderate")]
+        [HttpPut("/api/rooms/{roomPostId:guid}/moderate")]
+        public async Task<IActionResult> ModerateRoom(Guid roomPostId, [FromBody] ModerateRoomPostRequestDto request)
+        {
+            var result = await _moderationService.ModerateRoomAsync(roomPostId, request);
+            return Ok(result);
         }
 
         // ==========================================
-        // 2. DUYỆT KHU TRỌ (RENTALS)
+        // 2. RENTALS
         // ==========================================
 
         [HttpGet("rentals/moderation")]
         public async Task<IActionResult> GetRentalsForModeration()
         {
-            var rentals = await _context.Rentals
-                .AsNoTracking()
-                .Include(r => r.Owner)
-                .Include(r => r.Location)
-                .Include(r => r.Images)
-                .Include(r => r.Documents)
-                .OrderByDescending(r => r.CreatedAt)
-                .ToListAsync();
-
-            var data = rentals.Select(r => new
-            {
-                id = r.Id,
-                title = r.Title,
-                description = r.Description,
-                status = r.Status.ToString(),
-                createdAt = r.CreatedAt,
-                owner = r.Owner != null ? new
-                {
-                    id = r.Owner.Id,
-                    fullName = r.Owner.FullName,
-                    avatarUrl = r.Owner.AvatarUrl,
-                    email = r.Owner.Email,
-                    phone = r.Owner.Phone
-                } : null,
-                location = r.Location != null ? new
-                {
-                    id = r.Location.Id,
-                    address = r.Location.Address,
-                    district = r.Location.District,
-                    city = r.Location.City
-                } : null,
-                images = r.Images.OrderBy(img => img.DisplayOrder).Select(img => img.ImageUrl).ToList(),
-                documents = r.Documents.Select(d => new
-                {
-                    id = d.Id,
-                    documentType = d.DocumentType.ToString(),
-                    imageUrl = d.ImageUrl,
-                    status = d.Status.ToString(),
-                    note = d.Note
-                }).ToList()
-            }).ToList();
-
-            return Ok(new
-            {
-                success = true,
-                data = data
-            });
+            var result = await _moderationService.GetRentalsForModerationAsync();
+            return Ok(result);
         }
 
         [HttpPatch("rentals/{rentalId:guid}/status")]
         [HttpPut("rentals/{rentalId:guid}/status")]
-        public async Task<IActionResult> ModerateRentalStatus(Guid rentalId, [FromBody] ModerateRentalStatusRequest request)
+        public async Task<IActionResult> ModerateRentalStatus(Guid rentalId, [FromBody] ModerateRentalStatusRequestDto request)
         {
-            var rental = await _context.Rentals.FirstOrDefaultAsync(r => r.Id == rentalId);
-            if (rental == null)
-            {
-                return NotFound(new { success = false, message = "Không tìm thấy khu trọ" });
-            }
-
-            if (!string.IsNullOrWhiteSpace(request.Status) && Enum.TryParse<RentalStatusEnum>(request.Status, true, out var st))
-            {
-                rental.Status = st;
-            }
-            else if (request.Decision?.ToLowerInvariant() == "approved")
-            {
-                rental.Status = RentalStatusEnum.AVAILABLE;
-            }
-            else if (request.Decision?.ToLowerInvariant() == "rejected")
-            {
-                rental.Status = RentalStatusEnum.VIOLATE;
-            }
-
-            rental.ModeratedAt = DateTime.UtcNow;
-            rental.UpdatedAt = DateTime.UtcNow;
-            await _context.SaveChangesAsync();
-
-            return Ok(new
-            {
-                success = true,
-                message = "Cập nhật trạng thái duyệt khu trọ thành công",
-                data = new
-                {
-                    rental_id = rental.Id,
-                    status = rental.Status.ToString()
-                }
-            });
+            var result = await _moderationService.ModerateRentalStatusAsync(rentalId, request);
+            return Ok(result);
         }
 
         // ==========================================
-        // 3. OVERVIEW & QUEUE
+        // 3. OVERVIEW
         // ==========================================
 
         [HttpGet("overview")]
         public async Task<IActionResult> GetOverview()
         {
-            var pendingRooms = await _context.Rooms.CountAsync(r => r.Status == RoomStatusEnum.PENDING);
-            var pendingRentals = await _context.Rentals.CountAsync(r => r.Status == RentalStatusEnum.PENDING);
-            var pendingReviews = await _context.Feedbacks.CountAsync(f => f.Status == ReviewStatusEnum.PENDING);
-            var pendingReports = await _context.Reports.CountAsync(r => r.Status == ReportStatusEnum.PENDING);
+            var result = await _moderationService.GetOverviewAsync();
+            return Ok(result);
+        }
 
-            return Ok(new
-            {
-                success = true,
-                data = new
-                {
-                    pending_rooms = pendingRooms,
-                    pending_rentals = pendingRentals,
-                    pending_reviews = pendingReviews,
-                    pending_reports = pendingReports,
-                    total_pending = pendingRooms + pendingRentals + pendingReviews + pendingReports
-                }
-            });
+        // ==========================================
+        // 4. REPORTS
+        // ==========================================
+
+        [HttpGet("reports")]
+        public async Task<IActionResult> GetReports(
+            [FromQuery] string? status = null,
+            [FromQuery] string? targetType = null,
+            [FromQuery] int page = 1,
+            [FromQuery] int limit = 20)
+        {
+            var result = await _moderationService.GetReportsAsync(status, targetType, page, limit);
+            return Ok(result);
+        }
+
+        [HttpPatch("reports/{reportId:guid}")]
+        [HttpPatch("/reports/{reportId:guid}")]
+        [HttpPatch("/api/reports/{reportId:guid}")]
+        public async Task<IActionResult> HandleReport(Guid reportId, [FromBody] HandleReportRequestDto request)
+        {
+            var result = await _moderationService.HandleReportAsync(reportId, request);
+            return Ok(result);
+        }
+
+        // ==========================================
+        // 5. REVIEWS (FEEDBACK)
+        // ==========================================
+
+        [HttpGet("reviews")]
+        public async Task<IActionResult> GetReviews(
+            [FromQuery] string? status = null,
+            [FromQuery] Guid? roomId = null,
+            [FromQuery] Guid? tenantId = null,
+            [FromQuery] DateTime? dateFrom = null,
+            [FromQuery] DateTime? dateTo = null,
+            [FromQuery] int page = 1,
+            [FromQuery] int limit = 20)
+        {
+            var result = await _moderationService.GetReviewsAsync(status, roomId, tenantId, dateFrom, dateTo, page, limit);
+            return Ok(result);
+        }
+
+        [HttpGet("reviews/{reviewId:guid}")]
+        public async Task<IActionResult> GetReviewDetail(Guid reviewId)
+        {
+            var result = await _moderationService.GetReviewDetailAsync(reviewId);
+            return Ok(result);
+        }
+
+        [HttpPatch("reviews/{reviewId:guid}")]
+        public async Task<IActionResult> ModerateReview(Guid reviewId, [FromBody] ModerateReviewRequestDto request)
+        {
+            var result = await _moderationService.ModerateReviewAsync(reviewId, request);
+            return Ok(result);
+        }
+
+        // ==========================================
+        // 6. MODERATION QUEUE
+        // ==========================================
+
+        [HttpGet("queue")]
+        public async Task<IActionResult> GetQueue(
+            [FromQuery] string? status = null,
+            [FromQuery] string? priority = null,
+            [FromQuery] string? category = null,
+            [FromQuery] Guid? assignedTo = null,
+            [FromQuery] string? sortBy = "desc",
+            [FromQuery] int page = 1,
+            [FromQuery] int limit = 20)
+        {
+            var result = await _moderationService.GetQueueAsync(status, priority, category, assignedTo, sortBy, page, limit);
+            return Ok(result);
+        }
+
+        [HttpGet("queue/activity")]
+        public async Task<IActionResult> GetQueueActivity(
+            [FromQuery] string? action = null,
+            [FromQuery] Guid? moderatorId = null,
+            [FromQuery] DateTime? dateFrom = null,
+            [FromQuery] DateTime? dateTo = null,
+            [FromQuery] int page = 1,
+            [FromQuery] int limit = 20)
+        {
+            var result = await _moderationService.GetQueueActivityAsync(action, moderatorId, dateFrom, dateTo, page, limit);
+            return Ok(result);
         }
 
         [HttpGet("queue/check")]
-        public IActionResult CheckQueue([FromQuery] string? targetType, [FromQuery] string? targetId)
+        public async Task<IActionResult> CheckQueue([FromQuery] string? targetType, [FromQuery] string? targetId)
         {
-            return Ok(new
-            {
-                success = true,
-                data = new
-                {
-                    hasQueue = false
-                }
-            });
+            var result = await _moderationService.CheckQueueAsync(targetType, targetId);
+            return Ok(result);
         }
 
-        [HttpGet("/admin/stats")]
-        [HttpGet("/api/admin/stats")]
-        public async Task<IActionResult> GetAdminStats()
+        [HttpPatch("queue/{queueItemId:guid}/assign")]
+        public async Task<IActionResult> AssignQueueItem(Guid queueItemId, [FromBody] AssignQueueItemRequestDto? request)
         {
-            var totalUsers = await _context.Users.CountAsync();
-            var admins = await _context.Users.CountAsync(u => u.Role == UserRoleEnum.ADMIN);
-            var landlords = await _context.Users.CountAsync(u => u.Role == UserRoleEnum.LANDLORD);
-            var tenants = await _context.Users.CountAsync(u => u.Role == UserRoleEnum.TENANT);
-            var moderators = await _context.Users.CountAsync(u => u.Role == UserRoleEnum.MODERATOR);
-
-            var active = await _context.Users.CountAsync(u => u.Status == UserStatusEnum.ACTIVE);
-            var banned = await _context.Users.CountAsync(u => u.Status == UserStatusEnum.BANNED);
-
-            return Ok(new
-            {
-                success = true,
-                data = new
-                {
-                    users = new
-                    {
-                        total = totalUsers,
-                        byRole = new
-                        {
-                            admins,
-                            landlords,
-                            tenants,
-                            moderators
-                        },
-                        byStatus = new
-                        {
-                            active,
-                            banned
-                        }
-                    }
-                }
-            });
+            var result = await _moderationService.AssignQueueItemAsync(queueItemId, request);
+            return Ok(result);
         }
 
-        [HttpGet("/rentals/stats")]
-        [HttpGet("/api/rentals/stats")]
-        public async Task<IActionResult> GetRentalStats()
+        [HttpPatch("queue/{queueItemId:guid}/release")]
+        public async Task<IActionResult> ReleaseQueueItem(Guid queueItemId)
         {
-            var total = await _context.Rentals.CountAsync();
-            var available = await _context.Rentals.CountAsync(r => r.Status == RentalStatusEnum.AVAILABLE);
-            var unavailable = await _context.Rentals.CountAsync(r => r.Status == RentalStatusEnum.UNAVAILABLE);
-            var hidden = await _context.Rentals.CountAsync(r => r.Status == RentalStatusEnum.HIDDEN);
-            var violate = await _context.Rentals.CountAsync(r => r.Status == RentalStatusEnum.VIOLATE);
-            var pending = await _context.Rentals.CountAsync(r => r.Status == RentalStatusEnum.PENDING);
-            var suspend = await _context.Rentals.CountAsync(r => r.Status == RentalStatusEnum.SUSPEND);
-
-            var now = DateTime.UtcNow;
-            var startOfMonth = new DateTime(now.Year, now.Month, 1);
-            var thisMonth = await _context.Rentals.CountAsync(r => r.CreatedAt >= startOfMonth);
-
-            return Ok(new
-            {
-                success = true,
-                data = new
-                {
-                    total,
-                    byStatus = new
-                    {
-                        available,
-                        unavailable,
-                        hidden,
-                        violate,
-                        pending,
-                        suspend
-                    },
-                    thisMonth
-                }
-            });
+            var result = await _moderationService.ReleaseQueueItemAsync(queueItemId);
+            return Ok(result);
         }
 
-        [HttpGet("/vip/packages")]
-        [HttpGet("/api/vip/packages")]
-        [HttpGet("/admin/vip/packages")]
-        [HttpGet("/api/admin/vip/packages")]
-        public async Task<IActionResult> GetVipPackages([FromQuery] string? targetRole = null)
+        // ==========================================
+        // 7. LOGS / KPI / MODERATORS
+        // ==========================================
+
+        [HttpGet("logs")]
+        public async Task<IActionResult> GetLogs(
+            [FromQuery] string? targetType = null,
+            [FromQuery] string? action = null,
+            [FromQuery] Guid? moderatorId = null,
+            [FromQuery] int page = 1,
+            [FromQuery] int limit = 20)
         {
-            var query = _context.VipPackages.AsNoTracking().Where(p => p.IsActive);
-            if (!string.IsNullOrWhiteSpace(targetRole) && Enum.TryParse<UserRoleEnum>(targetRole, true, out var role))
-            {
-                query = query.Where(p => p.TargetRole == role);
-            }
-
-            var packages = await query
-                .OrderBy(p => p.Price)
-                .Select(p => new
-                {
-                    id = p.Id,
-                    name = p.Name,
-                    description = p.Description,
-                    durationDays = p.DurationDays,
-                    price = p.Price,
-                    targetRole = p.TargetRole.ToString(),
-                    isActive = p.IsActive,
-                    createdAt = p.CreatedAt
-                })
-                .ToListAsync();
-
-            return Ok(new
-            {
-                success = true,
-                data = packages
-            });
+            var result = await _moderationService.GetLogsAsync(targetType, action, moderatorId, page, limit);
+            return Ok(result);
         }
-    }
 
-    public class ModerateRoomPostRequest
-    {
-        public string Decision { get; set; } = "approved"; // "approved" or "rejected"
-        public string? Note { get; set; }
-    }
+        [HttpGet("kpi")]
+        public async Task<IActionResult> GetKpi([FromQuery] int days = 30)
+        {
+            var result = await _moderationService.GetKpiAsync(days);
+            return Ok(result);
+        }
 
-    public class ModerateRentalStatusRequest
-    {
-        public string? Status { get; set; }
-        public string? Decision { get; set; }
-        public string? Note { get; set; }
+        [HttpGet("moderators")]
+        public async Task<IActionResult> GetModerators()
+        {
+            var result = await _moderationService.GetModeratorsAsync();
+            return Ok(result);
+        }
+
+        // ==========================================
+        // 8. USERS (TENANT / LANDLORD)
+        // ==========================================
+
+        [HttpGet("users")]
+        public async Task<IActionResult> GetUsers(
+            [FromQuery] string? role = null,
+            [FromQuery] string? status = null,
+            [FromQuery] string? search = null,
+            [FromQuery] int page = 1,
+            [FromQuery] int limit = 10)
+        {
+            var result = await _moderationService.GetUsersAsync(role, status, search, page, limit);
+            return Ok(result);
+        }
+
+        [HttpGet("users/{userId:guid}")]
+        public async Task<IActionResult> GetUserDetail(Guid userId)
+        {
+            var result = await _moderationService.GetUserDetailAsync(userId);
+            return Ok(result);
+        }
+
+        [HttpPatch("users/{userId:guid}/status")]
+        public async Task<IActionResult> UpdateUserStatus(Guid userId, [FromBody] ModeratorUpdateUserStatusRequestDto request)
+        {
+            var result = await _moderationService.UpdateUserStatusAsync(userId, request);
+            return Ok(result);
+        }
     }
 }

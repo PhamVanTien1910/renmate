@@ -105,7 +105,7 @@ export function RentalDetail({ rental, onBack, onViewRoom }: RentalDetailProps) 
     'An ninh 24/7': Shield,
     'An ninh': Shield,
   };
-  const defaultPlaceholder = 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=800';
+  const defaultPlaceholder = '/placeholder-room.svg';
 
   const rentalImages = rental.images && rental.images.length > 0
     ? rental.images
@@ -415,7 +415,7 @@ export function RentalDetail({ rental, onBack, onViewRoom }: RentalDetailProps) 
               <div className="flex items-center gap-3 mb-3.5">
                 <Link to={`/landlord/${rental.landlord.id}`} className="shrink-0 hover:opacity-85 transition-opacity">
                   <ImageWithFallback
-                    src={rental.landlord.avatar || 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=300&q=80'}
+                    src={rental.landlord.avatar || '/avatar-facebook-mac-dinh.jpg'}
                     alt={rental.landlord.name}
                     className="w-10 h-10 rounded-full object-cover border border-border"
                   />

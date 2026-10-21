@@ -50,7 +50,6 @@ export function HandleReportsPage() {
     const [selectedAction, setSelectedAction] = useState<ReportAction>('dismiss_report');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [queueLock, setQueueLock] = useState<QueueLockStatus>({ hasQueue: false });
-    const { user } = useAuth();
 
     const loadData = async () => {
         setIsLoading(true);

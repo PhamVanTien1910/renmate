@@ -8,7 +8,17 @@ namespace DotnetBoilerplate.Application.Services.Upload
 {
     public class UploadService : IUploadService
     {
-        public async Task<ApiResponse<UploadImageResultDto>> UploadImageAsync(IFormFile? file)
+        public Task<ApiResponse<UploadImageResultDto>> UploadImageAsync(IFormFile? file)
+        {
+            return SaveImageAsync(file, null);
+        }
+
+        public Task<ApiResponse<UploadImageResultDto>> UploadRentalImageAsync(IFormFile? file)
+        {
+            return SaveImageAsync(file, "rentals");
+        }
+
+        private static async Task<ApiResponse<UploadImageResultDto>> SaveImageAsync(IFormFile? file, string? subFolder)
         {
             if (file == null || file.Length == 0)
             {
@@ -24,6 +34,10 @@ namespace DotnetBoilerplate.Application.Services.Upload
             }
 
             var uploadsDir = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads");
+            if (!string.IsNullOrEmpty(subFolder))
+            {
+                uploadsDir = Path.Combine(uploadsDir, subFolder);
+            }
             if (!Directory.Exists(uploadsDir))
             {
                 Directory.CreateDirectory(uploadsDir);
@@ -37,7 +51,9 @@ namespace DotnetBoilerplate.Application.Services.Upload
                 await file.CopyToAsync(stream);
             }
 
-            var relativeUrl = $"/uploads/{safeFileName}";
+            var relativeUrl = string.IsNullOrEmpty(subFolder)
+                ? $"/uploads/{safeFileName}"
+                : $"/uploads/{subFolder}/{safeFileName}";
             return ApiResponse<UploadImageResultDto>.Ok(new UploadImageResultDto { Url = relativeUrl }, "Tải ảnh lên thành công");
         }
     }

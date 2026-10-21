@@ -23,7 +23,7 @@ export function HeroSlideshow({ rentals, children, customImageUrl, ctaText, ctaL
     const slides =
         rawSlides.length > 0
             ? rawSlides
-            : [{ imageUrl: 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=1200', rentalId: '', rentalTitle: '' }];
+            : [{ imageUrl: '/placeholder-room.svg', rentalId: '', rentalTitle: '' }];
     const displaySlides = customImageUrl
         ? [{ imageUrl: customImageUrl, rentalId: '', rentalTitle: '' }]
         : slides;

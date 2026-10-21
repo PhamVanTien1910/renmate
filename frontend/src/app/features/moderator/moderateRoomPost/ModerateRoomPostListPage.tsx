@@ -47,7 +47,7 @@ function formatCurrency(amount: number) {
 }
 
 const DEFAULT_THUMB =
-    'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80';
+    '/placeholder-room.svg';
 
 export function ModerateRoomPostListPage() {
     const { user } = useAuth();
@@ -64,7 +64,6 @@ export function ModerateRoomPostListPage() {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [activeImageIdx, setActiveImageIdx] = useState(0);
     const [queueLock, setQueueLock] = useState<QueueLockStatus>({ hasQueue: false });
-    const { user } = useAuth();
 
     const loadData = async () => {
         setIsLoading(true);

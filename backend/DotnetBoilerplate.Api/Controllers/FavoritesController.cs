@@ -1,4 +1,5 @@
 using DotnetBoilerplate.Application.Dtos;
+using DotnetBoilerplate.Application.Services.Contracts;
 using DotnetBoilerplate.Application.Services.Favorites;
 using DotnetBoilerplate.Application.Services.Interactions;
 using Microsoft.AspNetCore.Mvc;
@@ -12,11 +13,13 @@ namespace DotnetBoilerplate.Api.Controllers
     {
         private readonly IFavoriteService _favoriteService;
         private readonly IRoomInteractionService _interactionService;
+        private readonly IRoomTenancyService _roomTenancyService;
 
-        public FavoritesController(IFavoriteService favoriteService, IRoomInteractionService interactionService)
+        public FavoritesController(IFavoriteService favoriteService, IRoomInteractionService interactionService, IRoomTenancyService roomTenancyService)
         {
             _favoriteService = favoriteService;
             _interactionService = interactionService;
+            _roomTenancyService = roomTenancyService;
         }
 
         [HttpGet]
@@ -30,6 +33,13 @@ namespace DotnetBoilerplate.Api.Controllers
         public async Task<IActionResult> GetFavoriteIds()
         {
             var result = await _favoriteService.GetFavoriteIdsAsync();
+            return Ok(result);
+        }
+
+        [HttpGet("room/{roomId:guid}/wishers")]
+        public async Task<IActionResult> GetRoomWishers(Guid roomId)
+        {
+            var result = await _roomTenancyService.GetRoomWishersAsync(roomId);
             return Ok(result);
         }
 

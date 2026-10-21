@@ -18,11 +18,20 @@ namespace DotnetBoilerplate.Api.Controllers
     {
         private readonly IRentalQueryService _rentalQueryService;
         private readonly ILandlordService _landlordService;
+        private readonly IRejectionInfoService _rejectionInfoService;
 
-        public RentalsController(IRentalQueryService rentalQueryService, ILandlordService landlordService)
+        public RentalsController(IRentalQueryService rentalQueryService, ILandlordService landlordService, IRejectionInfoService rejectionInfoService)
         {
             _rentalQueryService = rentalQueryService;
             _landlordService = landlordService;
+            _rejectionInfoService = rejectionInfoService;
+        }
+
+        [HttpGet("rejection-info")]
+        public async Task<IActionResult> GetRejectionInfo([FromQuery] string? targetType, [FromQuery] Guid? targetId)
+        {
+            var result = await _rejectionInfoService.GetRejectionInfoAsync(targetType, targetId);
+            return Ok(result);
         }
 
         // ==========================================

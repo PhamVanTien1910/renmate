@@ -50,6 +50,7 @@ namespace DotnetBoilerplate.Infrastructure.Repositories
         public Task<TDto?> FirstOrDefaultAsync<TDto>(Specification<T>? spec = null, List<Expression<Func<T, object>>>? includes = null, Func<IQueryable<T>, IOrderedQueryable<T>>? orderBy = null)
         {
             return _dbSet.AsNoTracking()
+              .ApplyIncludes(includes)
               .ApplySpecification(spec)
               .ApplyOrder(orderBy)
               .ProjectTo<TDto>(_mapper.ConfigurationProvider)
@@ -59,6 +60,7 @@ namespace DotnetBoilerplate.Infrastructure.Repositories
         public Task<T?> FristOrDefaultAsync(Specification<T>? spec = null, List<Expression<Func<T, object>>>? includes = null, Func<IQueryable<T>, IOrderedQueryable<T>>? orderBy = null)
         {
             return _dbSet.AsNoTracking()
+              .ApplyIncludes(includes)
               .ApplySpecification(spec)
               .ApplyOrder(orderBy)
               .FirstOrDefaultAsync();
@@ -82,7 +84,8 @@ namespace DotnetBoilerplate.Infrastructure.Repositories
         public Task<List<T>> ToListAsync(Specification<T>? spec = null, List<Expression<Func<T, object>>>? includes = null, Func<IQueryable<T>, IOrderedQueryable<T>>? orderBy = null, int? page = null, int? size = null)
         {
             return _dbSet.AsNoTracking()
-                 .ApplySpecification(spec)
+                .ApplyIncludes(includes)
+                .ApplySpecification(spec)
                 .ApplyOrder(orderBy)
                 .ApplyPaging(page, size)
                 .ToListAsync();
@@ -91,6 +94,7 @@ namespace DotnetBoilerplate.Infrastructure.Repositories
         public Task<List<TDto>> ToListAsync<TDto>(Specification<T>? spec = null, List<Expression<Func<T, object>>>? includes = null, Func<IQueryable<T>, IOrderedQueryable<T>>? orderBy = null, int? page = null, int? size = null)
         {
             return _dbSet.AsNoTracking()
+                .ApplyIncludes(includes)
                 .ApplySpecification(spec)
                 .ApplyOrder(orderBy)
                 .ApplyPaging(page, size)

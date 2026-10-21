@@ -57,6 +57,17 @@ namespace DotnetBoilerplate.Infrastructure
             services.AddScoped<IBlogPostRepository, BlogPostRepository>();
             services.AddScoped<IBlogCategoryRepository, BlogCategoryRepository>();
             services.AddScoped<IBlogTagRepository, BlogTagRepository>();
+            services.AddScoped<IModerationQueueRepository, ModerationQueueRepository>();
+            services.AddScoped<IModeratorLogRepository, ModeratorLogRepository>();
+            services.AddScoped<IUserWarningRepository, UserWarningRepository>();
+            services.AddScoped<IMessageRepository, MessageRepository>();
+            services.AddScoped<ITenantReviewRepository, TenantReviewRepository>();
+            services.AddScoped<ICitizenCardVerificationRepository, CitizenCardVerificationRepository>();
+            services.AddScoped<IVipPackageRepository, VipPackageRepository>();
+            services.AddScoped<IUserVipPurchaseRepository, UserVipPurchaseRepository>();
+            services.AddScoped<IPaymentOrderRepository, PaymentOrderRepository>();
+            services.AddScoped<ISystemSettingRepository, SystemSettingRepository>();
+            services.AddScoped<IPlatformLedgerEntryRepository, PlatformLedgerEntryRepository>();
             services.AddScoped<ILandlordService, LandlordService>();
             return services;
         }

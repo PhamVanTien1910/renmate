@@ -7,7 +7,7 @@ import { getPublicRentalByIdRequest } from '@/lib/api';
 import { getSupabasePublicUrl, filterOutDocuments } from '@/lib/supabase-urls';
 import type { RentalDetailData } from './types';
 
-const PLACEHOLDER_IMAGE = 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=800';
+const PLACEHOLDER_IMAGE = '/placeholder-room.svg';
 
 function mapApiToRentalDetailData(
   api: {

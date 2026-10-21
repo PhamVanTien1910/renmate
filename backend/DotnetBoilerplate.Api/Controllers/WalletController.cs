@@ -40,6 +40,13 @@ namespace DotnetBoilerplate.Api.Controllers
             return Ok(result);
         }
 
+        [HttpPost("withdraw")]
+        public async Task<IActionResult> Withdraw([FromBody] WalletWithdrawDto dto)
+        {
+            var result = await _walletService.WithdrawWalletAsync(dto);
+            return Ok(result);
+        }
+
         [HttpGet("verify-deposit")]
         public async Task<IActionResult> VerifyDeposit([FromQuery] string orderCode)
         {

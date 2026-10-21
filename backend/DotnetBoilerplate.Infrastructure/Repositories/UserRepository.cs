@@ -35,5 +35,20 @@ namespace DotnetBoilerplate.Infrastructure.Repositories
                 .ApplySpecification(spec)
                 .FirstOrDefaultAsync();
         }
+
+        public Task<User?> GetAdminDetailAsync(Guid userId)
+        {
+            return _dbSet
+                .AsNoTracking()
+                .Include(u => u.Wallet)
+                .Include(u => u.OwnedRentals)
+                    .ThenInclude(r => r.Rooms)
+                .Include(u => u.LifestyleProfile)
+                .Include(u => u.Preference)
+                    .ThenInclude(p => p!.PreferredDistricts)
+                .Include(u => u.Preorders)
+                .AsSplitQuery()
+                .FirstOrDefaultAsync(u => u.Id == userId);
+        }
     }
 }

@@ -239,7 +239,7 @@ export function ViewListRoomPostPage() {
                                 <img
                                     src={
                                         post.thumbnail_url ??
-                                        'https://images.unsplash.com/photo-1494526585095-c41746248156?auto=format&fit=crop&w=900&q=80'
+                                        '/placeholder-room.svg'
                                     }
                                     alt={post.title}
                                     crossOrigin="anonymous"

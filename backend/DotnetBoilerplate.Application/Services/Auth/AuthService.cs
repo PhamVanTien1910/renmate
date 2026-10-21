@@ -11,6 +11,7 @@ using DotnetBoilerplate.Domain.Payloads;
 using DotnetBoilerplate.Domain.Specifications.Users;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -22,17 +23,22 @@ namespace DotnetBoilerplate.Application.Services.Auth
         private readonly IUserRepository _userRepository;
         private readonly IConfiguration _configuration;
         private readonly ICurrentUserService _currentUserService;
+        private readonly ILogger<AuthService> _logger;
+
+        private const string ForgotPasswordMessage = "Nếu email tồn tại trong hệ thống, hướng dẫn đặt lại mật khẩu đã được gửi. Vui lòng kiểm tra hộp thư.";
 
         public AuthService(
             IUnitOfWork unitOfWork,
             IConfiguration configuration,
             IUserRepository userRepository,
-            ICurrentUserService currentUserService)
+            ICurrentUserService currentUserService,
+            ILogger<AuthService> logger)
         {
             _unitOfWork = unitOfWork;
             _userRepository = userRepository;
             _configuration = configuration;
             _currentUserService = currentUserService;
+            _logger = logger;
         }
 
         public async Task<AuthResponseDto> LoginUserAsync(LoginRequestDto dto)
@@ -285,6 +291,70 @@ namespace DotnetBoilerplate.Application.Services.Auth
             }
 
             return new string(chars);
+        }
+
+        public async Task<ApiResponse<PasswordResetDebugDto?>> ForgotPasswordAsync(ForgotPasswordRequestDto dto, bool includeResetLink)
+        {
+            var email = (dto.Email ?? "").Trim().ToLowerInvariant();
+            if (string.IsNullOrWhiteSpace(email))
+            {
+                throw new CustomExceptions(StatusCodes.Status400BadRequest, ErrorCodeEnums.InvalidInput, "Email không được để trống.");
+            }
+
+            // Same response whether or not the account exists (no user enumeration)
+            var user = await _userRepository.FristOrDefaultAsync(new UserEmailSpecification(email));
+            if (user == null || user.Status == UserStatusEnum.BANNED)
+            {
+                return ApiResponse<PasswordResetDebugDto?>.Ok(null, ForgotPasswordMessage);
+            }
+
+            var (token, expiresAt) = PasswordResetToken.Create(user, _configuration);
+            var frontendUrl = (_configuration["App:FrontendUrl"] ?? _configuration["FrontendUrl"] ?? "http://localhost:5173").TrimEnd('/');
+            var resetLink = $"{frontendUrl}/reset-password?token={Uri.EscapeDataString(token)}";
+
+            // No email sender is configured in this backend: the link is logged instead
+            _logger.LogInformation("Password reset requested for user {UserId}. Reset link (valid until {ExpiresAt:o}): {ResetLink}", user.Id, expiresAt, resetLink);
+
+            var debug = includeResetLink ? new PasswordResetDebugDto { ResetLink = resetLink, ExpiresAt = expiresAt } : null;
+            return ApiResponse<PasswordResetDebugDto?>.Ok(debug, ForgotPasswordMessage);
+        }
+
+        public async Task<ApiResponse<object?>> ResetPasswordAsync(ResetPasswordRequestDto dto)
+        {
+            if (string.IsNullOrWhiteSpace(dto.Token))
+            {
+                throw new CustomExceptions(StatusCodes.Status400BadRequest, ErrorCodeEnums.InvalidInput, "Link đặt lại mật khẩu không hợp lệ hoặc thiếu.");
+            }
+
+            var newPassword = dto.NewPassword ?? "";
+            if (newPassword.Length < 8 || !newPassword.Any(char.IsUpper) || !newPassword.Any(char.IsDigit) || newPassword.All(char.IsLetterOrDigit))
+            {
+                throw new CustomExceptions(StatusCodes.Status400BadRequest, ErrorCodeEnums.InvalidPassword, "Mật khẩu cần ít nhất 8 ký tự, 1 chữ in hoa, 1 chữ số và 1 ký tự đặc biệt.");
+            }
+            if (newPassword != dto.ConfirmPassword)
+            {
+                throw new CustomExceptions(StatusCodes.Status400BadRequest, ErrorCodeEnums.InvalidPassword, "Xác nhận mật khẩu không khớp.");
+            }
+
+            const string invalidTokenMessage = "Link đặt lại mật khẩu không hợp lệ hoặc đã hết hạn. Vui lòng yêu cầu link mới.";
+            var claims = PasswordResetToken.Read(dto.Token, _configuration);
+            if (claims == null)
+            {
+                throw new CustomExceptions(StatusCodes.Status400BadRequest, ErrorCodeEnums.InvalidInput, invalidTokenMessage);
+            }
+
+            var user = await _userRepository.GetByIdAsync(claims.Value.UserId);
+            if (user == null || !PasswordResetToken.MatchesPassword(claims.Value.Fingerprint, user.PasswordHash))
+            {
+                throw new CustomExceptions(StatusCodes.Status400BadRequest, ErrorCodeEnums.InvalidInput, invalidTokenMessage);
+            }
+
+            user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(newPassword);
+            user.UpdatedAt = DateTime.UtcNow;
+            _userRepository.Update(user);
+            await _unitOfWork.SaveChangesAsync();
+
+            return ApiResponse<object?>.Ok(null, "Đặt lại mật khẩu thành công. Vui lòng đăng nhập bằng mật khẩu mới.");
         }
 
         private static UserResponseDto MapToUserResponse(User user)

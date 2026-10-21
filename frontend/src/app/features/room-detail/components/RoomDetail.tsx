@@ -210,7 +210,7 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
 
   const roomImages = room.images && room.images.length > 0
     ? room.images
-    : ['https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=1200&auto=format&fit=crop&q=80'];
+    : ['/placeholder-room.svg'];
 
   return (
     <div className="min-h-dvh bg-background text-foreground">
@@ -495,7 +495,7 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
               <div className="flex items-center gap-3 mb-3.5">
                 <Link to={`/landlord/${room.landlord.id}`} className="shrink-0 hover:opacity-85 transition-opacity">
                   <img
-                    src={room.landlord.avatar || 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=300&q=80'}
+                    src={room.landlord.avatar || '/avatar-facebook-mac-dinh.jpg'}
                     alt={room.landlord.name}
                     crossOrigin="anonymous"
                     className="w-10 h-10 rounded-full object-cover border border-border"

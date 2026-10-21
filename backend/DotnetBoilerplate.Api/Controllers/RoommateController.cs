@@ -11,11 +11,35 @@ namespace DotnetBoilerplate.Api.Controllers
     {
         private readonly IRoommateService _roommateService;
         private readonly IRoommateRatingService _ratingService;
+        private readonly IRoommateSearchService _searchService;
 
-        public RoommateController(IRoommateService roommateService, IRoommateRatingService ratingService)
+        public RoommateController(IRoommateService roommateService, IRoommateRatingService ratingService, IRoommateSearchService searchService)
         {
             _roommateService = roommateService;
             _ratingService = ratingService;
+            _searchService = searchService;
+        }
+
+        [HttpGet("search")]
+        public async Task<IActionResult> Search([FromQuery] string? q, [FromQuery] int limit = 10)
+        {
+            var result = await _searchService.SearchRoommatesAsync(q, limit);
+            return Ok(result);
+        }
+
+        [HttpGet("top-searchers-by-area")]
+        public async Task<IActionResult> GetTopSearchersByArea([FromQuery] string? area, [FromQuery] int limit = 10)
+        {
+            var result = await _searchService.GetTopSearchersByAreaAsync(area, limit);
+            return Ok(result);
+        }
+
+        [HttpGet("/rooms/{roomId:guid}/search-roommate")]
+        [HttpGet("/api/rooms/{roomId:guid}/search-roommate")]
+        public async Task<IActionResult> GetRoomForRoommateSearch(Guid roomId)
+        {
+            var result = await _searchService.GetRoomForRoommateSearchAsync(roomId);
+            return Ok(result);
         }
 
         [HttpGet("suggestions")]

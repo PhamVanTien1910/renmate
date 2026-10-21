@@ -1,5 +1,6 @@
 using DotnetBoilerplate.Api.Params;
 using DotnetBoilerplate.Application.Dtos;
+using DotnetBoilerplate.Application.Services.AdminManagement;
 using DotnetBoilerplate.Application.Services.Users;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -15,34 +16,26 @@ namespace DotnetBoilerplate.Api.Controllers
     public class UserController : ControllerBase
     {
         private readonly IUserService _userService;
+        private readonly IAdminUserManagementService _adminUserManagementService;
 
-        public UserController(IUserService userService) 
-        { 
+        public UserController(IUserService userService, IAdminUserManagementService adminUserManagementService)
+        {
             _userService = userService;
+            _adminUserManagementService = adminUserManagementService;
         }
 
+        // GET /admin/users (ADMIN) — filters as sent by admin-api.ts getUsers: page, limit, role, status, search
         [HttpGet]
         [Route("")]
-        public async Task<IActionResult> GetUsers([FromQuery] PaginationParams paginationParams)
+        public async Task<IActionResult> GetUsers(
+            [FromQuery] PaginationParams paginationParams,
+            [FromQuery] string? role = null,
+            [FromQuery] string? status = null,
+            [FromQuery] string? search = null)
         {
-            var page = paginationParams.GetPage();
-            var limit = paginationParams.GetLimit();
-            var users = await _userService.getPaginationUserAsync(page, limit);
-            var totalPages = (int)Math.Ceiling((double)users.Total / limit);
-            if (totalPages == 0) totalPages = 1;
-
-            return Ok(new
-            {
-                success = true,
-                data = users.Data,
-                pagination = new
-                {
-                    page = page,
-                    limit = limit,
-                    total = users.Total,
-                    totalPages = totalPages
-                }
-            });
+            var result = await _adminUserManagementService.GetUsersAsync(
+                paginationParams.GetPage(), paginationParams.GetLimit(), role, status, search);
+            return Ok(result);
         }
 
         [HttpPut]

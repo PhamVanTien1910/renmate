@@ -2,6 +2,7 @@ using DotnetBoilerplate.Application.Dtos;
 using DotnetBoilerplate.Application.Services.Auth;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Hosting;
 
 namespace DotnetBoilerplate.Api.Controllers
 {
@@ -12,10 +13,12 @@ namespace DotnetBoilerplate.Api.Controllers
     public class AuthController : ControllerBase
     {
         private readonly IAuthService _authService;
+        private readonly IWebHostEnvironment _environment;
 
-        public AuthController(IAuthService authService)
+        public AuthController(IAuthService authService, IWebHostEnvironment environment)
         {
             _authService = authService;
+            _environment = environment;
         }
 
         [HttpPost("login")]
@@ -87,6 +90,21 @@ namespace DotnetBoilerplate.Api.Controllers
         {
             var user = await _authService.GetProfileAsync();
             return Ok(new { success = true, user });
+        }
+
+        [HttpPost("forgot-password")]
+        public async Task<IActionResult> ForgotPasswordAsync([FromBody] ForgotPasswordRequestDto dto)
+        {
+            // No email sender exists: the reset link is only returned to the caller in Development
+            var result = await _authService.ForgotPasswordAsync(dto, _environment.IsDevelopment());
+            return Ok(result);
+        }
+
+        [HttpPost("reset-password")]
+        public async Task<IActionResult> ResetPasswordAsync([FromBody] ResetPasswordRequestDto dto)
+        {
+            var result = await _authService.ResetPasswordAsync(dto);
+            return Ok(result);
         }
     }
 }

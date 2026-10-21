@@ -33,6 +33,12 @@ using DotnetBoilerplate.Application.Services.Locations;
 using DotnetBoilerplate.Application.Services.Upload;
 using DotnetBoilerplate.Application.Services.Translate;
 using DotnetBoilerplate.Application.Services.Blogs;
+using DotnetBoilerplate.Application.Services.AdminManagement;
+using DotnetBoilerplate.Application.Services.Contracts;
+using DotnetBoilerplate.Application.Services.Search;
+using DotnetBoilerplate.Application.Services.Messages;
+using DotnetBoilerplate.Application.Services.TenantReviews;
+using DotnetBoilerplate.Application.Services.Moderation;
 
 namespace DotnetBoilerplate.Infrastructure
 {
@@ -68,6 +74,18 @@ namespace DotnetBoilerplate.Infrastructure
             services.AddScoped<IUploadService, UploadService>();
             services.AddScoped<ITranslateService, TranslateService>();
             services.AddScoped<IBlogService, BlogService>();
+            services.AddScoped<IAdminUserManagementService, AdminUserManagementService>();
+            services.AddScoped<IAdminStatsService, AdminStatsService>();
+            services.AddScoped<ISystemSettingsService, SystemSettingsService>();
+            services.AddScoped<ICitizenCardVerificationService, CitizenCardVerificationService>();
+            services.AddScoped<IRentalStatusService, RentalStatusService>();
+            services.AddScoped<IRoomTenancyService, RoomTenancyService>();
+            services.AddScoped<IRejectionInfoService, RejectionInfoService>();
+            services.AddScoped<IRoomSearchService, RoomSearchService>();
+            services.AddScoped<IMessageService, MessageService>();
+            services.AddScoped<ITenantReviewService, TenantReviewService>();
+            services.AddScoped<IRoommateSearchService, RoommateSearchService>();
+            services.AddScoped<IModerationService, ModerationService>();
 
 
             var key = Encoding.ASCII.GetBytes(configuration.GetSection("JwtSettings:Secret").Value!);

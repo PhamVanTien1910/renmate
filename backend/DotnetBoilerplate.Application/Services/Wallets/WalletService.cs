@@ -1,4 +1,5 @@
 using DotnetBoilerplate.Application.Dtos;
+using DotnetBoilerplate.Application.Exceptions;
 using DotnetBoilerplate.Application.Mapper;
 using DotnetBoilerplate.Application.Repositories;
 using DotnetBoilerplate.Application.Services.CurrentUser;
@@ -8,6 +9,7 @@ using DotnetBoilerplate.Domain.Entities;
 using DotnetBoilerplate.Domain.Enums;
 using DotnetBoilerplate.Domain.Specifications;
 using DotnetBoilerplate.Domain.Specifications.Wallets;
+using Microsoft.AspNetCore.Http;
 
 namespace DotnetBoilerplate.Application.Services.Wallets
 {
@@ -103,6 +105,47 @@ namespace DotnetBoilerplate.Application.Services.Wallets
             }, "Nạp tiền vào ví thành công");
         }
 
+        public async Task<ApiResponse<object>> WithdrawWalletAsync(WalletWithdrawDto dto)
+        {
+            var userId = _currentUserService.GetEffectiveUserId();
+            if (dto.Amount <= 0)
+            {
+                throw new CustomExceptions(StatusCodes.Status400BadRequest, ErrorCodeEnums.InvalidInput, "Số tiền rút phải lớn hơn 0");
+            }
+
+            var (wallet, isNew) = await GetOrCreateWalletAsync(userId);
+            if (isNew || wallet.Balance < dto.Amount)
+            {
+                throw new CustomExceptions(StatusCodes.Status400BadRequest, ErrorCodeEnums.InvalidInput, "Số dư ví không đủ để rút");
+            }
+
+            // Hold the amount until an admin approves (kept) or rejects (returned to the wallet)
+            var tx = new WalletTransaction
+            {
+                Id = Guid.NewGuid(),
+                WalletId = wallet.Id,
+                TransactionType = TransactionTypeEnum.WITHDRAW,
+                Amount = dto.Amount,
+                Status = TransactionStatusEnum.PENDING,
+                Description = string.IsNullOrWhiteSpace(dto.Description) ? "Yêu cầu rút tiền từ ví RentMate" : dto.Description.Trim(),
+                RefType = WalletOperations.RefTypeWithdrawal,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            wallet.Balance -= dto.Amount;
+            wallet.UpdatedAt = DateTime.UtcNow;
+            _walletRepository.Update(wallet);
+
+            await _transactionRepository.AddAsync(tx);
+            await _unitOfWork.SaveChangesAsync();
+
+            return ApiResponse<object>.Ok(new
+            {
+                wallet = wallet.ToWalletSummaryDto(),
+                transaction = tx.ToWalletTransactionDto()
+            }, "Đã gửi yêu cầu rút tiền, vui lòng chờ quản trị viên duyệt");
+        }
+
         public async Task<ApiResponse<object>> VerifyWalletDepositAsync(string orderCode)
         {
             var wallet = await GetMyWalletAsync();
@@ -114,22 +157,9 @@ namespace DotnetBoilerplate.Application.Services.Wallets
             }, "Xác nhận giao dịch ví thành công");
         }
 
-        // Adds a new wallet to the context when missing; the caller saves
-        private async Task<(Wallet Wallet, bool IsNew)> GetOrCreateWalletAsync(Guid userId)
+        private Task<(Wallet Wallet, bool IsNew)> GetOrCreateWalletAsync(Guid userId)
         {
-            var wallet = await _walletRepository.FristOrDefaultAsync(new WalletByUserSpecification(userId));
-            if (wallet != null) return (wallet, false);
-
-            wallet = new Wallet
-            {
-                Id = Guid.NewGuid(),
-                UserId = userId,
-                Balance = 0m,
-                CreatedAt = DateTime.UtcNow,
-                UpdatedAt = DateTime.UtcNow
-            };
-            await _walletRepository.AddAsync(wallet);
-            return (wallet, true);
+            return _walletRepository.GetOrCreateWalletAsync(userId);
         }
     }
 }

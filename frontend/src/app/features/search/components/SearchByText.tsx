@@ -17,7 +17,6 @@ import {
     UtensilsCrossed,
     Shirt,
     Flame,
-    Zap,
     Dog,
     Clock,
     Sparkles,
@@ -83,21 +82,6 @@ const AREA_PRESETS = [
     { label: '20 - 35 m²', min: '20', max: '35' },
     { label: '35 - 50 m²', min: '35', max: '50' },
     { label: '> 50 m²', min: '50', max: '' },
-];
-
-const FALLBACK_AMENITIES = [
-    { id: 'wifi', name: 'Wifi tốc độ cao', icon: Wifi },
-    { id: 'aircon', name: 'Điều hòa', icon: Wind },
-    { id: 'wc', name: 'WC khép kín', icon: Bath },
-    { id: 'balcony', name: 'Ban công', icon: Flame },
-    { id: 'parking', name: 'Chỗ để xe', icon: Car },
-    { id: 'security', name: 'An ninh 24/7', icon: ShieldCheck },
-    { id: 'elevator', name: 'Thang máy', icon: Building },
-    { id: 'kitchen', name: 'Khu bếp', icon: UtensilsCrossed },
-    { id: 'washer', name: 'Máy giặt', icon: Shirt },
-    { id: 'heater', name: 'Nóng lạnh', icon: Zap },
-    { id: 'pet', name: 'Nuôi thú cưng', icon: Dog },
-    { id: 'time', name: 'Giờ giấc tự do', icon: Clock },
 ];
 
 function getAmenityIcon(name: string, id?: string) {
@@ -204,9 +188,7 @@ export function SearchByText({ onSearch, isSearching, basicOnly = false, onVoice
     const { amenities: fetchedAmenities } = useAmenities();
     const { options: roomTypeOptions } = useRoomTypes();
 
-    const amenitiesList = fetchedAmenities.length > 0
-        ? fetchedAmenities.map(a => ({ ...a, IconComponent: getAmenityIcon(a.name, a.id) }))
-        : FALLBACK_AMENITIES.map(a => ({ ...a, IconComponent: a.icon }));
+    const amenitiesList = fetchedAmenities.map(a => ({ ...a, IconComponent: getAmenityIcon(a.name, a.id) }));
 
     const wardOptions = formState.city ? getWardsFor(formState.city) : [];
 

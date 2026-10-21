@@ -4,7 +4,6 @@ import type {
     ModerateRentalInput,
     ModerateReviewInput,
     ModerateRoomPostInput,
-    ModeratedReview,
     ModerationDecision,
     ModerationHistoryRecord,
     RentalModerationItem,
@@ -15,72 +14,10 @@ import type {
 
 type ReportStatusEnum = 'PENDING' | 'APPROVED' | 'REJECTED' | 'DISMISSED';
 
-const STORAGE_KEY = 'RentMate:moderator:state';
-
-interface StoredModerationDecision {
-    decision: ModerationDecision;
-    moderated_at: string;
-    note?: string;
-}
-
-interface ModeratorState {
-    rental_decisions: Record<string, StoredModerationDecision>;
-    room_post_decisions: Record<string, StoredModerationDecision>;
-    reports: ViolationReport[];
-    reviews: ModeratedReview[];
-    history: ModerationHistoryRecord[];
-}
-
-function createDefaultState(): ModeratorState {
-    return {
-        rental_decisions: {},
-        room_post_decisions: {},
-        reports: [],
-        reviews: [],
-        history: [],
-    };
-}
-
-function wait(ms = 120) {
-    return new Promise((resolve) => {
-        setTimeout(resolve, ms);
-    });
-}
-
-function createHistoryId() {
-    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-        return `moderation-history-${crypto.randomUUID()}`;
-    }
-    return `moderation-history-${Date.now()}-${Math.round(Math.random() * 10000)}`;
-}
-
-function readState(): ModeratorState {
-    if (typeof window === 'undefined') {
-        return createDefaultState();
-    }
-
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-        return createDefaultState();
-    }
-
-    try {
-        const parsed = JSON.parse(raw) as Partial<ModeratorState>;
-        return {
-            rental_decisions: parsed.rental_decisions ?? {},
-            room_post_decisions: parsed.room_post_decisions ?? {},
-            reports: Array.isArray(parsed.reports) ? parsed.reports : [],
-            reviews: Array.isArray(parsed.reviews) ? parsed.reviews : [],
-            history: Array.isArray(parsed.history) ? parsed.history : [],
-        };
-    } catch {
-        return createDefaultState();
-    }
-}
-
-function writeState(state: ModeratorState) {
-    if (typeof window === 'undefined') return;
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+async function ensureOk(res: Response, fallbackMessage: string) {
+    if (res.ok) return;
+    const errData = await res.json().catch(() => ({}));
+    throw new Error(errData?.message || fallbackMessage);
 }
 
 function deriveRentalModerationStatus(rentalStatus: string): ModerationDecision {
@@ -94,7 +31,6 @@ export async function listRentalModerationItems() {
         const res = await authFetch('/moderator/rentals/moderation');
         const response = await res.json();
         if (!res.ok) throw new Error(response?.message || 'Lấy danh sách duyệt thất bại');
-        const state = readState();
 
         interface RentalApiItem {
             id: string;
@@ -108,29 +44,24 @@ export async function listRentalModerationItems() {
             documents?: unknown[];
             roomsCount?: number;
         }
-        const result: RentalModerationItem[] = (response.data as RentalApiItem[]).map((rental) => {
-            const decision = state.rental_decisions[rental.id];
-            return {
-                rental_id: rental.id,
-                user_id: rental.owner?.fullName ?? rental.owner?.id ?? '--',
-                title: rental.title ?? '',
-                description: rental.description ?? undefined,
-                city: rental.location?.city ?? '',
-                district: rental.location?.district ?? '',
-                address: rental.location?.address ?? '',
-                property_type: 'house',
-                created_at: (rental.createdAt ? String(rental.createdAt) : new Date().toISOString()),
-                listing_status: rental.status ?? 'PENDING',
-                moderation_status: decision?.decision ?? deriveRentalModerationStatus(rental.status ?? 'PENDING'),
-                last_moderated_at: decision?.moderated_at,
-                last_note: decision?.note,
-                images: rental.images,
-                documents: (rental.documents ?? []) as RentalDocument[],
-                owner_email: rental.owner?.email,
-                owner_phone: rental.owner?.phone,
-                rooms_count: rental.roomsCount,
-            };
-        });
+        const result: RentalModerationItem[] = (response.data as RentalApiItem[]).map((rental) => ({
+            rental_id: rental.id,
+            user_id: rental.owner?.fullName ?? rental.owner?.id ?? '--',
+            title: rental.title ?? '',
+            description: rental.description ?? undefined,
+            city: rental.location?.city ?? '',
+            district: rental.location?.district ?? '',
+            address: rental.location?.address ?? '',
+            property_type: 'house',
+            created_at: (rental.createdAt ? String(rental.createdAt) : new Date().toISOString()),
+            listing_status: rental.status ?? 'PENDING',
+            moderation_status: deriveRentalModerationStatus(rental.status ?? 'PENDING'),
+            images: rental.images,
+            documents: (rental.documents ?? []) as RentalDocument[],
+            owner_email: rental.owner?.email,
+            owner_phone: rental.owner?.phone,
+            rooms_count: rental.roomsCount,
+        }));
 
         return result.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
     } catch (err) {
@@ -140,41 +71,14 @@ export async function listRentalModerationItems() {
 }
 
 export async function moderateRental(input: ModerateRentalInput) {
-    await wait();
-    const state = readState();
-    const moderatedAt = new Date().toISOString();
-
-    state.rental_decisions[input.rental_id] = {
-        decision: input.decision,
-        moderated_at: moderatedAt,
-        note: input.note?.trim() || undefined,
-    };
-
-    state.history.unshift({
-        history_id: createHistoryId(),
-        target_type: 'rental',
-        target_id: input.rental_id,
-        action: input.decision === 'approved' ? 'approve_listing' : 'reject_listing',
-        note: input.note?.trim() || undefined,
-        moderator_id: input.moderator_id,
-        created_at: moderatedAt,
+    const res = await authFetch(`/moderator/rentals/${input.rental_id}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ decision: input.decision, note: input.note?.trim() || undefined }),
     });
-
-    writeState(state);
-
-    try {
-        await authFetch(`/moderator/rentals/${input.rental_id}/status`, {
-            method: 'PATCH',
-            body: JSON.stringify({ status: input.decision === 'approved' ? 'AVAILABLE' : 'HIDDEN' }),
-        });
-    } catch (err) {
-        console.error('Failed to update rental status via API:', err);
-    }
+    await ensureOk(res, 'Cập nhật trạng thái khu trọ thất bại');
 }
 
 export async function listRoomPostModerationItems() {
-    await wait();
-
     interface RoomApiItem {
         room_post_id: string;
         rental_id: string;
@@ -198,6 +102,7 @@ export async function listRoomPostModerationItems() {
     const fetchRooms = async (): Promise<RoomApiItem[]> => {
         const res = await authFetch('/moderator/rooms');
         const json = await res.json();
+        if (!res.ok) throw new Error(json?.message || 'Lấy danh sách bài đăng thất bại');
         return json.data || [];
     };
     const fetchRentals = async (): Promise<{ data: RentalApiItem[] }> => {
@@ -227,8 +132,6 @@ export async function listRoomPostModerationItems() {
         });
     }
 
-    const state = readState();
-
     const deriveStatus = (roomStatus: string): ModerationDecision => {
         if (roomStatus === 'PENDING') return 'pending_review';
         if (roomStatus === 'MAINTENANCE') return 'rejected';
@@ -236,7 +139,6 @@ export async function listRoomPostModerationItems() {
     };
 
     const result: RoomPostModerationItem[] = posts.map((post) => {
-        const decision = state.room_post_decisions[post.room_post_id];
         const rentalInfo = rentalMap.get(post.rental_id);
         return {
             room_post_id: post.room_post_id,
@@ -248,9 +150,7 @@ export async function listRoomPostModerationItems() {
             max_occupants: post.max_occupants,
             created_at: post.created_at,
             listing_status: post.status,
-            moderation_status: decision?.decision ?? post.moderation_status ?? deriveStatus(post.status),
-            last_moderated_at: decision?.moderated_at,
-            last_note: decision?.note,
+            moderation_status: (post.moderation_status as ModerationDecision | undefined) ?? deriveStatus(post.status),
             images: post.images,
             amenities: post.amenities,
             description: post.description,
@@ -264,35 +164,11 @@ export async function listRoomPostModerationItems() {
 }
 
 export async function moderateRoomPost(input: ModerateRoomPostInput) {
-    await wait();
-    const state = readState();
-    const moderatedAt = new Date().toISOString();
-
-    state.room_post_decisions[input.room_post_id] = {
-        decision: input.decision,
-        moderated_at: moderatedAt,
-        note: input.note?.trim() || undefined,
-    };
-
-    state.history.unshift({
-        history_id: createHistoryId(),
-        target_type: 'room_post',
-        target_id: input.room_post_id,
-        action: input.decision === 'approved' ? 'approve_room_post' : 'reject_room_post',
-        note: input.note?.trim() || undefined,
-        moderator_id: input.moderator_id,
-        created_at: moderatedAt,
+    const res = await authFetch(`/moderator/rooms/${input.room_post_id}/moderate`, {
+        method: 'PUT',
+        body: JSON.stringify({ decision: input.decision, note: input.note?.trim() || undefined }),
     });
-
-    writeState(state);
-    try {
-        await authFetch(`/moderator/rooms/${input.room_post_id}/moderate`, {
-            method: 'PUT',
-            body: JSON.stringify({ decision: input.decision, note: input.note }),
-        });
-    } catch (err) {
-        console.error('Failed to moderate room post via API:', err);
-    }
+    await ensureOk(res, 'Duyệt bài đăng phòng thất bại');
 }
 
 export async function listViolationReports(): Promise<ViolationReport[]> {
@@ -356,74 +232,26 @@ export async function listViolationReports(): Promise<ViolationReport[]> {
             return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
         });
     } catch (err) {
-        console.error('Failed to fetch reports from API, falling back to local:', err);
-        await wait();
-        const state = readState();
-        return [...state.reports].sort((a, b) => {
-            if (a.status === b.status) {
-                return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
-            }
-            if (a.status === 'open') return -1;
-            if (b.status === 'open') return 1;
-            return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
-        });
+        console.error('Failed to fetch reports:', err);
+        return [];
     }
 }
 
 export async function handleViolationReport(input: HandleReportInput) {
     // Map frontend action -> report_status_enum (BE)
-    let backendStatus: Exclude<ReportStatusEnum, 'PENDING'>;
-    if (input.action === 'dismiss_report') {
-        backendStatus = 'DISMISSED';
-    } else {
-        // Any other corrective action implies the violation was verified
-        backendStatus = 'APPROVED';
-    }
+    // Any corrective action other than dismiss implies the violation was verified
+    const backendStatus: Exclude<ReportStatusEnum, 'PENDING'> =
+        input.action === 'dismiss_report' ? 'DISMISSED' : 'APPROVED';
 
-    try {
-        const res = await authFetch(`/moderator/reports/${encodeURIComponent(input.report_id)}`, {
-            method: 'PATCH',
-            body: JSON.stringify({
-                status: backendStatus,
-                actionTaken: input.action,
-                moderatorNote: input.note?.trim() || undefined,
-            }),
-        });
-        if (!res.ok) {
-            const errData = await res.json().catch(() => ({}));
-            throw new Error(errData?.message || 'Xử lý báo cáo thất bại');
-        }
-    } catch (err) {
-        console.error('Failed to handle report via API, falling back to local:', err);
-        // Fallback to local storage if API fails
-        await wait();
-        const state = readState();
-        const resolvedAt = new Date().toISOString();
-        const status = input.action === 'dismiss_report' ? 'dismissed' : 'resolved';
-
-        state.reports = state.reports.map((report) =>
-            report.report_id === input.report_id
-                ? {
-                    ...report,
-                    status,
-                    action_taken: input.action,
-                    resolved_at: resolvedAt,
-                }
-                : report
-        );
-
-        state.history.unshift({
-            history_id: createHistoryId(),
-            target_type: 'report',
-            target_id: input.report_id,
-            action: input.action,
-            note: input.note?.trim() || undefined,
-            moderator_id: input.moderator_id,
-            created_at: resolvedAt,
-        });
-
-        writeState(state);
-    }
+    const res = await authFetch(`/moderator/reports/${encodeURIComponent(input.report_id)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+            status: backendStatus,
+            actionTaken: input.action,
+            moderatorNote: input.note?.trim() || undefined,
+        }),
+    });
+    await ensureOk(res, 'Xử lý báo cáo thất bại');
 }
 
 export type FeedbackStatusEnum = 'PENDING' | 'APPROVED' | 'REJECTED';
@@ -642,11 +470,9 @@ export async function listModerationHistory(): Promise<ModerationHistoryRecord[]
     try {
         const result = await listModeratorLogs({ page: 1, limit: 50 });
         return result.data;
-    } catch {
-        const state = readState();
-        return [...state.history].sort(
-            (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-        );
+    } catch (err) {
+        console.error('Failed to fetch moderation history:', err);
+        return [];
     }
 }
 

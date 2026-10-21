@@ -13,6 +13,12 @@ namespace DotnetBoilerplate.Application.Services.Auth
         Task<bool> ChangePasswordAsync(ChangePasswordRequestDto dto, Guid? userId = null);
         string SuggestPassword();
 
+        /// <summary>POST /auth/forgot-password. Always a generic success; Data carries the reset link only when <paramref name="includeResetLink"/> (Development).</summary>
+        Task<ApiResponse<PasswordResetDebugDto?>> ForgotPasswordAsync(ForgotPasswordRequestDto dto, bool includeResetLink);
+
+        /// <summary>POST /auth/reset-password.</summary>
+        Task<ApiResponse<object?>> ResetPasswordAsync(ResetPasswordRequestDto dto);
+
         // Legacy compatibility
         Task<UserDto> RegisterAsync(RegistrationDto registrationDto);
         Task<TokenPayLoad> LoginAsync(TokenObtainPairDto tokenObtainPairDto);

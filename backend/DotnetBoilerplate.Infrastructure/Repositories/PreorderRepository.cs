@@ -1,4 +1,5 @@
 using AutoMapper;
+using DotnetBoilerplate.Application.Dtos;
 using DotnetBoilerplate.Application.Repositories;
 using DotnetBoilerplate.Domain.Entities;
 using DotnetBoilerplate.Domain.Payloads;
@@ -21,6 +22,16 @@ namespace DotnetBoilerplate.Infrastructure.Repositories
                 .ApplySpecification(spec)
                 .OrderByDescending(p => p.CreatedAt)
                 .ToPaginatedResultAsync(page, limit);
+        }
+
+        public async Task<CountAmountDto> GetDepositTotalsAsync(Specification<Preorder>? spec = null)
+        {
+            var query = _dbSet.AsNoTracking().ApplySpecification(spec);
+            return new CountAmountDto
+            {
+                Count = await query.CountAsync(),
+                Amount = await query.SumAsync(p => (decimal?)p.DepositAmount) ?? 0m
+            };
         }
     }
 }

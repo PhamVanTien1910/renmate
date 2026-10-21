@@ -49,7 +49,7 @@ function mapApiToRoomDetailData(api: Record<string, unknown>): RoomDetailData {
     availableFrom: (api.availableFrom as string | null) ?? null,
     daysUntilAvailable: (api.daysUntilAvailable as number | null) ?? null,
     address,
-    images: images.length > 0 ? images : ['https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=800'],
+    images: images.length > 0 ? images : ['/placeholder-room.svg'],
     amenities,
     rentalName: String(rental.title ?? 'Nhà trọ'),
     landlord: {

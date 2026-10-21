@@ -115,14 +115,7 @@ export function RoomsPage() {
     }
 
     const typeTabs = useMemo(() => {
-        const fallback = [
-            { value: 'single', label: t('rooms.typeSingle') },
-            { value: 'shared', label: t('rooms.typeShared') },
-            { value: 'studio', label: t('rooms.typeStudio') },
-            { value: 'apartment', label: t('rooms.typeApartment') },
-        ];
-        const fromApi = roomTypeOptions.length > 0 ? roomTypeOptions : fallback;
-        return [{ value: '', label: t('rooms.typeAll') }, ...fromApi];
+        return [{ value: '', label: t('rooms.typeAll') }, ...roomTypeOptions];
     }, [roomTypeOptions, t]);
 
     const priceDropdownOptions: DropdownOption[] = useMemo(() => [

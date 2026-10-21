@@ -32,7 +32,7 @@ function getStatusLabel(status: string) {
 }
 
 const DEFAULT_THUMB =
-    'https://images.unsplash.com/photo-1494526585095-c41746248156?auto=format&fit=crop&w=800&q=80';
+    '/placeholder-room.svg';
 
 interface RentalListItem {
     id: string;

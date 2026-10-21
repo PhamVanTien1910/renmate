@@ -4,6 +4,7 @@ using DotnetBoilerplate.Application.Dtos;
 using DotnetBoilerplate.Application.Services.Landlord;
 using DotnetBoilerplate.Application.Services.Bookings;
 using DotnetBoilerplate.Application.Services.Catalog;
+using DotnetBoilerplate.Application.Services.Contracts;
 using DotnetBoilerplate.Application.Services.Rooms;
 using Microsoft.AspNetCore.Mvc;
 
@@ -18,13 +19,15 @@ namespace DotnetBoilerplate.Api.Controllers
         private readonly ICatalogService _catalogService;
         private readonly IBookingService _bookingService;
         private readonly ILandlordService _landlordService;
+        private readonly IRoomTenancyService _roomTenancyService;
 
-        public RoomsController(IRoomQueryService roomQueryService, ICatalogService catalogService, IBookingService bookingService, ILandlordService landlordService)
+        public RoomsController(IRoomQueryService roomQueryService, ICatalogService catalogService, IBookingService bookingService, ILandlordService landlordService, IRoomTenancyService roomTenancyService)
         {
             _roomQueryService = roomQueryService;
             _catalogService = catalogService;
             _bookingService = bookingService;
             _landlordService = landlordService;
+            _roomTenancyService = roomTenancyService;
         }
 
         [HttpGet]
@@ -103,6 +106,27 @@ namespace DotnetBoilerplate.Api.Controllers
         public async Task<IActionResult> GetLandlordPeer(Guid rentalPeriodId)
         {
             var result = await _bookingService.GetLandlordPeerAsync(rentalPeriodId);
+            return Ok(result);
+        }
+
+        [HttpGet("search-tenants")]
+        public async Task<IActionResult> SearchTenants([FromQuery] string? q)
+        {
+            var result = await _roomTenancyService.SearchTenantsAsync(q);
+            return Ok(result);
+        }
+
+        [HttpGet("{roomId:guid}/tenants")]
+        public async Task<IActionResult> GetRoomTenants(Guid roomId)
+        {
+            var result = await _roomTenancyService.GetRoomTenantsAsync(roomId);
+            return Ok(result);
+        }
+
+        [HttpPost("{roomId:guid}/contracts")]
+        public async Task<IActionResult> CreateContract(Guid roomId, [FromBody] CreateRoomContractDto dto)
+        {
+            var result = await _roomTenancyService.CreateContractAsync(roomId, dto);
             return Ok(result);
         }
 

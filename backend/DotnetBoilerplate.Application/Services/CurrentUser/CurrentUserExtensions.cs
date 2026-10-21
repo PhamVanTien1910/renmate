@@ -1,3 +1,6 @@
+using DotnetBoilerplate.Application.Exceptions;
+using DotnetBoilerplate.Domain.Enums;
+
 namespace DotnetBoilerplate.Application.Services.CurrentUser
 {
     public static class CurrentUserExtensions
@@ -9,6 +12,17 @@ namespace DotnetBoilerplate.Application.Services.CurrentUser
         public static Guid GetEffectiveUserId(this ICurrentUserService currentUserService)
         {
             return currentUserService.CurrentUserId ?? DemoTenantId;
+        }
+
+        // Logged-in user ID; throws 403 unless the JWT role is one of the allowed roles
+        public static Guid EnsureRole(this ICurrentUserService currentUserService, params UserRoleEnum[] allowedRoles)
+        {
+            var userId = currentUserService.UserId;
+            if (!Enum.TryParse<UserRoleEnum>(currentUserService.UserRole, true, out var role) || !allowedRoles.Contains(role))
+            {
+                throw new AuthorizationException("Bạn không có quyền thực hiện thao tác này");
+            }
+            return userId;
         }
     }
 }
