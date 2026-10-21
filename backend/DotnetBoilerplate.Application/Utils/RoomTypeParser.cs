@@ -1,6 +1,6 @@
 using DotnetBoilerplate.Domain.Enums;
 
-namespace DotnetBoilerplate.Infrastructure.Services.Common
+namespace DotnetBoilerplate.Application.Utils
 {
     public static class RoomTypeParser
     {

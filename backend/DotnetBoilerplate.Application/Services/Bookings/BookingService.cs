@@ -1,52 +1,40 @@
 using DotnetBoilerplate.Application.Dtos;
-using DotnetBoilerplate.Application.Services.Bookings;
+using DotnetBoilerplate.Application.Mapper;
+using DotnetBoilerplate.Application.Repositories;
 using DotnetBoilerplate.Application.Services.CurrentUser;
 using DotnetBoilerplate.Domain.Enums;
-using DotnetBoilerplate.Infrastructure.Migrations.Data;
-using DotnetBoilerplate.Infrastructure.Services.Common;
-using Microsoft.EntityFrameworkCore;
+using DotnetBoilerplate.Domain.Specifications.Feedbacks;
+using DotnetBoilerplate.Domain.Specifications.RentalPeriods;
 
-namespace DotnetBoilerplate.Infrastructure.Services.Bookings
+namespace DotnetBoilerplate.Application.Services.Bookings
 {
     public class BookingService : IBookingService
     {
         private const string DefaultLandlordName = "Chủ nhà RentMate";
 
-        private readonly DataContext _context;
+        private readonly IRoomRentalPeriodRepository _rentalPeriodRepository;
+        private readonly IFeedbackRepository _feedbackRepository;
         private readonly ICurrentUserService _currentUserService;
 
-        public BookingService(DataContext context, ICurrentUserService currentUserService)
+        public BookingService(
+            IRoomRentalPeriodRepository rentalPeriodRepository,
+            IFeedbackRepository feedbackRepository,
+            ICurrentUserService currentUserService)
         {
-            _context = context;
+            _rentalPeriodRepository = rentalPeriodRepository;
+            _feedbackRepository = feedbackRepository;
             _currentUserService = currentUserService;
         }
 
         public async Task<ApiResponse<List<MyBookingItemDto>>> GetMyBookingsAsync()
         {
             var userId = _currentUserService.GetEffectiveUserId();
-            var periods = await _context.RoomRentalPeriods
-                .AsNoTracking()
-                .Include(p => p.Room)
-                    .ThenInclude(r => r.Rental)
-                        .ThenInclude(ren => ren.Location)
-                .Include(p => p.Room)
-                    .ThenInclude(r => r.Rental)
-                        .ThenInclude(ren => ren.Owner)
-                .Include(p => p.Room)
-                    .ThenInclude(r => r.Images)
-                .Where(p => p.UserId == userId)
-                .OrderByDescending(p => p.StartDate)
-                .ToListAsync();
+            var periods = await _rentalPeriodRepository.GetWithRoomDetailsAsync(new RentalPeriodByUserSpecification(userId));
 
             var periodIds = periods.Select(p => p.Id).ToList();
             var roomIds = periods.Select(p => p.RoomId).ToList();
-            var feedbacks = await _context.Feedbacks
-                .AsNoTracking()
-                .Where(f => f.UserId == userId && (
-                    (f.RentalPeriodId.HasValue && periodIds.Contains(f.RentalPeriodId.Value)) ||
-                    roomIds.Contains(f.RoomId)
-                ))
-                .ToListAsync();
+            var feedbacks = await _feedbackRepository.ToListAsync(
+                new FeedbackByUserSpecification(userId).And(new FeedbackForBookingsSpecification(periodIds, roomIds)));
 
             var dtos = periods.Select(p =>
             {
@@ -90,14 +78,9 @@ namespace DotnetBoilerplate.Infrastructure.Services.Bookings
 
         public async Task<ApiResponse<object>> GetLandlordPeerAsync(Guid rentalPeriodId)
         {
-            var period = await _context.RoomRentalPeriods
-                .AsNoTracking()
-                .Include(p => p.Room)
-                    .ThenInclude(r => r.Rental)
-                        .ThenInclude(ren => ren.Owner)
-                .FirstOrDefaultAsync(p => p.Id == rentalPeriodId);
+            var periods = await _rentalPeriodRepository.GetWithRoomDetailsAsync(new RentalPeriodIdSpecification(rentalPeriodId));
 
-            var landlord = period?.Room?.Rental?.Owner;
+            var landlord = periods.FirstOrDefault()?.Room?.Rental?.Owner;
             return ApiResponse<object>.Ok(new
             {
                 landlordId = landlord?.Id,

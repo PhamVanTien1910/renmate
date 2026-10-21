@@ -1,33 +1,22 @@
 using DotnetBoilerplate.Application.Dtos;
-using DotnetBoilerplate.Application.Services.Catalog;
-using DotnetBoilerplate.Infrastructure.Migrations.Data;
-using Microsoft.EntityFrameworkCore;
+using DotnetBoilerplate.Application.Mapper;
+using DotnetBoilerplate.Application.Repositories;
 
-namespace DotnetBoilerplate.Infrastructure.Services.Catalog
+namespace DotnetBoilerplate.Application.Services.Catalog
 {
     public class CatalogService : ICatalogService
     {
-        private readonly DataContext _context;
+        private readonly IAmenityRepository _amenityRepository;
 
-        public CatalogService(DataContext context)
+        public CatalogService(IAmenityRepository amenityRepository)
         {
-            _context = context;
+            _amenityRepository = amenityRepository;
         }
 
         public async Task<ApiResponse<List<AmenityItemDto>>> GetAmenitiesAsync()
         {
-            var amenities = await _context.Amenities
-                .AsNoTracking()
-                .OrderBy(a => a.Name)
-                .Select(a => new AmenityItemDto
-                {
-                    Id = a.Id,
-                    Name = a.Name,
-                    Icon = a.Icon
-                })
-                .ToListAsync();
-
-            return ApiResponse<List<AmenityItemDto>>.Ok(amenities);
+            var amenities = await _amenityRepository.ToListAsync(orderBy: q => q.OrderBy(a => a.Name));
+            return ApiResponse<List<AmenityItemDto>>.Ok(amenities.Select(a => a.ToAmenityItemDto()).ToList());
         }
 
         public Task<ApiResponse<List<RoomTypeOptionDto>>> GetRoomTypesAsync()

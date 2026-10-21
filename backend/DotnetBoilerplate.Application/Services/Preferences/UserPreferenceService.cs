@@ -1,48 +1,50 @@
 using DotnetBoilerplate.Application.Dtos;
+using DotnetBoilerplate.Application.Repositories;
 using DotnetBoilerplate.Application.Services.CurrentUser;
-using DotnetBoilerplate.Application.Services.Preferences;
 using DotnetBoilerplate.Domain.Entities;
 using DotnetBoilerplate.Domain.Enums;
-using DotnetBoilerplate.Infrastructure.Migrations.Data;
-using DotnetBoilerplate.Infrastructure.Services.Common;
-using Microsoft.EntityFrameworkCore;
+using DotnetBoilerplate.Domain.Specifications.Preferences;
 
-namespace DotnetBoilerplate.Infrastructure.Services.Preferences
+namespace DotnetBoilerplate.Application.Services.Preferences
 {
     public class UserPreferenceService : IUserPreferenceService
     {
         private const string DefaultPreferenceCity = "Hồ Chí Minh";
 
-        private readonly DataContext _context;
+        private readonly IUnitOfWork _unitOfWork;
+        private readonly IUserPreferenceRepository _preferenceRepository;
+        private readonly IUserPreferenceDistrictRepository _districtRepository;
+        private readonly IUserPreferenceAmenityRepository _amenityRepository;
         private readonly ICurrentUserService _currentUserService;
 
-        public UserPreferenceService(DataContext context, ICurrentUserService currentUserService)
+        public UserPreferenceService(
+            IUnitOfWork unitOfWork,
+            IUserPreferenceRepository preferenceRepository,
+            IUserPreferenceDistrictRepository districtRepository,
+            IUserPreferenceAmenityRepository amenityRepository,
+            ICurrentUserService currentUserService)
         {
-            _context = context;
+            _unitOfWork = unitOfWork;
+            _preferenceRepository = preferenceRepository;
+            _districtRepository = districtRepository;
+            _amenityRepository = amenityRepository;
             _currentUserService = currentUserService;
         }
 
         public async Task<ApiResponse<UserPreferenceDto>> GetPreferenceAsync()
         {
             var userId = _currentUserService.GetEffectiveUserId();
-            var pref = await _context.UserPreferences.AsNoTracking().FirstOrDefaultAsync(p => p.UserId == userId);
+            var pref = await _preferenceRepository.FristOrDefaultAsync(new UserPreferenceByUserSpecification(userId));
 
             if (pref == null)
             {
                 return ApiResponse<UserPreferenceDto>.Ok(new UserPreferenceDto());
             }
 
-            var districts = await _context.UserPreferenceDistricts
-                .AsNoTracking()
-                .Where(d => d.PreferenceId == pref.Id)
+            var districts = (await _districtRepository.ToListAsync(new UserPreferenceDistrictByPreferenceSpecification(pref.Id)))
                 .Select(d => d.District)
-                .ToListAsync();
-
-            var amenities = await _context.UserPreferenceAmenities
-                .AsNoTracking()
-                .Where(a => a.PreferenceId == pref.Id)
-                .Include(a => a.Amenity)
-                .ToListAsync();
+                .ToList();
+            var amenities = await _amenityRepository.GetWithAmenityAsync(new UserPreferenceAmenityByPreferenceSpecification(pref.Id));
 
             var dto = new UserPreferenceDto
             {
@@ -72,21 +74,25 @@ namespace DotnetBoilerplate.Infrastructure.Services.Preferences
         public async Task<ApiResponse<UserPreferenceDto>> UpsertPreferenceAsync(UserPreferenceDto dto)
         {
             var userId = _currentUserService.GetEffectiveUserId();
-            var pref = await _context.UserPreferences.FirstOrDefaultAsync(p => p.UserId == userId);
+            var pref = await _preferenceRepository.FristOrDefaultAsync(new UserPreferenceByUserSpecification(userId));
             if (pref == null)
             {
                 pref = new UserPreference { Id = Guid.NewGuid(), UserId = userId };
-                await _context.UserPreferences.AddAsync(pref);
+                ApplyPreference(pref, dto);
+                await _preferenceRepository.AddAsync(pref);
             }
-
-            ApplyPreference(pref, dto);
+            else
+            {
+                ApplyPreference(pref, dto);
+                _preferenceRepository.Update(pref);
+            }
 
             if (dto.Preferred_districts != null)
             {
                 await SyncDistrictsAsync(pref.Id, dto.Preferred_districts);
             }
 
-            await _context.SaveChangesAsync();
+            await _unitOfWork.SaveChangesAsync();
             return await GetPreferenceAsync();
         }
 
@@ -120,12 +126,15 @@ namespace DotnetBoilerplate.Infrastructure.Services.Preferences
 
         private async Task SyncDistrictsAsync(Guid preferenceId, IEnumerable<string> districts)
         {
-            var current = await _context.UserPreferenceDistricts.Where(d => d.PreferenceId == preferenceId).ToListAsync();
-            _context.UserPreferenceDistricts.RemoveRange(current);
+            var current = await _districtRepository.ToListAsync(new UserPreferenceDistrictByPreferenceSpecification(preferenceId));
+            foreach (var item in current)
+            {
+                _districtRepository.Delete(item);
+            }
 
             foreach (var district in districts)
             {
-                await _context.UserPreferenceDistricts.AddAsync(new UserPreferenceDistrict
+                await _districtRepository.AddAsync(new UserPreferenceDistrict
                 {
                     Id = Guid.NewGuid(),
                     PreferenceId = preferenceId,

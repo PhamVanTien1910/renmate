@@ -1,21 +1,21 @@
 using DotnetBoilerplate.Application.Dtos;
+using DotnetBoilerplate.Application.Repositories;
 using DotnetBoilerplate.Application.Services.CurrentUser;
-using DotnetBoilerplate.Application.Services.Roommates;
 using DotnetBoilerplate.Domain.Entities;
-using DotnetBoilerplate.Infrastructure.Migrations.Data;
-using DotnetBoilerplate.Infrastructure.Services.Common;
-using Microsoft.EntityFrameworkCore;
+using DotnetBoilerplate.Domain.Specifications.Roommates;
 
-namespace DotnetBoilerplate.Infrastructure.Services.Roommates
+namespace DotnetBoilerplate.Application.Services.Roommates
 {
     public class RoommateRatingService : IRoommateRatingService
     {
-        private readonly DataContext _context;
+        private readonly IUnitOfWork _unitOfWork;
+        private readonly IRoommateRatingRepository _ratingRepository;
         private readonly ICurrentUserService _currentUserService;
 
-        public RoommateRatingService(DataContext context, ICurrentUserService currentUserService)
+        public RoommateRatingService(IUnitOfWork unitOfWork, IRoommateRatingRepository ratingRepository, ICurrentUserService currentUserService)
         {
-            _context = context;
+            _unitOfWork = unitOfWork;
+            _ratingRepository = ratingRepository;
             _currentUserService = currentUserService;
         }
 
@@ -33,16 +33,15 @@ namespace DotnetBoilerplate.Infrastructure.Services.Roommates
                 CreatedAt = DateTime.UtcNow
             };
 
-            await _context.RoommateRatings.AddAsync(rating);
-            await _context.SaveChangesAsync();
+            await _ratingRepository.AddAsync(rating);
+            await _unitOfWork.SaveChangesAsync();
             return ApiResponse<object>.Ok(new { ratingId = rating.Id }, "Đánh giá bạn cùng phòng thành công");
         }
 
         public async Task<ApiResponse<object>> CheckRoommateRatingAsync(Guid targetId, Guid rentalPeriodId)
         {
             var userId = _currentUserService.GetEffectiveUserId();
-            var exists = await _context.RoommateRatings.AnyAsync(r =>
-                r.ReviewerId == userId && r.TargetId == targetId && r.RentalPeriodId == rentalPeriodId);
+            var exists = await _ratingRepository.ExistsAsync(new RoommateRatingByReviewerSpecification(userId, targetId, rentalPeriodId));
 
             return ApiResponse<object>.Ok(new { hasRated = exists });
         }

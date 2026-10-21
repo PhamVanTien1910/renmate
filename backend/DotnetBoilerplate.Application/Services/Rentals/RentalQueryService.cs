@@ -1,71 +1,38 @@
 using DotnetBoilerplate.Application.Dtos;
-using DotnetBoilerplate.Application.Services.Rentals;
-using DotnetBoilerplate.Domain.Enums;
-using DotnetBoilerplate.Infrastructure.Migrations.Data;
-using DotnetBoilerplate.Infrastructure.Services.Common;
-using Microsoft.EntityFrameworkCore;
+using DotnetBoilerplate.Application.Mapper;
+using DotnetBoilerplate.Application.Repositories;
+using DotnetBoilerplate.Application.Utils;
+using DotnetBoilerplate.Domain.Entities;
+using DotnetBoilerplate.Domain.Specifications;
+using DotnetBoilerplate.Domain.Specifications.Rentals;
 
-namespace DotnetBoilerplate.Infrastructure.Services.Rentals
+namespace DotnetBoilerplate.Application.Services.Rentals
 {
     public class RentalQueryService : IRentalQueryService
     {
-        private readonly DataContext _context;
+        private readonly IRentalRepository _rentalRepository;
+        private readonly IUserRepository _userRepository;
 
-        public RentalQueryService(DataContext context)
+        public RentalQueryService(IRentalRepository rentalRepository, IUserRepository userRepository)
         {
-            _context = context;
+            _rentalRepository = rentalRepository;
+            _userRepository = userRepository;
         }
 
         public async Task<ApiResponse<List<PublicRentalDto>>> GetRentalsAsync(RentalFilterDto filter)
         {
-            var query = _context.Rentals
-                .AsNoTracking()
-                .Include(r => r.Location)
-                .Include(r => r.Images)
-                .Include(r => r.Rooms)
-                    .ThenInclude(rm => rm.Images)
-                .Include(r => r.Owner)
-                .Where(r => r.Status == RentalStatusEnum.AVAILABLE);
+            var (page, limit) = PaginationUtil.Normalize(filter.Page, filter.Limit);
 
-            if (!string.IsNullOrWhiteSpace(filter.District))
-            {
-                query = query.Where(r => r.Location.District.ToLower().Contains(filter.District.ToLower()));
-            }
+            // Only "newest" sorting is supported for now
+            var result = await _rentalRepository.GetPagedWithDetailsAsync(BuildSpecification(filter), page, limit);
+            var dtos = result.Data!.Select(r => r.ToPublicRentalDto()).ToList();
 
-            if (!string.IsNullOrWhiteSpace(filter.City))
-            {
-                query = query.Where(r => r.Location.City.ToLower().Contains(filter.City.ToLower()));
-            }
-
-            if (!string.IsNullOrWhiteSpace(filter.Search))
-            {
-                var s = filter.Search.ToLower();
-                query = query.Where(r => r.Title.ToLower().Contains(s) || r.Location.Address.ToLower().Contains(s));
-            }
-
-            // Only "newest" is supported for now
-            query = query.OrderByDescending(r => r.CreatedAt);
-
-            var (rentals, meta) = await query.ToPageAsync(filter.Page, filter.Limit);
-            var dtos = rentals.Select(r => r.ToPublicRentalDto()).ToList();
-
-            return ApiResponse<List<PublicRentalDto>>.Ok(dtos, pagination: meta);
+            return ApiResponse<List<PublicRentalDto>>.Ok(dtos, pagination: PaginationUtil.ToMeta(page, limit, result.Total));
         }
 
         public async Task<ApiResponse<PublicRentalDto>> GetRentalByIdAsync(Guid rentalId)
         {
-            var rental = await _context.Rentals
-                .AsNoTracking()
-                .Include(r => r.Location)
-                .Include(r => r.Images)
-                .Include(r => r.Rooms)
-                    .ThenInclude(rm => rm.Images)
-                .Include(r => r.Rooms)
-                    .ThenInclude(rm => rm.Amenities)
-                        .ThenInclude(ra => ra.Amenity)
-                .Include(r => r.Owner)
-                .FirstOrDefaultAsync(r => r.Id == rentalId);
-
+            var rental = await _rentalRepository.GetPublicDetailAsync(rentalId);
             if (rental == null)
             {
                 return ApiResponse<PublicRentalDto>.Fail("Không tìm thấy khu trọ");
@@ -76,13 +43,27 @@ namespace DotnetBoilerplate.Infrastructure.Services.Rentals
 
         public async Task<ApiResponse<LandlordBriefDto>> GetLandlordProfileAsync(Guid userId)
         {
-            var user = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId);
+            var user = await _userRepository.GetByIdAsync(userId);
             if (user == null)
             {
                 return ApiResponse<LandlordBriefDto>.Fail("Không tìm thấy người dùng");
             }
 
             return ApiResponse<LandlordBriefDto>.Ok(user.ToLandlordBriefDto());
+        }
+
+        private static Specification<Rental> BuildSpecification(RentalFilterDto filter)
+        {
+            Specification<Rental> spec = new RentalAvailableSpecification();
+
+            if (!string.IsNullOrWhiteSpace(filter.District))
+                spec = spec.And(new RentalDistrictSpecification(filter.District));
+            if (!string.IsNullOrWhiteSpace(filter.City))
+                spec = spec.And(new RentalCitySpecification(filter.City));
+            if (!string.IsNullOrWhiteSpace(filter.Search))
+                spec = spec.And(new RentalKeywordSpecification(filter.Search));
+
+            return spec;
         }
     }
 }

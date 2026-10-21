@@ -1,22 +1,35 @@
 using DotnetBoilerplate.Application.Dtos;
+using DotnetBoilerplate.Application.Mapper;
+using DotnetBoilerplate.Application.Repositories;
 using DotnetBoilerplate.Application.Services.CurrentUser;
-using DotnetBoilerplate.Application.Services.Feedbacks;
+using DotnetBoilerplate.Application.Utils;
 using DotnetBoilerplate.Domain.Entities;
 using DotnetBoilerplate.Domain.Enums;
-using DotnetBoilerplate.Infrastructure.Migrations.Data;
-using DotnetBoilerplate.Infrastructure.Services.Common;
-using Microsoft.EntityFrameworkCore;
+using DotnetBoilerplate.Domain.Specifications;
+using DotnetBoilerplate.Domain.Specifications.Feedbacks;
+using DotnetBoilerplate.Domain.Specifications.RentalPeriods;
 
-namespace DotnetBoilerplate.Infrastructure.Services.Feedbacks
+namespace DotnetBoilerplate.Application.Services.Feedbacks
 {
     public class FeedbackService : IFeedbackService
     {
-        private readonly DataContext _context;
+        private readonly IUnitOfWork _unitOfWork;
+        private readonly IFeedbackRepository _feedbackRepository;
+        private readonly IRoomRepository _roomRepository;
+        private readonly IRoomRentalPeriodRepository _rentalPeriodRepository;
         private readonly ICurrentUserService _currentUserService;
 
-        public FeedbackService(DataContext context, ICurrentUserService currentUserService)
+        public FeedbackService(
+            IUnitOfWork unitOfWork,
+            IFeedbackRepository feedbackRepository,
+            IRoomRepository roomRepository,
+            IRoomRentalPeriodRepository rentalPeriodRepository,
+            ICurrentUserService currentUserService)
         {
-            _context = context;
+            _unitOfWork = unitOfWork;
+            _feedbackRepository = feedbackRepository;
+            _roomRepository = roomRepository;
+            _rentalPeriodRepository = rentalPeriodRepository;
             _currentUserService = currentUserService;
         }
 
@@ -27,7 +40,8 @@ namespace DotnetBoilerplate.Infrastructure.Services.Feedbacks
             var roomId = ParseNonEmptyGuid(dto.RoomId) ?? await ResolveRoomIdAsync(requestedPeriodId);
             var rentalPeriodId = requestedPeriodId ?? await FindLatestPeriodIdAsync(userId, roomId);
 
-            var feedback = await _context.Feedbacks.FirstOrDefaultAsync(f => f.UserId == userId && f.RoomId == roomId);
+            var feedback = await _feedbackRepository.FristOrDefaultAsync(
+                new FeedbackByUserSpecification(userId).And(new FeedbackByRoomSpecification(roomId)));
             var isUpdate = feedback != null;
 
             if (feedback == null)
@@ -40,11 +54,15 @@ namespace DotnetBoilerplate.Infrastructure.Services.Feedbacks
                     UserId = userId,
                     CreatedAt = DateTime.UtcNow
                 };
-                await _context.Feedbacks.AddAsync(feedback);
+                await _feedbackRepository.AddAsync(feedback);
             }
-            else if (rentalPeriodId.HasValue)
+            else
             {
-                feedback.RentalPeriodId = rentalPeriodId.Value;
+                if (rentalPeriodId.HasValue)
+                {
+                    feedback.RentalPeriodId = rentalPeriodId.Value;
+                }
+                _feedbackRepository.Update(feedback);
             }
 
             feedback.Rating = (short)Math.Clamp((int)dto.Rating, 1, 5);
@@ -56,7 +74,7 @@ namespace DotnetBoilerplate.Infrastructure.Services.Feedbacks
             feedback.Status = ReviewStatusEnum.APPROVED;
             feedback.UpdatedAt = DateTime.UtcNow;
 
-            await _context.SaveChangesAsync();
+            await _unitOfWork.SaveChangesAsync();
             return ApiResponse<object>.Ok(new
             {
                 id = feedback.Id,
@@ -80,25 +98,20 @@ namespace DotnetBoilerplate.Infrastructure.Services.Feedbacks
             // Lookup order: by period (own, then any) → by the period's room (own, then any) → latest (own, then any)
             if (rentalPeriodId != Guid.Empty)
             {
-                f = await FindPreferringOwnAsync(fb => fb.RentalPeriodId == rentalPeriodId, userId);
+                f = await GetPreferringOwnAsync(new FeedbackByRentalPeriodSpecification(rentalPeriodId), userId);
 
                 if (f == null)
                 {
-                    var period = await _context.RoomRentalPeriods.FindAsync(rentalPeriodId);
+                    var period = await _rentalPeriodRepository.GetByIdAsync(rentalPeriodId);
                     if (period != null)
                     {
-                        f = await FindPreferringOwnAsync(fb => fb.RoomId == period.RoomId, userId);
+                        f = await GetPreferringOwnAsync(new FeedbackByRoomSpecification(period.RoomId), userId);
                     }
                 }
             }
 
-            f ??= await FeedbacksWithUser()
-                    .Where(fb => fb.UserId == userId)
-                    .OrderByDescending(fb => fb.CreatedAt)
-                    .FirstOrDefaultAsync()
-               ?? await FeedbacksWithUser()
-                    .OrderByDescending(fb => fb.CreatedAt)
-                    .FirstOrDefaultAsync();
+            f ??= await _feedbackRepository.GetFirstWithUserAsync(new FeedbackByUserSpecification(userId))
+               ?? await _feedbackRepository.GetFirstWithUserAsync();
 
             if (f == null)
             {
@@ -110,35 +123,22 @@ namespace DotnetBoilerplate.Infrastructure.Services.Feedbacks
 
         public async Task<ApiResponse<List<FeedbackItemDto>>> GetRoomFeedbackAsync(Guid roomId, int page, int limit)
         {
+            (page, limit) = PaginationUtil.Normalize(page, limit);
+
             if (roomId == Guid.Empty)
             {
-                var firstRoom = await _context.Rooms.FirstOrDefaultAsync();
+                var firstRoom = await _roomRepository.FristOrDefaultAsync();
                 if (firstRoom != null) roomId = firstRoom.Id;
             }
 
             var userId = _currentUserService.GetEffectiveUserId();
+            var result = await _feedbackRepository.GetPagedWithUserAsync(
+                new FeedbackByRoomSpecification(roomId).And(new FeedbackVisibleToUserSpecification(userId)),
+                page,
+                limit);
 
-            var (items, meta) = await FeedbacksWithUser()
-                .Where(f => f.RoomId == roomId && (f.Status == ReviewStatusEnum.APPROVED || f.UserId == userId))
-                .OrderByDescending(f => f.CreatedAt)
-                .ToPageAsync(page, limit);
-
-            var dtos = items.Select(f => f.ToFeedbackItemDto("Người thuê phòng")).ToList();
-            return ApiResponse<List<FeedbackItemDto>>.Ok(dtos, pagination: meta);
-        }
-
-        private IQueryable<Feedback> FeedbacksWithUser()
-        {
-            return _context.Feedbacks
-                .AsNoTracking()
-                .Include(f => f.User);
-        }
-
-        private async Task<Feedback?> FindPreferringOwnAsync(System.Linq.Expressions.Expression<Func<Feedback, bool>> predicate, Guid userId)
-        {
-            var query = FeedbacksWithUser().Where(predicate);
-            return await query.FirstOrDefaultAsync(fb => fb.UserId == userId)
-                ?? await query.FirstOrDefaultAsync();
+            var dtos = result.Data!.Select(f => f.ToFeedbackItemDto("Người thuê phòng")).ToList();
+            return ApiResponse<List<FeedbackItemDto>>.Ok(dtos, pagination: PaginationUtil.ToMeta(page, limit, result.Total));
         }
 
         // RoomId may be missing or a demo placeholder: derive it from the period, else use the first room
@@ -146,21 +146,27 @@ namespace DotnetBoilerplate.Infrastructure.Services.Feedbacks
         {
             if (rentalPeriodId.HasValue)
             {
-                var period = await _context.RoomRentalPeriods.FindAsync(rentalPeriodId.Value);
+                var period = await _rentalPeriodRepository.GetByIdAsync(rentalPeriodId.Value);
                 if (period != null) return period.RoomId;
             }
 
-            var firstRoom = await _context.Rooms.FirstOrDefaultAsync();
+            var firstRoom = await _roomRepository.FristOrDefaultAsync();
             return firstRoom?.Id ?? Guid.NewGuid();
         }
 
         private async Task<Guid?> FindLatestPeriodIdAsync(Guid userId, Guid roomId)
         {
-            var period = await _context.RoomRentalPeriods
-                .Where(p => p.UserId == userId && p.RoomId == roomId)
-                .OrderByDescending(p => p.StartDate)
-                .FirstOrDefaultAsync();
+            var period = await _rentalPeriodRepository.FristOrDefaultAsync(
+                new RentalPeriodByUserSpecification(userId).And(new RentalPeriodByRoomSpecification(roomId)),
+                orderBy: q => q.OrderByDescending(p => p.StartDate));
             return period?.Id;
+        }
+
+        // The user's own feedback if there is one, otherwise anyone's
+        private async Task<Feedback?> GetPreferringOwnAsync(Specification<Feedback> spec, Guid userId)
+        {
+            return await _feedbackRepository.GetFirstWithUserAsync(spec.And(new FeedbackByUserSpecification(userId)))
+                ?? await _feedbackRepository.GetFirstWithUserAsync(spec);
         }
 
         private static Guid? ParseNonEmptyGuid(string? value)

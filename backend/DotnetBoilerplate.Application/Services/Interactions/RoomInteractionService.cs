@@ -1,25 +1,32 @@
 using DotnetBoilerplate.Application.Dtos;
+using DotnetBoilerplate.Application.Repositories;
 using DotnetBoilerplate.Application.Services.CurrentUser;
-using DotnetBoilerplate.Application.Services.Interactions;
 using DotnetBoilerplate.Domain.Entities;
-using DotnetBoilerplate.Infrastructure.Migrations.Data;
 
-namespace DotnetBoilerplate.Infrastructure.Services.Interactions
+namespace DotnetBoilerplate.Application.Services.Interactions
 {
     public class RoomInteractionService : IRoomInteractionService
     {
-        private readonly DataContext _context;
+        private readonly IUnitOfWork _unitOfWork;
+        private readonly IRoomRepository _roomRepository;
+        private readonly IUserRoomInteractionRepository _interactionRepository;
         private readonly ICurrentUserService _currentUserService;
 
-        public RoomInteractionService(DataContext context, ICurrentUserService currentUserService)
+        public RoomInteractionService(
+            IUnitOfWork unitOfWork,
+            IRoomRepository roomRepository,
+            IUserRoomInteractionRepository interactionRepository,
+            ICurrentUserService currentUserService)
         {
-            _context = context;
+            _unitOfWork = unitOfWork;
+            _roomRepository = roomRepository;
+            _interactionRepository = interactionRepository;
             _currentUserService = currentUserService;
         }
 
         public async Task<ApiResponse<object>> RecordInteractionAsync(InteractionDto dto)
         {
-            var room = await _context.Rooms.FindAsync(dto.RoomId);
+            var room = await _roomRepository.GetByIdAsync(dto.RoomId);
             if (room != null)
             {
                 room.SearchCount += 1;
@@ -29,7 +36,7 @@ namespace DotnetBoilerplate.Infrastructure.Services.Interactions
             var userId = _currentUserService.CurrentUserId;
             if (userId.HasValue)
             {
-                await _context.UserRoomInteractions.AddAsync(new UserRoomInteraction
+                await _interactionRepository.AddAsync(new UserRoomInteraction
                 {
                     Id = Guid.NewGuid(),
                     UserId = userId.Value,
@@ -39,7 +46,7 @@ namespace DotnetBoilerplate.Infrastructure.Services.Interactions
                 });
             }
 
-            await _context.SaveChangesAsync();
+            await _unitOfWork.SaveChangesAsync();
             return ApiResponse<object>.Ok(new { recorded = true });
         }
     }

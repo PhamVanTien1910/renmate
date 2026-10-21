@@ -2,7 +2,7 @@ using System;
 using System.Threading.Tasks;
 using DotnetBoilerplate.Application.Dtos;
 using DotnetBoilerplate.Application.Services.Landlord;
-using DotnetBoilerplate.Application.Services.Tenant;
+using DotnetBoilerplate.Application.Services.Preorders;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DotnetBoilerplate.Api.Controllers
@@ -12,12 +12,12 @@ namespace DotnetBoilerplate.Api.Controllers
     [Route("api/preorders")]
     public class PreordersController : ControllerBase
     {
-        private readonly ITenantService _tenantService;
+        private readonly ITenantPreorderService _preorderService;
         private readonly ILandlordService _landlordService;
 
-        public PreordersController(ITenantService tenantService, ILandlordService landlordService)
+        public PreordersController(ITenantPreorderService preorderService, ILandlordService landlordService)
         {
-            _tenantService = tenantService;
+            _preorderService = preorderService;
             _landlordService = landlordService;
         }
 
@@ -61,28 +61,28 @@ namespace DotnetBoilerplate.Api.Controllers
         [HttpPost("deposit/pay")]
         public async Task<IActionResult> CreateDepositPayment([FromBody] CreatePreorderDepositDto dto)
         {
-            var result = await _tenantService.CreatePreorderDepositAsync(dto);
+            var result = await _preorderService.CreatePreorderDepositAsync(dto);
             return Ok(result);
         }
 
         [HttpGet("verify-payment")]
         public async Task<IActionResult> VerifyPayment([FromQuery] string? orderCode, [FromQuery] Guid? preorderId)
         {
-            var result = await _tenantService.VerifyPreorderPaymentAsync(orderCode, preorderId);
+            var result = await _preorderService.VerifyPreorderPaymentAsync(orderCode, preorderId);
             return Ok(result);
         }
 
         [HttpGet("{id:guid}/resume-payment")]
         public async Task<IActionResult> ResumePayment(Guid id)
         {
-            var result = await _tenantService.ResumePreorderPaymentAsync(id);
+            var result = await _preorderService.ResumePreorderPaymentAsync(id);
             return Ok(result);
         }
 
         [HttpPatch("{id:guid}/cancel")]
         public async Task<IActionResult> CancelPreorder(Guid id, [FromBody] CancelPreorderDto? body)
         {
-            var result = await _tenantService.CancelPreorderAsync(id, body?.Reason);
+            var result = await _preorderService.CancelPreorderAsync(id, body?.Reason);
             return Ok(result);
         }
 
@@ -93,7 +93,7 @@ namespace DotnetBoilerplate.Api.Controllers
             [FromQuery] string? status = null,
             [FromQuery] string? paymentStatus = null)
         {
-            var result = await _tenantService.GetMyPreordersAsync(page, limit, status, paymentStatus);
+            var result = await _preorderService.GetMyPreordersAsync(page, limit, status, paymentStatus);
             return Ok(result);
         }
     }

@@ -2,7 +2,7 @@ using DotnetBoilerplate.Application.Dtos;
 using DotnetBoilerplate.Domain.Entities;
 using DotnetBoilerplate.Domain.Enums;
 
-namespace DotnetBoilerplate.Infrastructure.Services.Common
+namespace DotnetBoilerplate.Application.Mapper
 {
     /// <summary>Entity → DTO mappings shared by the tenant-facing services.</summary>
     public static class TenantDtoMapper

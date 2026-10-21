@@ -1,5 +1,5 @@
 using DotnetBoilerplate.Application.Dtos;
-using DotnetBoilerplate.Application.Services.Tenant;
+using DotnetBoilerplate.Application.Services.Roommates;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DotnetBoilerplate.Api.Controllers
@@ -9,24 +9,26 @@ namespace DotnetBoilerplate.Api.Controllers
     [Route("api/roommate")]
     public class RoommateController : ControllerBase
     {
-        private readonly ITenantService _tenantService;
+        private readonly IRoommateService _roommateService;
+        private readonly IRoommateRatingService _ratingService;
 
-        public RoommateController(ITenantService tenantService)
+        public RoommateController(IRoommateService roommateService, IRoommateRatingService ratingService)
         {
-            _tenantService = tenantService;
+            _roommateService = roommateService;
+            _ratingService = ratingService;
         }
 
         [HttpGet("suggestions")]
         public async Task<IActionResult> GetSuggestions([FromQuery] int limit = 20)
         {
-            var result = await _tenantService.GetRoommateSuggestionsAsync(limit);
+            var result = await _roommateService.GetRoommateSuggestionsAsync(limit);
             return Ok(result);
         }
 
         [HttpGet("matches")]
         public async Task<IActionResult> GetMatches()
         {
-            var result = await _tenantService.GetRoommateMatchesAsync();
+            var result = await _roommateService.GetRoommateMatchesAsync();
             return Ok(result);
         }
 
@@ -38,7 +40,7 @@ namespace DotnetBoilerplate.Api.Controllers
             {
                 guid = parsedGuid;
             }
-            var result = await _tenantService.SendRoommateRequestAsync(guid);
+            var result = await _roommateService.SendRoommateRequestAsync(guid);
             return Ok(result);
         }
 
@@ -52,7 +54,7 @@ namespace DotnetBoilerplate.Api.Controllers
                 guid = parsedGuid;
             }
             var status = dto?.Status ?? "ACCEPTED";
-            var result = await _tenantService.UpdateRoommateMatchStatusAsync(guid, status);
+            var result = await _roommateService.UpdateRoommateMatchStatusAsync(guid, status);
             return Ok(result);
         }
 
@@ -64,7 +66,7 @@ namespace DotnetBoilerplate.Api.Controllers
             {
                 guid = parsedGuid;
             }
-            var result = await _tenantService.GetRoommateProfileAsync(guid);
+            var result = await _roommateService.GetRoommateProfileAsync(guid);
             if (!result.Success)
             {
                 return NotFound(result);
@@ -75,14 +77,14 @@ namespace DotnetBoilerplate.Api.Controllers
         [HttpGet("people-you-may-know")]
         public async Task<IActionResult> GetPeopleYouMayKnow()
         {
-            var result = await _tenantService.GetPeopleYouMayKnowAsync();
+            var result = await _roommateService.GetPeopleYouMayKnowAsync();
             return Ok(result);
         }
 
         [HttpGet("my-active-rooms")]
         public async Task<IActionResult> GetMyActiveRooms()
         {
-            var result = await _tenantService.GetMyActiveRoomsAsync();
+            var result = await _roommateService.GetMyActiveRoomsAsync();
             return Ok(result);
         }
 
@@ -94,21 +96,21 @@ namespace DotnetBoilerplate.Api.Controllers
             {
                 targetGuid = parsedGuid;
             }
-            var result = await _tenantService.InviteRoommateAsync(targetGuid, dto?.RoomId);
+            var result = await _roommateService.InviteRoommateAsync(targetGuid, dto?.RoomId);
             return Ok(result);
         }
 
         [HttpPost("experiences")]
         public async Task<IActionResult> CreateRating([FromBody] RoommateRatingDto dto)
         {
-            var result = await _tenantService.CreateRoommateRatingAsync(dto);
+            var result = await _ratingService.CreateRoommateRatingAsync(dto);
             return Ok(result);
         }
 
         [HttpGet("experiences/check")]
         public async Task<IActionResult> CheckRating([FromQuery] Guid targetId, [FromQuery] Guid rentalPeriodId)
         {
-            var result = await _tenantService.CheckRoommateRatingAsync(targetId, rentalPeriodId);
+            var result = await _ratingService.CheckRoommateRatingAsync(targetId, rentalPeriodId);
             return Ok(result);
         }
     }

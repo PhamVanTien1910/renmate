@@ -1,10 +1,11 @@
 using DotnetBoilerplate.Domain.Entities;
-using DotnetBoilerplate.Domain.Payloads;
+using DotnetBoilerplate.Domain.Specifications;
+
 namespace DotnetBoilerplate.Application.Repositories
 {
     public interface IRoommateMatchRepository : IBaseRepository<RoommateMatch>
     {
-        Task<List<RoommateMatch>> GetByUserWithUsersAsync(Guid userId);
-        Task<RoommateMatch?> GetBetweenAsync(Guid userA, Guid userB);
+        /// <summary>Newest first, with requester and target loaded.</summary>
+        Task<List<RoommateMatch>> GetWithUsersAsync(Specification<RoommateMatch> spec);
     }
 }

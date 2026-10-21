@@ -1,26 +1,39 @@
 using DotnetBoilerplate.Application.Dtos;
+using DotnetBoilerplate.Application.Repositories;
 using DotnetBoilerplate.Application.Services.CurrentUser;
 using DotnetBoilerplate.Application.Services.Payments;
-using DotnetBoilerplate.Application.Services.Preorders;
+using DotnetBoilerplate.Application.Utils;
 using DotnetBoilerplate.Domain.Entities;
 using DotnetBoilerplate.Domain.Enums;
-using DotnetBoilerplate.Infrastructure.Migrations.Data;
-using DotnetBoilerplate.Infrastructure.Services.Common;
-using Microsoft.EntityFrameworkCore;
+using DotnetBoilerplate.Domain.Specifications;
+using DotnetBoilerplate.Domain.Specifications.Preorders;
+using DotnetBoilerplate.Domain.Specifications.RentalPeriods;
 
-namespace DotnetBoilerplate.Infrastructure.Services.Preorders
+namespace DotnetBoilerplate.Application.Services.Preorders
 {
     public class TenantPreorderService : ITenantPreorderService
     {
         private const int DefaultRentalMonths = 6;
 
-        private readonly DataContext _context;
+        private readonly IUnitOfWork _unitOfWork;
+        private readonly IPreorderRepository _preorderRepository;
+        private readonly IRoomRepository _roomRepository;
+        private readonly IRoomRentalPeriodRepository _rentalPeriodRepository;
         private readonly ICurrentUserService _currentUserService;
         private readonly IPaymentLinkProvider _paymentLinkProvider;
 
-        public TenantPreorderService(DataContext context, ICurrentUserService currentUserService, IPaymentLinkProvider paymentLinkProvider)
+        public TenantPreorderService(
+            IUnitOfWork unitOfWork,
+            IPreorderRepository preorderRepository,
+            IRoomRepository roomRepository,
+            IRoomRentalPeriodRepository rentalPeriodRepository,
+            ICurrentUserService currentUserService,
+            IPaymentLinkProvider paymentLinkProvider)
         {
-            _context = context;
+            _unitOfWork = unitOfWork;
+            _preorderRepository = preorderRepository;
+            _roomRepository = roomRepository;
+            _rentalPeriodRepository = rentalPeriodRepository;
             _currentUserService = currentUserService;
             _paymentLinkProvider = paymentLinkProvider;
         }
@@ -28,7 +41,7 @@ namespace DotnetBoilerplate.Infrastructure.Services.Preorders
         public async Task<ApiResponse<PreorderResultDto>> CreatePreorderDepositAsync(CreatePreorderDepositDto dto)
         {
             var userId = _currentUserService.GetEffectiveUserId();
-            var room = await _context.Rooms.FindAsync(dto.RoomId);
+            var room = await _roomRepository.GetByIdAsync(dto.RoomId);
             if (room == null)
             {
                 return ApiResponse<PreorderResultDto>.Fail("Không tìm thấy phòng trọ");
@@ -47,8 +60,8 @@ namespace DotnetBoilerplate.Infrastructure.Services.Preorders
                 UpdatedAt = DateTime.UtcNow
             };
 
-            await _context.Preorders.AddAsync(preorder);
-            await _context.SaveChangesAsync();
+            await _preorderRepository.AddAsync(preorder);
+            await _unitOfWork.SaveChangesAsync();
 
             var result = new PreorderResultDto
             {
@@ -64,17 +77,18 @@ namespace DotnetBoilerplate.Infrastructure.Services.Preorders
         public async Task<ApiResponse<object>> VerifyPreorderPaymentAsync(string? orderCode, Guid? preorderId)
         {
             var preorder = preorderId.HasValue
-                ? await _context.Preorders.FindAsync(preorderId.Value)
-                : await _context.Preorders.OrderByDescending(p => p.CreatedAt).FirstOrDefaultAsync();
+                ? await _preorderRepository.GetByIdAsync(preorderId.Value)
+                : await _preorderRepository.FristOrDefaultAsync(orderBy: q => q.OrderByDescending(p => p.CreatedAt));
 
             if (preorder != null)
             {
                 preorder.Status = PreorderStatusEnum.CONFIRMED;
                 preorder.PaymentStatus = PreorderPaymentEnum.PAID;
                 preorder.UpdatedAt = DateTime.UtcNow;
+                _preorderRepository.Update(preorder);
 
                 await EnsureRentalPeriodAsync(preorder);
-                await _context.SaveChangesAsync();
+                await _unitOfWork.SaveChangesAsync();
             }
 
             return ApiResponse<object>.Ok(new
@@ -89,7 +103,7 @@ namespace DotnetBoilerplate.Infrastructure.Services.Preorders
 
         public async Task<ApiResponse<PreorderResultDto>> ResumePreorderPaymentAsync(Guid preorderId)
         {
-            var preorder = await _context.Preorders.FindAsync(preorderId);
+            var preorder = await _preorderRepository.GetByIdAsync(preorderId);
             if (preorder == null)
             {
                 return ApiResponse<PreorderResultDto>.Fail("Không tìm thấy đơn đặt cọc");
@@ -107,7 +121,7 @@ namespace DotnetBoilerplate.Infrastructure.Services.Preorders
 
         public async Task<ApiResponse<object>> CancelPreorderAsync(Guid preorderId, string? reason)
         {
-            var preorder = await _context.Preorders.FindAsync(preorderId);
+            var preorder = await _preorderRepository.GetByIdAsync(preorderId);
             if (preorder == null)
             {
                 return ApiResponse<object>.Fail("Không tìm thấy đơn đặt cọc");
@@ -116,7 +130,7 @@ namespace DotnetBoilerplate.Infrastructure.Services.Preorders
             preorder.Status = PreorderStatusEnum.CANCELLED;
             preorder.CancelReason = reason ?? "Người dùng tự hủy";
             preorder.UpdatedAt = DateTime.UtcNow;
-            await _context.SaveChangesAsync();
+            await _unitOfWork.SaveChangesAsync();
 
             return ApiResponse<object>.Ok(new { preorderId = preorder.Id, status = "CANCELLED" }, "Đã hủy đơn đặt cọc");
         }
@@ -124,27 +138,16 @@ namespace DotnetBoilerplate.Infrastructure.Services.Preorders
         public async Task<ApiResponse<List<MyPreorderItemDto>>> GetMyPreordersAsync(int page, int limit, string? status, string? paymentStatus)
         {
             var userId = _currentUserService.GetEffectiveUserId();
-            var query = _context.Preorders
-                .AsNoTracking()
-                .Include(p => p.Room)
-                    .ThenInclude(r => r.Rental)
-                .Where(p => p.UserId == userId);
+            (page, limit) = PaginationUtil.Normalize(page, limit);
+            Specification<Preorder> spec = new PreorderByUserSpecification(userId);
+            if (ParseFilter<PreorderStatusEnum>(status) is { } statusFilter)
+                spec = spec.And(new PreorderStatusSpecification(statusFilter));
+            if (ParseFilter<PreorderPaymentEnum>(paymentStatus) is { } paymentStatusFilter)
+                spec = spec.And(new PreorderPaymentStatusSpecification(paymentStatusFilter));
 
-            if (!string.IsNullOrWhiteSpace(status) && status != "ALL" && Enum.TryParse<PreorderStatusEnum>(status, true, out var st))
-            {
-                query = query.Where(p => p.Status == st);
-            }
+            var result = await _preorderRepository.GetPagedWithRoomAsync(spec, page, limit);
 
-            if (!string.IsNullOrWhiteSpace(paymentStatus) && paymentStatus != "ALL" && Enum.TryParse<PreorderPaymentEnum>(paymentStatus, true, out var ps))
-            {
-                query = query.Where(p => p.PaymentStatus == ps);
-            }
-
-            var (items, meta) = await query
-                .OrderByDescending(p => p.CreatedAt)
-                .ToPageAsync(page, limit);
-
-            var dtos = items.Select(p => new MyPreorderItemDto
+            var dtos = result.Data!.Select(p => new MyPreorderItemDto
             {
                 Id = p.Id,
                 UserId = p.UserId,
@@ -168,16 +171,23 @@ namespace DotnetBoilerplate.Infrastructure.Services.Preorders
                 } : null
             }).ToList();
 
-            return ApiResponse<List<MyPreorderItemDto>>.Ok(dtos, pagination: meta);
+            return ApiResponse<List<MyPreorderItemDto>>.Ok(dtos, pagination: PaginationUtil.ToMeta(page, limit, result.Total));
+        }
+
+        // "ALL" or an unknown value means no filter
+        private static TEnum? ParseFilter<TEnum>(string? value) where TEnum : struct, Enum
+        {
+            if (string.IsNullOrWhiteSpace(value) || value == "ALL") return null;
+            return Enum.TryParse<TEnum>(value, true, out var parsed) ? parsed : null;
         }
 
         // A paid preorder gives the tenant an active rental period
         private async Task EnsureRentalPeriodAsync(Preorder preorder)
         {
-            var exists = await _context.RoomRentalPeriods.AnyAsync(p => p.PreorderId == preorder.Id);
+            var exists = await _rentalPeriodRepository.ExistsAsync(new RentalPeriodByPreorderSpecification(preorder.Id));
             if (exists) return;
 
-            await _context.RoomRentalPeriods.AddAsync(new RoomRentalPeriod
+            await _rentalPeriodRepository.AddAsync(new RoomRentalPeriod
             {
                 Id = Guid.NewGuid(),
                 RoomId = preorder.RoomId,

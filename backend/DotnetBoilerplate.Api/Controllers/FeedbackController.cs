@@ -4,7 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using DotnetBoilerplate.Application.Dtos;
 using DotnetBoilerplate.Application.Services.Landlord;
-using DotnetBoilerplate.Application.Services.Tenant;
+using DotnetBoilerplate.Application.Services.Feedbacks;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DotnetBoilerplate.Api.Controllers
@@ -14,12 +14,12 @@ namespace DotnetBoilerplate.Api.Controllers
     [Route("api/feedback")]
     public class FeedbackController : ControllerBase
     {
-        private readonly ITenantService _tenantService;
+        private readonly IFeedbackService _feedbackService;
         private readonly ILandlordService _landlordService;
 
-        public FeedbackController(ITenantService tenantService, ILandlordService landlordService)
+        public FeedbackController(IFeedbackService feedbackService, ILandlordService landlordService)
         {
-            _tenantService = tenantService;
+            _feedbackService = feedbackService;
             _landlordService = landlordService;
         }
 
@@ -54,7 +54,7 @@ namespace DotnetBoilerplate.Api.Controllers
         public async Task<IActionResult> CreateFeedback([FromBody] FeedbackCreateDto? dto)
         {
             dto ??= new FeedbackCreateDto { Comment = "Phòng tốt", Rating = 5 };
-            var result = await _tenantService.CreateFeedbackAsync(dto);
+            var result = await _feedbackService.CreateFeedbackAsync(dto);
             return Ok(result);
         }
 
@@ -66,7 +66,7 @@ namespace DotnetBoilerplate.Api.Controllers
             {
                 guid = parsedGuid;
             }
-            var result = await _tenantService.GetFeedbackByRentalPeriodAsync(guid);
+            var result = await _feedbackService.GetFeedbackByRentalPeriodAsync(guid);
             return Ok(result);
         }
 
@@ -81,7 +81,7 @@ namespace DotnetBoilerplate.Api.Controllers
             {
                 guid = parsedGuid;
             }
-            var result = await _tenantService.GetRoomFeedbackAsync(guid, page, limit);
+            var result = await _feedbackService.GetRoomFeedbackAsync(guid, page, limit);
             var dtos = result.Data ?? new List<FeedbackItemDto>();
             var total = result.Pagination?.Total ?? dtos.Count;
             var totalPages = result.Pagination?.TotalPages ?? 1;

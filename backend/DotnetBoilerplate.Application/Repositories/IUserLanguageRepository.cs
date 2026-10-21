@@ -1,5 +1,6 @@
 using DotnetBoilerplate.Domain.Entities;
-using DotnetBoilerplate.Domain.Payloads;
+using DotnetBoilerplate.Domain.Specifications;
+
 namespace DotnetBoilerplate.Application.Repositories
 {
     public interface IUserLanguageRepository : IBaseRepository<UserLanguage>

@@ -1,32 +1,38 @@
 using DotnetBoilerplate.Application.Dtos;
+using DotnetBoilerplate.Application.Repositories;
 using DotnetBoilerplate.Application.Services.CurrentUser;
-using DotnetBoilerplate.Application.Services.Notifications;
-using DotnetBoilerplate.Infrastructure.Migrations.Data;
-using DotnetBoilerplate.Infrastructure.Services.Common;
-using Microsoft.EntityFrameworkCore;
+using DotnetBoilerplate.Application.Utils;
+using DotnetBoilerplate.Domain.Entities;
+using DotnetBoilerplate.Domain.Specifications;
+using DotnetBoilerplate.Domain.Specifications.Notifications;
 
-namespace DotnetBoilerplate.Infrastructure.Services.Notifications
+namespace DotnetBoilerplate.Application.Services.Notifications
 {
     public class NotificationService : INotificationService
     {
-        private readonly DataContext _context;
+        private readonly IUnitOfWork _unitOfWork;
+        private readonly INotificationRepository _notificationRepository;
         private readonly ICurrentUserService _currentUserService;
 
-        public NotificationService(DataContext context, ICurrentUserService currentUserService)
+        public NotificationService(IUnitOfWork unitOfWork, INotificationRepository notificationRepository, ICurrentUserService currentUserService)
         {
-            _context = context;
+            _unitOfWork = unitOfWork;
+            _notificationRepository = notificationRepository;
             _currentUserService = currentUserService;
         }
 
         public async Task<ApiResponse<List<NotificationItemDto>>> GetNotificationsAsync(int page, int limit)
         {
             var userId = _currentUserService.GetEffectiveUserId();
+            (page, limit) = PaginationUtil.Normalize(page, limit);
 
-            var (items, meta) = await _context.Notifications
-                .AsNoTracking()
-                .Where(n => n.UserId == userId)
-                .OrderByDescending(n => n.CreatedAt)
-                .ToPageAsync(page, limit);
+            var spec = new NotificationByUserSpecification(userId);
+            var total = await _notificationRepository.CountAsync(spec);
+            var items = await _notificationRepository.ToListAsync(
+                spec,
+                orderBy: q => q.OrderByDescending(n => n.CreatedAt),
+                page: page,
+                size: limit);
 
             var dtos = items.Select(n => new NotificationItemDto
             {
@@ -38,26 +44,24 @@ namespace DotnetBoilerplate.Infrastructure.Services.Notifications
                 CreatedAt = n.CreatedAt
             }).ToList();
 
-            return ApiResponse<List<NotificationItemDto>>.Ok(dtos, pagination: meta);
+            return ApiResponse<List<NotificationItemDto>>.Ok(dtos, pagination: PaginationUtil.ToMeta(page, limit, total));
         }
 
         public async Task<ApiResponse<int>> GetUnreadNotificationCountAsync()
         {
             var userId = _currentUserService.GetEffectiveUserId();
-            var count = await _context.Notifications
-                .AsNoTracking()
-                .CountAsync(n => n.UserId == userId && n.Status == NotificationFactory.Unread);
+            var count = await _notificationRepository.CountAsync(UnreadOf(userId));
 
             return ApiResponse<int>.Ok(count);
         }
 
         public async Task<ApiResponse<object>> MarkNotificationReadAsync(Guid id)
         {
-            var n = await _context.Notifications.FindAsync(id);
+            var n = await _notificationRepository.GetByIdAsync(id);
             if (n != null)
             {
                 n.Status = NotificationFactory.Read;
-                await _context.SaveChangesAsync();
+                await _unitOfWork.SaveChangesAsync();
             }
             return ApiResponse<object>.Ok(new { id = id.ToString(), status = NotificationFactory.Read });
         }
@@ -65,16 +69,21 @@ namespace DotnetBoilerplate.Infrastructure.Services.Notifications
         public async Task<ApiResponse<object>> MarkAllNotificationsReadAsync()
         {
             var userId = _currentUserService.GetEffectiveUserId();
-            var unread = await _context.Notifications
-                .Where(n => n.UserId == userId && n.Status == NotificationFactory.Unread)
-                .ToListAsync();
+            var unread = await _notificationRepository.ToListAsync(UnreadOf(userId));
 
             foreach (var n in unread)
             {
                 n.Status = NotificationFactory.Read;
+                _notificationRepository.Update(n);
             }
-            await _context.SaveChangesAsync();
+            await _unitOfWork.SaveChangesAsync();
             return ApiResponse<object>.Ok(new { updatedCount = unread.Count });
+        }
+
+        private static Specification<Notification> UnreadOf(Guid userId)
+        {
+            return new NotificationByUserSpecification(userId)
+                .And(new NotificationStatusSpecification(NotificationFactory.Unread));
         }
     }
 }

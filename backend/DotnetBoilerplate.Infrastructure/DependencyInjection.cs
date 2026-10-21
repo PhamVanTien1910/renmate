@@ -9,6 +9,8 @@ using Microsoft.EntityFrameworkCore;
 using DotnetBoilerplate.Application.Repositories;
 using DotnetBoilerplate.Infrastructure.Repositories;
 using DotnetBoilerplate.Infrastructure.Migrations.Data;
+using DotnetBoilerplate.Application.Services.Landlord;
+using DotnetBoilerplate.Infrastructure.Services;
 
 
 namespace DotnetBoilerplate.Infrastructure
@@ -30,9 +32,30 @@ namespace DotnetBoilerplate.Infrastructure
             services.AddScoped<IUserRepository, UserRepository>();
             services.AddScoped<IRoleRepository, RoleRepository>();
             services.AddScoped<IOrderRepositoty, OrderRepository>();
-            services.AddScoped<DotnetBoilerplate.Application.Services.Tenant.ITenantService, DotnetBoilerplate.Infrastructure.Services.TenantService>();
-            services.AddScoped<DotnetBoilerplate.Application.Services.Landlord.ILandlordService, DotnetBoilerplate.Infrastructure.Services.LandlordService>();
+            services.AddScoped<IRoomRepository, RoomRepository>();
+            services.AddScoped<IRentalRepository, RentalRepository>();
+            services.AddScoped<IAmenityRepository, AmenityRepository>();
+            services.AddScoped<IFavoriteRoomRepository, FavoriteRoomRepository>();
+            services.AddScoped<IUserRoomInteractionRepository, UserRoomInteractionRepository>();
+            services.AddScoped<ILifestyleProfileRepository, LifestyleProfileRepository>();
+            services.AddScoped<IInterestRepository, InterestRepository>();
+            services.AddScoped<IUserInterestRepository, UserInterestRepository>();
+            services.AddScoped<IUserLanguageRepository, UserLanguageRepository>();
+            services.AddScoped<IUserPreferenceRepository, UserPreferenceRepository>();
+            services.AddScoped<IUserPreferenceDistrictRepository, UserPreferenceDistrictRepository>();
+            services.AddScoped<IUserPreferenceAmenityRepository, UserPreferenceAmenityRepository>();
+            services.AddScoped<IRoommateMatchRepository, RoommateMatchRepository>();
+            services.AddScoped<IRoommateRatingRepository, RoommateRatingRepository>();
+            services.AddScoped<IPreorderRepository, PreorderRepository>();
+            services.AddScoped<IRoomRentalPeriodRepository, RoomRentalPeriodRepository>();
+            services.AddScoped<IFeedbackRepository, FeedbackRepository>();
+            services.AddScoped<IWalletRepository, WalletRepository>();
+            services.AddScoped<IWalletTransactionRepository, WalletTransactionRepository>();
+            services.AddScoped<INotificationRepository, NotificationRepository>();
+            services.AddScoped<IReportRepository, ReportRepository>();
+            services.AddScoped<ILandlordService, LandlordService>();
             return services;
         }
+
     }
 }

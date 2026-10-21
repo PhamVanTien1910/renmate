@@ -1,5 +1,5 @@
 using DotnetBoilerplate.Application.Dtos;
-using DotnetBoilerplate.Application.Services.Tenant;
+using DotnetBoilerplate.Application.Services.Reports;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DotnetBoilerplate.Api.Controllers
@@ -9,17 +9,17 @@ namespace DotnetBoilerplate.Api.Controllers
     [Route("api/reports")]
     public class ReportsController : ControllerBase
     {
-        private readonly ITenantService _tenantService;
+        private readonly IReportService _reportService;
 
-        public ReportsController(ITenantService tenantService)
+        public ReportsController(IReportService reportService)
         {
-            _tenantService = tenantService;
+            _reportService = reportService;
         }
 
         [HttpPost]
         public async Task<IActionResult> CreateReport([FromBody] CreateReportDto dto)
         {
-            var result = await _tenantService.CreateReportAsync(dto);
+            var result = await _reportService.CreateReportAsync(dto);
             return Ok(result);
         }
     }

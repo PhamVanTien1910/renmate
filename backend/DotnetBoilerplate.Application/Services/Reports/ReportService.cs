@@ -1,21 +1,21 @@
 using DotnetBoilerplate.Application.Dtos;
+using DotnetBoilerplate.Application.Repositories;
 using DotnetBoilerplate.Application.Services.CurrentUser;
-using DotnetBoilerplate.Application.Services.Reports;
 using DotnetBoilerplate.Domain.Entities;
 using DotnetBoilerplate.Domain.Enums;
-using DotnetBoilerplate.Infrastructure.Migrations.Data;
-using DotnetBoilerplate.Infrastructure.Services.Common;
 
-namespace DotnetBoilerplate.Infrastructure.Services.Reports
+namespace DotnetBoilerplate.Application.Services.Reports
 {
     public class ReportService : IReportService
     {
-        private readonly DataContext _context;
+        private readonly IUnitOfWork _unitOfWork;
+        private readonly IReportRepository _reportRepository;
         private readonly ICurrentUserService _currentUserService;
 
-        public ReportService(DataContext context, ICurrentUserService currentUserService)
+        public ReportService(IUnitOfWork unitOfWork, IReportRepository reportRepository, ICurrentUserService currentUserService)
         {
-            _context = context;
+            _unitOfWork = unitOfWork;
+            _reportRepository = reportRepository;
             _currentUserService = currentUserService;
         }
 
@@ -39,8 +39,8 @@ namespace DotnetBoilerplate.Infrastructure.Services.Reports
                 CreatedAt = DateTime.UtcNow
             };
 
-            await _context.Reports.AddAsync(report);
-            await _context.SaveChangesAsync();
+            await _reportRepository.AddAsync(report);
+            await _unitOfWork.SaveChangesAsync();
 
             return ApiResponse<object>.Ok(new { reportId = report.Id }, "Gửi báo cáo vi phạm thành công");
         }

@@ -13,7 +13,21 @@ using DotnetBoilerplate.Application.Services.CurrentUser;
 using DotnetBoilerplate.Application.Services.Users;
 using DotnetBoilerplate.Application.Services.Admin;
 using DotnetBoilerplate.Application.Services.VNPayOrder;
+using DotnetBoilerplate.Application.Services.Bookings;
+using DotnetBoilerplate.Application.Services.Catalog;
+using DotnetBoilerplate.Application.Services.Favorites;
+using DotnetBoilerplate.Application.Services.Feedbacks;
+using DotnetBoilerplate.Application.Services.Interactions;
+using DotnetBoilerplate.Application.Services.Lifestyles;
+using DotnetBoilerplate.Application.Services.Notifications;
+using DotnetBoilerplate.Application.Services.Payments;
+using DotnetBoilerplate.Application.Services.Preferences;
+using DotnetBoilerplate.Application.Services.Preorders;
+using DotnetBoilerplate.Application.Services.Rentals;
+using DotnetBoilerplate.Application.Services.Reports;
 using DotnetBoilerplate.Application.Services.Roommates;
+using DotnetBoilerplate.Application.Services.Rooms;
+using DotnetBoilerplate.Application.Services.Wallets;
 
 namespace DotnetBoilerplate.Infrastructure
 {
@@ -28,6 +42,22 @@ namespace DotnetBoilerplate.Infrastructure
             services.AddScoped<ICurrentUserService, CurrentUserService>();
             services.AddScoped<IVNPayOrderService, VNPayOrderService>();
             services.AddSingleton<ICompatibilityCalculator, CompatibilityCalculator>();
+            services.AddScoped<IPaymentLinkProvider, MockPayOsPaymentLinkProvider>();
+            services.AddScoped<ICatalogService, CatalogService>();
+            services.AddScoped<IRoomQueryService, RoomQueryService>();
+            services.AddScoped<IRentalQueryService, RentalQueryService>();
+            services.AddScoped<IFavoriteService, FavoriteService>();
+            services.AddScoped<IRoomInteractionService, RoomInteractionService>();
+            services.AddScoped<ILifestyleService, LifestyleService>();
+            services.AddScoped<IUserPreferenceService, UserPreferenceService>();
+            services.AddScoped<IRoommateService, RoommateService>();
+            services.AddScoped<IRoommateRatingService, RoommateRatingService>();
+            services.AddScoped<ITenantPreorderService, TenantPreorderService>();
+            services.AddScoped<IBookingService, BookingService>();
+            services.AddScoped<IFeedbackService, FeedbackService>();
+            services.AddScoped<IWalletService, WalletService>();
+            services.AddScoped<INotificationService, NotificationService>();
+            services.AddScoped<IReportService, ReportService>();
 
 
             var key = Encoding.ASCII.GetBytes(configuration.GetSection("JwtSettings:Secret").Value!);

@@ -1,3 +1,4 @@
+using DotnetBoilerplate.Application.Services.CurrentUser;
 using DotnetBoilerplate.Domain.Entities;
 using DotnetBoilerplate.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -10,7 +11,7 @@ namespace DotnetBoilerplate.Infrastructure.Migrations.Data
 {
     public static class DatabaseSeeder
     {
-        public static readonly Guid DemoTenantId = Guid.Parse("11111111-1111-1111-1111-111111111111");
+        public static readonly Guid DemoTenantId = CurrentUserExtensions.DemoTenantId;
         public static readonly Guid DemoLandlordId = Guid.Parse("22222222-2222-2222-2222-222222222222");
         public static readonly Guid DemoAdminId = Guid.Parse("33333333-3333-3333-3333-333333333333");
         public static readonly Guid DemoRoommate1Id = Guid.Parse("44444444-4444-4444-4444-444444444444");

@@ -6,7 +6,7 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using DotnetBoilerplate.Application.Dtos;
 using DotnetBoilerplate.Application.Services.Landlord;
-using DotnetBoilerplate.Application.Services.Tenant;
+using DotnetBoilerplate.Application.Services.Rentals;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DotnetBoilerplate.Api.Controllers
@@ -16,12 +16,12 @@ namespace DotnetBoilerplate.Api.Controllers
     [Route("api/rentals")]
     public class RentalsController : ControllerBase
     {
-        private readonly ITenantService _tenantService;
+        private readonly IRentalQueryService _rentalQueryService;
         private readonly ILandlordService _landlordService;
 
-        public RentalsController(ITenantService tenantService, ILandlordService landlordService)
+        public RentalsController(IRentalQueryService rentalQueryService, ILandlordService landlordService)
         {
-            _tenantService = tenantService;
+            _rentalQueryService = rentalQueryService;
             _landlordService = landlordService;
         }
 
@@ -158,7 +158,7 @@ namespace DotnetBoilerplate.Api.Controllers
         [HttpGet("/api/public/rentals")]
         public async Task<IActionResult> GetRentals([FromQuery] RentalFilterDto filter)
         {
-            var result = await _tenantService.GetRentalsAsync(filter);
+            var result = await _rentalQueryService.GetRentalsAsync(filter);
             return Ok(result);
         }
 
@@ -174,7 +174,7 @@ namespace DotnetBoilerplate.Api.Controllers
                 return Ok(landlordResult);
             }
 
-            var result = await _tenantService.GetRentalByIdAsync(id);
+            var result = await _rentalQueryService.GetRentalByIdAsync(id);
             if (!result.Success)
             {
                 return NotFound(result);
@@ -186,7 +186,7 @@ namespace DotnetBoilerplate.Api.Controllers
         [HttpGet("/api/public/landlord/{userId:guid}")]
         public async Task<IActionResult> GetLandlordProfile(Guid userId)
         {
-            var result = await _tenantService.GetLandlordProfileAsync(userId);
+            var result = await _rentalQueryService.GetLandlordProfileAsync(userId);
             if (!result.Success)
             {
                 return NotFound(result);

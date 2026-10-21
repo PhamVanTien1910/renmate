@@ -1,4 +1,5 @@
 using DotnetBoilerplate.Domain.Entities;
+using DotnetBoilerplate.Domain.Specifications;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,10 +10,8 @@ namespace DotnetBoilerplate.Application.Repositories
 {
     public interface IUserRepository : IBaseRepository<User>
     {
-        Task<List<User>> GetActiveTenantsWithLifestyleAsync(Guid excludeUserId, int take);
-        Task<User?> GetWithProfileAsync(Guid userId);
-        /// <summary>First user with lifestyle & preference loaded, optionally excluding one user.</summary>
-        Task<User?> GetFirstWithProfileAsync(Guid? excludeUserId = null);
-        Task<User?> GetFirstOtherThanAsync(Guid userId);
+        Task<List<User>> GetWithLifestyleAsync(Specification<User> spec, int take);
+        /// <summary>First matching user with lifestyle & preference loaded.</summary>
+        Task<User?> GetFirstWithProfileAsync(Specification<User>? spec = null);
     }
 }

@@ -1,7 +1,7 @@
 using DotnetBoilerplate.Application.Dtos;
 using DotnetBoilerplate.Application.Services.Payments;
 
-namespace DotnetBoilerplate.Infrastructure.Services.Payments
+namespace DotnetBoilerplate.Application.Services.Payments
 {
     /// <summary>
     /// Mock PayOS link provider for demo & development: returns links that land directly on the

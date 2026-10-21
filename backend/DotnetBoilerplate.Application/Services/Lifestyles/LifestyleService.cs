@@ -1,42 +1,42 @@
 using DotnetBoilerplate.Application.Dtos;
+using DotnetBoilerplate.Application.Repositories;
 using DotnetBoilerplate.Application.Services.CurrentUser;
-using DotnetBoilerplate.Application.Services.Lifestyles;
 using DotnetBoilerplate.Domain.Entities;
-using DotnetBoilerplate.Infrastructure.Migrations.Data;
-using DotnetBoilerplate.Infrastructure.Services.Common;
-using Microsoft.EntityFrameworkCore;
+using DotnetBoilerplate.Domain.Specifications.Lifestyles;
 
-namespace DotnetBoilerplate.Infrastructure.Services.Lifestyles
+namespace DotnetBoilerplate.Application.Services.Lifestyles
 {
     public class LifestyleService : ILifestyleService
     {
-        private readonly DataContext _context;
+        private readonly IUnitOfWork _unitOfWork;
+        private readonly ILifestyleProfileRepository _lifestyleProfileRepository;
+        private readonly IInterestRepository _interestRepository;
+        private readonly IUserInterestRepository _userInterestRepository;
+        private readonly IUserLanguageRepository _userLanguageRepository;
         private readonly ICurrentUserService _currentUserService;
 
-        public LifestyleService(DataContext context, ICurrentUserService currentUserService)
+        public LifestyleService(
+            IUnitOfWork unitOfWork,
+            ILifestyleProfileRepository lifestyleProfileRepository,
+            IInterestRepository interestRepository,
+            IUserInterestRepository userInterestRepository,
+            IUserLanguageRepository userLanguageRepository,
+            ICurrentUserService currentUserService)
         {
-            _context = context;
+            _unitOfWork = unitOfWork;
+            _lifestyleProfileRepository = lifestyleProfileRepository;
+            _interestRepository = interestRepository;
+            _userInterestRepository = userInterestRepository;
+            _userLanguageRepository = userLanguageRepository;
             _currentUserService = currentUserService;
         }
 
         public async Task<ApiResponse<LifestyleProfileDto>> GetLifestyleAsync()
         {
             var userId = _currentUserService.GetEffectiveUserId();
-            var p = await _context.LifestyleProfiles
-                .AsNoTracking()
-                .FirstOrDefaultAsync(l => l.UserId == userId);
-
-            var interests = await _context.UserInterests
-                .AsNoTracking()
-                .Where(ui => ui.UserId == userId)
-                .Select(ui => ui.Interest.Name)
-                .ToListAsync();
-
-            var languages = await _context.UserLanguages
-                .AsNoTracking()
-                .Where(ul => ul.UserId == userId)
-                .Select(ul => ul.Language.Code)
-                .ToListAsync();
+            var p = await _lifestyleProfileRepository.FristOrDefaultAsync(new LifestyleProfileByUserSpecification(userId));
+            var interests = await _userInterestRepository.GetInterestNamesAsync(userId);
+            var languages = await _userLanguageRepository.GetLanguageCodesAsync(userId);
 
             if (p == null)
             {
@@ -79,21 +79,25 @@ namespace DotnetBoilerplate.Infrastructure.Services.Lifestyles
         public async Task<ApiResponse<LifestyleProfileDto>> UpsertLifestyleAsync(LifestyleProfileDto dto)
         {
             var userId = _currentUserService.GetEffectiveUserId();
-            var p = await _context.LifestyleProfiles.FirstOrDefaultAsync(l => l.UserId == userId);
+            var p = await _lifestyleProfileRepository.FristOrDefaultAsync(new LifestyleProfileByUserSpecification(userId));
             if (p == null)
             {
                 p = new LifestyleProfile { Id = Guid.NewGuid(), UserId = userId };
-                await _context.LifestyleProfiles.AddAsync(p);
+                ApplyProfile(p, dto);
+                await _lifestyleProfileRepository.AddAsync(p);
             }
-
-            ApplyProfile(p, dto);
+            else
+            {
+                ApplyProfile(p, dto);
+                _lifestyleProfileRepository.Update(p);
+            }
 
             if (dto.Interests != null)
             {
                 await SyncInterestsAsync(userId, dto.Interests);
             }
 
-            await _context.SaveChangesAsync();
+            await _unitOfWork.SaveChangesAsync();
             return await GetLifestyleAsync();
         }
 
@@ -125,18 +129,21 @@ namespace DotnetBoilerplate.Infrastructure.Services.Lifestyles
 
         private async Task SyncInterestsAsync(Guid userId, IEnumerable<string> interestNames)
         {
-            var current = await _context.UserInterests.Where(ui => ui.UserId == userId).ToListAsync();
-            _context.UserInterests.RemoveRange(current);
+            var current = await _userInterestRepository.ToListAsync(new UserInterestByUserSpecification(userId));
+            foreach (var userInterest in current)
+            {
+                _userInterestRepository.Delete(userInterest);
+            }
 
             foreach (var name in interestNames)
             {
-                var interest = await _context.Interests.FirstOrDefaultAsync(i => i.Name == name);
+                var interest = await _interestRepository.FristOrDefaultAsync(new InterestByNameSpecification(name));
                 if (interest == null)
                 {
                     interest = new Interest { Id = Guid.NewGuid(), Name = name };
-                    await _context.Interests.AddAsync(interest);
+                    await _interestRepository.AddAsync(interest);
                 }
-                await _context.UserInterests.AddAsync(new UserInterest { UserId = userId, InterestId = interest.Id });
+                await _userInterestRepository.AddAsync(new UserInterest { UserId = userId, InterestId = interest.Id });
             }
         }
     }

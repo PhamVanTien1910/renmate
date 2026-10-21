@@ -1,5 +1,5 @@
 using DotnetBoilerplate.Application.Dtos;
-using DotnetBoilerplate.Application.Services.Tenant;
+using DotnetBoilerplate.Application.Services.Wallets;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DotnetBoilerplate.Api.Controllers
@@ -9,17 +9,17 @@ namespace DotnetBoilerplate.Api.Controllers
     [Route("api/wallet")]
     public class WalletController : ControllerBase
     {
-        private readonly ITenantService _tenantService;
+        private readonly IWalletService _walletService;
 
-        public WalletController(ITenantService tenantService)
+        public WalletController(IWalletService walletService)
         {
-            _tenantService = tenantService;
+            _walletService = walletService;
         }
 
         [HttpGet]
         public async Task<IActionResult> GetMyWallet()
         {
-            var result = await _tenantService.GetMyWalletAsync();
+            var result = await _walletService.GetMyWalletAsync();
             return Ok(result);
         }
 
@@ -29,21 +29,21 @@ namespace DotnetBoilerplate.Api.Controllers
             [FromQuery] int limit = 10,
             [FromQuery] string? type = null)
         {
-            var result = await _tenantService.GetWalletTransactionsAsync(page, limit, type);
+            var result = await _walletService.GetWalletTransactionsAsync(page, limit, type);
             return Ok(result);
         }
 
         [HttpPost("deposit")]
         public async Task<IActionResult> Deposit([FromBody] WalletDepositDto dto)
         {
-            var result = await _tenantService.DepositWalletAsync(dto);
+            var result = await _walletService.DepositWalletAsync(dto);
             return Ok(result);
         }
 
         [HttpGet("verify-deposit")]
         public async Task<IActionResult> VerifyDeposit([FromQuery] string orderCode)
         {
-            var result = await _tenantService.VerifyWalletDepositAsync(orderCode);
+            var result = await _walletService.VerifyWalletDepositAsync(orderCode);
             return Ok(result);
         }
     }

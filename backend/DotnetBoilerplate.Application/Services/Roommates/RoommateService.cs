@@ -1,26 +1,50 @@
 using DotnetBoilerplate.Application.Dtos;
+using DotnetBoilerplate.Application.Mapper;
+using DotnetBoilerplate.Application.Repositories;
 using DotnetBoilerplate.Application.Services.CurrentUser;
-using DotnetBoilerplate.Application.Services.Roommates;
+using DotnetBoilerplate.Application.Utils;
 using DotnetBoilerplate.Domain.Entities;
 using DotnetBoilerplate.Domain.Enums;
-using DotnetBoilerplate.Infrastructure.Migrations.Data;
-using DotnetBoilerplate.Infrastructure.Services.Common;
-using Microsoft.EntityFrameworkCore;
+using DotnetBoilerplate.Domain.Specifications.Lifestyles;
+using DotnetBoilerplate.Domain.Specifications.RentalPeriods;
+using DotnetBoilerplate.Domain.Specifications.Roommates;
+using DotnetBoilerplate.Domain.Specifications.Users;
 
-namespace DotnetBoilerplate.Infrastructure.Services.Roommates
+namespace DotnetBoilerplate.Application.Services.Roommates
 {
     public class RoommateService : IRoommateService
     {
         private const int PeopleYouMayKnowLimit = 6;
         private const string DefaultOccupation = "Sinh viên / Người đi làm";
 
-        private readonly DataContext _context;
+        private readonly IUnitOfWork _unitOfWork;
+        private readonly IUserRepository _userRepository;
+        private readonly ILifestyleProfileRepository _lifestyleProfileRepository;
+        private readonly IRoommateMatchRepository _matchRepository;
+        private readonly IRoomRepository _roomRepository;
+        private readonly IRoomRentalPeriodRepository _rentalPeriodRepository;
+        private readonly INotificationRepository _notificationRepository;
         private readonly ICurrentUserService _currentUserService;
         private readonly ICompatibilityCalculator _compatibilityCalculator;
 
-        public RoommateService(DataContext context, ICurrentUserService currentUserService, ICompatibilityCalculator compatibilityCalculator)
+        public RoommateService(
+            IUnitOfWork unitOfWork,
+            IUserRepository userRepository,
+            ILifestyleProfileRepository lifestyleProfileRepository,
+            IRoommateMatchRepository matchRepository,
+            IRoomRepository roomRepository,
+            IRoomRentalPeriodRepository rentalPeriodRepository,
+            INotificationRepository notificationRepository,
+            ICurrentUserService currentUserService,
+            ICompatibilityCalculator compatibilityCalculator)
         {
-            _context = context;
+            _unitOfWork = unitOfWork;
+            _userRepository = userRepository;
+            _lifestyleProfileRepository = lifestyleProfileRepository;
+            _matchRepository = matchRepository;
+            _roomRepository = roomRepository;
+            _rentalPeriodRepository = rentalPeriodRepository;
+            _notificationRepository = notificationRepository;
             _currentUserService = currentUserService;
             _compatibilityCalculator = compatibilityCalculator;
         }
@@ -28,14 +52,12 @@ namespace DotnetBoilerplate.Infrastructure.Services.Roommates
         public async Task<ApiResponse<List<RoommateSuggestionDto>>> GetRoommateSuggestionsAsync(int limit)
         {
             var userId = _currentUserService.GetEffectiveUserId();
-            var otherUsers = await _context.Users
-                .AsNoTracking()
-                .Include(u => u.LifestyleProfile)
-                .Where(u => u.Id != userId && u.Role == UserRoleEnum.TENANT && u.Status == UserStatusEnum.ACTIVE)
-                .Take(Math.Max(1, limit))
-                .ToListAsync();
-
-            var currentProfile = await GetLifestyleProfileAsync(userId);
+            var otherUsers = await _userRepository.GetWithLifestyleAsync(
+                new UserNotIdSpecification(userId)
+                    .And(new UserRoleIdSpecification(UserRoleEnum.TENANT))
+                    .And(new UserStatusSpecification(UserStatusEnum.ACTIVE)),
+                Math.Max(1, limit));
+            var currentProfile = await _lifestyleProfileRepository.FristOrDefaultAsync(new LifestyleProfileByUserSpecification(userId));
 
             var suggestions = otherUsers
                 .Select(u => ToSuggestionDto(
@@ -59,19 +81,19 @@ namespace DotnetBoilerplate.Infrastructure.Services.Roommates
             var currentUserId = _currentUserService.GetEffectiveUserId();
 
             var user = userId != Guid.Empty
-                ? await UsersWithProfile().FirstOrDefaultAsync(u => u.Id == userId)
+                ? await _userRepository.GetFirstWithProfileAsync(new UserIdSpecification(userId))
                 : null;
 
             // Fallback so the profile page always has something to render in demo mode
-            user ??= await UsersWithProfile().FirstOrDefaultAsync(u => u.Id != currentUserId)
-                  ?? await UsersWithProfile().FirstOrDefaultAsync();
+            user ??= await _userRepository.GetFirstWithProfileAsync(new UserNotIdSpecification(currentUserId))
+                  ?? await _userRepository.GetFirstWithProfileAsync();
 
             if (user == null)
             {
                 return ApiResponse<RoommateSuggestionDto>.Fail("Không tìm thấy hồ sơ người dùng");
             }
 
-            var myProfile = await GetLifestyleProfileAsync(currentUserId);
+            var myProfile = await _lifestyleProfileRepository.FristOrDefaultAsync(new LifestyleProfileByUserSpecification(currentUserId));
             var dto = ToSuggestionDto(
                 user,
                 _compatibilityCalculator.Calculate(myProfile, user.LifestyleProfile),
@@ -84,13 +106,7 @@ namespace DotnetBoilerplate.Infrastructure.Services.Roommates
         public async Task<ApiResponse<List<RoommateMatchDto>>> GetRoommateMatchesAsync()
         {
             var userId = _currentUserService.GetEffectiveUserId();
-            var matches = await _context.RoommateMatches
-                .AsNoTracking()
-                .Include(m => m.Requester)
-                .Include(m => m.Target)
-                .Where(m => m.RequesterId == userId || m.TargetId == userId)
-                .OrderByDescending(m => m.CreatedAt)
-                .ToListAsync();
+            var matches = await _matchRepository.GetWithUsersAsync(new RoommateMatchInvolvingUserSpecification(userId));
 
             var dtos = matches.Select(m =>
             {
@@ -130,17 +146,17 @@ namespace DotnetBoilerplate.Infrastructure.Services.Roommates
                 targetId = await ResolveFallbackTargetAsync(userId);
             }
 
-            var existing = await FindMatchBetweenAsync(userId, targetId);
+            var existing = await _matchRepository.FristOrDefaultAsync(new RoommateMatchBetweenUsersSpecification(userId, targetId));
             if (existing != null)
             {
                 return ApiResponse<object>.Ok(new { matchId = existing.Id, status = existing.Status.ToString() }, "Yêu cầu đã tồn tại");
             }
 
             var match = NewPendingMatch(userId, targetId, 85.0m);
-            await _context.RoommateMatches.AddAsync(match);
+            await _matchRepository.AddAsync(match);
 
-            var sender = await _context.Users.FindAsync(userId);
-            await _context.Notifications.AddAsync(NotificationFactory.Create(
+            var sender = await _userRepository.GetByIdAsync(userId);
+            await _notificationRepository.AddAsync(NotificationFactory.Create(
                 targetId,
                 "Lời mời ghép phòng mới",
                 $"{sender?.FullName ?? "Một người dùng"} vừa gửi lời mời kết nối ở ghép với bạn.",
@@ -148,13 +164,13 @@ namespace DotnetBoilerplate.Infrastructure.Services.Roommates
                 "ROOMMATE_MATCH",
                 match.Id));
 
-            await _context.SaveChangesAsync();
+            await _unitOfWork.SaveChangesAsync();
             return ApiResponse<object>.Ok(new { matchId = match.Id, status = "PENDING" }, "Gửi lời mời ghép phòng thành công");
         }
 
         public async Task<ApiResponse<object>> UpdateRoommateMatchStatusAsync(Guid matchId, string status)
         {
-            var match = await _context.RoommateMatches.FindAsync(matchId);
+            var match = await _matchRepository.GetByIdAsync(matchId);
             if (match == null)
             {
                 return ApiResponse<object>.Fail("Không tìm thấy yêu cầu ghép phòng");
@@ -167,33 +183,20 @@ namespace DotnetBoilerplate.Infrastructure.Services.Roommates
 
             match.Status = matchStatus;
             match.UpdatedAt = DateTime.UtcNow;
-            await _context.SaveChangesAsync();
+            await _unitOfWork.SaveChangesAsync();
             return ApiResponse<object>.Ok(new { matchId = match.Id, status = match.Status.ToString() }, "Cập nhật trạng thái thành công");
         }
 
         public async Task<ApiResponse<List<ActiveRoomItemDto>>> GetMyActiveRoomsAsync()
         {
             var userId = _currentUserService.GetEffectiveUserId();
-            var activePeriods = await _context.RoomRentalPeriods
-                .AsNoTracking()
-                .Include(p => p.Room)
-                    .ThenInclude(r => r.Rental)
-                        .ThenInclude(ren => ren.Location)
-                .Include(p => p.Room)
-                    .ThenInclude(r => r.Images)
-                .Where(p => p.UserId == userId && p.Status == RentalPeriodStatusEnum.ACTIVE)
-                .ToListAsync();
+            var activePeriods = await _rentalPeriodRepository.GetWithRoomDetailsAsync(
+                new RentalPeriodByUserSpecification(userId).And(new RentalPeriodActiveSpecification()));
 
             if (activePeriods.Count == 0)
             {
                 // Fallback to any rooms so the user can always test inviting a roommate
-                var fallbackRooms = await _context.Rooms
-                    .AsNoTracking()
-                    .Include(r => r.Rental)
-                        .ThenInclude(ren => ren.Location)
-                    .Include(r => r.Images)
-                    .Take(3)
-                    .ToListAsync();
+                var fallbackRooms = await _roomRepository.GetWithLocationAndImagesAsync(3);
 
                 var fallbackList = fallbackRooms.Select(r => ToActiveRoomItemDto(
                     r,
@@ -217,7 +220,7 @@ namespace DotnetBoilerplate.Infrastructure.Services.Roommates
         public async Task<ApiResponse<object>> InviteRoommateAsync(Guid targetUserId, string? roomIdStr)
         {
             var userId = _currentUserService.GetEffectiveUserId();
-            var sender = await _context.Users.FindAsync(userId);
+            var sender = await _userRepository.GetByIdAsync(userId);
 
             if (targetUserId == Guid.Empty)
             {
@@ -228,9 +231,9 @@ namespace DotnetBoilerplate.Infrastructure.Services.Roommates
                 ? parsedRoomId
                 : await ResolveFallbackRoomIdAsync(userId);
 
-            var room = await _context.Rooms.FindAsync(roomId);
+            var room = await _roomRepository.GetByIdAsync(roomId);
 
-            await _context.Notifications.AddAsync(NotificationFactory.Create(
+            await _notificationRepository.AddAsync(NotificationFactory.Create(
                 targetUserId,
                 "Lời mời vào ở cùng phòng",
                 $"{sender?.FullName ?? "Bạn của bạn"} vừa mời bạn ở ghép tại phòng: {room?.Title ?? "Phòng trọ"}.",
@@ -239,62 +242,42 @@ namespace DotnetBoilerplate.Infrastructure.Services.Roommates
                 roomId));
 
             // Also create or reset the RoommateMatch so its status becomes PENDING
-            var match = await FindMatchBetweenAsync(userId, targetUserId);
+            var match = await _matchRepository.FristOrDefaultAsync(new RoommateMatchBetweenUsersSpecification(userId, targetUserId));
             if (match == null)
             {
                 match = NewPendingMatch(userId, targetUserId, 90.0m);
-                await _context.RoommateMatches.AddAsync(match);
+                await _matchRepository.AddAsync(match);
             }
             else
             {
                 match.Status = MatchStatusEnum.PENDING;
                 match.UpdatedAt = DateTime.UtcNow;
+                _matchRepository.Update(match);
             }
 
-            await _context.SaveChangesAsync();
+            await _unitOfWork.SaveChangesAsync();
             return ApiResponse<object>.Ok(new { invited = true, roomId = roomId, matchId = match.Id }, "Đã gửi lời mời ở ghép thành công");
-        }
-
-        private IQueryable<User> UsersWithProfile()
-        {
-            return _context.Users
-                .AsNoTracking()
-                .Include(u => u.LifestyleProfile)
-                .Include(u => u.Preference);
-        }
-
-        private Task<LifestyleProfile?> GetLifestyleProfileAsync(Guid userId)
-        {
-            return _context.LifestyleProfiles.AsNoTracking().FirstOrDefaultAsync(l => l.UserId == userId);
-        }
-
-        private Task<RoommateMatch?> FindMatchBetweenAsync(Guid userA, Guid userB)
-        {
-            return _context.RoommateMatches.FirstOrDefaultAsync(m =>
-                (m.RequesterId == userA && m.TargetId == userB) ||
-                (m.RequesterId == userB && m.TargetId == userA));
         }
 
         private async Task<Guid> ResolveFallbackTargetAsync(Guid userId)
         {
-            var other = await _context.Users.FirstOrDefaultAsync(u => u.Id != userId);
+            var other = await _userRepository.FristOrDefaultAsync(new UserNotIdSpecification(userId));
             return other?.Id ?? Guid.NewGuid();
         }
 
         // User's latest rented room, or the first room in the database
         private async Task<Guid> ResolveFallbackRoomIdAsync(Guid userId)
         {
-            var latestPeriod = await _context.RoomRentalPeriods
-                .Where(p => p.UserId == userId)
-                .OrderByDescending(p => p.StartDate)
-                .FirstOrDefaultAsync();
+            var latestPeriod = await _rentalPeriodRepository.FristOrDefaultAsync(
+                new RentalPeriodByUserSpecification(userId),
+                orderBy: q => q.OrderByDescending(p => p.StartDate));
 
             if (latestPeriod != null)
             {
                 return latestPeriod.RoomId;
             }
 
-            var firstRoom = await _context.Rooms.FirstOrDefaultAsync();
+            var firstRoom = await _roomRepository.FristOrDefaultAsync();
             return firstRoom?.Id ?? Guid.NewGuid();
         }
 

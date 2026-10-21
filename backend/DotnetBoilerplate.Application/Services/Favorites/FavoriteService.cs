@@ -1,38 +1,30 @@
 using DotnetBoilerplate.Application.Dtos;
+using DotnetBoilerplate.Application.Mapper;
+using DotnetBoilerplate.Application.Repositories;
 using DotnetBoilerplate.Application.Services.CurrentUser;
-using DotnetBoilerplate.Application.Services.Favorites;
 using DotnetBoilerplate.Domain.Entities;
 using DotnetBoilerplate.Domain.Enums;
-using DotnetBoilerplate.Infrastructure.Migrations.Data;
-using DotnetBoilerplate.Infrastructure.Services.Common;
-using Microsoft.EntityFrameworkCore;
+using DotnetBoilerplate.Domain.Specifications.Favorites;
 
-namespace DotnetBoilerplate.Infrastructure.Services.Favorites
+namespace DotnetBoilerplate.Application.Services.Favorites
 {
     public class FavoriteService : IFavoriteService
     {
-        private readonly DataContext _context;
+        private readonly IUnitOfWork _unitOfWork;
+        private readonly IFavoriteRoomRepository _favoriteRoomRepository;
         private readonly ICurrentUserService _currentUserService;
 
-        public FavoriteService(DataContext context, ICurrentUserService currentUserService)
+        public FavoriteService(IUnitOfWork unitOfWork, IFavoriteRoomRepository favoriteRoomRepository, ICurrentUserService currentUserService)
         {
-            _context = context;
+            _unitOfWork = unitOfWork;
+            _favoriteRoomRepository = favoriteRoomRepository;
             _currentUserService = currentUserService;
         }
 
         public async Task<ApiResponse<List<FavoriteItemDto>>> GetMyFavoritesAsync()
         {
             var userId = _currentUserService.GetEffectiveUserId();
-            var favorites = await _context.FavoriteRooms
-                .AsNoTracking()
-                .Include(f => f.Room)
-                    .ThenInclude(r => r.Rental)
-                        .ThenInclude(ren => ren.Location)
-                .Include(f => f.Room)
-                    .ThenInclude(r => r.Images)
-                .Where(f => f.UserId == userId)
-                .OrderByDescending(f => f.CreatedAt)
-                .ToListAsync();
+            var favorites = await _favoriteRoomRepository.GetWithRoomAsync(new FavoriteRoomByUserSpecification(userId));
 
             var dtos = favorites.Select(f => new FavoriteItemDto
             {
@@ -58,28 +50,23 @@ namespace DotnetBoilerplate.Infrastructure.Services.Favorites
         public async Task<ApiResponse<List<string>>> GetFavoriteIdsAsync()
         {
             var userId = _currentUserService.GetEffectiveUserId();
-            var ids = await _context.FavoriteRooms
-                .AsNoTracking()
-                .Where(f => f.UserId == userId)
-                .Select(f => f.RoomId.ToString())
-                .ToListAsync();
-
-            return ApiResponse<List<string>>.Ok(ids);
+            var favorites = await _favoriteRoomRepository.ToListAsync(new FavoriteRoomByUserSpecification(userId));
+            return ApiResponse<List<string>>.Ok(favorites.Select(f => f.RoomId.ToString()).ToList());
         }
 
         public async Task<ApiResponse<object>> AddFavoriteAsync(Guid roomId)
         {
             var userId = _currentUserService.GetEffectiveUserId();
-            var exists = await _context.FavoriteRooms.AnyAsync(f => f.UserId == userId && f.RoomId == roomId);
+            var exists = await _favoriteRoomRepository.ExistsAsync(new FavoriteRoomByUserAndRoomSpecification(userId, roomId));
             if (!exists)
             {
-                await _context.FavoriteRooms.AddAsync(new FavoriteRoom
+                await _favoriteRoomRepository.AddAsync(new FavoriteRoom
                 {
                     UserId = userId,
                     RoomId = roomId,
                     CreatedAt = DateTime.UtcNow
                 });
-                await _context.SaveChangesAsync();
+                await _unitOfWork.SaveChangesAsync();
             }
 
             return ApiResponse<object>.Ok(new { roomId = roomId.ToString() });
@@ -88,11 +75,11 @@ namespace DotnetBoilerplate.Infrastructure.Services.Favorites
         public async Task<ApiResponse<object>> RemoveFavoriteAsync(Guid roomId)
         {
             var userId = _currentUserService.GetEffectiveUserId();
-            var item = await _context.FavoriteRooms.FirstOrDefaultAsync(f => f.UserId == userId && f.RoomId == roomId);
+            var item = await _favoriteRoomRepository.FristOrDefaultAsync(new FavoriteRoomByUserAndRoomSpecification(userId, roomId));
             if (item != null)
             {
-                _context.FavoriteRooms.Remove(item);
-                await _context.SaveChangesAsync();
+                _favoriteRoomRepository.Delete(item);
+                await _unitOfWork.SaveChangesAsync();
             }
 
             return ApiResponse<object>.Ok(new { roomId = roomId.ToString() });

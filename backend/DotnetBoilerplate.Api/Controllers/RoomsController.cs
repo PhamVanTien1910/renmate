@@ -2,7 +2,9 @@ using System;
 using System.Threading.Tasks;
 using DotnetBoilerplate.Application.Dtos;
 using DotnetBoilerplate.Application.Services.Landlord;
-using DotnetBoilerplate.Application.Services.Tenant;
+using DotnetBoilerplate.Application.Services.Bookings;
+using DotnetBoilerplate.Application.Services.Catalog;
+using DotnetBoilerplate.Application.Services.Rooms;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DotnetBoilerplate.Api.Controllers
@@ -12,12 +14,16 @@ namespace DotnetBoilerplate.Api.Controllers
     [Route("api/rooms")]
     public class RoomsController : ControllerBase
     {
-        private readonly ITenantService _tenantService;
+        private readonly IRoomQueryService _roomQueryService;
+        private readonly ICatalogService _catalogService;
+        private readonly IBookingService _bookingService;
         private readonly ILandlordService _landlordService;
 
-        public RoomsController(ITenantService tenantService, ILandlordService landlordService)
+        public RoomsController(IRoomQueryService roomQueryService, ICatalogService catalogService, IBookingService bookingService, ILandlordService landlordService)
         {
-            _tenantService = tenantService;
+            _roomQueryService = roomQueryService;
+            _catalogService = catalogService;
+            _bookingService = bookingService;
             _landlordService = landlordService;
         }
 
@@ -34,7 +40,7 @@ namespace DotnetBoilerplate.Api.Controllers
                 return Ok(landlordRooms);
             }
 
-            var result = await _tenantService.GetRoomsAsync(filter);
+            var result = await _roomQueryService.GetRoomsAsync(filter);
             return Ok(result);
         }
 
@@ -74,21 +80,21 @@ namespace DotnetBoilerplate.Api.Controllers
         [HttpGet("amenities")]
         public async Task<IActionResult> GetAmenities()
         {
-            var result = await _tenantService.GetAmenitiesAsync();
+            var result = await _catalogService.GetAmenitiesAsync();
             return Ok(result);
         }
 
         [HttpGet("my-bookings")]
         public async Task<IActionResult> GetMyBookings()
         {
-            var result = await _tenantService.GetMyBookingsAsync();
+            var result = await _bookingService.GetMyBookingsAsync();
             return Ok(result);
         }
 
         [HttpGet("rental-periods/{rentalPeriodId:guid}/landlord-peer")]
         public async Task<IActionResult> GetLandlordPeer(Guid rentalPeriodId)
         {
-            var result = await _tenantService.GetLandlordPeerAsync(rentalPeriodId);
+            var result = await _bookingService.GetLandlordPeerAsync(rentalPeriodId);
             return Ok(result);
         }
 
@@ -102,7 +108,7 @@ namespace DotnetBoilerplate.Api.Controllers
                 return Ok(landlordRoom);
             }
 
-            var result = await _tenantService.GetRoomByIdAsync(id);
+            var result = await _roomQueryService.GetRoomByIdAsync(id);
             if (!result.Success)
             {
                 return NotFound(result);
@@ -114,7 +120,7 @@ namespace DotnetBoilerplate.Api.Controllers
         [HttpGet("/api/public/room-types")]
         public async Task<IActionResult> GetRoomTypes()
         {
-            var result = await _tenantService.GetRoomTypesAsync();
+            var result = await _catalogService.GetRoomTypesAsync();
             return Ok(result);
         }
 
@@ -122,7 +128,7 @@ namespace DotnetBoilerplate.Api.Controllers
         [HttpGet("/api/public/site-config")]
         public async Task<IActionResult> GetSiteConfig()
         {
-            var result = await _tenantService.GetSiteConfigAsync();
+            var result = await _catalogService.GetSiteConfigAsync();
             return Ok(result);
         }
     }
