@@ -13,6 +13,7 @@ using DotnetBoilerplate.Application.Services.CurrentUser;
 using DotnetBoilerplate.Application.Services.Users;
 using DotnetBoilerplate.Application.Services.Admin;
 using DotnetBoilerplate.Application.Services.VNPayOrder;
+using DotnetBoilerplate.Application.Services.Roommates;
 
 namespace DotnetBoilerplate.Infrastructure
 {
@@ -26,6 +27,7 @@ namespace DotnetBoilerplate.Infrastructure
             services.AddScoped<IAdminService, AdminService>();
             services.AddScoped<ICurrentUserService, CurrentUserService>();
             services.AddScoped<IVNPayOrderService, VNPayOrderService>();
+            services.AddSingleton<ICompatibilityCalculator, CompatibilityCalculator>();
 
 
             var key = Encoding.ASCII.GetBytes(configuration.GetSection("JwtSettings:Secret").Value!);
