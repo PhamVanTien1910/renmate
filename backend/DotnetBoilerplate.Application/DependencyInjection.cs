@@ -28,6 +28,11 @@ using DotnetBoilerplate.Application.Services.Reports;
 using DotnetBoilerplate.Application.Services.Roommates;
 using DotnetBoilerplate.Application.Services.Rooms;
 using DotnetBoilerplate.Application.Services.Wallets;
+using DotnetBoilerplate.Application.Services.Amenities;
+using DotnetBoilerplate.Application.Services.Locations;
+using DotnetBoilerplate.Application.Services.Upload;
+using DotnetBoilerplate.Application.Services.Translate;
+using DotnetBoilerplate.Application.Services.Blogs;
 
 namespace DotnetBoilerplate.Infrastructure
 {
@@ -58,6 +63,11 @@ namespace DotnetBoilerplate.Infrastructure
             services.AddScoped<IWalletService, WalletService>();
             services.AddScoped<INotificationService, NotificationService>();
             services.AddScoped<IReportService, ReportService>();
+            services.AddScoped<IAmenityService, AmenityService>();
+            services.AddScoped<ILocationService, LocationService>();
+            services.AddScoped<IUploadService, UploadService>();
+            services.AddScoped<ITranslateService, TranslateService>();
+            services.AddScoped<IBlogService, BlogService>();
 
 
             var key = Encoding.ASCII.GetBytes(configuration.GetSection("JwtSettings:Secret").Value!);

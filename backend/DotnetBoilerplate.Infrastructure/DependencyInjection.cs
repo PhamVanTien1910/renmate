@@ -53,6 +53,10 @@ namespace DotnetBoilerplate.Infrastructure
             services.AddScoped<IWalletTransactionRepository, WalletTransactionRepository>();
             services.AddScoped<INotificationRepository, NotificationRepository>();
             services.AddScoped<IReportRepository, ReportRepository>();
+            services.AddScoped<ILocationRepository, LocationRepository>();
+            services.AddScoped<IBlogPostRepository, BlogPostRepository>();
+            services.AddScoped<IBlogCategoryRepository, BlogCategoryRepository>();
+            services.AddScoped<IBlogTagRepository, BlogTagRepository>();
             services.AddScoped<ILandlordService, LandlordService>();
             return services;
         }

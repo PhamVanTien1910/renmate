@@ -712,6 +712,72 @@ namespace DotnetBoilerplate.Infrastructure.Migrations.Data
                 new VipPackage { Id = Guid.NewGuid(), Name = "VIP Vàng", TargetRole = UserRoleEnum.LANDLORD, Price = 199000m, DurationDays = 30, Description = "Ghim tin đăng lên đầu trang Đà Nẵng, Tiếp cận gấp 5 lần người thuê phòng", IsActive = true, CreatedAt = DateTime.UtcNow }
             );
 
+            // ==================== 16. BLOG POSTS ====================
+            var catCamNang = new BlogCategory { Id = Guid.NewGuid(), Name = "Cẩm nang thuê phòng", Slug = "cam-nang-thue-phong", CreatedAt = DateTime.UtcNow };
+            var catOGhep = new BlogCategory { Id = Guid.NewGuid(), Name = "Ở ghép & Roommate", Slug = "o-ghep-roommate", CreatedAt = DateTime.UtcNow };
+            var catThiTruong = new BlogCategory { Id = Guid.NewGuid(), Name = "Thị trường phòng trọ", Slug = "thi-truong-phong-tro", CreatedAt = DateTime.UtcNow };
+            await context.BlogCategories.AddRangeAsync(catCamNang, catOGhep, catThiTruong);
+
+            var tagDaNang = new BlogTag { Id = Guid.NewGuid(), Name = "Đà Nẵng", Slug = "da-nang" };
+            var tagKinhNghiem = new BlogTag { Id = Guid.NewGuid(), Name = "Kinh nghiệm", Slug = "kinh-nghiem" };
+            var tagOGhep = new BlogTag { Id = Guid.NewGuid(), Name = "Ở ghép", Slug = "o-ghep" };
+            await context.BlogTags.AddRangeAsync(tagDaNang, tagKinhNghiem, tagOGhep);
+
+            var blog1 = new BlogPost
+            {
+                Id = Guid.NewGuid(),
+                Title = "Kinh nghiệm tìm phòng trọ tại Đà Nẵng cho tân sinh viên và người đi làm",
+                Slug = "kinh-nghiem-tim-phong-tro-tai-da-nang",
+                Excerpt = "Tổng hợp những lưu ý quan trọng khi tìm thuê phòng trọ, kiểm tra hợp đồng và lựa chọn khu vực an ninh tại Đà Nẵng.",
+                Content = "Tìm phòng trọ luôn là một trong những bước đầu tiên và quan trọng nhất khi bạn chuẩn bị học tập hoặc làm việc tại Đà Nẵng. Để tránh các rủi ro về tiền cọc, an ninh và môi trường sống, RentMate gợi ý bạn nên xem xét kỹ hợp đồng thuê phòng, vị trí gần các trường đại học hoặc trục đường chính, và kiểm tra cơ sở vật chất trước khi ký kết.",
+                CoverImageUrl = "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1200&q=80",
+                Status = BlogPostStatusEnum.PUBLISHED,
+                AuthorId = DemoAdminId,
+                CategoryId = catCamNang.Id,
+                PublishedAt = DateTime.UtcNow.AddDays(-5),
+                CreatedAt = DateTime.UtcNow.AddDays(-5),
+                UpdatedAt = DateTime.UtcNow.AddDays(-5)
+            };
+            blog1.PostTags.Add(new BlogPostTag { PostId = blog1.Id, TagId = tagDaNang.Id });
+            blog1.PostTags.Add(new BlogPostTag { PostId = blog1.Id, TagId = tagKinhNghiem.Id });
+
+            var blog2 = new BlogPost
+            {
+                Id = Guid.NewGuid(),
+                Title = "Bí quyết chọn bạn cùng phòng (roommate) hòa hợp và gắn bó lâu dài",
+                Slug = "bi-quyet-chon-ban-cung-phong-hoa-hop",
+                Excerpt = "Làm sao để tìm được roommate vừa ý, đồng điệu về nếp sống, giờ giấc sinh hoạt và thái độ sống văn minh?",
+                Content = "Sống cùng phòng là một trải nghiệm tuyệt vời giúp tiết kiệm chi phí sinh hoạt và chia sẻ cuộc sống thường ngày. Hãy thẳng thắn thảo luận về giờ giấc sinh hoạt, thói quen dọn dẹp vệ sinh và việc tiếp khách trước khi quyết định dọn vào ở chung.",
+                CoverImageUrl = "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1200&q=80",
+                Status = BlogPostStatusEnum.PUBLISHED,
+                AuthorId = DemoAdminId,
+                CategoryId = catOGhep.Id,
+                PublishedAt = DateTime.UtcNow.AddDays(-3),
+                CreatedAt = DateTime.UtcNow.AddDays(-3),
+                UpdatedAt = DateTime.UtcNow.AddDays(-3)
+            };
+            blog2.PostTags.Add(new BlogPostTag { PostId = blog2.Id, TagId = tagOGhep.Id });
+            blog2.PostTags.Add(new BlogPostTag { PostId = blog2.Id, TagId = tagKinhNghiem.Id });
+
+            var blog3 = new BlogPost
+            {
+                Id = Guid.NewGuid(),
+                Title = "Top 5 khu vực thuê phòng trọ giá tốt, tiện ích nhất tại Đà Nẵng năm 2026",
+                Slug = "top-5-khu-vuc-thue-phong-tro-da-nang-2026",
+                Excerpt = "Đánh giá chi tiết các quận Hải Châu, Ngũ Hành Sơn, Sơn Trà, Cẩm Lệ và Liên Chiểu theo mức giá thuê và tiện ích xung quanh.",
+                Content = "Đà Nẵng sở hữu nhiều khu vực sống lý tưởng tùy vào nhu cầu của bạn. Quận Hải Châu trung tâm sầm uất, Ngũ Hành Sơn và Sơn Trà gần biển thoáng đãng với nhiều trường đại học như FPT, Sư Phạm Kỹ Thuật, Liên Chiểu giá thuê mềm hơn phù hợp với sinh viên Bách Khoa.",
+                CoverImageUrl = "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=1200&q=80",
+                Status = BlogPostStatusEnum.PUBLISHED,
+                AuthorId = DemoAdminId,
+                CategoryId = catThiTruong.Id,
+                PublishedAt = DateTime.UtcNow.AddDays(-1),
+                CreatedAt = DateTime.UtcNow.AddDays(-1),
+                UpdatedAt = DateTime.UtcNow.AddDays(-1)
+            };
+            blog3.PostTags.Add(new BlogPostTag { PostId = blog3.Id, TagId = tagDaNang.Id });
+
+            await context.BlogPosts.AddRangeAsync(blog1, blog2, blog3);
+
             await context.SaveChangesAsync();
         }
     }
