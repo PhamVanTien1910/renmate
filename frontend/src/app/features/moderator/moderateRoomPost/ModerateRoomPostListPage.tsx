@@ -50,6 +50,7 @@ const DEFAULT_THUMB =
     'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80';
 
 export function ModerateRoomPostListPage() {
+    const { user } = useAuth();
     const [searchParams, setSearchParams] = useSearchParams();
     const highlightId = searchParams.get('highlight');
     const highlightApplied = useRef(false);
@@ -132,7 +133,7 @@ export function ModerateRoomPostListPage() {
             await moderateRoomPost({
                 room_post_id: selectedItem.room_post_id,
                 decision,
-                moderator_id: 'moderator-demo',
+                moderator_id: user?.id || '',
                 note,
             });
             setNote('');

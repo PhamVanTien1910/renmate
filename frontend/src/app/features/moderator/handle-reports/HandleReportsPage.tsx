@@ -37,6 +37,7 @@ function formatDateTime(dateString?: string) {
 }
 
 export function HandleReportsPage() {
+    const { user } = useAuth();
     const [searchParams, setSearchParams] = useSearchParams();
     const highlightId = searchParams.get('highlight');
     const highlightApplied = useRef(false);
@@ -109,7 +110,7 @@ export function HandleReportsPage() {
                 report_id: selectedReport.report_id,
                 action: selectedAction,
                 note,
-                moderator_id: 'moderator-demo',
+                moderator_id: user?.id || '',
             });
             setNote('');
             await loadData();

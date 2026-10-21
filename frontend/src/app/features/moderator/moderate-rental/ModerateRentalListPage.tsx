@@ -73,6 +73,7 @@ const DEFAULT_THUMB =
     'https://images.unsplash.com/photo-1494526585095-c41746248156?auto=format&fit=crop&w=800&q=80';
 
 export function ModerateRentalListPage() {
+    const { user } = useAuth();
     const [searchParams, setSearchParams] = useSearchParams();
     const highlightId = searchParams.get('highlight');
     const highlightApplied = useRef(false);
@@ -159,7 +160,7 @@ export function ModerateRentalListPage() {
             await moderateRental({
                 rental_id: selectedItem.rental_id,
                 decision,
-                moderator_id: 'moderator-demo',
+                moderator_id: user?.id || '',
                 note,
             });
             setNote('');

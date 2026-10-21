@@ -39,7 +39,29 @@ namespace DotnetBoilerplate.Application.Services.Catalog
                 tagline = "Nền tảng tìm phòng trọ & bạn cùng phòng thông minh",
                 supportEmail = "support@rentmate.vn",
                 supportPhone = "1900 6868",
-                version = "2.0.0"
+                version = "2.0.0",
+                homeBanner = new
+                {
+                    enabled = true,
+                    title = "Tìm Phòng Trọ & Ở Ghép Thông Minh, Dễ Dàng",
+                    subtitle = "Khám phá hàng ngàn phòng trọ chất lượng, căn hộ hiện đại và không gian sống lý tưởng dành riêng cho bạn.",
+                    imageUrl = "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=1400&q=80",
+                    ctaText = "Khám phá ngay",
+                    ctaLink = "/rooms"
+                },
+                homeLayout = new
+                {
+                    sections = new[]
+                    {
+                        new { key = "hero", enabled = true },
+                        new { key = "aiFeature", enabled = true },
+                        new { key = "featuredRooms", enabled = true },
+                        new { key = "recommendedRooms", enabled = true },
+                        new { key = "popularAreas", enabled = true },
+                        new { key = "whyrentmate", enabled = true }
+                    }
+                },
+                updatedAt = DateTime.UtcNow.ToString("o")
             };
             return Task.FromResult(ApiResponse<object>.Ok(config));
         }

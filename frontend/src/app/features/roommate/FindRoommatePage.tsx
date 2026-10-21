@@ -50,256 +50,6 @@ import {
 
 const AVATAR_PLACEHOLDER = '/avatar-facebook-mac-dinh.jpg';
 
-// Mock Roommate Suggestions for Da Nang Tenants
-const MOCK_ROOMMATE_SUGGESTIONS: RoommateSuggestionItem[] = [
-    {
-        user: {
-            id: 'mock-1',
-            fullName: 'Nguyễn Hoàng Nam',
-            avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&auto=format&fit=crop&q=80',
-            gender: 'Nam',
-        },
-        matchScore: 96,
-        cfScore: 90,
-        experienceScore: 95,
-        wouldLiveAgainRate: 98,
-        isSameGender: true,
-        matchStatus: null,
-        lifestyle: {
-            smoking: false,
-            drinking: false,
-            pets_allowed: true,
-            sleep_schedule: '23:00',
-            work_from_home: true,
-            personalityType: 'Hướng nội',
-            social_level: 'Lịch sự',
-            cleanliness: 'Rất cao (9/10)',
-            noise_tolerance: 'Yên tĩnh',
-            guest_frequency: 'Hiếm khi',
-            interests: ['Công nghệ', 'Bóng rổ', 'Cà phê'],
-            deal_breakers: 'Hút thuốc trong phòng',
-            languages: ['Tiếng Việt', 'Tiếng Anh'],
-        },
-        preference: {
-            preferred_districts: ['Hải Châu', 'Thanh Khê'],
-            room_type: 'Phòng khép kín',
-            budget_min: 2500000,
-            budget_max: 3500000,
-            preferredLocation: 'Hải Châu, Đà Nẵng',
-        },
-    },
-    {
-        user: {
-            id: 'mock-2',
-            fullName: 'Phạm Trần Khánh Linh',
-            avatarUrl: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=300&auto=format&fit=crop&q=80',
-            gender: 'Nữ',
-        },
-        matchScore: 94,
-        cfScore: 88,
-        experienceScore: 92,
-        wouldLiveAgainRate: 96,
-        isSameGender: true,
-        matchStatus: null,
-        lifestyle: {
-            smoking: false,
-            drinking: false,
-            pets_allowed: false,
-            sleep_schedule: '22:30',
-            work_from_home: false,
-            personalityType: 'Thân thiện',
-            social_level: 'Nhẹ nhàng',
-            cleanliness: 'Gọn gàng',
-            noise_tolerance: 'Yên tĩnh',
-            guest_frequency: 'Hiếm khi',
-            interests: ['Vẽ tranh', 'Sách', 'Cà phê'],
-            deal_breakers: 'Ồn ào sau 22h',
-            languages: ['Tiếng Việt'],
-        },
-        preference: {
-            preferred_districts: ['Ngũ Hành Sơn', 'Sơn Trà'],
-            room_type: 'Phòng trọ sinh viên',
-            budget_min: 2000000,
-            budget_max: 2800000,
-            preferredLocation: 'Ngũ Hành Sơn, Đà Nẵng',
-        },
-    },
-    {
-        user: {
-            id: 'mock-3',
-            fullName: 'Lê Quốc Bảo',
-            avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&auto=format&fit=crop&q=80',
-            gender: 'Nam',
-        },
-        matchScore: 91,
-        cfScore: 85,
-        experienceScore: 90,
-        wouldLiveAgainRate: 94,
-        isSameGender: true,
-        matchStatus: null,
-        lifestyle: {
-            smoking: false,
-            drinking: false,
-            pets_allowed: true,
-            sleep_schedule: '24:00',
-            work_from_home: true,
-            personalityType: 'Hướng ngoại',
-            social_level: 'Cởi mở',
-            cleanliness: 'Khá tốt',
-            noise_tolerance: 'Thoải mái',
-            guest_frequency: 'Cuối tuần',
-            interests: ['Nhiếp ảnh', 'Phượt', 'UI/UX'],
-            deal_breakers: 'Bừa bãi rác thải',
-            languages: ['Tiếng Việt', 'Tiếng Anh'],
-        },
-        preference: {
-            preferred_districts: ['Sơn Trà', 'Hải Châu'],
-            room_type: 'Căn hộ Studio',
-            budget_min: 3000000,
-            budget_max: 4000000,
-            preferredLocation: 'Sơn Trà, Đà Nẵng',
-        },
-    },
-    {
-        user: {
-            id: 'mock-4',
-            fullName: 'Đỗ Phương Anh',
-            avatarUrl: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=300&auto=format&fit=crop&q=80',
-            gender: 'Nữ',
-        },
-        matchScore: 89,
-        cfScore: 83,
-        experienceScore: 88,
-        wouldLiveAgainRate: 92,
-        isSameGender: true,
-        matchStatus: null,
-        lifestyle: {
-            smoking: false,
-            drinking: false,
-            pets_allowed: false,
-            sleep_schedule: '23:00',
-            work_from_home: false,
-            personalityType: 'Dễ tính',
-            social_level: 'Hòa đồng',
-            cleanliness: 'Ngăn nắp',
-            noise_tolerance: 'Vừa phải',
-            guest_frequency: 'Thỉnh thoảng',
-            interests: ['Nấu ăn', 'Yoga', 'Du lịch'],
-            deal_breakers: 'Tụ tập qua đêm',
-            languages: ['Tiếng Việt'],
-        },
-        preference: {
-            preferred_districts: ['Thanh Khê', 'Hải Châu'],
-            room_type: 'Phòng khép kín',
-            budget_min: 2200000,
-            budget_max: 3200000,
-            preferredLocation: 'Thanh Khê, Đà Nẵng',
-        },
-    },
-    {
-        user: {
-            id: 'mock-5',
-            fullName: 'Trần Đức Anh',
-            avatarUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=300&auto=format&fit=crop&q=80',
-            gender: 'Nam',
-        },
-        matchScore: 88,
-        cfScore: 82,
-        experienceScore: 86,
-        wouldLiveAgainRate: 90,
-        isSameGender: true,
-        matchStatus: null,
-        lifestyle: {
-            smoking: false,
-            drinking: false,
-            pets_allowed: false,
-            sleep_schedule: '23:30',
-            work_from_home: true,
-            personalityType: 'Kỷ luật',
-            social_level: 'Tập trung',
-            cleanliness: 'Kỷ luật (9/10)',
-            noise_tolerance: 'Yên tĩnh',
-            guest_frequency: 'Không có',
-            interests: ['Công nghệ', 'Chạy bộ', 'Cờ vua'],
-            deal_breakers: 'Gây ồn ào về đêm',
-            languages: ['Tiếng Việt', 'Tiếng Anh'],
-        },
-        preference: {
-            preferred_districts: ['Hải Châu', 'Cẩm Lệ'],
-            room_type: 'Chung cư mini',
-            budget_min: 3000000,
-            budget_max: 4500000,
-            preferredLocation: 'Hải Châu, Đà Nẵng',
-        },
-    },
-    {
-        user: {
-            id: 'mock-6',
-            fullName: 'Võ Thị Thanh Mai',
-            avatarUrl: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=300&auto=format&fit=crop&q=80',
-            gender: 'Nữ',
-        },
-        matchScore: 86,
-        cfScore: 80,
-        experienceScore: 85,
-        wouldLiveAgainRate: 89,
-        isSameGender: true,
-        matchStatus: null,
-        lifestyle: {
-            smoking: false,
-            drinking: false,
-            pets_allowed: true,
-            sleep_schedule: '24:00',
-            work_from_home: true,
-            personalityType: 'Sáng tạo',
-            social_level: 'Tự do',
-            cleanliness: 'Ngăn nắp',
-            noise_tolerance: 'Vừa phải',
-            guest_frequency: 'Cuối tuần',
-            interests: ['Trồng cây', 'Mèo', 'Phim'],
-            deal_breakers: 'Không dọn vệ sinh chung',
-            languages: ['Tiếng Việt'],
-        },
-        preference: {
-            preferred_districts: ['Cẩm Lệ', 'Thanh Khê'],
-            room_type: 'Phòng trọ rộng rãi',
-            budget_min: 1800000,
-            budget_max: 2500000,
-            preferredLocation: 'Cẩm Lệ, Đà Nẵng',
-        },
-    },
-];
-
-// Fallback Mock Matches for Requests Panel
-const MOCK_ROOMMATE_MATCHES: RoommateMatchItem[] = [
-    {
-        id: 'mock-match-1',
-        isRequester: false,
-        status: 'PENDING',
-        createdAt: new Date().toISOString(),
-        roomId: null,
-        otherUser: {
-            id: 'mock-1',
-            fullName: 'Nguyễn Hoàng Nam',
-            avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&auto=format&fit=crop&q=80',
-            gender: 'Nam',
-        },
-    },
-    {
-        id: 'mock-match-2',
-        isRequester: true,
-        status: 'ACCEPTED',
-        createdAt: new Date(Date.now() - 86400000).toISOString(),
-        roomId: null,
-        otherUser: {
-            id: 'mock-3',
-            fullName: 'Lê Quốc Bảo',
-            avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&auto=format&fit=crop&q=80',
-            gender: 'Nam',
-        },
-    },
-];
-
 const DANANG_DISTRICTS = [
     { id: '', name: 'Tất cả', count: 120 },
     { id: 'Hải Châu', name: 'Hải Châu', count: 42, avgBudget: '3.5 - 5.0 tr' },
@@ -459,26 +209,18 @@ export function FindRoommatePage() {
         setLoadingSuggestions(true);
         getRoommateSuggestionsRequest(24, weights ?? undefined)
             .then((r) => {
-                if (r.data && r.data.length > 0) {
-                    setSuggestions(r.data);
-                } else {
-                    setSuggestions(MOCK_ROOMMATE_SUGGESTIONS);
-                }
+                setSuggestions(r.data || []);
             })
-            .catch(() => setSuggestions(MOCK_ROOMMATE_SUGGESTIONS))
+            .catch(() => setSuggestions([]))
             .finally(() => setLoadingSuggestions(false));
     }, []);
 
     const loadMatches = () => {
         getRoommateMatchesRequest()
             .then((r) => {
-                if (r.data && r.data.length > 0) {
-                    setMatches(r.data);
-                } else {
-                    setMatches(MOCK_ROOMMATE_MATCHES);
-                }
+                setMatches(r.data || []);
             })
-            .catch(() => setMatches(MOCK_ROOMMATE_MATCHES));
+            .catch(() => setMatches([]));
     };
 
     useEffect(() => {
@@ -564,7 +306,7 @@ export function FindRoommatePage() {
 
     // Filtered Suggestions Computation
     const filteredSuggestions = useMemo(() => {
-        const sourceList = suggestions.length > 0 ? suggestions : MOCK_ROOMMATE_SUGGESTIONS;
+        const sourceList = suggestions;
         return sourceList.filter((item) => {
             // Search Query Filter
             if (searchQuery.trim()) {
@@ -603,7 +345,7 @@ export function FindRoommatePage() {
     }, [suggestions, searchQuery, selectedDistrict, filterGender, filterBudgetMax]);
 
     // Matches lists
-    const activeMatchesList = matches.length > 0 ? matches : MOCK_ROOMMATE_MATCHES;
+    const activeMatchesList = matches;
     const sentPending = activeMatchesList.filter((m) => m.isRequester && m.status === 'PENDING');
     const receivedPending = activeMatchesList.filter((m) => !m.isRequester && m.status === 'PENDING');
     const acceptedList = activeMatchesList.filter((m) => m.status === 'ACCEPTED');

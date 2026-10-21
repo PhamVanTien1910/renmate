@@ -319,6 +319,40 @@ namespace DotnetBoilerplate.Api.Controllers
                 }
             });
         }
+
+        [HttpGet("/vip/packages")]
+        [HttpGet("/api/vip/packages")]
+        [HttpGet("/admin/vip/packages")]
+        [HttpGet("/api/admin/vip/packages")]
+        public async Task<IActionResult> GetVipPackages([FromQuery] string? targetRole = null)
+        {
+            var query = _context.VipPackages.AsNoTracking().Where(p => p.IsActive);
+            if (!string.IsNullOrWhiteSpace(targetRole) && Enum.TryParse<UserRoleEnum>(targetRole, true, out var role))
+            {
+                query = query.Where(p => p.TargetRole == role);
+            }
+
+            var packages = await query
+                .OrderBy(p => p.Price)
+                .Select(p => new
+                {
+                    id = p.Id,
+                    name = p.Name,
+                    description = p.Description,
+                    durationDays = p.DurationDays,
+                    price = p.Price,
+                    targetRole = p.TargetRole.ToString(),
+                    isActive = p.IsActive,
+                    createdAt = p.CreatedAt
+                })
+                .ToListAsync();
+
+            return Ok(new
+            {
+                success = true,
+                data = packages
+            });
+        }
     }
 
     public class ModerateRoomPostRequest
