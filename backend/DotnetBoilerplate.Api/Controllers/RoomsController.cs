@@ -28,6 +28,14 @@ namespace DotnetBoilerplate.Api.Controllers
         }
 
         [HttpGet]
+        [HttpGet("/public/search")]
+        [HttpGet("/api/public/search")]
+        [HttpGet("/search/recommend")]
+        [HttpGet("/api/search/recommend")]
+        [HttpGet("/search/advanced")]
+        [HttpGet("/api/search/advanced")]
+        [HttpGet("/search/nearby")]
+        [HttpGet("/api/search/nearby")]
         public async Task<IActionResult> GetRooms(
             [FromQuery] RoomFilterDto filter,
             [FromQuery(Name = "rental_id")] string? rentalId,

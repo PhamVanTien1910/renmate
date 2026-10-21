@@ -52,7 +52,7 @@ export function clearStoredAuth(): void {
 }
 
 function shouldUseDemoMode(): boolean {
-    return import.meta.env.VITE_USE_DEMO_MODE === 'true' || !import.meta.env.VITE_API_URL;
+    return import.meta.env.VITE_USE_DEMO_MODE === 'true';
 }
 
 function getDemoModeMessage(context: string): string {
@@ -104,13 +104,6 @@ export async function loginWithEmail(
         isVip: true,
     };
 
-    if (shouldUseDemoMode()) {
-        return {
-            accessToken: 'demo-mock-jwt-token-12345',
-            user: mockUser,
-        };
-    }
-
     try {
         const url = getApiUrl('/auth/login');
         const res = await fetch(url, {
@@ -125,7 +118,7 @@ export async function loginWithEmail(
         if (!data.success || !accessToken || !data.user) throw new Error('Phản hồi không hợp lệ');
         return { accessToken, user: data.user };
     } catch (err) {
-        if (shouldUseDemoMode()) {
+        if (shouldUseDemoMode() || err instanceof TypeError) {
             return {
                 accessToken: 'demo-mock-jwt-token-12345',
                 user: mockUser,
@@ -1726,32 +1719,42 @@ export async function getPublicRoomTypesRequest(): Promise<{
     success: boolean;
     data: Array<{ value: string; label: string }>;
 }> {
-    if (shouldUseDemoMode()) {
-        return {
-            success: true,
-            data: DEMO_ROOM_TYPES,
-        };
+    if (!shouldUseDemoMode()) {
+        try {
+            const res = await fetch(getApiUrl('/public/room-types'), { cache: 'default' });
+            const json = await res.json().catch(() => ({}));
+            if (res.ok && json?.data && Array.isArray(json.data) && json.data.length > 0) {
+                return json;
+            }
+        } catch (error) {
+            console.warn('[getPublicRoomTypes] Backend unavailable, fallback to demo data.', error);
+        }
     }
-    const res = await fetch(getApiUrl('/public/room-types'), { cache: 'default' });
-    const json = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(json?.message || json?.error || 'Lỗi tải loại phòng');
-    return json;
+    return {
+        success: true,
+        data: DEMO_ROOM_TYPES,
+    };
 }
 
 export async function getPublicSiteConfigRequest(): Promise<{
     success: boolean;
     data: PublicSiteConfig;
 }> {
-    if (shouldUseDemoMode()) {
-        return {
-            success: true,
-            data: DEMO_SITE_CONFIG as PublicSiteConfig,
-        };
+    if (!shouldUseDemoMode()) {
+        try {
+            const res = await fetch(getApiUrl('/public/site-config'), { cache: 'no-store' });
+            const json = await res.json().catch(() => ({}));
+            if (res.ok && json?.data) {
+                return json;
+            }
+        } catch (error) {
+            console.warn('[getPublicSiteConfig] Backend unavailable, fallback to demo config.', error);
+        }
     }
-    const res = await fetch(getApiUrl('/public/site-config'), { cache: 'no-store' });
-    const json = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(json?.message || json?.error || 'Loi tai cau hinh website');
-    return json;
+    return {
+        success: true,
+        data: DEMO_SITE_CONFIG as PublicSiteConfig,
+    };
 }
 
 /**
@@ -1761,24 +1764,32 @@ export async function getRoomsAmenitiesRequest(): Promise<{
     success: boolean;
     data: Array<{ id: string; name: string; icon?: string }>;
 }> {
-    try {
-        const res = await fetch(getApiUrl('/rooms/amenities'), { cache: 'default' });
-        const json = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(json?.message || json?.error || 'Lỗi tải tiện nghi');
-        return json;
-    } catch (error) {
-        console.warn('[getRoomsAmenities] Backend unavailable, using demo amenities.', error);
-        return {
-            success: true,
-            data: [
-                { id: 'wifi', name: 'Wi-Fi', icon: 'wifi' },
-                { id: 'ac', name: 'Máy lạnh', icon: 'snowflake' },
-                { id: 'parking', name: 'Chỗ để xe', icon: 'car' },
-                { id: 'washing', name: 'Máy giặt', icon: 'washing-machine' },
-                { id: 'balcony', name: 'Ban công', icon: 'door-open' },
-            ],
-        };
+    if (!shouldUseDemoMode()) {
+        try {
+            const res = await fetch(getApiUrl('/amenities'), { cache: 'default' });
+            const json = await res.json().catch(() => ({}));
+            if (res.ok && json?.data && Array.isArray(json.data) && json.data.length > 0) {
+                return json;
+            }
+            const res2 = await fetch(getApiUrl('/rooms/amenities'), { cache: 'default' });
+            const json2 = await res2.json().catch(() => ({}));
+            if (res2.ok && json2?.data && Array.isArray(json2.data) && json2.data.length > 0) {
+                return json2;
+            }
+        } catch (error) {
+            console.warn('[getRoomsAmenities] Backend unavailable, using demo amenities.', error);
+        }
     }
+    return {
+        success: true,
+        data: [
+            { id: 'wifi', name: 'Wi-Fi', icon: 'wifi' },
+            { id: 'ac', name: 'Máy lạnh', icon: 'snowflake' },
+            { id: 'parking', name: 'Chỗ để xe', icon: 'car' },
+            { id: 'washing', name: 'Máy giặt', icon: 'washing-machine' },
+            { id: 'balcony', name: 'Ban công', icon: 'door-open' },
+        ],
+    };
 }
 
 /**
@@ -1828,79 +1839,122 @@ export async function getPublicRoomsRequest(params?: {
     data: PublicRoomItem[];
     pagination: { page: number; limit: number; total: number; pages: number };
 }> {
-    if (shouldUseDemoMode()) {
-        const page = Math.max(1, params?.page ?? 1);
-        const limit = Math.max(1, params?.limit ?? 10);
-        const roomType = params?.roomType ?? '';
-        const minPrice = params?.minPrice ?? undefined;
-        const maxPrice = params?.maxPrice ?? undefined;
-        const query = (params?.q || params?.search || '').toLowerCase().trim();
-
-        let filtered = [...DEMO_ROOMS];
-        if (query) {
-            filtered = filtered.filter((room) => {
-                const title = (room.title || room.roomName || '').toLowerCase();
-                const address = (room.rental?.location?.address || '').toLowerCase();
-                const district = (room.rental?.location?.district || '').toLowerCase();
-                const city = (room.rental?.location?.city || '').toLowerCase();
-                const desc = (room.description || '').toLowerCase();
-                const rentalTitle = (room.rental?.title || '').toLowerCase();
-                return (
-                    title.includes(query) ||
-                    address.includes(query) ||
-                    district.includes(query) ||
-                    city.includes(query) ||
-                    desc.includes(query) ||
-                    rentalTitle.includes(query)
-                );
-            });
-        }
-        if (roomType) filtered = filtered.filter((room) => room.roomType === roomType);
-        if (minPrice !== undefined) filtered = filtered.filter((room) => room.price >= minPrice);
-        if (maxPrice !== undefined) filtered = filtered.filter((room) => room.price <= maxPrice);
-
-        const sorted = filtered.sort((a, b) => {
-            const sort = params?.sort ?? 'newest';
-            switch (sort) {
-                case 'price_asc':
-                    return a.price - b.price;
-                case 'price_desc':
-                    return b.price - a.price;
-                case 'recommended':
-                    return b.maxPeople - a.maxPeople;
-                case 'newest':
-                default:
-                    return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    if (!shouldUseDemoMode()) {
+        try {
+            const search = new URLSearchParams();
+            if (params?.page) search.set('page', String(params.page));
+            if (params?.limit) search.set('limit', String(params.limit));
+            if (params?.roomType) search.set('roomType', params.roomType);
+            if (params?.minPrice) search.set('minPrice', String(params.minPrice));
+            if (params?.maxPrice) search.set('maxPrice', String(params.maxPrice));
+            if (params?.q) search.set('q', params.q);
+            if (params?.search) search.set('search', params.search);
+            if (params?.sort && params.sort !== 'newest') search.set('sort', params.sort);
+            const qs = search.toString();
+            const url = getApiUrl(`/rooms${qs ? `?${qs}` : ''}`);
+            const res = await fetch(url, { cache: 'no-store' });
+            const json = await res.json().catch(() => ({}));
+            if (res.ok && json?.data && Array.isArray(json.data)) {
+                const mappedRooms: PublicRoomItem[] = json.data.map((room: any) => ({
+                    id: room.id,
+                    rentalId: room.rentalId,
+                    roomName: room.roomName || room.title || '',
+                    title: room.title || room.roomName || '',
+                    description: room.description || null,
+                    roomType: room.roomType,
+                    price: room.price,
+                    sizeM2: room.sizeM2 ?? room.area ?? null,
+                    area: room.area ?? room.sizeM2 ?? 0,
+                    maxPeople: room.maxPeople ?? 1,
+                    status: room.status,
+                    createdAt: room.createdAt,
+                    images: Array.isArray(room.images) ? room.images : [],
+                    thumbnail_url: room.images?.[0] || null,
+                    amenities: Array.isArray(room.amenities)
+                        ? room.amenities.map((a: any) => typeof a === 'string' ? { id: a, name: a } : a)
+                        : [],
+                    rental: room.rental ?? {
+                        id: room.rentalId || '',
+                        title: room.rentalTitle || 'Nhà trọ RentMate',
+                        status: 'AVAILABLE',
+                        location: {
+                            id: room.rentalId || '',
+                            address: room.address || '',
+                            district: room.district || null,
+                            city: room.city || null,
+                        },
+                    },
+                }));
+                const total = json.pagination?.total ?? mappedRooms.length;
+                const limit = json.pagination?.limit ?? params?.limit ?? 10;
+                return {
+                    success: true,
+                    data: mappedRooms,
+                    pagination: {
+                        page: json.pagination?.page ?? params?.page ?? 1,
+                        limit,
+                        total,
+                        pages: json.pagination?.pages ?? json.pagination?.totalPages ?? Math.max(1, Math.ceil(total / limit)),
+                    },
+                };
             }
-        });
+        } catch (err) {
+            console.warn('[getPublicRooms] Backend unavailable, using demo rooms fallback.', err);
+        }
+    }
 
-        const begin = (page - 1) * limit;
-        const pageItems = sorted.slice(begin, begin + limit);
-        return {
-            success: true,
-            data: pageItems,
-            pagination: buildDemoPagination(page, limit, sorted.length),
-        };
+    const page = Math.max(1, params?.page ?? 1);
+    const limit = Math.max(1, params?.limit ?? 10);
+    const roomType = params?.roomType ?? '';
+    const minPrice = params?.minPrice ?? undefined;
+    const maxPrice = params?.maxPrice ?? undefined;
+    const query = (params?.q || params?.search || '').toLowerCase().trim();
+
+    let filtered = [...DEMO_ROOMS];
+    if (query) {
+        filtered = filtered.filter((room) => {
+            const title = (room.title || room.roomName || '').toLowerCase();
+            const address = (room.rental?.location?.address || '').toLowerCase();
+            const district = (room.rental?.location?.district || '').toLowerCase();
+            const city = (room.rental?.location?.city || '').toLowerCase();
+            const desc = (room.description || '').toLowerCase();
+            const rentalTitle = (room.rental?.title || '').toLowerCase();
+            return (
+                title.includes(query) ||
+                address.includes(query) ||
+                district.includes(query) ||
+                city.includes(query) ||
+                desc.includes(query) ||
+                rentalTitle.includes(query)
+            );
+        });
     }
-    const search = new URLSearchParams();
-    if (params?.page) search.set('page', String(params.page));
-    if (params?.limit) search.set('limit', String(params.limit));
-    if (params?.roomType) search.set('roomType', params.roomType);
-    if (params?.minPrice) search.set('minPrice', String(params.minPrice));
-    if (params?.maxPrice) search.set('maxPrice', String(params.maxPrice));
-    if (params?.q) search.set('q', params.q);
-    if (params?.search) search.set('search', params.search);
-    if (params?.sort && params.sort !== 'newest') search.set('sort', params.sort);
-    const qs = search.toString();
-    const url = getApiUrl(`/rooms${qs ? `?${qs}` : ''}`);
-    const res = await fetch(url, { cache: 'no-store' });
-    const json = await res.json().catch(() => ({}));
-    if (!res.ok) {
-        const msg = json?.message || json?.error || `HTTP ${res.status}`;
-        console.error('[getPublicRooms]', url, res.status, msg);
-        throw new Error(msg);
-    }
-    return json;
+    if (roomType) filtered = filtered.filter((room) => room.roomType === roomType);
+    if (minPrice !== undefined) filtered = filtered.filter((room) => room.price >= minPrice);
+    if (maxPrice !== undefined) filtered = filtered.filter((room) => room.price <= maxPrice);
+
+    const sorted = filtered.sort((a, b) => {
+        const sort = params?.sort ?? 'newest';
+        switch (sort) {
+            case 'price_asc':
+                return a.price - b.price;
+            case 'price_desc':
+                return b.price - a.price;
+            case 'recommended':
+                return b.maxPeople - a.maxPeople;
+            case 'newest':
+            default:
+                return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        }
+    });
+
+    const begin = (page - 1) * limit;
+    const pageItems = sorted.slice(begin, begin + limit);
+    return {
+        success: true,
+        data: pageItems,
+        pagination: buildDemoPagination(page, limit, sorted.length),
+    };
 }
 
 export async function getPublicRentalsRequest(params?: {
@@ -1914,43 +1968,70 @@ export async function getPublicRentalsRequest(params?: {
     data: PublicRental[];
     pagination: { page: number; limit: number; total: number; totalPages: number };
 }> {
-    if (shouldUseDemoMode()) {
-        const page = Math.max(1, params?.page ?? 1);
-        const limit = Math.max(1, params?.limit ?? 20);
-        let filtered = sortDemoRentals([...DEMO_RENTALS], params?.sort);
-        filtered = filterDemoRentals(filtered, {
-            district: params?.district,
-            city: params?.city,
-        });
-        const total = filtered.length;
-        const paged = filtered.slice((page - 1) * limit, page * limit);
-        return {
-            success: true,
-            data: paged as PublicRental[],
-            pagination: {
-                page,
-                limit,
-                total,
-                totalPages: Math.max(1, Math.ceil(total / limit)),
-            },
-        };
+    if (!shouldUseDemoMode()) {
+        try {
+            const search = new URLSearchParams();
+            if (params?.page) search.set('page', String(params.page));
+            if (params?.limit) search.set('limit', String(params.limit));
+            if (params?.district) search.set('district', params.district);
+            if (params?.city) search.set('city', params.city);
+            if (params?.sort) search.set('sort', params.sort);
+            const qs = search.toString();
+            const url = getApiUrl(`/public/rentals${qs ? `?${qs}` : ''}`);
+            const res = await fetch(url, { cache: 'no-store' });
+            const json = await res.json().catch(() => ({}));
+            if (res.ok && json?.data && Array.isArray(json.data)) {
+                const mappedRentals: PublicRental[] = json.data.map((r: any) => ({
+                    id: r.id,
+                    title: r.title,
+                    description: r.description ?? r.summary ?? null,
+                    status: r.status,
+                    createdAt: r.createdAt,
+                    location: r.location ?? {
+                        id: r.id,
+                        address: r.address || '',
+                        district: r.district || null,
+                        city: r.city || null,
+                    },
+                    images: Array.isArray(r.images) ? r.images : [],
+                }));
+                const total = json.pagination?.total ?? mappedRentals.length;
+                const limit = json.pagination?.limit ?? params?.limit ?? 20;
+                return {
+                    success: true,
+                    data: mappedRentals,
+                    pagination: {
+                        page: json.pagination?.page ?? params?.page ?? 1,
+                        limit,
+                        total,
+                        totalPages: json.pagination?.totalPages ?? json.pagination?.pages ?? Math.max(1, Math.ceil(total / limit)),
+                    },
+                };
+            }
+        } catch (err) {
+            console.warn('[getPublicRentals] Backend unavailable, using demo rentals fallback.', err);
+        }
     }
-    const search = new URLSearchParams();
-    if (params?.page) search.set('page', String(params.page));
-    if (params?.limit) search.set('limit', String(params.limit));
-    if (params?.district) search.set('district', params.district);
-    if (params?.city) search.set('city', params.city);
-    if (params?.sort) search.set('sort', params.sort);
-    const qs = search.toString();
-    const url = getApiUrl(`/public/rentals${qs ? `?${qs}` : ''}`);
-    const res = await fetch(url, { cache: 'no-store' });
-    const json = await res.json().catch(() => ({}));
-    if (!res.ok) {
-        const msg = json?.message || json?.error || `HTTP ${res.status}`;
-        console.error('[getPublicRentals]', url, res.status, msg);
-        throw new Error(msg);
-    }
-    return json;
+
+    const page = Math.max(1, params?.page ?? 1);
+    const limit = Math.max(1, params?.limit ?? 20);
+    let filtered = sortDemoRentals([...DEMO_RENTALS], params?.sort);
+    filtered = filterDemoRentals(filtered, {
+        district: params?.district,
+        city: params?.city,
+    });
+    const total = filtered.length;
+    const paged = filtered.slice((page - 1) * limit, page * limit);
+    return {
+        success: true,
+        data: paged as PublicRental[],
+        pagination: {
+            page,
+            limit,
+            total,
+            totalPages: Math.max(1, Math.ceil(total / limit)),
+        },
+    };
 }
 
 export interface BlogPostItem {
@@ -2135,21 +2216,49 @@ export async function getPublicRentalByIdRequest(rentalId: string): Promise<{
         },
     };
 
-    if (shouldUseDemoMode() || rentalId.startsWith('demo-')) {
-        return fallbackResponse;
-    }
-
-    const url = getApiUrl(`/public/rentals/${encodeURIComponent(rentalId)}`);
-    try {
-        const res = await fetch(url, { cache: 'default' });
-        const json = await res.json().catch(() => ({}));
-        if (!res.ok || (!json?.data && json?.success !== true)) {
-            return fallbackResponse;
+    if (!shouldUseDemoMode() && !rentalId.startsWith('demo-')) {
+        const url = getApiUrl(`/public/rentals/${encodeURIComponent(rentalId)}`);
+        try {
+            const res = await fetch(url, { cache: 'default' });
+            const json = await res.json().catch(() => ({}));
+            if (res.ok && json?.data) {
+                const r = json.data;
+                return {
+                    success: true,
+                    data: {
+                        id: r.id,
+                        title: r.title,
+                        description: r.description ?? r.summary ?? '',
+                        status: r.status,
+                        createdAt: r.createdAt,
+                        owner: r.owner ?? r.landlord ?? fallbackResponse.data.owner,
+                        location: r.location ?? {
+                            id: r.id,
+                            address: r.address || '',
+                            district: r.district || null,
+                            city: r.city || null,
+                        },
+                        rooms: (r.rooms || []).map((rm: any) => ({
+                            id: rm.id,
+                            rental_id: rm.rentalId || r.id,
+                            room_name: rm.roomName || rm.title,
+                            room_type: rm.roomType,
+                            price: rm.price,
+                            size_m2: rm.sizeM2 ?? rm.area ?? null,
+                            max_people: rm.maxPeople ?? rm.maxOccupants ?? 1,
+                            images: rm.images || [],
+                            amenities: (rm.amenities || []).map((a: any) => typeof a === 'string' ? a : a.name),
+                        })),
+                        amenities: r.amenities ?? ['Wi‑Fi', 'Máy lạnh', 'Bếp chung', 'Ban công'],
+                        images: r.images || [],
+                    },
+                };
+            }
+        } catch {
+            // fallback
         }
-        return json;
-    } catch {
-        return fallbackResponse;
     }
+    return fallbackResponse;
 }
 
 /**
@@ -2190,18 +2299,47 @@ export async function getRoomByIdRequest(roomId: string): Promise<{
         },
     };
 
-    if (shouldUseDemoMode() || roomId.startsWith('demo-')) {
-        return fallbackResponse;
+    if (!shouldUseDemoMode() && !roomId.startsWith('demo-')) {
+        try {
+            const res = await fetch(getApiUrl(`/rooms/${roomId}`));
+            const json = await res.json().catch(() => ({}));
+            if (res.ok && json?.data) {
+                const r = json.data;
+                return {
+                    success: true,
+                    data: {
+                        id: r.id,
+                        roomName: r.roomName || r.title,
+                        title: r.title || r.roomName,
+                        description: r.description,
+                        price: r.price,
+                        sizeM2: r.sizeM2 ?? r.area ?? null,
+                        maxPeople: r.maxPeople ?? r.maxOccupants ?? 1,
+                        status: r.status,
+                        images: Array.isArray(r.images) ? r.images : [],
+                        amenities: Array.isArray(r.amenities)
+                            ? r.amenities.map((a: any) => typeof a === 'string' ? a : a.name)
+                            : [],
+                        rental: r.rental ?? {
+                            id: r.rentalId || '',
+                            title: r.rentalTitle || 'Nhà trọ RentMate',
+                            description: null,
+                            location: {
+                                id: r.rentalId || '',
+                                address: r.address || '',
+                                district: r.district || null,
+                                city: r.city || null,
+                            },
+                            owner: fallbackResponse.data.rental.owner,
+                        },
+                    },
+                };
+            }
+        } catch {
+            // fallback
+        }
     }
-
-    try {
-        const res = await fetch(getApiUrl(`/rooms/${roomId}`));
-        const json = await res.json().catch(() => ({}));
-        if (!res.ok) return fallbackResponse;
-        return json;
-    } catch {
-        return fallbackResponse;
-    }
+    return fallbackResponse;
 }
 
 /**
@@ -2242,25 +2380,56 @@ export async function getRoomByIdForSearchRoomateRequest(roomId: string): Promis
         },
     };
 
-    if (shouldUseDemoMode() || roomId.startsWith('demo-')) {
-        return fallbackResponse;
-    }
+    if (!shouldUseDemoMode() && !roomId.startsWith('demo-')) {
+        try {
+            const token = await getAccessToken();
+            const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+            if (token) {
+                headers['Authorization'] = `Bearer ${token}`;
+            }
 
-    try {
-        const token = await getAccessToken();
-        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-        if (token) {
-            headers['Authorization'] = `Bearer ${token}`;
+            let res = await fetch(getApiUrl(`/rooms/${roomId}/search-roommate`), { headers });
+            if (!res.ok) {
+                res = await fetch(getApiUrl(`/rooms/${roomId}`), { headers });
+            }
+            const json = await res.json().catch(() => ({}));
+            if (res.ok && json?.data) {
+                const r = json.data;
+                return {
+                    success: true,
+                    data: {
+                        id: r.id,
+                        roomName: r.roomName || r.title,
+                        title: r.title || r.roomName,
+                        description: r.description,
+                        price: r.price,
+                        sizeM2: r.sizeM2 ?? r.area ?? null,
+                        maxPeople: r.maxPeople ?? r.maxOccupants ?? 1,
+                        status: r.status,
+                        images: Array.isArray(r.images) ? r.images : [],
+                        amenities: Array.isArray(r.amenities)
+                            ? r.amenities.map((a: any) => typeof a === 'string' ? a : a.name)
+                            : [],
+                        rental: r.rental ?? {
+                            id: r.rentalId || '',
+                            title: r.rentalTitle || 'Nhà trọ RentMate',
+                            description: null,
+                            location: {
+                                id: r.rentalId || '',
+                                address: r.address || '',
+                                district: r.district || null,
+                                city: r.city || null,
+                            },
+                            owner: fallbackResponse.data.rental.owner,
+                        },
+                    },
+                };
+            }
+        } catch {
+            // fallback
         }
-
-        const url = getApiUrl(`/rooms/${roomId}/search-roommate`);
-        const res = await fetch(url, { headers });
-        const json = await res.json().catch(() => ({}));
-        if (!res.ok) return fallbackResponse;
-        return json;
-    } catch {
-        return fallbackResponse;
     }
+    return fallbackResponse;
 }
 
 /**
@@ -2565,6 +2734,44 @@ export async function smartSearchRequest(
             err.featureName = json?.featureName;
             throw err;
         }
+        if (json?.data && Array.isArray(json.data)) {
+            const normalizedData: SmartSearchRoomItem[] = json.data.map((r: any) => ({
+                id: r.id,
+                rentalId: r.rentalId,
+                roomName: r.roomName || r.title || 'Phòng trọ',
+                title: r.title || r.roomName || 'Phòng trọ',
+                price: r.price ?? 0,
+                area: r.area ?? r.sizeM2 ?? 0,
+                roomType: r.roomType || 'apartment',
+                amenities: Array.isArray(r.amenities)
+                    ? r.amenities.map((a: any) => typeof a === 'string' ? a : a.name)
+                    : [],
+                images: Array.isArray(r.images) ? r.images : [],
+                location: r.location ?? {
+                    id: r.rentalId || '',
+                    address: r.address || '',
+                    district: r.district || null,
+                    city: r.city || null,
+                },
+                matchScore: r.matchScore ?? 90,
+                rating: r.rating ?? 4.8,
+                available: r.available ?? (r.status === 'AVAILABLE'),
+                otherRoomsInRental: r.otherRoomsInRental || [],
+                roomStatus: r.status,
+            }));
+            const total = json.pagination?.total ?? normalizedData.length;
+            const limit = json.pagination?.limit ?? params?.limit ?? 10;
+            return {
+                success: true,
+                data: normalizedData,
+                pagination: {
+                    page: json.pagination?.page ?? params?.page ?? 1,
+                    limit,
+                    total,
+                    totalPages: json.pagination?.totalPages ?? json.pagination?.pages ?? Math.max(1, Math.ceil(total / limit)),
+                },
+            };
+        }
         return json;
     } catch (error) {
         console.warn('[smartSearch] Backend unavailable, using demo search results.', error);
@@ -2685,17 +2892,22 @@ export async function getRecommendRequest(options?: { token?: string | null }): 
     }>;
     hint?: string;
 }> {
-    if (shouldUseDemoMode()) {
-        return {
-            success: true,
-            data: DEMO_RECOMMENDATIONS,
-            hint: getDemoModeMessage('Gợi ý phòng'),
-        };
+    if (!shouldUseDemoMode()) {
+        try {
+            const res = await authFetch('/search/recommend', { token: options?.token });
+            const json = await res.json().catch(() => ({}));
+            if (res.ok && json?.data && Array.isArray(json.data) && json.data.length > 0) {
+                return json;
+            }
+        } catch (err) {
+            console.warn('[getRecommend] Backend unavailable, using demo recommendations.', err);
+        }
     }
-    const res = await authFetch('/search/recommend', { token: options?.token });
-    const json = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(json?.message || 'Lỗi tải gợi ý');
-    return json;
+    return {
+        success: true,
+        data: DEMO_RECOMMENDATIONS,
+        hint: getDemoModeMessage('Gợi ý phòng'),
+    };
 }
 
 /**

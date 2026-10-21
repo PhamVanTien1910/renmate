@@ -19,6 +19,8 @@ namespace DotnetBoilerplate.Api.Controllers
         }
 
         [HttpGet]
+        [HttpGet("/rooms/amenities")]
+        [HttpGet("/api/rooms/amenities")]
         public async Task<IActionResult> GetAmenities()
         {
             var result = await _amenityService.GetAmenitiesAsync();

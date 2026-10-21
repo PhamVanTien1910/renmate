@@ -51,8 +51,8 @@ namespace DotnetBoilerplate.Application.Services.Rooms
                 spec = spec.And(new RoomDistrictSpecification(filter.District));
             if (!string.IsNullOrWhiteSpace(filter.City))
                 spec = spec.And(new RoomCitySpecification(filter.City));
-            if (!string.IsNullOrWhiteSpace(filter.Search))
-                spec = spec.And(new RoomKeywordSpecification(filter.Search));
+            if (!string.IsNullOrWhiteSpace(filter.Keyword))
+                spec = spec.And(new RoomKeywordSpecification(filter.Keyword));
 
             return spec;
         }

@@ -139,6 +139,8 @@ namespace DotnetBoilerplate.Application.Dtos
         public decimal? MaxPrice { get; set; }
         public string? Sort { get; set; } // newest, price_asc, price_desc, recommended
         public string? Search { get; set; }
+        public string? Q { get; set; }
+        public string? Keyword => !string.IsNullOrWhiteSpace(Search) ? Search : Q;
         public string? District { get; set; }
         public string? City { get; set; }
     }

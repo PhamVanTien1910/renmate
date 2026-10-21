@@ -245,6 +245,80 @@ namespace DotnetBoilerplate.Api.Controllers
                 }
             });
         }
+
+        [HttpGet("/admin/stats")]
+        [HttpGet("/api/admin/stats")]
+        public async Task<IActionResult> GetAdminStats()
+        {
+            var totalUsers = await _context.Users.CountAsync();
+            var admins = await _context.Users.CountAsync(u => u.Role == UserRoleEnum.ADMIN);
+            var landlords = await _context.Users.CountAsync(u => u.Role == UserRoleEnum.LANDLORD);
+            var tenants = await _context.Users.CountAsync(u => u.Role == UserRoleEnum.TENANT);
+            var moderators = await _context.Users.CountAsync(u => u.Role == UserRoleEnum.MODERATOR);
+
+            var active = await _context.Users.CountAsync(u => u.Status == UserStatusEnum.ACTIVE);
+            var banned = await _context.Users.CountAsync(u => u.Status == UserStatusEnum.BANNED);
+
+            return Ok(new
+            {
+                success = true,
+                data = new
+                {
+                    users = new
+                    {
+                        total = totalUsers,
+                        byRole = new
+                        {
+                            admins,
+                            landlords,
+                            tenants,
+                            moderators
+                        },
+                        byStatus = new
+                        {
+                            active,
+                            banned
+                        }
+                    }
+                }
+            });
+        }
+
+        [HttpGet("/rentals/stats")]
+        [HttpGet("/api/rentals/stats")]
+        public async Task<IActionResult> GetRentalStats()
+        {
+            var total = await _context.Rentals.CountAsync();
+            var available = await _context.Rentals.CountAsync(r => r.Status == RentalStatusEnum.AVAILABLE);
+            var unavailable = await _context.Rentals.CountAsync(r => r.Status == RentalStatusEnum.UNAVAILABLE);
+            var hidden = await _context.Rentals.CountAsync(r => r.Status == RentalStatusEnum.HIDDEN);
+            var violate = await _context.Rentals.CountAsync(r => r.Status == RentalStatusEnum.VIOLATE);
+            var pending = await _context.Rentals.CountAsync(r => r.Status == RentalStatusEnum.PENDING);
+            var suspend = await _context.Rentals.CountAsync(r => r.Status == RentalStatusEnum.SUSPEND);
+
+            var now = DateTime.UtcNow;
+            var startOfMonth = new DateTime(now.Year, now.Month, 1);
+            var thisMonth = await _context.Rentals.CountAsync(r => r.CreatedAt >= startOfMonth);
+
+            return Ok(new
+            {
+                success = true,
+                data = new
+                {
+                    total,
+                    byStatus = new
+                    {
+                        available,
+                        unavailable,
+                        hidden,
+                        violate,
+                        pending,
+                        suspend
+                    },
+                    thisMonth
+                }
+            });
+        }
     }
 
     public class ModerateRoomPostRequest
