@@ -32,6 +32,7 @@ import {
     getUserDetail,
     updateUserRole,
     updateUserStatus,
+    deleteUser,
     type User,
     type UserDetail,
     type PaginationInfo,
@@ -148,6 +149,17 @@ export function AdminUsersPage() {
         if (result.success) {
             message.success(result.message);
             setEditingUser(null);
+            loadUsers(pagination.page);
+        } else {
+            message.error(result.message);
+        }
+    };
+
+
+    const handleDeleteUser = async (user: User) => {
+        const result = await deleteUser(user.id);
+        if (result.success) {
+            message.success(result.message);
             loadUsers(pagination.page);
         } else {
             message.error(result.message);

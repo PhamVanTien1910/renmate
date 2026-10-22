@@ -99,5 +99,13 @@ namespace DotnetBoilerplate.Api.Controllers
             var result = await _rentalStatusService.UpdateRentalStatusAsync(id, dto);
             return Ok(result);
         }
+
+        [HttpPost("seed-danang")]
+        [HttpPost("/api/seed-danang")]
+        public async Task<IActionResult> SeedDaNang([FromServices] DotnetBoilerplate.Infrastructure.Migrations.Data.DataContext context, [FromQuery] bool force = true)
+        {
+            await DotnetBoilerplate.Infrastructure.Migrations.Data.DatabaseSeeder.SeedAsync(context, force);
+            return Ok(new { success = true, message = "Seed dữ liệu toàn bộ khu vực Đà Nẵng thành công!" });
+        }
     }
 }

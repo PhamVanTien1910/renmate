@@ -39,6 +39,8 @@ using DotnetBoilerplate.Application.Services.Search;
 using DotnetBoilerplate.Application.Services.Messages;
 using DotnetBoilerplate.Application.Services.TenantReviews;
 using DotnetBoilerplate.Application.Services.Moderation;
+using DotnetBoilerplate.Application.Services.Vip;
+using DotnetBoilerplate.Application.Services.Finance;
 
 namespace DotnetBoilerplate.Infrastructure
 {
@@ -67,6 +69,10 @@ namespace DotnetBoilerplate.Infrastructure
             services.AddScoped<IBookingService, BookingService>();
             services.AddScoped<IFeedbackService, FeedbackService>();
             services.AddScoped<IWalletService, WalletService>();
+            services.AddScoped<IAdminWalletService, AdminWalletService>();
+            services.AddScoped<IVipService, VipService>();
+            services.AddScoped<IAdminVipService, AdminVipService>();
+            services.AddScoped<IAdminFinanceService, AdminFinanceService>();
             services.AddScoped<INotificationService, NotificationService>();
             services.AddScoped<IReportService, ReportService>();
             services.AddScoped<IAmenityService, AmenityService>();

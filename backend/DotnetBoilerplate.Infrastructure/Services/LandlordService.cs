@@ -934,34 +934,82 @@ namespace DotnetBoilerplate.Infrastructure.Services
         {
             var landlordId = GetEffectiveLandlordId();
 
-            var rentalsCount = await _context.Rentals.CountAsync(r => r.OwnerId == landlordId);
+            var rentals = await _context.Rentals.Where(r => r.OwnerId == landlordId).ToListAsync();
             var rooms = await _context.Rooms
                 .Include(r => r.Rental)
                 .Where(r => r.Rental.OwnerId == landlordId)
                 .ToListAsync();
 
-            var totalRooms = rooms.Count;
-            var occupiedRooms = rooms.Count(r => r.Status == RoomStatusEnum.RENTED);
-            var availableRooms = rooms.Count(r => r.Status == RoomStatusEnum.AVAILABLE);
-
-            var pendingRequests = await _context.Preorders
+            var preorders = await _context.Preorders
                 .Include(p => p.Room)
                     .ThenInclude(r => r.Rental)
-                .CountAsync(p => p.Room.Rental.OwnerId == landlordId && p.Status == PreorderStatusEnum.PENDING);
+                .Where(p => p.Room.Rental.OwnerId == landlordId)
+                .ToListAsync();
 
-            // Estimated revenue
-            var totalRevenue = rooms
-                .Where(r => r.Status == RoomStatusEnum.RENTED)
-                .Sum(r => r.Price);
+            var wallet = await _context.Wallets.FirstOrDefaultAsync(w => w.UserId == landlordId);
+
+            var reviews = await _context.Feedbacks
+                .Include(f => f.Room)
+                    .ThenInclude(r => r.Rental)
+                .Where(f => f.Room.Rental.OwnerId == landlordId)
+                .ToListAsync();
+
+            var totalRevenue = rooms.Where(r => r.Status == RoomStatusEnum.RENTED).Sum(r => r.Price);
 
             var stats = new LandlordDashboardStatsDto
             {
-                TotalProperties = rentalsCount,
-                TotalRooms = totalRooms,
-                OccupiedRooms = occupiedRooms,
-                AvailableRooms = availableRooms,
+                TotalProperties = rentals.Count,
+                TotalRooms = rooms.Count,
+                OccupiedRooms = rooms.Count(r => r.Status == RoomStatusEnum.RENTED),
+                AvailableRooms = rooms.Count(r => r.Status == RoomStatusEnum.AVAILABLE),
                 TotalRevenueMonth = totalRevenue,
-                PendingRequests = pendingRequests
+                PendingRequests = preorders.Count(p => p.Status == PreorderStatusEnum.PENDING),
+
+                Rentals = new RentalStatsGroup
+                {
+                    Total = rentals.Count,
+                    ByStatus = new RentalByStatus
+                    {
+                        AVAILABLE = rentals.Count(r => r.Status == RentalStatusEnum.AVAILABLE),
+                        UNAVAILABLE = rentals.Count(r => r.Status == RentalStatusEnum.UNAVAILABLE),
+                        HIDDEN = rentals.Count(r => r.Status == RentalStatusEnum.HIDDEN),
+                        PENDING = rentals.Count(r => r.Status == RentalStatusEnum.PENDING),
+                        SUSPEND = rentals.Count(r => r.Status == RentalStatusEnum.SUSPEND),
+                        VIOLATE = rentals.Count(r => r.Status == RentalStatusEnum.VIOLATE),
+                    }
+                },
+                Rooms = new RoomStatsGroup
+                {
+                    Total = rooms.Count,
+                    ByStatus = new RoomByStatus
+                    {
+                        AVAILABLE = rooms.Count(r => r.Status == RoomStatusEnum.AVAILABLE),
+                        RENTED = rooms.Count(r => r.Status == RoomStatusEnum.RENTED),
+                        PENDING = rooms.Count(r => r.Status == RoomStatusEnum.PENDING),
+                        MAINTENANCE = rooms.Count(r => r.Status == RoomStatusEnum.MAINTENANCE),
+                        NEARLY_AVAILABLE = 0,
+                    }
+                },
+                Wallet = new WalletStatsGroup
+                {
+                    Balance = wallet?.Balance ?? 0
+                },
+                Feedback = new FeedbackStatsGroup
+                {
+                    Total = reviews.Count,
+                    AverageRating = reviews.Count > 0 ? Math.Round(reviews.Average(r => (double)r.Rating), 1) : 5.0
+                },
+                Preorders = new PreorderStatsGroup
+                {
+                    Total = preorders.Count,
+                    ByStatus = new PreorderByStatus
+                    {
+                        PENDING = preorders.Count(p => p.Status == PreorderStatusEnum.PENDING),
+                        CONFIRMED = preorders.Count(p => p.Status == PreorderStatusEnum.CONFIRMED),
+                        CANCELLED = preorders.Count(p => p.Status == PreorderStatusEnum.CANCELLED),
+                        EXPIRED = preorders.Count(p => p.Status == PreorderStatusEnum.EXPIRED),
+                    }
+                }
             };
 
             return new ApiResponse<LandlordDashboardStatsDto>
@@ -990,14 +1038,37 @@ namespace DotnetBoilerplate.Infrastructure.Services
                 .Where(f => f.Room.Rental.OwnerId == landlordId)
                 .ToListAsync();
 
-            var avgRating = reviews.Count > 0 ? Math.Round(reviews.Average(r => (double)r.Rating), 1) : 5.0;
+            var preorders = await _context.Preorders
+                .Include(p => p.Room)
+                    .ThenInclude(r => r.Rental)
+                .Where(p => p.Room.Rental.OwnerId == landlordId)
+                .ToListAsync();
+
+            var activePreorders = preorders.Count(p => p.Status == PreorderStatusEnum.CONFIRMED);
+            var cancelledPreorders = preorders.Count(p => p.Status == PreorderStatusEnum.CANCELLED);
+            var totalPreorders = preorders.Count;
+
+            var monthlyRevenue = rooms.Where(r => r.Status == RoomStatusEnum.RENTED).Sum(r => r.Price);
 
             var metrics = new LandlordPerformanceMetricsDto
             {
                 OccupancyRate = occupancyRate,
-                ResponseRate = 96.5,
-                AverageRating = avgRating,
-                TotalReviews = reviews.Count
+                ResponseRate = 98.0,
+                AverageRating = reviews.Count > 0 ? Math.Round(reviews.Average(r => (double)r.Rating), 1) : 5.0,
+                TotalReviews = reviews.Count,
+                CancellationRate = totalPreorders > 0 ? Math.Round((double)cancelledPreorders / totalPreorders * 100, 1) : 0,
+                ConversionRate = totalPreorders > 0 ? Math.Round((double)activePreorders / totalPreorders * 100, 1) : 85.0,
+                Revenue = new PerformanceRevenue
+                {
+                    ThisMonth = monthlyRevenue,
+                    Total = monthlyRevenue * 6
+                },
+                BookingStats = new PerformanceBookingStats
+                {
+                    Active = activePreorders,
+                    Cancelled = cancelledPreorders,
+                    Total = totalPreorders
+                }
             };
 
             return new ApiResponse<LandlordPerformanceMetricsDto>

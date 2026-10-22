@@ -236,6 +236,10 @@ export function FindRoommatePage() {
     }, [user?.id]);
 
     const handleSendRequest = (targetId: string) => {
+        if (user?.id && targetId === user.id) {
+            setMessage('Bạn không thể gửi lời mời ghép phòng cho chính mình');
+            return;
+        }
         setSendingId(targetId);
         setMessage(null);
         sendRoommateRequestRequest(targetId)
@@ -265,6 +269,10 @@ export function FindRoommatePage() {
     };
 
     const openInviteModal = (userId: string, fullName: string) => {
+        if (user?.id && userId === user.id) {
+            setMessage('Bạn không thể tự mời chính mình vào phòng');
+            return;
+        }
         setInviteTarget({ userId, fullName });
         setSelectedRoomId(null);
         setInviteSuccess(null);
@@ -345,7 +353,10 @@ export function FindRoommatePage() {
     }, [suggestions, searchQuery, selectedDistrict, filterGender, filterBudgetMax]);
 
     // Matches lists
-    const activeMatchesList = matches;
+    const activeMatchesList = matches.filter((m) => {
+        if (user?.id && m.otherUser?.id === user.id) return false;
+        return true;
+    });
     const sentPending = activeMatchesList.filter((m) => m.isRequester && m.status === 'PENDING');
     const receivedPending = activeMatchesList.filter((m) => !m.isRequester && m.status === 'PENDING');
     const acceptedList = activeMatchesList.filter((m) => m.status === 'ACCEPTED');

@@ -284,14 +284,93 @@ namespace DotnetBoilerplate.Application.Dtos
         public int AvailableRooms { get; set; }
         public decimal TotalRevenueMonth { get; set; }
         public int PendingRequests { get; set; }
+
+        public RentalStatsGroup Rentals { get; set; } = new();
+        public RoomStatsGroup Rooms { get; set; } = new();
+        public WalletStatsGroup Wallet { get; set; } = new();
+        public FeedbackStatsGroup Feedback { get; set; } = new();
+        public PreorderStatsGroup Preorders { get; set; } = new();
+    }
+
+    public class RentalStatsGroup
+    {
+        public int Total { get; set; }
+        public RentalByStatus ByStatus { get; set; } = new();
+    }
+
+    public class RentalByStatus
+    {
+        public int AVAILABLE { get; set; }
+        public int UNAVAILABLE { get; set; }
+        public int HIDDEN { get; set; }
+        public int PENDING { get; set; }
+        public int SUSPEND { get; set; }
+        public int VIOLATE { get; set; }
+    }
+
+    public class RoomStatsGroup
+    {
+        public int Total { get; set; }
+        public RoomByStatus ByStatus { get; set; } = new();
+    }
+
+    public class RoomByStatus
+    {
+        public int PENDING { get; set; }
+        public int AVAILABLE { get; set; }
+        public int RENTED { get; set; }
+        public int MAINTENANCE { get; set; }
+        public int NEARLY_AVAILABLE { get; set; }
+    }
+
+    public class WalletStatsGroup
+    {
+        public decimal Balance { get; set; }
+    }
+
+    public class FeedbackStatsGroup
+    {
+        public int Total { get; set; }
+        public double AverageRating { get; set; } = 5.0;
+    }
+
+    public class PreorderStatsGroup
+    {
+        public int Total { get; set; }
+        public PreorderByStatus ByStatus { get; set; } = new();
+    }
+
+    public class PreorderByStatus
+    {
+        public int PENDING { get; set; }
+        public int CONFIRMED { get; set; }
+        public int CANCELLED { get; set; }
+        public int EXPIRED { get; set; }
     }
 
     public class LandlordPerformanceMetricsDto
     {
         public double OccupancyRate { get; set; }
-        public double ResponseRate { get; set; }
-        public double AverageRating { get; set; }
+        public double ResponseRate { get; set; } = 98.0;
+        public double AverageRating { get; set; } = 5.0;
         public int TotalReviews { get; set; }
+        public double CancellationRate { get; set; } = 0.0;
+        public double ConversionRate { get; set; } = 85.0;
+        public PerformanceRevenue Revenue { get; set; } = new();
+        public PerformanceBookingStats BookingStats { get; set; } = new();
+    }
+
+    public class PerformanceRevenue
+    {
+        public decimal ThisMonth { get; set; }
+        public decimal Total { get; set; }
+    }
+
+    public class PerformanceBookingStats
+    {
+        public int Active { get; set; }
+        public int Cancelled { get; set; }
+        public int Total { get; set; }
     }
 
     public class TopSearchedRoomDto

@@ -54,7 +54,7 @@ export function EditRentalPage() {
         description: '',
         address: '',
         district: '',
-        city: 'Thành phố Hà Nội',
+        city: 'Thành phố Đà Nẵng',
         property_type: 'boarding_house',
         available_room: '1',
         images: [],
@@ -82,7 +82,7 @@ export function EditRentalPage() {
     const canEditStatus = ['AVAILABLE', 'UNAVAILABLE', 'HIDDEN'].includes(originalStatus);
 
     // Provinces / wards
-    const { getWardsFor, loading: locationsLoading } = useProvinces();
+    const { provinces, getWardsFor, loading: locationsLoading } = useProvinces();
     const wardOptions = form.city ? getWardsFor(form.city) : [];
 
     // Auto-detect old address when district/city changes
@@ -114,7 +114,7 @@ export function EditRentalPage() {
                     description: rental.description || '',
                     address: rental.location?.address || '',
                     district: rental.location?.district || '',
-                    city: 'Thành phố Hà Nội',
+                    city: rental.location?.city || 'Thành phố Đà Nẵng',
                     property_type: 'boarding_house', // Default since it doesn't exist on rental
                     available_room: rental.rooms?.length?.toString() || '1', // Guess from rooms
                     images: rental.images || [],
@@ -366,11 +366,19 @@ export function EditRentalPage() {
 
                     <div>
                         <label className="mb-1.5 block text-sm font-medium text-foreground">Tỉnh / Thành phố *</label>
-                        <input
-                            value="Thành phố Hà Nội"
-                            disabled
-                            className="w-full cursor-not-allowed rounded-md border border-border bg-muted px-2.5 py-1.5 text-sm text-foreground"
-                        />
+                        <select
+                            value={form.city}
+                            onChange={(event) => onChangeField('city')(event.target.value)}
+                            disabled={locationsLoading}
+                            className="w-full rounded-md border border-input bg-card px-2.5 py-1.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
+                        >
+                            <option value="">Chọn tỉnh / thành phố</option>
+                            {provinces.map((province) => (
+                                <option key={province.code} value={province.name}>
+                                    {province.name}
+                                </option>
+                            ))}
+                        </select>
                     </div>
 
                     <div>

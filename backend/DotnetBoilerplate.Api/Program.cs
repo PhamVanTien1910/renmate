@@ -81,7 +81,8 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var context = scope.ServiceProvider.GetRequiredService<DotnetBoilerplate.Infrastructure.Migrations.Data.DataContext>();
-    await DotnetBoilerplate.Infrastructure.Migrations.Data.DatabaseSeeder.SeedAsync(context);
+    await DotnetBoilerplate.Infrastructure.Migrations.Data.DatabaseSeeder.SeedAsync(context, force: true);
+    Console.WriteLine(">>> DATABASE SEEDED SUCCESSFULLY WITH DA NANG DATA! <<<");
 }
 
 // Health check endpoint

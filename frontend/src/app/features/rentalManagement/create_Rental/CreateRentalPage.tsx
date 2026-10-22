@@ -47,7 +47,7 @@ const initialForm: CreateRentalFormState = {
     title: '',
     summary: '',
     description: '',
-    city: 'Thành phố Hà Nội',
+    city: 'Thành phố Đà Nẵng',
     district: '',
     address: '',
     property_type: 'boarding_house',
@@ -105,7 +105,7 @@ export function CreateRentalPage() {
 
     const goToPreviousStep = () => setCurrentStep((step) => Math.max(step - 1, 1));
 
-    const { getWardsFor, loading: locationsLoading } = useProvinces();
+    const { provinces, getWardsFor, loading: locationsLoading } = useProvinces();
     const wardOptions = form.city ? getWardsFor(form.city) : [];
 
     // Auto-detect old address when district/city changes
@@ -254,7 +254,20 @@ export function CreateRentalPage() {
                         <div className="grid gap-4 md:grid-cols-2">
                             <div>
                                 <label className="mb-1.5 block text-sm font-medium text-foreground">Tỉnh / Thành phố *</label>
-                                <input value="Thành phố Hà Nội" disabled className="w-full cursor-not-allowed rounded-md border border-border bg-muted px-2.5 py-1.5 text-sm text-foreground" />
+                                <select
+                                    value={form.city}
+                                    onChange={(event) => onChangeField('city')(event.target.value)}
+                                    disabled={locationsLoading}
+                                    className="w-full rounded-md border border-input bg-card px-2.5 py-1.5 text-sm outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/10"
+                                >
+                                    <option value="">Chọn tỉnh / thành phố</option>
+                                    {provinces.map((province) => (
+                                        <option key={province.code} value={province.name}>
+                                            {province.name}
+                                        </option>
+                                    ))}
+                                </select>
+                                {errors.city ? <p className="mt-1 text-xs text-red-800">{errors.city}</p> : null}
                             </div>
                             <div>
                                 <label className="mb-1.5 block text-sm font-medium text-foreground">Phường / Xã *</label>

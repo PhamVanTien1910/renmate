@@ -78,6 +78,8 @@ namespace DotnetBoilerplate.Api.Controllers
         // ==========================================
 
         [HttpGet("reports")]
+        [HttpGet("/reports")]
+        [HttpGet("/api/reports")]
         public async Task<IActionResult> GetReports(
             [FromQuery] string? status = null,
             [FromQuery] string? targetType = null,

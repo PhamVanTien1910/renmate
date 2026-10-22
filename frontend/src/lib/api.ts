@@ -3143,3 +3143,152 @@ export async function markAllNotificationsReadRequest(): Promise<{
 
     return data;
 }
+
+
+// ==================== Additional Backend API Integrations ====================
+
+/**
+ * GET /favorites/room/:roomId/wishers - list users who favorited the room
+ */
+export interface RoomWisherItem {
+    id: string;
+    fullName: string;
+    email: string;
+    phone: string | null;
+    avatarUrl: string | null;
+    role: string;
+    status: string;
+}
+
+export async function getRoomWishersRequest(roomId: string): Promise<{ success: boolean; data: RoomWisherItem[] }> {
+    const res = await authFetch(`/favorites/room/${encodeURIComponent(roomId)}/wishers`);
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json?.message || 'Không thể tải danh sách người quan tâm phòng');
+    return json;
+}
+
+/**
+ * GET /rooms/:roomId/tenants - get list of active tenants in room
+ */
+export interface RoomTenantItem {
+    id: string;
+    fullName: string;
+    email: string;
+    phone: string | null;
+    avatarUrl: string | null;
+    rentalPeriodId: string;
+    startDate: string;
+    endDate: string | null;
+    actualPrice: number;
+    deposit: number;
+    status: string;
+}
+
+export async function getRoomTenantsRequest(roomId: string): Promise<{ success: boolean; data: RoomTenantItem[] }> {
+    const res = await authFetch(`/rooms/${encodeURIComponent(roomId)}/tenants`);
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json?.message || 'Không thể tải danh sách người thuê phòng');
+    return json;
+}
+
+/**
+ * GET /rooms/search-tenants - landlord searches tenants to create contract
+ */
+export interface SearchedTenantItem {
+    id: string;
+    fullName: string;
+    email: string;
+    phone: string | null;
+    avatarUrl: string | null;
+}
+
+export async function searchTenantsRequest(query: string): Promise<{ success: boolean; data: SearchedTenantItem[] }> {
+    const res = await authFetch(`/rooms/search-tenants?q=${encodeURIComponent(query.trim())}`);
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json?.message || 'Không thể tìm kiếm người thuê');
+    return json;
+}
+
+/**
+ * POST /rooms/:roomId/contracts - landlord creates lease contract with tenant
+ */
+export interface CreateRoomContractDto {
+    tenantId: string;
+    startDate: string;
+    endDate?: string;
+    actualPrice: number;
+    deposit?: number;
+}
+
+export async function createRoomContractRequest(
+    roomId: string,
+    body: CreateRoomContractDto
+): Promise<{ success: boolean; message: string; data: unknown }> {
+    const res = await authFetch(`/rooms/${encodeURIComponent(roomId)}/contracts`, {
+        method: 'POST',
+        body: JSON.stringify(body),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json?.message || 'Không thể tạo hợp đồng thuê phòng');
+    return json;
+}
+
+/**
+ * GET /tenant-reviews/completed-rentals - tenant gets rental periods eligible for review
+ */
+export interface CompletedRentalPeriodItem {
+    rentalPeriodId: string;
+    roomId: string;
+    roomTitle: string;
+    rentalTitle: string;
+    rentalAddress: string;
+    startDate: string;
+    endDate: string | null;
+    actualPrice: number;
+    hasReviewed: boolean;
+}
+
+export async function getCompletedRentalsForReviewRequest(): Promise<{ success: boolean; data: CompletedRentalPeriodItem[] }> {
+    const res = await authFetch('/tenant-reviews/completed-rentals');
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json?.message || 'Không thể tải danh sách hợp đồng đã hoàn thành');
+    return json;
+}
+
+/**
+ * GET /lifestyle/options - get available lifestyle options
+ */
+export interface LifestyleOptionsData {
+    sleep_schedules: string[];
+    cleanliness_levels: string[];
+    noise_tolerances: string[];
+    cooking_frequencies: string[];
+    guest_frequencies: string[];
+}
+
+export async function getLifestyleOptionsRequest(): Promise<{ success: boolean; data: LifestyleOptionsData }> {
+    const res = await fetch(getApiUrl('/lifestyle/options'));
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json?.message || 'Không thể tải tùy chọn lối sống');
+    return { success: true, data: json };
+}
+
+/**
+ * POST /vnpay/create-payment-url - create VNPay checkout URL
+ */
+export interface VNPayPaymentRequest {
+    amount: number;
+    orderInfo: string;
+    returnUrl?: string;
+    orderType?: string;
+}
+
+export async function createVNPayUrlRequest(body: VNPayPaymentRequest): Promise<{ success: boolean; paymentUrl: string }> {
+    const res = await authFetch('/vnpay/create-payment-url', {
+        method: 'POST',
+        body: JSON.stringify(body),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json?.message || 'Không thể tạo liên kết thanh toán VNPay');
+    return json;
+}

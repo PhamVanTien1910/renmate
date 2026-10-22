@@ -88,8 +88,8 @@ namespace DotnetBoilerplate.Api.Controllers
         [HttpPost("refresh")]
         public async Task<IActionResult> RefreshTokenAsync()
         {
-            var user = await _authService.GetProfileAsync();
-            return Ok(new { success = true, user });
+            var result = await _authService.RefreshTokenAsync();
+            return Ok(result);
         }
 
         [HttpPost("forgot-password")]

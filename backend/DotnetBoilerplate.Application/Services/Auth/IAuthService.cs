@@ -8,6 +8,7 @@ namespace DotnetBoilerplate.Application.Services.Auth
         Task<AuthResponseDto> LoginUserAsync(LoginRequestDto dto);
         Task<AuthResponseDto> RegisterUserAsync(RegisterRequestDto dto);
         Task<AuthResponseDto> RegisterOAuthAsync(RegisterRequestDto dto);
+        Task<AuthResponseDto> RefreshTokenAsync();
         Task<UserResponseDto> GetProfileAsync(Guid? userId = null);
         Task<UserResponseDto> UpdateProfileAsync(UpdateProfileDto dto, Guid? userId = null);
         Task<bool> ChangePasswordAsync(ChangePasswordRequestDto dto, Guid? userId = null);

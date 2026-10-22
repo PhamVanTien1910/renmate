@@ -415,6 +415,36 @@ export async function updateUserStatus(userId: string, status: string): Promise<
     }
 }
 
+export async function deleteUser(userId: string): Promise<{ success: boolean; message: string }> {
+    try {
+        const res = await axios.delete(getApiUrl(`/admin/users/${userId}`), {
+            headers: getAuthHeader(),
+        });
+        return { success: true, message: res.data?.message || 'Xóa người dùng thành công' };
+    } catch (error: unknown) {
+        const err = error as { response?: { data?: { message?: string } } };
+        return {
+            success: false,
+            message: err.response?.data?.message || 'Lỗi khi xóa người dùng',
+        };
+    }
+}
+
+export async function updateAdminUser(userId: string, data: Record<string, unknown>): Promise<{ success: boolean; message: string; data?: unknown }> {
+    try {
+        const res = await axios.put(getApiUrl(`/admin/users/${userId}`), data, {
+            headers: getAuthHeader(),
+        });
+        return { success: true, message: res.data?.message || 'Cập nhật người dùng thành công', data: res.data };
+    } catch (error: unknown) {
+        const err = error as { response?: { data?: { message?: string } } };
+        return {
+            success: false,
+            message: err.response?.data?.message || 'Lỗi khi cập nhật người dùng',
+        };
+    }
+}
+
 // ==================== Rentals API ====================
 
 export interface GetRentalsParams {

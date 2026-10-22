@@ -219,88 +219,170 @@ export function LandlordDashboardPage() {
         );
     }
 
+    // Safe Stats with guaranteed fallback structure & case-insensitive keys
+    const rBs = (stats?.rentals?.byStatus as any) || {};
+    const rmBs = (stats?.rooms?.byStatus as any) || {};
+    const pBs = (stats?.preorders?.byStatus as any) || {};
+
+    const safeStats = {
+        rentals: {
+            total: stats?.rentals?.total ?? 0,
+            byStatus: {
+                AVAILABLE: rBs.AVAILABLE ?? rBs.available ?? 0,
+                UNAVAILABLE: rBs.UNAVAILABLE ?? rBs.unavailable ?? 0,
+                HIDDEN: rBs.HIDDEN ?? rBs.hidden ?? 0,
+                PENDING: rBs.PENDING ?? rBs.pending ?? 0,
+                SUSPEND: rBs.SUSPEND ?? rBs.suspend ?? 0,
+                VIOLATE: rBs.VIOLATE ?? rBs.violate ?? 0,
+            }
+        },
+        rooms: {
+            total: stats?.rooms?.total ?? 0,
+            byStatus: {
+                AVAILABLE: rmBs.AVAILABLE ?? rmBs.available ?? 0,
+                RENTED: rmBs.RENTED ?? rmBs.rented ?? 0,
+                NEARLY_AVAILABLE: rmBs.NEARLY_AVAILABLE ?? rmBs.nearly_available ?? rmBs.nearlY_AVAILABLE ?? 0,
+                PENDING: rmBs.PENDING ?? rmBs.pending ?? 0,
+                MAINTENANCE: rmBs.MAINTENANCE ?? rmBs.maintenance ?? 0,
+            }
+        },
+        preorders: {
+            total: stats?.preorders?.total ?? 0,
+            byStatus: {
+                PENDING: pBs.PENDING ?? pBs.pending ?? 0,
+                CONFIRMED: pBs.CONFIRMED ?? pBs.confirmed ?? 0,
+                CANCELLED: pBs.CANCELLED ?? pBs.cancelled ?? 0,
+                EXPIRED: pBs.EXPIRED ?? pBs.expired ?? 0,
+            }
+        },
+        wallet: {
+            balance: stats?.wallet?.balance ?? 0
+        },
+        feedback: {
+            total: stats?.feedback?.total ?? 0,
+            averageRating: stats?.feedback?.averageRating ?? 5
+        }
+    };
+
+    const cRBs = (compareStats?.rentals?.byStatus as any) || {};
+    const cRmBs = (compareStats?.rooms?.byStatus as any) || {};
+    const cPBs = (compareStats?.preorders?.byStatus as any) || {};
+
+    const safeCompareStats = {
+        rentals: {
+            total: compareStats?.rentals?.total ?? 0,
+            byStatus: {
+                AVAILABLE: cRBs.AVAILABLE ?? cRBs.available ?? 0,
+                UNAVAILABLE: cRBs.UNAVAILABLE ?? cRBs.unavailable ?? 0,
+                HIDDEN: cRBs.HIDDEN ?? cRBs.hidden ?? 0,
+                PENDING: cRBs.PENDING ?? cRBs.pending ?? 0,
+                SUSPEND: cRBs.SUSPEND ?? cRBs.suspend ?? 0,
+                VIOLATE: cRBs.VIOLATE ?? cRBs.violate ?? 0,
+            }
+        },
+        rooms: {
+            total: compareStats?.rooms?.total ?? 0,
+            byStatus: {
+                AVAILABLE: cRmBs.AVAILABLE ?? cRmBs.available ?? 0,
+                RENTED: cRmBs.RENTED ?? cRmBs.rented ?? 0,
+                NEARLY_AVAILABLE: cRmBs.NEARLY_AVAILABLE ?? cRmBs.nearly_available ?? cRmBs.nearlY_AVAILABLE ?? 0,
+                PENDING: cRmBs.PENDING ?? cRmBs.pending ?? 0,
+                MAINTENANCE: cRmBs.MAINTENANCE ?? cRmBs.maintenance ?? 0,
+            }
+        },
+        preorders: {
+            total: compareStats?.preorders?.total ?? 0,
+            byStatus: {
+                PENDING: cPBs.PENDING ?? cPBs.pending ?? 0,
+                CONFIRMED: cPBs.CONFIRMED ?? cPBs.confirmed ?? 0,
+                CANCELLED: cPBs.CANCELLED ?? cPBs.cancelled ?? 0,
+                EXPIRED: cPBs.EXPIRED ?? cPBs.expired ?? 0,
+            }
+        }
+    };
+
     // Prepare chart data
     const rentalStatusData = [
         {
             name: 'Đang hiển thị',
-            current: stats.rentals.byStatus.AVAILABLE,
-            previous: compareStats?.rentals.byStatus.AVAILABLE ?? 0,
+            current: safeStats.rentals.byStatus.AVAILABLE,
+            previous: safeCompareStats.rentals.byStatus.AVAILABLE,
         },
         {
             name: 'Tạm ngưng',
-            current: stats.rentals.byStatus.UNAVAILABLE,
-            previous: compareStats?.rentals.byStatus.UNAVAILABLE ?? 0,
+            current: safeStats.rentals.byStatus.UNAVAILABLE,
+            previous: safeCompareStats.rentals.byStatus.UNAVAILABLE,
         },
         {
             name: 'Đã ẩn',
-            current: stats.rentals.byStatus.HIDDEN,
-            previous: compareStats?.rentals.byStatus.HIDDEN ?? 0,
+            current: safeStats.rentals.byStatus.HIDDEN,
+            previous: safeCompareStats.rentals.byStatus.HIDDEN,
         },
         {
             name: 'Vi phạm',
-            current: stats.rentals.byStatus.VIOLATE,
-            previous: compareStats?.rentals.byStatus.VIOLATE ?? 0,
+            current: safeStats.rentals.byStatus.VIOLATE,
+            previous: safeCompareStats.rentals.byStatus.VIOLATE,
         },
         {
             name: 'Chờ duyệt',
-            current: stats.rentals.byStatus.PENDING,
-            previous: compareStats?.rentals.byStatus.PENDING ?? 0,
+            current: safeStats.rentals.byStatus.PENDING,
+            previous: safeCompareStats.rentals.byStatus.PENDING,
         },
         {
             name: 'Tạm khóa',
-            current: stats.rentals.byStatus.SUSPEND,
-            previous: compareStats?.rentals.byStatus.SUSPEND ?? 0,
+            current: safeStats.rentals.byStatus.SUSPEND,
+            previous: safeCompareStats.rentals.byStatus.SUSPEND,
         },
     ];
 
     const preorderStatusData = [
         {
             name: 'Chờ xác nhận',
-            current: stats.preorders.byStatus.PENDING,
-            previous: compareStats?.preorders.byStatus.PENDING ?? 0,
+            current: safeStats.preorders.byStatus.PENDING,
+            previous: safeCompareStats.preorders.byStatus.PENDING,
         },
         {
             name: 'Đã duyệt',
-            current: stats.preorders.byStatus.CONFIRMED,
-            previous: compareStats?.preorders.byStatus.CONFIRMED ?? 0,
+            current: safeStats.preorders.byStatus.CONFIRMED,
+            previous: safeCompareStats.preorders.byStatus.CONFIRMED,
         },
         {
             name: 'Đã hủy',
-            current: stats.preorders.byStatus.CANCELLED,
-            previous: compareStats?.preorders.byStatus.CANCELLED ?? 0,
+            current: safeStats.preorders.byStatus.CANCELLED,
+            previous: safeCompareStats.preorders.byStatus.CANCELLED,
         },
         {
             name: 'Hết hạn',
-            current: stats.preorders.byStatus.EXPIRED,
-            previous: compareStats?.preorders.byStatus.EXPIRED ?? 0,
+            current: safeStats.preorders.byStatus.EXPIRED,
+            previous: safeCompareStats.preorders.byStatus.EXPIRED,
         },
     ];
 
     const roomStatusData = [
         {
             name: 'Sẵn sàng cho thuê',
-            current: stats.rooms.byStatus.AVAILABLE,
-            previous: compareStats?.rooms.byStatus.AVAILABLE ?? 0,
+            current: safeStats.rooms.byStatus.AVAILABLE,
+            previous: safeCompareStats.rooms.byStatus.AVAILABLE,
         },
         {
             name: 'Đang thuê',
-            current: stats.rooms.byStatus.RENTED,
-            previous: compareStats?.rooms.byStatus.RENTED ?? 0,
+            current: safeStats.rooms.byStatus.RENTED,
+            previous: safeCompareStats.rooms.byStatus.RENTED,
         },
         {
             name: 'Sắp trống',
-            current: stats.rooms.byStatus.NEARLY_AVAILABLE,
-            previous: compareStats?.rooms.byStatus.NEARLY_AVAILABLE ?? 0,
+            current: safeStats.rooms.byStatus.NEARLY_AVAILABLE,
+            previous: safeCompareStats.rooms.byStatus.NEARLY_AVAILABLE,
         },
         {
             name: 'Chờ duyệt',
-            current: stats.rooms.byStatus.PENDING,
-            previous: compareStats?.rooms.byStatus.PENDING ?? 0,
+            current: safeStats.rooms.byStatus.PENDING,
+            previous: safeCompareStats.rooms.byStatus.PENDING,
         },
         {
             name: 'Bảo trì',
-            current: stats.rooms.byStatus.MAINTENANCE,
-            previous: compareStats?.rooms.byStatus.MAINTENANCE ?? 0,
+            current: safeStats.rooms.byStatus.MAINTENANCE,
+            previous: safeCompareStats.rooms.byStatus.MAINTENANCE,
         },
     ];
 
@@ -354,21 +436,21 @@ export function LandlordDashboardPage() {
                 <Panel title={`Nhà cho thuê theo trạng thái · ${selectedMonthLabel}`}>
                     <StatusList
                         rows={[
-                            { label: 'Đang hiển thị', value: stats.rentals.byStatus.AVAILABLE },
-                            { label: 'Chờ duyệt', value: stats.rentals.byStatus.PENDING },
-                            { label: 'Tạm ẩn', value: stats.rentals.byStatus.HIDDEN },
-                            { label: 'Vi phạm', value: stats.rentals.byStatus.VIOLATE, alert: true },
+                            { label: 'Đang hiển thị', value: safeStats.rentals.byStatus.AVAILABLE },
+                            { label: 'Chờ duyệt', value: safeStats.rentals.byStatus.PENDING },
+                            { label: 'Tạm ẩn', value: safeStats.rentals.byStatus.HIDDEN },
+                            { label: 'Vi phạm', value: safeStats.rentals.byStatus.VIOLATE, alert: true },
                         ]}
                     />
                 </Panel>
                 <Panel title={`Phòng theo trạng thái · ${selectedMonthLabel}`}>
                     <StatusList
                         rows={[
-                            { label: 'Sẵn sàng', value: stats.rooms.byStatus.AVAILABLE },
-                            { label: 'Đang thuê', value: stats.rooms.byStatus.RENTED },
-                            { label: 'Sắp trống', value: stats.rooms.byStatus.NEARLY_AVAILABLE },
-                            { label: 'Chờ duyệt', value: stats.rooms.byStatus.PENDING },
-                            { label: 'Bảo trì', value: stats.rooms.byStatus.MAINTENANCE },
+                            { label: 'Sẵn sàng', value: safeStats.rooms.byStatus.AVAILABLE },
+                            { label: 'Đang thuê', value: safeStats.rooms.byStatus.RENTED },
+                            { label: 'Sắp trống', value: safeStats.rooms.byStatus.NEARLY_AVAILABLE },
+                            { label: 'Chờ duyệt', value: safeStats.rooms.byStatus.PENDING },
+                            { label: 'Bảo trì', value: safeStats.rooms.byStatus.MAINTENANCE },
                         ]}
                     />
                 </Panel>
@@ -473,12 +555,12 @@ export function LandlordDashboardPage() {
                     <Panel title={`Biến động trạng thái so với ${compareMonthLabel}`}>
                         <StatusList
                             rows={[
-                                { label: 'Nhà đang hiển thị', value: stats.rentals.byStatus.AVAILABLE, extra: renderDelta(stats.rentals.byStatus.AVAILABLE, compareStats?.rentals.byStatus.AVAILABLE ?? 0) },
-                                { label: 'Nhà tạm ngưng', value: stats.rentals.byStatus.UNAVAILABLE, extra: renderDelta(stats.rentals.byStatus.UNAVAILABLE, compareStats?.rentals.byStatus.UNAVAILABLE ?? 0) },
-                                { label: 'Nhà đã ẩn', value: stats.rentals.byStatus.HIDDEN, extra: renderDelta(stats.rentals.byStatus.HIDDEN, compareStats?.rentals.byStatus.HIDDEN ?? 0) },
-                                { label: 'Đơn xác nhận', value: stats.preorders.byStatus.CONFIRMED, extra: renderDelta(stats.preorders.byStatus.CONFIRMED, compareStats?.preorders.byStatus.CONFIRMED ?? 0) },
-                                { label: 'Phòng đang thuê', value: stats.rooms.byStatus.RENTED, extra: renderDelta(stats.rooms.byStatus.RENTED, compareStats?.rooms.byStatus.RENTED ?? 0) },
-                                { label: 'Phòng sắp trống', value: stats.rooms.byStatus.NEARLY_AVAILABLE, extra: renderDelta(stats.rooms.byStatus.NEARLY_AVAILABLE, compareStats?.rooms.byStatus.NEARLY_AVAILABLE ?? 0) },
+                                { label: 'Nhà đang hiển thị', value: safeStats.rentals.byStatus.AVAILABLE, extra: renderDelta(safeStats.rentals.byStatus.AVAILABLE, safeCompareStats.rentals.byStatus.AVAILABLE) },
+                                { label: 'Nhà tạm ngưng', value: safeStats.rentals.byStatus.UNAVAILABLE, extra: renderDelta(safeStats.rentals.byStatus.UNAVAILABLE, safeCompareStats.rentals.byStatus.UNAVAILABLE) },
+                                { label: 'Nhà đã ẩn', value: safeStats.rentals.byStatus.HIDDEN, extra: renderDelta(safeStats.rentals.byStatus.HIDDEN, safeCompareStats.rentals.byStatus.HIDDEN) },
+                                { label: 'Đơn xác nhận', value: safeStats.preorders.byStatus.CONFIRMED, extra: renderDelta(safeStats.preorders.byStatus.CONFIRMED, safeCompareStats.preorders.byStatus.CONFIRMED) },
+                                { label: 'Phòng đang thuê', value: safeStats.rooms.byStatus.RENTED, extra: renderDelta(safeStats.rooms.byStatus.RENTED, safeCompareStats.rooms.byStatus.RENTED) },
+                                { label: 'Phòng sắp trống', value: safeStats.rooms.byStatus.NEARLY_AVAILABLE, extra: renderDelta(safeStats.rooms.byStatus.NEARLY_AVAILABLE, safeCompareStats.rooms.byStatus.NEARLY_AVAILABLE) },
                             ]}
                         />
                     </Panel>

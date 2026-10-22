@@ -178,6 +178,30 @@ namespace DotnetBoilerplate.Application.Services.Auth
             };
         }
 
+        public async Task<AuthResponseDto> RefreshTokenAsync()
+        {
+            var uid = _currentUserService.CurrentUserId;
+            if (!uid.HasValue)
+            {
+                throw new CustomExceptions(StatusCodes.Status401Unauthorized, ErrorCodeEnums.NotLogedIn, "Chưa đăng nhập.");
+            }
+
+            var user = await _userRepository.GetByIdAsync(uid.Value);
+            if (user == null)
+            {
+                throw new CustomExceptions(StatusCodes.Status404NotFound, ErrorCodeEnums.NotFound, "Không tìm thấy người dùng.");
+            }
+
+            var token = JwtUtil.GennerateAccessToken(user, _configuration);
+            return new AuthResponseDto
+            {
+                Success = true,
+                Message = "Làm mới phiên làm việc thành công",
+                AccessToken = token.Access ?? "",
+                User = MapToUserResponse(user)
+            };
+        }
+
         public async Task<UserResponseDto> GetProfileAsync(Guid? userId = null)
         {
             var uid = userId ?? _currentUserService.CurrentUserId;

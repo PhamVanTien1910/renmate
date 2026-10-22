@@ -16,7 +16,9 @@
     "notifications": "Thông báo",
     "wallet": "Ví tiền",
     "vipMine": "VIP của tôi",
-    "chat": "Tin nhắn"
+    "chat": "Tin nhắn",
+    "moderation": "Kiểm duyệt",
+    "admin": "Quản trị"
   },
   "header": {
     "translating": "Đang dịch...",

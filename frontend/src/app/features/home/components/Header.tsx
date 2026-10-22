@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { LoginOutlined, HeartOutlined, LogoutOutlined, UserOutlined, MenuOutlined, MessageOutlined, WalletOutlined, EnvironmentOutlined, TeamOutlined, CheckOutlined } from '@ant-design/icons';
@@ -32,12 +32,12 @@ const langLabels: Record<SupportedLng, string> = { en: 'English', vi: 'Tiếng V
 function timeAgo(dateStr: string): string {
     const diff = Date.now() - new Date(dateStr).getTime();
     const mins = Math.floor(diff / 60000);
-    if (mins < 1) return 'Vá»«a xong';
-    if (mins < 60) return `${mins} phÃºt trÆ°á»›c`;
+    if (mins < 1) return 'Vừa xong';
+    if (mins < 60) return `${mins} phút trước`;
     const hours = Math.floor(mins / 60);
-    if (hours < 24) return `${hours} giá» trÆ°á»›c`;
+    if (hours < 24) return `${hours} giờ trước`;
     const days = Math.floor(hours / 24);
-    if (days < 7) return `${days} ngÃ y trÆ°á»›c`;
+    if (days < 7) return `${days} ngày trước`;
     return new Date(dateStr).toLocaleDateString('vi-VN');
 }
 
@@ -65,7 +65,7 @@ function parseRoomPreview(data: Record<string, unknown>): RoomPreview {
         : [];
     return {
         id: String(data.id ?? ''),
-        name: String(data.roomName ?? data.title ?? 'PhÃ²ng'),
+        name: String(data.roomName ?? data.title ?? 'Phòng'),
         price: Number(data.price ?? 0),
         area: Number(data.sizeM2 ?? data.area ?? 0),
         maxPeople: Number(data.maxPeople ?? 1),
@@ -233,7 +233,7 @@ export function Header({ onLogin, onRegister }: HeaderProps) {
                         <Avatar icon={<UserOutlined />} size={32} className="bg-muted text-muted-foreground shrink-0" />
                     )}
                     <div className="min-w-0 flex-1">
-                        <p className="font-semibold text-sm text-foreground truncate m-0">{user?.fullName || 'NgÆ°á»i dÃ¹ng'}</p>
+                        <p className="font-semibold text-sm text-foreground truncate m-0">{user?.fullName || 'Người dùng'}</p>
                         <p className="text-xs text-muted-foreground truncate m-0">{user?.email}</p>
                     </div>
                 </div>
@@ -242,7 +242,7 @@ export function Header({ onLogin, onRegister }: HeaderProps) {
         {
             key: 'profile',
             icon: <UserOutlined />,
-            label: <span className="font-medium text-sm">{t('nav.account') || 'TÃ i khoáº£n cÃ¡ nhÃ¢n'}</span>,
+            label: <span className="font-medium text-sm">{t('nav.account') || 'Tài khoản cá nhân'}</span>,
             onClick: () => navigate('/profile'),
         },
         {
@@ -250,7 +250,7 @@ export function Header({ onLogin, onRegister }: HeaderProps) {
             icon: <HeartOutlined />,
             label: (
                 <div className="flex items-center justify-between w-full font-medium text-sm gap-4">
-                    <span>{t('nav.favorites') || 'Danh sÃ¡ch yÃªu thÃ­ch'}</span>
+                    <span>{t('nav.favorites') || 'Danh sách yêu thích'}</span>
                     {favorites.length > 0 && (
                         <span className="bg-muted text-muted-foreground text-xs font-medium px-2 py-0.5 rounded-full tabular-nums">
                             {favorites.length}
@@ -263,7 +263,7 @@ export function Header({ onLogin, onRegister }: HeaderProps) {
         ...(showConsumerWallet ? [{
             key: 'wallet',
             icon: <WalletOutlined />,
-            label: <span className="font-medium text-sm">{t('nav.wallet') || 'VÃ­ cÃ¡ nhÃ¢n'}</span>,
+            label: <span className="font-medium text-sm">{t('nav.wallet') || 'Ví cá nhân'}</span>,
             onClick: () => navigate('/wallet'),
         }] : []),
         {
@@ -323,7 +323,8 @@ export function Header({ onLogin, onRegister }: HeaderProps) {
                             </Link>
                         )}
                         {user?.role === 'LANDLORD' && navLink('/rental-management', t('nav.rentalManagement'))}
-                        {user?.role === 'MODERATOR' && navLink('/moderator', 'Kiá»ƒm duyá»‡t')}
+                        {(user?.role === 'MODERATOR' || user?.role === 'ADMIN') && navLink('/moderator', t('nav.moderation'))}
+                        {user?.role === 'ADMIN' && navLink('/admin', t('nav.admin'))}
                         {navLink('/blog', t('nav.blog'))}
                     </nav>
 
@@ -546,7 +547,7 @@ export function Header({ onLogin, onRegister }: HeaderProps) {
                                     </div>
                                     {roomPreview.area > 0 && (
                                         <span className="text-sm text-muted-foreground">
-                                            {roomPreview.area} mÂ²
+                                            {roomPreview.area} m²
                                         </span>
                                     )}
                                     <div className="flex items-center gap-1 text-sm text-muted-foreground">
@@ -632,6 +633,16 @@ export function Header({ onLogin, onRegister }: HeaderProps) {
                     {user?.role === 'LANDLORD' && (
                         <Link to="/rental-management" className={navLinkClass} onClick={() => setMobileMenuOpen(false)}>
                             {t('nav.rentalManagement')}
+                        </Link>
+                    )}
+                    {(user?.role === 'MODERATOR' || user?.role === 'ADMIN') && (
+                        <Link to="/moderator" className={navLinkClass} onClick={() => setMobileMenuOpen(false)}>
+                            {t('nav.moderation')}
+                        </Link>
+                    )}
+                    {user?.role === 'ADMIN' && (
+                        <Link to="/admin" className={navLinkClass} onClick={() => setMobileMenuOpen(false)}>
+                            {t('nav.admin')}
                         </Link>
                     )}
                     <Link to="/blog" className={navLinkClass} onClick={() => setMobileMenuOpen(false)}>

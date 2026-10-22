@@ -16,7 +16,9 @@
     "notifications": "Notifications",
     "wallet": "Wallet",
     "vipMine": "My VIP",
-    "chat": "Messages"
+    "chat": "Messages",
+    "moderation": "Moderation",
+    "admin": "Admin"
   },
   "header": {
     "translating": "Translating...",
