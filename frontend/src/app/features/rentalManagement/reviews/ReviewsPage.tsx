@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Star, MessageCircle, Send, Loader2, Search } from 'lucide-react';
 import { ImageWithFallback } from '@/app/components/ImageWithFallback';
 import { authFetch } from '@/lib/api';
+import { Select } from '@/app/components/Select';
 
 interface Review {
     id: string;
@@ -357,23 +358,23 @@ export function ReviewsPage() {
                 </div>
                 <label className="min-w-40 text-sm text-muted-foreground">
                     <span className="sr-only">Trạng thái</span>
-                    <select value={status} onChange={(e) => setStatus(e.target.value)} className={selectClass}>
+                    <Select value={status} onChange={(e) => setStatus(e.target.value)} size="sm" className="w-full">
                         <option value="APPROVED">Đã duyệt</option>
                         <option value="PENDING">Chờ duyệt</option>
                         <option value="REJECTED">Bị từ chối</option>
                         <option value="HIDDEN">Ẩn</option>
-                    </select>
+                    </Select>
                 </label>
                 <label className="min-w-40 text-sm text-muted-foreground">
                     <span className="sr-only">Sắp xếp</span>
-                    <select
+                    <Select
                         value={sortBy}
                         onChange={(e) => setSortBy(e.target.value as 'recent' | 'rating')}
-                        className={selectClass}
+                        size="sm" className="w-full"
                     >
                         <option value="recent">Mới nhất</option>
                         <option value="rating">Đánh giá cao nhất</option>
-                    </select>
+                    </Select>
                 </label>
             </div>
 

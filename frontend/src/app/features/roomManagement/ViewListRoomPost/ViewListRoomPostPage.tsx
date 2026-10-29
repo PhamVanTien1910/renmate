@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import type { RoomStatus } from '@/lib/models/room.model';
+import type { RentalStatus } from '@/lib/models/rental.model';
 import { getManagedRentalById } from '@/app/features/rentalManagement/shared/rental-storage';
 import { getRoomWishers, listRoomPostsByRentalId, type RoomWisher } from '../shared/room-post-storage';
 import {
+    RENTAL_CREATE_ROOM_BLOCKED_REASON,
     ROOM_POST_STATUS_OPTIONS,
     type ManagedRoomPostItem,
 } from '../shared/types';
+import { Select } from '@/app/components/Select';
 
 const ROOM_POST_LIST_CACHE_PREFIX = 'RentMate:room-post-list:v1:';
 
@@ -39,6 +42,7 @@ export function ViewListRoomPostPage() {
     const navigate = useNavigate();
     const { rentalId = '' } = useParams();
     const [rentalTitle, setRentalTitle] = useState('');
+    const [rentalStatus, setRentalStatus] = useState<RentalStatus | null>(null);
     const [roomPosts, setRoomPosts] = useState<ManagedRoomPostItem[]>([]);
     const [isLoading, setIsLoading] = useState(!!rentalId);
     const [keyword, setKeyword] = useState('');
@@ -99,6 +103,7 @@ export function ViewListRoomPostPage() {
                     if (!active) return;
                     const title = rental?.title ?? '';
                     setRentalTitle(title);
+                    setRentalStatus(rental?.status ?? null);
                     sessionStorage.setItem(
                         listCacheKey,
                         JSON.stringify({ rentalTitle: title, roomPosts: postsRef.current, updatedAt: Date.now() })
@@ -146,6 +151,8 @@ export function ViewListRoomPostPage() {
         setLoadingWishersRoomId(null);
     };
 
+    const createBlockedReason = rentalStatus ? RENTAL_CREATE_ROOM_BLOCKED_REASON[rentalStatus] : undefined;
+
     const outlineBtn =
         'inline-flex h-8 items-center rounded-md border border-input bg-card px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted';
     const inputClass =
@@ -153,7 +160,7 @@ export function ViewListRoomPostPage() {
 
     if (!rentalId) {
         return (
-            <section className="mx-auto w-full max-w-5xl rounded-lg border border-dashed border-border bg-card p-6.5 text-center">
+            <section className="w-full rounded-lg border border-dashed border-border bg-card p-6.5 text-center">
                 <p className="text-sm text-muted-foreground">Thiếu mã khu trọ.</p>
                 <button
                     type="button"
@@ -167,10 +174,10 @@ export function ViewListRoomPostPage() {
     }
 
     return (
-        <section className="mx-auto w-full max-w-7xl space-y-6.5">
+        <section className="w-full space-y-6.5">
             <header className="flex flex-wrap items-end justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl font-semibold text-foreground">Danh sách phòng đăng</h1>
+                    <h1 className="text-2xl font-semibold text-foreground">Danh sách phòng</h1>
                     <p className="mt-1 text-sm text-muted-foreground">
                         Khu trọ: {rentalTitle || rentalId}
                     </p>
@@ -185,13 +192,21 @@ export function ViewListRoomPostPage() {
                     </button>
                     <button
                         type="button"
+                        disabled={!!createBlockedReason}
+                        title={createBlockedReason}
                         onClick={() => navigate(`/rental-management/rentals/${rentalId}/room-posts/create`)}
-                        className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover"
+                        className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                        Tạo phòng đăng
+                        Thêm phòng
                     </button>
                 </div>
             </header>
+
+            {createBlockedReason && (
+                <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-800">
+                    {createBlockedReason}
+                </div>
+            )}
 
             <div className="space-y-4">
             <div className="grid gap-2.5 md:grid-cols-[1fr_240px]">
@@ -202,10 +217,10 @@ export function ViewListRoomPostPage() {
                     className={inputClass}
                 />
 
-                <select
+                <Select
                     value={statusFilter}
                     onChange={(event) => setStatusFilter(event.target.value as 'all' | RoomStatus)}
-                    className={inputClass}
+                    size="sm"
                 >
                     <option value="all">Tất cả trạng thái</option>
                     {ROOM_POST_STATUS_OPTIONS.map((option) => (
@@ -213,7 +228,7 @@ export function ViewListRoomPostPage() {
                             {option.label}
                         </option>
                     ))}
-                </select>
+                </Select>
             </div>
 
             {isLoading ? (
@@ -225,10 +240,12 @@ export function ViewListRoomPostPage() {
                     <p className="text-sm text-muted-foreground">Không tìm thấy phòng nào cho khu trọ này.</p>
                     <button
                         type="button"
+                        disabled={!!createBlockedReason}
+                        title={createBlockedReason}
                         onClick={() => navigate(`/rental-management/rentals/${rentalId}/room-posts/create`)}
-                        className={`mt-4 ${outlineBtn}`}
+                        className={`mt-4 ${outlineBtn} disabled:cursor-not-allowed disabled:opacity-50`}
                     >
-                        Tạo phòng đăng đầu tiên
+                        Thêm phòng đầu tiên
                     </button>
                 </div>
             ) : (

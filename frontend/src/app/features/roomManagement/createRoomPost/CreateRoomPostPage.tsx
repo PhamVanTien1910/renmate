@@ -1,11 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, Check, Minus, Plus } from 'lucide-react';
 import type { RoomStatus } from '@/lib/models/room.model';
+import type { RentalStatus } from '@/lib/models/rental.model';
 import { MultiImageUpload } from '@/app/components/MultiImageUpload';
 import { getManagedRentalById } from '@/app/features/rentalManagement/shared/rental-storage';
 import { createRoomPost, fetchAmenities } from '../shared/room-post-storage';
 import type { RoomPostApiError } from '../shared/room-post-storage';
 import {
+    RENTAL_CREATE_ROOM_BLOCKED_REASON,
     type CreateManagedRoomPostInput,
 } from '../shared/types';
 
@@ -38,10 +41,81 @@ const initialForm: CreateRoomPostFormState = {
     amenityIds: [],
 };
 
+const PLACEHOLDER_IMAGE = '/placeholder-room.svg';
+
+const inputClass =
+    'w-full rounded-md border border-input bg-card px-2.5 py-1.5 text-sm outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/10';
+
+function formatVnd(value: number) {
+    return Number.isFinite(value) && value > 0 ? `${new Intl.NumberFormat('vi-VN').format(value)} đ` : null;
+}
+
+function Field({
+    label,
+    required,
+    hint,
+    error,
+    children,
+}: {
+    label: string;
+    required?: boolean;
+    hint?: ReactNode;
+    error?: string;
+    children: ReactNode;
+}) {
+    return (
+        <div>
+            <label className="mb-1.5 block text-sm font-medium text-foreground">
+                {label}
+                {required ? <span className="text-destructive"> *</span> : null}
+            </label>
+            {children}
+            {error ? (
+                <p className="mt-1 text-xs text-red-800">{error}</p>
+            ) : hint ? (
+                <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
+            ) : null}
+        </div>
+    );
+}
+
+/** An input joined to a unit label, so the figure always reads with its unit. */
+function UnitInput({
+    unit,
+    invalid,
+    ...props
+}: { unit: string; invalid?: boolean } & React.InputHTMLAttributes<HTMLInputElement>) {
+    return (
+        <div className="flex">
+            <input
+                type="number"
+                {...props}
+                className={`${inputClass} rounded-r-none ${invalid ? 'border-red-300' : ''}`}
+            />
+            <span className="inline-flex items-center whitespace-nowrap rounded-r-md border border-l-0 border-input bg-muted px-2.5 text-sm text-muted-foreground">
+                {unit}
+            </span>
+        </div>
+    );
+}
+
+function Section({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
+    return (
+        <section className="space-y-4 border-t border-border pt-5 first:border-t-0 first:pt-0">
+            <div>
+                <h2 className="text-base font-semibold text-foreground">{title}</h2>
+                {description ? <p className="mt-0.5 text-sm text-muted-foreground">{description}</p> : null}
+            </div>
+            {children}
+        </section>
+    );
+}
+
 export function CreateRoomPostPage() {
     const navigate = useNavigate();
     const { rentalId = '' } = useParams();
     const [rentalTitle, setRentalTitle] = useState('');
+    const [rentalStatus, setRentalStatus] = useState<RentalStatus | null>(null);
     const [form, setForm] = useState<CreateRoomPostFormState>(initialForm);
     const [errors, setErrors] = useState<FormErrors>({});
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -59,6 +133,7 @@ export function CreateRoomPostPage() {
             ]);
             if (!active) return;
             setRentalTitle(rental?.title ?? '');
+            setRentalStatus(rental?.status ?? null);
             setAmenities(amenitiesList || []);
         };
         if (rentalId) void loadData();
@@ -75,6 +150,10 @@ export function CreateRoomPostPage() {
         };
     }, [form.area, form.max_occupants, form.price]);
 
+    const blockedReason = rentalStatus ? RENTAL_CREATE_ROOM_BLOCKED_REASON[rentalStatus] : undefined;
+    const selectedAmenities = amenities.filter((amenity) => form.amenityIds.includes(amenity.id));
+    const priceLabel = formatVnd(parsed.price);
+
     const onChangeField =
         <K extends keyof CreateRoomPostFormState>(key: K) =>
             (value: CreateRoomPostFormState[K]) => {
@@ -82,11 +161,16 @@ export function CreateRoomPostPage() {
                 setErrors((prev) => ({ ...prev, [key]: undefined }));
             };
 
+    const stepOccupants = (delta: number) => {
+        const current = Number.isFinite(parsed.maxOccupants) && parsed.maxOccupants > 0 ? parsed.maxOccupants : 1;
+        onChangeField('max_occupants')(String(Math.max(1, current + delta)));
+    };
+
     const validate = () => {
         const nextErrors: FormErrors = {};
-        if (!form.title.trim()) nextErrors.title = 'Tiêu đề là bắt buộc.';
+        if (!form.title.trim()) nextErrors.title = 'Vui lòng nhập tên phòng.';
         if (!Number.isFinite(parsed.price) || parsed.price <= 0)
-            nextErrors.price = 'Giá phải lớn hơn 0.';
+            nextErrors.price = 'Giá thuê phải lớn hơn 0.';
         if (!Number.isFinite(parsed.area) || parsed.area <= 0)
             nextErrors.area = 'Diện tích phải lớn hơn 0.';
         if (!Number.isFinite(parsed.maxOccupants) || parsed.maxOccupants <= 0)
@@ -98,7 +182,7 @@ export function CreateRoomPostPage() {
 
     const onSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        if (!rentalId) return;
+        if (!rentalId || blockedReason) return;
         if (!validate()) return;
 
         const payload: CreateManagedRoomPostInput & { amenityIds?: string[] } = {
@@ -133,170 +217,251 @@ export function CreateRoomPostPage() {
 
     if (!rentalId) {
         return (
-            <section className="mx-auto w-full max-w-4xl rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
-                <p className="text-slate-700">Missing rental id.</p>
+            <section className="w-full rounded-lg border border-dashed border-border bg-card p-6.5 text-center">
+                <p className="text-sm text-foreground">Không tìm thấy khu trọ để thêm phòng.</p>
                 <button
                     type="button"
                     onClick={() => navigate('/rental-management/rentals')}
-                    className="mt-4 rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white"
+                    className="mt-4 inline-flex h-8 items-center rounded-md border border-input bg-card px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted"
                 >
-                    Back to rental list
+                    Quay lại danh sách khu trọ
                 </button>
             </section>
         );
     }
 
     return (
-        <section className="mx-auto w-full max-w-4xl">
-            <header className="mb-6">
-                <h2 className="text-2xl font-semibold text-slate-900">Thêm phòng mới</h2>
-                <p className="mt-1 text-sm text-slate-500">
-                    Điền thông tin phòng bên dưới để thêm vào bài đăng: <strong>{rentalTitle || rentalId}</strong>
+        <section className="w-full">
+            <header className="mb-5">
+                <button
+                    type="button"
+                    onClick={() => navigate(`/rental-management/rentals/${rentalId}/room-posts`)}
+                    className="mb-2 inline-flex items-center gap-1.5 text-sm font-medium text-primary transition-colors hover:text-primary-hover"
+                >
+                    <ArrowLeft className="h-4 w-4" />
+                    Danh sách phòng
+                </button>
+                <h1 className="text-2xl font-semibold text-foreground">Thêm phòng mới</h1>
+                <p className="mt-1 text-sm text-muted-foreground">
+                    Phòng này thuộc khu trọ <strong className="font-medium text-foreground">{rentalTitle || '...'}</strong>. Giá và ảnh riêng từng phòng giúp người thuê dễ chọn hơn.
                 </p>
             </header>
 
-            <form onSubmit={onSubmit} className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
-                {submitError && (
-                    <div className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3">
-                        <p className="text-sm text-amber-900">{submitError}</p>
-                        {upgradePath && (
-                            <button
-                                type="button"
-                                onClick={() => navigate(upgradePath)}
-                                className="mt-2 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-amber-700"
-                            >
-                                Nâng cấp VIP để mở rộng quota
-                            </button>
-                        )}
-                    </div>
-                )}
-                <div className="grid gap-4 md:grid-cols-2">
-                    <div className="md:col-span-2">
-                        <label className="mb-1.5 block text-sm font-medium text-slate-700">Tiêu đề phòng *</label>
-                        <input
-                            value={form.title}
-                            onChange={(event) => onChangeField('title')(event.target.value)}
-                            placeholder="VD: Phòng kép - tầng 2"
-                            className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-400"
-                        />
-                        {errors.title ? <p className="mt-1 text-xs text-rose-600">{errors.title}</p> : null}
-                    </div>
-
-                    <div>
-                        <label className="mb-1.5 block text-sm font-medium text-slate-700">Giá (VND) *</label>
-                        <input
-                            type="number"
-                            min={0}
-                            value={form.price}
-                            onChange={(event) => onChangeField('price')(event.target.value)}
-                            placeholder="VD: 3000000"
-                            className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-400"
-                        />
-                        {errors.price ? <p className="mt-1 text-xs text-rose-600">{errors.price}</p> : null}
-                    </div>
-
-                    <div>
-                        <label className="mb-1.5 block text-sm font-medium text-slate-700">Diện tích (m²) *</label>
-                        <input
-                            type="number"
-                            min={0}
-                            value={form.area}
-                            onChange={(event) => onChangeField('area')(event.target.value)}
-                            placeholder="VD: 20"
-                            className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-400"
-                        />
-                        {errors.area ? <p className="mt-1 text-xs text-rose-600">{errors.area}</p> : null}
-                    </div>
-
-                    <div>
-                        <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                            Số người tối đa *
-                        </label>
-                        <input
-                            type="number"
-                            min={1}
-                            value={form.max_occupants}
-                            onChange={(event) => onChangeField('max_occupants')(event.target.value)}
-                            className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-400"
-                        />
-                        {errors.max_occupants ? (
-                            <p className="mt-1 text-xs text-rose-600">{errors.max_occupants}</p>
-                        ) : null}
-                    </div>
-
-                    <div>
-                        <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5">
-                            <p className="text-sm font-medium text-amber-800"> Trạng thái: Chờ duyệt</p>
-                            <p className="mt-0.5 text-xs text-amber-600">
-                                Phòng mới tạo sẽ ở trạng thái chờ duyệt. Moderator sẽ duyệt để chuyển sang Available.
-                            </p>
+            <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+                <form onSubmit={onSubmit} className="space-y-5 rounded-lg border border-border bg-card p-5">
+                    {blockedReason && (
+                        <div role="status" className="rounded-md border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-800">
+                            {blockedReason}
                         </div>
-                    </div>
-
-                    <div className="md:col-span-2">
-                        <label className="mb-2 block text-sm font-medium text-slate-700">Tiện ích</label>
-                        <div className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 p-3 md:grid-cols-3">
-                            {amenities.length > 0 ? (
-                                amenities.map((amenity) => (
-                                    <label key={amenity.id} className="flex items-center gap-2">
-                                        <input
-                                            type="checkbox"
-                                            checked={form.amenityIds.includes(amenity.id)}
-                                            onChange={(event) => {
-                                                const newAmenityIds = event.target.checked
-                                                    ? [...form.amenityIds, amenity.id]
-                                                    : form.amenityIds.filter((id) => id !== amenity.id);
-                                                onChangeField('amenityIds')(newAmenityIds);
-                                            }}
-                                            className="rounded border-slate-300"
-                                        />
-                                        <span className="text-sm text-slate-700">{amenity.name}</span>
-                                    </label>
-                                ))
-                            ) : (
-                                <p className="col-span-2 text-xs text-slate-500 md:col-span-3">Đang tải tiện ích...</p>
+                    )}
+                    {submitError && (
+                        <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-2.5">
+                            <p className="text-sm text-amber-800">{submitError}</p>
+                            {upgradePath && (
+                                <button
+                                    type="button"
+                                    onClick={() => navigate(upgradePath)}
+                                    className="mt-2 inline-flex h-8 items-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover"
+                                >
+                                    Nâng cấp VIP để thêm nhiều phòng hơn
+                                </button>
                             )}
                         </div>
-                    </div>
+                    )}
 
-                    <div className="md:col-span-2">
+                    <Section title="Thông tin phòng" description="Những điều người thuê cần biết đầu tiên.">
+                        <Field label="Tên phòng" required error={errors.title}>
+                            <input
+                                value={form.title}
+                                onChange={(event) => onChangeField('title')(event.target.value)}
+                                placeholder="VD: Phòng 201 - có ban công"
+                                className={`${inputClass} ${errors.title ? 'border-red-300' : ''}`}
+                            />
+                        </Field>
+
+                        <div className="grid gap-4 sm:grid-cols-[3fr_2fr]">
+                            <Field
+                                label="Giá thuê mỗi tháng"
+                                required
+                                error={errors.price}
+                                hint={priceLabel ? `${priceLabel} / tháng` : 'Nhập số tiền, không cần dấu chấm.'}
+                            >
+                                <UnitInput
+                                    unit="đ/tháng"
+                                    min={0}
+                                    value={form.price}
+                                    onChange={(event) => onChangeField('price')(event.target.value)}
+                                    placeholder="3000000"
+                                    invalid={!!errors.price}
+                                />
+                            </Field>
+                            <Field label="Diện tích" required error={errors.area}>
+                                <UnitInput
+                                    unit="m²"
+                                    min={0}
+                                    value={form.area}
+                                    onChange={(event) => onChangeField('area')(event.target.value)}
+                                    placeholder="20"
+                                    invalid={!!errors.area}
+                                />
+                            </Field>
+                        </div>
+
+                        <Field label="Số người ở tối đa" required error={errors.max_occupants}>
+                            <div className="inline-flex items-center rounded-md border border-input bg-card">
+                                <button
+                                    type="button"
+                                    onClick={() => stepOccupants(-1)}
+                                    disabled={parsed.maxOccupants <= 1}
+                                    aria-label="Giảm số người"
+                                    className="inline-flex h-8 w-9 items-center justify-center rounded-l-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+                                >
+                                    <Minus className="h-4 w-4" />
+                                </button>
+                                <span className="min-w-16 px-3 text-center text-sm font-medium tabular-nums text-foreground">
+                                    {Number.isFinite(parsed.maxOccupants) && parsed.maxOccupants > 0 ? parsed.maxOccupants : 1} người
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={() => stepOccupants(1)}
+                                    aria-label="Tăng số người"
+                                    className="inline-flex h-8 w-9 items-center justify-center rounded-r-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                                >
+                                    <Plus className="h-4 w-4" />
+                                </button>
+                            </div>
+                        </Field>
+                    </Section>
+
+                    <Section title="Ảnh phòng" description="Ảnh đầu tiên sẽ làm ảnh đại diện. Tối đa 10 ảnh, chọn ảnh sáng và thấy rõ cả căn phòng.">
                         <MultiImageUpload
-                            label="Ảnh phòng"
+                            label=""
                             value={form.images}
                             onChange={(urls) => onChangeField('images')(urls)}
                             maxImages={10}
                         />
-                    </div>
+                    </Section>
 
-                    <div className="md:col-span-2">
-                        <label className="mb-1.5 block text-sm font-medium text-slate-700">Mô tả chi tiết</label>
+                    <Section title="Tiện ích" description="Chọn những gì phòng này có sẵn.">
+                        {amenities.length > 0 ? (
+                            <div className="flex flex-wrap gap-2" role="group" aria-label="Tiện ích của phòng">
+                                {amenities.map((amenity) => {
+                                    const selected = form.amenityIds.includes(amenity.id);
+                                    return (
+                                        <button
+                                            key={amenity.id}
+                                            type="button"
+                                            aria-pressed={selected}
+                                            onClick={() =>
+                                                onChangeField('amenityIds')(
+                                                    selected
+                                                        ? form.amenityIds.filter((id) => id !== amenity.id)
+                                                        : [...form.amenityIds, amenity.id]
+                                                )
+                                            }
+                                            className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm transition-colors ${selected ? 'border-primary bg-primary-soft font-medium text-foreground' : 'border-input bg-card text-muted-foreground hover:bg-muted hover:text-foreground'}`}
+                                        >
+                                            {selected && <Check className="h-3.5 w-3.5 text-primary" />}
+                                            {amenity.name}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        ) : (
+                            <p className="text-sm text-muted-foreground">Đang tải tiện ích...</p>
+                        )}
+                    </Section>
+
+                    <Section title="Mô tả thêm" description="Không bắt buộc.">
                         <textarea
                             value={form.description}
                             onChange={(event) => onChangeField('description')(event.target.value)}
                             rows={4}
-                            placeholder="Mô tả tình trạng phòng, thông tin tiện ích, lệ phí,..."
-                            className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-400"
+                            placeholder="VD: Phòng mới sơn, có cửa sổ lớn. Điện 3.500đ/số, nước 100.000đ/người, gửi xe miễn phí."
+                            className={inputClass}
                         />
-                    </div>
-                </div>
+                    </Section>
 
-                <div className="mt-6 flex flex-wrap items-center justify-end gap-3">
-                    <button
-                        type="button"
-                        onClick={() => navigate(`/rental-management/rentals/${rentalId}/room-posts`)}
-                        className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-                    >
-                        Hủy
-                    </button>
-                    <button
-                        type="submit"
-                        disabled={isSubmitting}
-                        className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-70"
-                    >
-                        {isSubmitting ? 'Đang tạo...' : 'Tạo phòng'}
-                    </button>
-                </div>
-            </form>
+                    <div className="rounded-md bg-amber-50 px-4 py-2.5">
+                        <p className="text-sm font-medium text-amber-800">Sau khi tạo, phòng ở trạng thái Chờ duyệt</p>
+                        <p className="mt-0.5 text-xs text-amber-800">Admin duyệt xong, phòng sẽ hiển thị cho người thuê.</p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-border pt-4">
+                        <button
+                            type="button"
+                            onClick={() => navigate(`/rental-management/rentals/${rentalId}/room-posts`)}
+                            className="inline-flex h-8 items-center rounded-md border border-input bg-card px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+                        >
+                            Hủy
+                        </button>
+                        <button
+                            type="submit"
+                            disabled={isSubmitting || !!blockedReason}
+                            title={blockedReason}
+                            className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                            <Check className="h-4 w-4" />
+                            {isSubmitting ? 'Đang tạo...' : 'Tạo phòng'}
+                        </button>
+                    </div>
+                </form>
+
+                <aside className="hidden lg:sticky lg:top-20 lg:block" aria-label="Xem trước phòng">
+                    <p className="mb-2 text-xs font-semibold text-muted-foreground">Người thuê sẽ thấy phòng như thế này</p>
+                    <div className="overflow-hidden rounded-lg border border-border bg-card">
+                        <img
+                            src={form.images[0] || PLACEHOLDER_IMAGE}
+                            alt=""
+                            className="aspect-[4/3] w-full bg-muted object-cover"
+                            onError={(event) => {
+                                const img = event.currentTarget;
+                                if (!img.src.endsWith(PLACEHOLDER_IMAGE)) img.src = PLACEHOLDER_IMAGE;
+                            }}
+                        />
+                        <div className="space-y-2.5 p-4">
+                            <div className="flex items-start justify-between gap-2">
+                                <h3 className={`text-base font-semibold ${form.title.trim() ? 'text-foreground' : 'text-muted-foreground'}`}>
+                                    {form.title.trim() || 'Tên phòng'}
+                                </h3>
+                                <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800">
+                                    Chờ duyệt
+                                </span>
+                            </div>
+                            <p className="text-sm text-muted-foreground">{rentalTitle || 'Khu trọ'}</p>
+                            <p className="text-lg font-semibold tabular-nums text-foreground">
+                                {priceLabel ? (
+                                    <>
+                                        {priceLabel}
+                                        <span className="text-sm font-normal text-muted-foreground"> / tháng</span>
+                                    </>
+                                ) : (
+                                    <span className="text-muted-foreground">Chưa có giá</span>
+                                )}
+                            </p>
+                            <p className="text-sm tabular-nums text-muted-foreground">
+                                {Number.isFinite(parsed.area) && parsed.area > 0 ? `${parsed.area} m²` : '— m²'}
+                                {' · '}
+                                tối đa {Number.isFinite(parsed.maxOccupants) && parsed.maxOccupants > 0 ? parsed.maxOccupants : 1} người
+                            </p>
+                            {selectedAmenities.length > 0 && (
+                                <div className="flex flex-wrap gap-1.5">
+                                    {selectedAmenities.slice(0, 6).map((amenity) => (
+                                        <span key={amenity.id} className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+                                            {amenity.name}
+                                        </span>
+                                    ))}
+                                    {selectedAmenities.length > 6 && (
+                                        <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+                                            +{selectedAmenities.length - 6}
+                                        </span>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </aside>
+            </div>
         </section>
     );
 }

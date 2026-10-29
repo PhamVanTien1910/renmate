@@ -1300,7 +1300,7 @@ export async function uploadRentalImage(file: File): Promise<{ url: string }> {
 }
 
 /**
- * POST /rentals – create a new rental listing with files and image URLs.
+ * POST /rentals – create a new rental (khu trọ) with files and image URLs.
  */
 export async function createRentalRequest(body: {
     title: string;
@@ -1308,12 +1308,14 @@ export async function createRentalRequest(body: {
     city: string;
     district: string;
     address: string;
+    propertyType?: string;
+    availableRooms?: number;
     imageUrls?: string[];     // URLs từ MultiImageUpload
     documentFiles?: File[];    // Files để upload Supabase
     documentTypes?: string[];  // Tương ứng 1-1 với documentFiles
 }): Promise<{ success: boolean; data: Record<string, unknown>; message: string }> {
     const token = await getAccessToken();
-    if (!token) throw new Error('Cần đăng nhập để tạo bài đăng');
+    if (!token) throw new Error('Cần đăng nhập để thêm khu trọ');
 
     // Create FormData for multipart upload
     const formData = new FormData();
@@ -1322,6 +1324,8 @@ export async function createRentalRequest(body: {
     formData.append('city', body.city);
     formData.append('district', body.district);
     formData.append('address', body.address);
+    if (body.propertyType) formData.append('property_type', body.propertyType);
+    if (body.availableRooms !== undefined) formData.append('available_room', String(body.availableRooms));
 
     // Add image URLs (as JSON, separate từ files)
     if (body.imageUrls && body.imageUrls.length > 0) {
@@ -1342,7 +1346,7 @@ export async function createRentalRequest(body: {
         // Don't set Content-Type header - browser will set it with boundary
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(data?.message || 'Tạo bài đăng thất bại');
+    if (!res.ok) throw new Error(data?.message || 'Thêm khu trọ thất bại');
     return data;
 }
 

@@ -326,7 +326,6 @@
       "wallets": "Quản lý ví",
       "reportsGroup": "Báo cáo",
       "finance": "Tài chính",
-      "moderatorKpis": "Hiệu suất kiểm duyệt",
       "settingsGroup": "Thiết lập",
       "locations": "Địa điểm",
       "amenities": "Tiện ích",
@@ -374,21 +373,6 @@
       "table": {
         "preorder": "Yêu cầu đặt cọc",
         "paymentOrder": "Lệnh thanh toán"
-      }
-    },
-    "moderators": {
-      "title": "Hiệu suất Moderator",
-      "subtitle": "Theo dõi năng suất và chất lượng vận hành moderation",
-      "filters": {
-        "apply": "Áp dụng bộ lọc"
-      },
-      "table": {
-        "moderator": "Moderator",
-        "status": "Trạng thái",
-        "openAssigned": "Open Assigned",
-        "resolvedInRange": "Resolved (khoảng lọc)",
-        "escalatedInRange": "Escalated (khoảng lọc)",
-        "avgResolution": "Thời gian xử lý TB"
       }
     },
     "settings": {

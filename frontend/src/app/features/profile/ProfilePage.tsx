@@ -43,6 +43,7 @@ import { ImageWithFallback } from '@/app/components/ImageWithFallback';
 import type { ReviewData, ReportData, FeedbackStatus } from '@/app/features/booking-history/types';
 import { buildBookingReportPayload } from '@/app/features/booking-history/utils';
 import type { ProvinceItem, WardItem } from '@/lib/provinces-api';
+import { Select } from '@/app/components/Select';
 
 type Tab = 'profile' | 'lifestyle' | 'preference' | 'bookings';
 
@@ -212,12 +213,12 @@ function PreferredDistrictsField({ preference, setPreference }: {
             </button>
             {open && (
                 <div className="border border-border rounded-lg bg-card p-4 space-y-3">
-                    <select value={selectedProvince} onChange={(e) => setSelectedProvince(e.target.value)} className={inputClass}>
+                    <Select value={selectedProvince} onChange={(e) => setSelectedProvince(e.target.value)} className="w-full">
                         <option value="">Chọn tỉnh / thành phố</option>
                         {provinces.map((p: ProvinceItem) => (
                             <option key={p.code} value={p.name}>{p.name}</option>
                         ))}
-                    </select>
+                    </Select>
                     {wardList.length > 0 && (
                         <div className="flex flex-wrap gap-2 max-h-40 overflow-y-auto pt-1">
                             {wardList.map((w: WardItem) => (
@@ -689,15 +690,15 @@ export function ProfilePage() {
 
                                     <div>
                                         <label className={labelClass}>Giới tính</label>
-                                        <select
+                                        <Select
                                             value={profileForm.gender}
                                             onChange={(e) => setProfileForm((f) => ({ ...f, gender: e.target.value }))}
-                                            className={inputClass}
+                                            className="w-full"
                                         >
                                             {PROFILE_GENDER_OPTIONS.map((o) => (
                                                 <option key={o.value || 'empty'} value={o.value}>{o.label}</option>
                                             ))}
-                                        </select>
+                                        </Select>
                                     </div>
 
                                     <div>
@@ -878,80 +879,80 @@ export function ProfilePage() {
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         <div>
                                             <label className={labelClass}>Mức độ giao tiếp</label>
-                                            <select
+                                            <Select
                                                 value={lifestyle.social_level}
                                                 onChange={(e) => setLifestyle((l) => ({ ...l, social_level: e.target.value }))}
-                                                className={inputClass}
+                                                className="w-full"
                                             >
                                                 {SOCIAL_LEVEL_OPTIONS.map((o) => (
                                                     <option key={o.value || 'empty'} value={o.value}>{o.label}</option>
                                                 ))}
-                                            </select>
+                                            </Select>
                                         </div>
 
                                         <div>
                                             <label className={labelClass}>Mức độ chịu ồn</label>
-                                            <select
+                                            <Select
                                                 value={lifestyle.noise_tolerance}
                                                 onChange={(e) => setLifestyle((l) => ({ ...l, noise_tolerance: e.target.value }))}
-                                                className={inputClass}
+                                                className="w-full"
                                             >
                                                 {NOISE_TOLERANCE_OPTIONS.map((o) => (
                                                     <option key={o.value || 'empty'} value={o.value}>{o.label}</option>
                                                 ))}
-                                            </select>
+                                            </Select>
                                         </div>
 
                                         <div>
                                             <label className={labelClass}>Mức độ sạch sẽ</label>
-                                            <select
+                                            <Select
                                                 value={lifestyle.cleanliness}
                                                 onChange={(e) => setLifestyle((l) => ({ ...l, cleanliness: e.target.value }))}
-                                                className={inputClass}
+                                                className="w-full"
                                             >
                                                 {CLEANLINESS_OPTIONS.map((o) => (
                                                     <option key={o.value || 'empty'} value={o.value}>{o.label}</option>
                                                 ))}
-                                            </select>
+                                            </Select>
                                         </div>
 
                                         <div>
                                             <label className={labelClass}>Tần suất đón khách</label>
-                                            <select
+                                            <Select
                                                 value={lifestyle.guest_frequency}
                                                 onChange={(e) => setLifestyle((l) => ({ ...l, guest_frequency: e.target.value }))}
-                                                className={inputClass}
+                                                className="w-full"
                                             >
                                                 {GUEST_FREQUENCY_OPTIONS.map((o) => (
                                                     <option key={o.value || 'empty'} value={o.value}>{o.label}</option>
                                                 ))}
-                                            </select>
+                                            </Select>
                                         </div>
 
                                         <div>
                                             <label className={labelClass}>Nấu ăn tại phòng</label>
-                                            <select
+                                            <Select
                                                 value={lifestyle.cooking_frequency}
                                                 onChange={(e) => setLifestyle((l) => ({ ...l, cooking_frequency: e.target.value }))}
-                                                className={inputClass}
+                                                className="w-full"
                                             >
                                                 {COOKING_FREQUENCY_OPTIONS.map((o) => (
                                                     <option key={o.value || 'empty'} value={o.value}>{o.label}</option>
                                                 ))}
-                                            </select>
+                                            </Select>
                                         </div>
 
                                         <div>
                                             <label className={labelClass}>Khung giờ đi ngủ</label>
-                                            <select
+                                            <Select
                                                 value={lifestyle.sleep_schedule}
                                                 onChange={(e) => setLifestyle((l) => ({ ...l, sleep_schedule: e.target.value }))}
-                                                className={inputClass}
+                                                className="w-full"
                                             >
                                                 {SLEEP_SCHEDULE_OPTIONS.map((o) => (
                                                     <option key={o.value || 'empty'} value={o.value}>{o.label}</option>
                                                 ))}
-                                            </select>
+                                            </Select>
                                         </div>
                                     </div>
                                 </SectionCard>
@@ -1081,28 +1082,28 @@ export function ProfilePage() {
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         <div>
                                             <label className={labelClass}>Loại phòng</label>
-                                            <select
+                                            <Select
                                                 value={preference.room_type}
                                                 onChange={(e) => setPreference((p) => ({ ...p, room_type: e.target.value }))}
-                                                className={inputClass}
+                                                className="w-full"
                                             >
                                                 {ROOM_TYPE_OPTIONS.map((o) => (
                                                     <option key={o.value || 'empty'} value={o.value}>{o.label}</option>
                                                 ))}
-                                            </select>
+                                            </Select>
                                         </div>
 
                                         <div>
                                             <label className={labelClass}>Giới tính bạn cùng phòng</label>
-                                            <select
+                                            <Select
                                                 value={preference.preferred_gender}
                                                 onChange={(e) => setPreference((p) => ({ ...p, preferred_gender: e.target.value }))}
-                                                className={inputClass}
+                                                className="w-full"
                                             >
                                                 {PREFERRED_GENDER_OPTIONS.map((o) => (
                                                     <option key={o.value || 'empty'} value={o.value}>{o.label}</option>
                                                 ))}
-                                            </select>
+                                            </Select>
                                         </div>
                                     </div>
 

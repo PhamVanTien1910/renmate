@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { AlertTriangle, Lock, Mail, Phone } from 'lucide-react';
+import { Mail, Phone } from 'lucide-react';
 import { useAuth } from '@/app/context/useAuth';
-import { checkQueueStatus, handleViolationReport, listViolationReports, type QueueLockStatus } from '../shared/moderator-storage';
+import { handleViolationReport, listViolationReports } from '../shared/moderator-storage';
 import type { ReportAction, ReportStatus, ViolationReport } from '../shared/types';
+import { useModeratorFeedback } from '../shared/feedback-context';
+import { Select } from '@/app/components/Select';
 
 const statusBadgeClass: Record<ReportStatus, string> = {
     open: 'bg-amber-50 text-amber-800',
@@ -37,6 +39,7 @@ function formatDateTime(dateString?: string) {
 }
 
 export function HandleReportsPage() {
+    const { toast, confirm } = useModeratorFeedback();
     const { user } = useAuth();
     const [searchParams, setSearchParams] = useSearchParams();
     const highlightId = searchParams.get('highlight');
@@ -49,7 +52,6 @@ export function HandleReportsPage() {
     const [note, setNote] = useState('');
     const [selectedAction, setSelectedAction] = useState<ReportAction>('dismiss_report');
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const [queueLock, setQueueLock] = useState<QueueLockStatus>({ hasQueue: false });
 
     const loadData = async () => {
         setIsLoading(true);
@@ -95,14 +97,18 @@ export function HandleReportsPage() {
     const selectedReport = filteredReports.find((item) => item.report_id === selectedId) ?? null;
     const isReportOpen = selectedReport?.status === 'open';
 
-    // Check queue lock status when selection changes
-    useEffect(() => {
-        if (!selectedId) { setQueueLock({ hasQueue: false }); return; }
-        checkQueueStatus('REPORT', selectedId).then(setQueueLock);
-    }, [selectedId]);
-
     const onHandleReport = async () => {
         if (!selectedReport || !isReportOpen) return;
+        const dismiss = selectedAction === 'dismiss_report';
+        const ok = await confirm({
+            title: dismiss ? 'Bỏ qua báo cáo này?' : 'Xử lý báo cáo này?',
+            description: dismiss
+                ? 'Báo cáo sẽ được đóng mà không áp dụng biện pháp nào.'
+                : 'Biện pháp đã chọn sẽ được áp dụng với đối tượng bị báo cáo.',
+            confirmLabel: dismiss ? 'Bỏ qua báo cáo' : 'Xác nhận xử lý',
+            danger: !dismiss,
+        });
+        if (!ok) return;
         setIsSubmitting(true);
         try {
             await handleViolationReport({
@@ -113,16 +119,16 @@ export function HandleReportsPage() {
             });
             setNote('');
             await loadData();
-            setQueueLock({ hasQueue: false });
+            toast(dismiss ? 'Đã bỏ qua báo cáo' : 'Đã xử lý báo cáo', 'success');
         } catch (err) {
-            alert(err instanceof Error ? err.message : 'Thao tác thất bại');
+            toast(err instanceof Error ? err.message : 'Thao tác thất bại', 'error');
         } finally {
             setIsSubmitting(false);
         }
     };
 
     return (
-        <section className="mx-auto w-full max-w-7xl space-y-6.5">
+        <section className="w-full space-y-6.5">
             <header>
                 <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-[1.375rem]">Xử lý báo cáo vi phạm</h1>
                 <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
@@ -132,17 +138,17 @@ export function HandleReportsPage() {
 
             <div className="-mt-2.5 flex items-center gap-2.5">
                 <label htmlFor="report-status-filter" className="text-sm text-muted-foreground">Trạng thái</label>
-                <select
+                <Select
                     id="report-status-filter"
                     value={statusFilter}
                     onChange={(event) => setStatusFilter(event.target.value as 'all' | ReportStatus)}
-                    className="h-8 rounded-md border border-input bg-card px-2.5 text-sm outline-none focus:border-primary"
+                    size="sm"
                 >
                     <option value="all">Tất cả</option>
                     <option value="open">Đang chờ</option>
                     <option value="resolved">Đã xử lý</option>
                     <option value="dismissed">Bị từ chối</option>
-                </select>
+                </Select>
             </div>
 
             {isLoading ? (
@@ -236,18 +242,6 @@ export function HandleReportsPage() {
                                     </div>
                                 ) : null}
 
-                                {queueLock.hasQueue && queueLock.status === 'OPEN' && (
-                                    <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-800">
-                                        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                                        <span>Bạn cần nhận task trong <strong className="font-medium">Hàng đợi kiểm duyệt</strong> trước khi xử lý mục này.</span>
-                                    </div>
-                                )}
-                                {queueLock.hasQueue && queueLock.status === 'IN_PROGRESS' && queueLock.assignedTo !== user?.id && (
-                                    <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-800">
-                                        <Lock className="mt-0.5 h-4 w-4 shrink-0" />
-                                        <span>Task này đang được <strong className="font-medium">{queueLock.assignedToName || 'moderator khác'}</strong> xử lý.</span>
-                                    </div>
-                                )}
 
                                 {isReportOpen && (
                                     <div className="space-y-2">
@@ -295,7 +289,7 @@ export function HandleReportsPage() {
 
                                 <button
                                     type="button"
-                                    disabled={!isReportOpen || isSubmitting || (queueLock.hasQueue && (queueLock.status === 'OPEN' || (queueLock.status === 'IN_PROGRESS' && queueLock.assignedTo !== user?.id)))}
+                                    disabled={!isReportOpen || isSubmitting}
                                     onClick={onHandleReport}
                                     className="h-10 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
                                 >

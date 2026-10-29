@@ -6,6 +6,7 @@ import { getRentalByIdRequest, updateRentalRequest, getRejectionInfoRequest, get
 import { useProvinces } from '@/app/hooks/useProvinces';
 import { findOldAddress, type OldAddressInfo } from '@/app/constants/v1-v2-mapping';
 import { PROPERTY_TYPE_OPTIONS, type PropertyType } from '../shared/types';
+import { Select } from '@/app/components/Select';
 
 type RentalStatus = 'AVAILABLE' | 'UNAVAILABLE' | 'HIDDEN';
 
@@ -252,7 +253,7 @@ export function EditRentalPage() {
 
             navigate(`/rental-management/rentals/${rentalId}`);
         } catch (err) {
-            setSubmitError(err instanceof Error ? err.message : 'Cập nhật bài đăng thất bại');
+            setSubmitError(err instanceof Error ? err.message : 'Cập nhật khu trọ thất bại');
         } finally {
             setIsSubmitting(false);
         }
@@ -260,7 +261,7 @@ export function EditRentalPage() {
 
     if (isLoading) {
         return (
-            <section className="mx-auto w-full max-w-4xl rounded-lg border border-border bg-card p-5">
+            <section className="w-full rounded-lg border border-border bg-card p-5">
                 <p className="text-sm text-muted-foreground">Đang tải...</p>
             </section>
         );
@@ -269,8 +270,8 @@ export function EditRentalPage() {
     // Chặn edit khi đang chờ duyệt
     if (originalStatus === 'PENDING') {
         return (
-            <section className="mx-auto w-full max-w-4xl rounded-lg border border-amber-200 bg-amber-50 p-6.5 text-center text-sm">
-                <p className="text-amber-800 font-medium">Bài đăng đang chờ moderator duyệt</p>
+            <section className="w-full rounded-lg border border-amber-200 bg-amber-50 p-6.5 text-center text-sm">
+                <p className="text-amber-800 font-medium">Khu trọ đang chờ admin duyệt</p>
                 <p className="mt-1 text-amber-800">Bạn không thể chỉnh sửa trong khi chờ duyệt.</p>
                 <button
                     type="button"
@@ -286,11 +287,11 @@ export function EditRentalPage() {
     const isEditApproved = ['AVAILABLE', 'UNAVAILABLE'].includes(originalStatus);
 
     return (
-        <section className="mx-auto w-full max-w-4xl">
+        <section className="w-full">
             <header className="mb-6.5">
-                <h1 className="text-2xl font-semibold text-foreground">Chỉnh sửa bài đăng</h1>
+                <h1 className="text-2xl font-semibold text-foreground">Chỉnh sửa khu trọ</h1>
                 <p className="mt-1 text-sm text-muted-foreground">
-                    Cập nhật thông tin bài đăng của bạn.
+                    Cập nhật thông tin khu trọ của bạn.
                 </p>
             </header>
 
@@ -300,7 +301,7 @@ export function EditRentalPage() {
                     <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-4">
                         <div>
                             <div>
-                                <h3 className="text-sm font-semibold text-red-800">Bài đăng bị từ chối</h3>
+                                <h3 className="text-sm font-semibold text-red-800">Khu trọ bị từ chối</h3>
                                 {rejectionInfo?.reason && (
                                     <p className="mt-1 text-sm text-red-800">
                                         <span className="font-medium">Lý do:</span> {rejectionInfo.reason}
@@ -320,7 +321,7 @@ export function EditRentalPage() {
                             <div>
                                 <h3 className="text-sm font-semibold text-foreground">Lưu ý</h3>
                                 <p className="mt-1 text-sm text-muted-foreground">
-                                    Sau khi lưu, bài đăng sẽ được gửi cho Moderator duyệt lại. Trong thời gian chờ duyệt, bạn sẽ không thể chỉnh sửa tiếp.
+                                    Sau khi lưu, khu trọ sẽ được gửi cho admin duyệt lại. Trong thời gian chờ duyệt, bạn sẽ không thể chỉnh sửa tiếp.
                                 </p>
                             </div>
                         </div>
@@ -349,28 +350,28 @@ export function EditRentalPage() {
 
                     <div>
                         <label className="mb-1.5 block text-sm font-medium text-foreground">Loại bất động sản</label>
-                        <select
+                        <Select
                             value={form.property_type}
                             onChange={(event) =>
                                 onChangeField('property_type')(event.target.value as PropertyType)
                             }
-                            className="w-full rounded-md border border-input bg-card px-2.5 py-1.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
+                            className="w-full"
                         >
                             {PROPERTY_TYPE_OPTIONS.map((option) => (
                                 <option key={option.value} value={option.value}>
                                     {option.label}
                                 </option>
                             ))}
-                        </select>
+                        </Select>
                     </div>
 
                     <div>
                         <label className="mb-1.5 block text-sm font-medium text-foreground">Tỉnh / Thành phố *</label>
-                        <select
+                        <Select
                             value={form.city}
                             onChange={(event) => onChangeField('city')(event.target.value)}
                             disabled={locationsLoading}
-                            className="w-full rounded-md border border-input bg-card px-2.5 py-1.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
+                            className="w-full"
                         >
                             <option value="">Chọn tỉnh / thành phố</option>
                             {provinces.map((province) => (
@@ -378,16 +379,16 @@ export function EditRentalPage() {
                                     {province.name}
                                 </option>
                             ))}
-                        </select>
+                        </Select>
                     </div>
 
                     <div>
                         <label className="mb-1.5 block text-sm font-medium text-foreground">Phường / Xã *</label>
-                        <select
+                        <Select
                             value={form.district}
                             onChange={(event) => onChangeField('district')(event.target.value)}
                             disabled={!form.city || locationsLoading}
-                            className="w-full rounded-md border border-input bg-card px-2.5 py-1.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
+                            className="w-full"
                         >
                             <option value="">Chọn phường / xã</option>
                             {/* Nếu district đã lưu không có trong danh sách, hiển thị nó như option riêng */}
@@ -397,7 +398,7 @@ export function EditRentalPage() {
                             {wardOptions.map((w) => (
                                 <option key={w.code} value={w.name}>{w.name}</option>
                             ))}
-                        </select>
+                        </Select>
                         {errors.district ? <p className="mt-1 text-xs text-red-800">{errors.district}</p> : null}
                     </div>
 
@@ -428,7 +429,7 @@ export function EditRentalPage() {
 
                     <div className="md:col-span-2">
                         <MultiImageUpload
-                            label="Ảnh bài đăng"
+                            label="Ảnh khu trọ"
                             value={form.images}
                             onChange={(urls) => onChangeField('images')(urls)}
                             maxImages={10}
@@ -442,7 +443,7 @@ export function EditRentalPage() {
                                 Giấy tờ xác minh (không hiển thị công khai)
                             </h3>
                             <p className="text-xs text-muted-foreground mb-4">
-                                Ảnh giấy tờ chỉ dùng để xác minh bạn là chủ sở hữu hợp pháp. Bạn có thể tải lên lại nếu bài đăng bị thiếu giấy tờ hoặc bị từ chối do giấy tờ chưa hợp lệ.
+                                Ảnh giấy tờ chỉ dùng để xác minh bạn là chủ sở hữu hợp pháp. Bạn có thể tải lên lại nếu khu trọ bị thiếu giấy tờ hoặc bị từ chối do giấy tờ chưa hợp lệ.
                             </p>
                             <div className="grid gap-4 md:grid-cols-2">
                                 {(Object.keys(DOCUMENT_LABELS) as Array<keyof DocumentsState>).map((key) => {
@@ -481,7 +482,7 @@ export function EditRentalPage() {
                             value={form.summary}
                             onChange={(event) => onChangeField('summary')(event.target.value)}
                             rows={2}
-                            placeholder="Mô tả ngắn gọn cho bài đăng"
+                            placeholder="Mô tả ngắn gọn cho khu trọ"
                             className="w-full rounded-md border border-input bg-card px-2.5 py-1.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
                         />
                     </div>

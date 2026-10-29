@@ -47,6 +47,7 @@ import {
     type RoommateMatchItem,
     type MyActiveRoomItem,
 } from '@/lib/api';
+import { Select } from '@/app/components/Select';
 
 const AVATAR_PLACEHOLDER = '/avatar-facebook-mac-dinh.jpg';
 
@@ -518,17 +519,17 @@ export function FindRoommatePage() {
                         </div>
 
                         {/* Budget Dropdown */}
-                        <select
+                        <Select
                             value={filterBudgetMax}
                             onChange={(e) => setFilterBudgetMax(e.target.value ? Number(e.target.value) : '')}
                             aria-label="Lọc theo ngân sách tối đa"
-                            className="w-full sm:w-auto px-2.5 py-1.5 bg-muted/50 border border-input rounded-md text-xs font-medium text-foreground focus:outline-none focus:border-primary shrink-0"
+                            className="w-full sm:w-auto shrink-0"
                         >
                             <option value="">Tất cả ngân sách</option>
                             <option value="2500000">&lt; 2.5 tr/tháng</option>
                             <option value="3500000">&lt; 3.5 tr/tháng</option>
                             <option value="5000000">&lt; 5.0 tr/tháng</option>
-                        </select>
+                        </Select>
                     </div>
 
                     {/* District Quick Filter Chips */}

@@ -31,6 +31,7 @@ using DotnetBoilerplate.Application.Services.Wallets;
 using DotnetBoilerplate.Application.Services.Amenities;
 using DotnetBoilerplate.Application.Services.Locations;
 using DotnetBoilerplate.Application.Services.Upload;
+using DotnetBoilerplate.Application.Services.Storage;
 using DotnetBoilerplate.Application.Services.Translate;
 using DotnetBoilerplate.Application.Services.Blogs;
 using DotnetBoilerplate.Application.Services.AdminManagement;
@@ -77,6 +78,8 @@ namespace DotnetBoilerplate.Infrastructure
             services.AddScoped<IReportService, ReportService>();
             services.AddScoped<IAmenityService, AmenityService>();
             services.AddScoped<ILocationService, LocationService>();
+            services.Configure<StorageSettings>(configuration.GetSection("Storage"));
+            services.AddSingleton<IFileStorageService, MinioFileStorageService>();
             services.AddScoped<IUploadService, UploadService>();
             services.AddScoped<ITranslateService, TranslateService>();
             services.AddScoped<IBlogService, BlogService>();

@@ -1,6 +1,6 @@
 ﻿import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Bell, Home, LogOut, Menu, Settings, UserCircle2 } from 'lucide-react';
+import { Bell, Home, LogOut, Menu, Settings, ShieldCheck, UserCircle2 } from 'lucide-react';
 import { useAuth } from '@/app/context/useAuth';
 
 type NavbarModeratorProps = {
@@ -28,12 +28,10 @@ function useDesktop(breakpoint = 768) {
 }
 
 function toTitleFromPath(pathname: string) {
-    if (pathname.includes('/moderator/queue')) return 'Hàng đợi kiểm duyệt';
-    if (pathname.includes('/moderator/rentals')) return 'Duyệt nhà cho thuê';
-    if (pathname.includes('/moderator/room-posts')) return 'Duyệt bài đăng phòng';
+    if (pathname.includes('/moderator/rentals')) return 'Duyệt khu trọ';
+    if (pathname.includes('/moderator/room-posts')) return 'Duyệt phòng';
     if (pathname.includes('/moderator/reports')) return 'Báo cáo vi phạm';
     if (pathname.includes('/moderator/reviews')) return 'Đánh giá';
-    if (pathname.includes('/moderator/users')) return 'Người thuê / Chủ trọ';
     return 'Tổng quan';
 }
 
@@ -45,7 +43,7 @@ export default function NavbarModerator({
 }: NavbarModeratorProps) {
     const navigate = useNavigate();
     const location = useLocation();
-    const { signOut } = useAuth();
+    const { signOut, user } = useAuth();
     const isDesktop = useDesktop();
     const [menuOpen, setMenuOpen] = useState(false);
 
@@ -109,6 +107,19 @@ export default function NavbarModerator({
 
                         {menuOpen ? (
                             <div className="absolute right-0 mt-1.5 w-44 rounded-lg border border-border bg-card p-1 shadow-xl">
+                                {user?.role === 'ADMIN' ? (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setMenuOpen(false);
+                                            navigate('/admin');
+                                        }}
+                                        className="flex h-8 w-full items-center gap-2 rounded-md px-2.5 text-left text-sm text-foreground transition-colors hover:bg-muted"
+                                    >
+                                        <ShieldCheck className="h-4 w-4 text-muted-foreground" />
+                                        Trang quản trị
+                                    </button>
+                                ) : null}
                                 <button
                                     type="button"
                                     onClick={() => {

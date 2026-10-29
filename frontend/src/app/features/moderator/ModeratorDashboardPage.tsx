@@ -18,7 +18,6 @@ import type { ModerationHistoryRecord } from './shared/types';
 import { cn } from '@/lib/utils';
 
 interface OverviewState {
-    openQueueCount: number;
     pendingRentalCount: number;
     pendingRoomPostCount: number;
     openReportCount: number;
@@ -31,7 +30,6 @@ interface OverviewState {
 }
 
 const initialOverview: OverviewState = {
-    openQueueCount: 0,
     pendingRentalCount: 0,
     pendingRoomPostCount: 0,
     openReportCount: 0,
@@ -46,15 +44,14 @@ const initialOverview: OverviewState = {
 type OverviewKey = keyof OverviewState;
 
 const queueLinks: { label: string; path: string; key: OverviewKey; urgent?: boolean }[] = [
-    { label: 'Hàng đợi kiểm duyệt', path: '/moderator/queue', key: 'openQueueCount' },
-    { label: 'Nhà cho thuê chờ duyệt', path: '/moderator/rentals', key: 'pendingRentalCount' },
-    { label: 'Bài đăng phòng chờ duyệt', path: '/moderator/room-posts', key: 'pendingRoomPostCount' },
+    { label: 'Khu trọ chờ duyệt', path: '/moderator/rentals', key: 'pendingRentalCount' },
+    { label: 'Phòng chờ duyệt', path: '/moderator/room-posts', key: 'pendingRoomPostCount' },
     { label: 'Báo cáo vi phạm đang mở', path: '/moderator/reports', key: 'openReportCount', urgent: true },
     { label: 'Đánh giá bị gắn cờ', path: '/moderator/reviews', key: 'flaggedReviewCount' },
 ];
 
 const doneStats: { label: string; key: OverviewKey }[] = [
-    { label: 'Nhà đã duyệt', key: 'approvedRentalCount' },
+    { label: 'Khu trọ đã duyệt', key: 'approvedRentalCount' },
     { label: 'Phòng đã duyệt', key: 'approvedRoomPostCount' },
     { label: 'Báo cáo đã xử lý', key: 'resolvedReportCount' },
     { label: 'Đánh giá từ chối', key: 'rejectedReviewCount' },
@@ -112,8 +109,8 @@ function getActionLabel(action: string): string {
         CLAIM: 'Nhận',
         RELEASE: 'Trả',
         RESOLVE: 'Giải quyết',
-        approve_listing: 'Duyệt nhà',
-        reject_listing: 'Từ chối nhà',
+        approve_listing: 'Duyệt khu trọ',
+        reject_listing: 'Từ chối khu trọ',
         approve_room_post: 'Duyệt phòng',
         reject_room_post: 'Từ chối phòng',
         warning: 'Cảnh báo',
@@ -126,8 +123,8 @@ function getActionLabel(action: string): string {
 
 function getTargetTypeLabel(type: string): string {
     const labels: Record<string, string> = {
-        rental: 'Nhà cho thuê',
-        room_post: 'Bài đăng phòng',
+        rental: 'Khu trọ',
+        room_post: 'Phòng',
         report: 'Báo cáo',
         review: 'Đánh giá',
         user: 'Người dùng',
@@ -172,8 +169,8 @@ export function ModeratorDashboardPage() {
     }, []);
 
     const statusData = [
-        { name: 'Nhà cho thuê', 'Chờ xử lý': overview.pendingRentalCount, 'Đã xử lý': overview.approvedRentalCount },
-        { name: 'Bài đăng phòng', 'Chờ xử lý': overview.pendingRoomPostCount, 'Đã xử lý': overview.approvedRoomPostCount },
+        { name: 'Khu trọ', 'Chờ xử lý': overview.pendingRentalCount, 'Đã xử lý': overview.approvedRentalCount },
+        { name: 'Phòng', 'Chờ xử lý': overview.pendingRoomPostCount, 'Đã xử lý': overview.approvedRoomPostCount },
         { name: 'Báo cáo', 'Chờ xử lý': overview.openReportCount, 'Đã xử lý': overview.resolvedReportCount },
         {
             name: 'Đánh giá',
@@ -206,7 +203,7 @@ export function ModeratorDashboardPage() {
                 <h2 id="pending-heading" className="text-xs font-semibold text-muted-foreground">
                     Đang chờ xử lý
                 </h2>
-                <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border lg:grid-cols-5">
+                <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border lg:grid-cols-4">
                     {queueLinks.map((item, index) => {
                         const value = overview[item.key];
                         const needsAttention = Boolean(item.urgent) && value > 0;
@@ -251,9 +248,6 @@ export function ModeratorDashboardPage() {
                 <section className="rounded-lg border border-border bg-card">
                     <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
                         <h2 className="text-sm font-semibold text-foreground sm:text-base">Lịch sử kiểm duyệt gần đây</h2>
-                        <Link to="/moderator/queue" className="text-sm text-primary hover:text-primary-hover">
-                            Xem tất cả
-                        </Link>
                     </div>
 
                     {isLoading ? (

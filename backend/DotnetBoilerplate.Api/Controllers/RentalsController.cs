@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using DotnetBoilerplate.Application.Dtos;
 using DotnetBoilerplate.Application.Services.Landlord;
 using DotnetBoilerplate.Application.Services.Rentals;
+using DotnetBoilerplate.Application.Services.Upload;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DotnetBoilerplate.Api.Controllers
@@ -19,12 +20,14 @@ namespace DotnetBoilerplate.Api.Controllers
         private readonly IRentalQueryService _rentalQueryService;
         private readonly ILandlordService _landlordService;
         private readonly IRejectionInfoService _rejectionInfoService;
+        private readonly IUploadService _uploadService;
 
-        public RentalsController(IRentalQueryService rentalQueryService, ILandlordService landlordService, IRejectionInfoService rejectionInfoService)
+        public RentalsController(IRentalQueryService rentalQueryService, ILandlordService landlordService, IRejectionInfoService rejectionInfoService, IUploadService uploadService)
         {
             _rentalQueryService = rentalQueryService;
             _landlordService = landlordService;
             _rejectionInfoService = rejectionInfoService;
+            _uploadService = uploadService;
         }
 
         [HttpGet("rejection-info")]
@@ -74,19 +77,14 @@ namespace DotnetBoilerplate.Api.Controllers
                 var types = form["document_type"].ToList();
                 if (form.Files != null && form.Files.Count > 0)
                 {
-                    var uploadsDir = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads");
-                    if (!Directory.Exists(uploadsDir)) Directory.CreateDirectory(uploadsDir);
-
                     for (int i = 0; i < form.Files.Count; i++)
                     {
-                        var file = form.Files[i];
-                        var fileName = $"{Guid.NewGuid()}_{Path.GetFileName(file.FileName)}";
-                        var filePath = Path.Combine(uploadsDir, fileName);
-                        using (var stream = new FileStream(filePath, FileMode.Create))
+                        var upload = await _uploadService.UploadFileAsync(form.Files[i], "documents/rentals");
+                        if (!upload.Success || upload.Data == null)
                         {
-                            await file.CopyToAsync(stream);
+                            return BadRequest(upload);
                         }
-                        fileUrls.Add($"/uploads/{fileName}");
+                        fileUrls.Add(upload.Data.Url);
                         documentTypes.Add(i < types.Count ? types[i] ?? "OTHER" : "OTHER");
                     }
                 }

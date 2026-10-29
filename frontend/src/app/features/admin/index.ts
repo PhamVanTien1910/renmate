@@ -7,7 +7,6 @@ export { AdminLocationsPage } from './AdminLocationsPage';
 export { AdminWalletsPage } from './AdminWalletsPage';
 export { AdminFinancePage } from './AdminFinancePage';
 export { AdminSettingsPage } from './AdminSettingsPage';
-export { AdminModeratorsPage } from './AdminModeratorsPage';
 export { AdminBlogPostsPage } from './AdminBlogPostsPage';
 export { AdminVipPackagesPage } from './AdminVipPackagesPage';
 export { AdminHomeConfigPage } from './AdminHomeConfigPage';

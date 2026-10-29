@@ -78,7 +78,7 @@ namespace DotnetBoilerplate.Infrastructure.Services
                 Description = dto.Description,
                 PropertyType = propType,
                 AvailableRooms = dto.AvailableRooms ?? 1,
-                Status = RentalStatusEnum.AVAILABLE,
+                Status = RentalStatusEnum.PENDING,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             };
@@ -429,6 +429,22 @@ namespace DotnetBoilerplate.Infrastructure.Services
                     };
                 }
                 rentalId = rental.Id;
+            }
+
+            var notApprovedMessage = rental.Status switch
+            {
+                RentalStatusEnum.PENDING => "Khu trọ đang chờ admin duyệt, chưa thể tạo phòng.",
+                RentalStatusEnum.VIOLATE => "Khu trọ đã bị từ chối duyệt, không thể tạo phòng.",
+                RentalStatusEnum.SUSPEND => "Khu trọ đang bị tạm khóa, không thể tạo phòng.",
+                _ => null
+            };
+            if (notApprovedMessage != null)
+            {
+                return new ApiResponse<LandlordRoomPostItemDto>
+                {
+                    Success = false,
+                    Message = notApprovedMessage
+                };
             }
 
             var status = RoomStatusEnum.AVAILABLE;

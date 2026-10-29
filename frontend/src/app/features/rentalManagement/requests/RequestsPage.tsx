@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { getLandlordRentalRequests, confirmRentalRequest, rejectRentalRequest, type RentalRequest } from './requests-storage';
+import { Select } from '@/app/components/Select';
 
 function formatCurrency(value: number) {
     return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value);
@@ -201,17 +202,17 @@ export function RequestsPage() {
                     onChange={(e) => setKeyword(e.target.value)}
                     className="h-8 flex-1 rounded-md border border-input bg-card px-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
                 />
-                <select
+                <Select
                     value={statusFilter}
                     // eslint-disable-next-line @typescript-eslint/no-explicit-any
                     onChange={(e) => setStatusFilter(e.target.value as any)}
-                    className="h-8 rounded-md border border-input bg-card px-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 sm:w-52"
+                    size="sm" className="sm:w-52"
                 >
                     <option value="all">Tất cả trạng thái</option>
                     <option value="PENDING">Chờ xác nhận</option>
                     <option value="CONFIRMED">Đã duyệt</option>
                     <option value="CANCELLED">Đã từ chối</option>
-                </select>
+                </Select>
             </div>
 
             {/* Content */}

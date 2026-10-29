@@ -40,6 +40,29 @@ namespace DotnetBoilerplate.Api.Controllers
             });
         }
 
+        [HttpPost("file")]
+        [Consumes("multipart/form-data")]
+        public async Task<IActionResult> UploadFile([FromForm] IFormFile? file)
+        {
+            if (file == null && Request.Form.Files.Count > 0)
+            {
+                file = Request.Form.Files[0];
+            }
+
+            var result = await _uploadService.UploadFileAsync(file);
+            if (!result.Success)
+            {
+                return BadRequest(result);
+            }
+
+            return Ok(new
+            {
+                success = true,
+                url = result.Data?.Url,
+                message = result.Message
+            });
+        }
+
         [HttpPost("rental-image")]
         [Consumes("multipart/form-data")]
         public async Task<IActionResult> UploadRentalImage([FromForm] IFormFile? file)

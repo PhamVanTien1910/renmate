@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { AlertTriangle, Home, Lock } from 'lucide-react';
+import { Home } from 'lucide-react';
 import { useAuth } from '@/app/context/useAuth';
-import { checkQueueStatus, listRoomPostModerationItems, moderateRoomPost, type QueueLockStatus } from '../shared/moderator-storage';
+import { listRoomPostModerationItems, moderateRoomPost } from '../shared/moderator-storage';
+import { useModeratorFeedback } from '../shared/feedback-context';
 import type { ModerationDecision, RoomPostModerationItem } from '../shared/types';
+import { Select } from '@/app/components/Select';
 
 const moderationBadgeClass: Record<ModerationDecision, string> = {
     pending_review: 'bg-amber-50 text-amber-800',
@@ -50,6 +52,7 @@ const DEFAULT_THUMB =
     '/placeholder-room.svg';
 
 export function ModerateRoomPostListPage() {
+    const { toast, confirm } = useModeratorFeedback();
     const { user } = useAuth();
     const [searchParams, setSearchParams] = useSearchParams();
     const highlightId = searchParams.get('highlight');
@@ -63,7 +66,6 @@ export function ModerateRoomPostListPage() {
     const [note, setNote] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [activeImageIdx, setActiveImageIdx] = useState(0);
-    const [queueLock, setQueueLock] = useState<QueueLockStatus>({ hasQueue: false });
 
     const loadData = async () => {
         setIsLoading(true);
@@ -119,14 +121,23 @@ export function ModerateRoomPostListPage() {
         setActiveImageIdx(0);
     }, [selectedId]);
 
-    // Check queue lock status when selection changes
-    useEffect(() => {
-        if (!selectedId) { setQueueLock({ hasQueue: false }); return; }
-        checkQueueStatus('ROOM', selectedId).then((res) => setQueueLock(res ?? { hasQueue: false }));
-    }, [selectedId]);
-
     const handleDecision = async (decision: 'approved' | 'rejected') => {
         if (!selectedItem) return;
+        const approve = decision === 'approved';
+        const wasApproved = selectedItem.moderation_status === 'approved';
+        const ok = await confirm({
+            title: approve
+                ? (selectedItem.moderation_status === 'rejected' ? 'Duyệt lại phòng này?' : 'Duyệt phòng này?')
+                : (selectedItem.moderation_status === 'approved' ? 'Gỡ duyệt phòng này?' : 'Từ chối phòng này?'),
+            description: approve
+                ? `"${selectedItem.title}" sẽ được duyệt và hiển thị công khai.`
+                : `"${selectedItem.title}" sẽ bị từ chối và chủ nhà sẽ nhận được thông báo.`,
+            confirmLabel: approve
+                ? (selectedItem.moderation_status === 'rejected' ? 'Duyệt lại' : 'Duyệt')
+                : (selectedItem.moderation_status === 'approved' ? 'Gỡ duyệt' : 'Từ chối'),
+            danger: !approve,
+        });
+        if (!ok) return;
         setIsSubmitting(true);
         try {
             await moderateRoomPost({
@@ -137,9 +148,9 @@ export function ModerateRoomPostListPage() {
             });
             setNote('');
             await loadData();
-            setQueueLock({ hasQueue: false });
+            toast(approve ? 'Đã duyệt phòng' : (wasApproved ? 'Đã gỡ duyệt phòng' : 'Đã từ chối phòng'), 'success');
         } catch (err) {
-            alert(err instanceof Error ? err.message : 'Thao tác thất bại');
+            toast(err instanceof Error ? err.message : 'Thao tác thất bại', 'error');
         } finally {
             setIsSubmitting(false);
         }
@@ -148,11 +159,11 @@ export function ModerateRoomPostListPage() {
     const selectedImages = selectedItem?.images ?? [];
 
     return (
-        <section className="mx-auto w-full max-w-7xl space-y-6.5">
+        <section className="w-full space-y-6.5">
             <header>
-                <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-[1.375rem]">Duyệt bài đăng phòng</h1>
+                <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-[1.375rem]">Duyệt phòng</h1>
                 <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
-                    Xem xét và duyệt các bài đăng phòng trước khi công khai cho người thuê.
+                    Xem xét và duyệt các phòng trước khi công khai cho người thuê.
                 </p>
             </header>
 
@@ -160,31 +171,31 @@ export function ModerateRoomPostListPage() {
                 <input
                     value={keyword}
                     onChange={(event) => setKeyword(event.target.value)}
-                    placeholder="Tìm theo tiêu đề phòng hoặc bài đăng…"
+                    placeholder="Tìm theo tên phòng hoặc khu trọ…"
                     className="h-8 w-full rounded-md border border-input bg-card px-2.5 text-sm outline-none focus:border-primary sm:w-80"
                 />
-                <select
+                <Select
                     value={statusFilter}
                     onChange={(event) => setStatusFilter(event.target.value as 'all' | ModerationDecision)}
-                    className="h-8 rounded-md border border-input bg-card px-2.5 text-sm outline-none focus:border-primary"
+                    size="sm"
                 >
                     <option value="all">Tất cả trạng thái</option>
                     <option value="pending_review">Chờ duyệt</option>
                     <option value="approved">Đã duyệt</option>
                     <option value="rejected">Từ chối</option>
-                </select>
+                </Select>
             </div>
 
             {isLoading ? (
                 <div className="rounded-lg border border-border bg-card px-4 py-6.5 text-sm text-muted-foreground">
-                    Đang tải danh sách bài đăng phòng…
+                    Đang tải danh sách phòng…
                 </div>
             ) : (
                 <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.618fr)]">
                     {/* ─── Left: Room post list ─── */}
                     <div className="max-h-[calc(100vh-180px)] overflow-y-auto rounded-lg border border-border bg-card p-1.5">
                         {filteredItems.length === 0 ? (
-                            <p className="px-2.5 py-4 text-sm text-muted-foreground">Không tìm thấy bài đăng phòng nào.</p>
+                            <p className="px-2.5 py-4 text-sm text-muted-foreground">Không tìm thấy phòng nào.</p>
                         ) : (
                             <ul className="space-y-0.5">
                                 {filteredItems.map((item) => (
@@ -222,7 +233,7 @@ export function ModerateRoomPostListPage() {
                     {/* ─── Right: Detail panel ─── */}
                     <div className="max-h-[calc(100vh-180px)] overflow-y-auto rounded-lg border border-border bg-card">
                         {!selectedItem ? (
-                            <p className="px-4 py-6.5 text-sm text-muted-foreground">Chọn một bài đăng phòng để xem chi tiết.</p>
+                            <p className="px-4 py-6.5 text-sm text-muted-foreground">Chọn một phòng để xem chi tiết.</p>
                         ) : (
                             <div>
                                 {/* ── Image gallery ── */}
@@ -283,7 +294,7 @@ export function ModerateRoomPostListPage() {
                                         </div>
                                         <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
                                             <Home className="mr-1 inline h-3.5 w-3.5 align-[-2px]" />
-                                            Bài đăng: {selectedItem.rental_title}
+                                            Khu trọ: {selectedItem.rental_title}
                                         </p>
                                     </header>
 
@@ -418,18 +429,6 @@ export function ModerateRoomPostListPage() {
                                     <section className="border-t border-border pt-4">
                                         <h3 className="mb-2.5 text-sm font-medium text-muted-foreground">Quyết định</h3>
 
-                                        {queueLock?.hasQueue && queueLock.status === 'OPEN' && (
-                                            <div className="mb-2.5 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-800">
-                                                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                                                <span>Bạn cần nhận task trong <strong className="font-medium">Hàng đợi kiểm duyệt</strong> trước khi xử lý mục này.</span>
-                                            </div>
-                                        )}
-                                        {queueLock?.hasQueue && queueLock.status === 'IN_PROGRESS' && queueLock.assignedTo !== user?.id && (
-                                            <div className="mb-2.5 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-800">
-                                                <Lock className="mt-0.5 h-4 w-4 shrink-0" />
-                                                <span>Task này đang được <strong className="font-medium">{queueLock.assignedToName || 'moderator khác'}</strong> xử lý.</span>
-                                            </div>
-                                        )}
                                         <div className="space-y-2.5">
                                             <div>
                                                 <label className="mb-1.5 block text-sm text-foreground">
@@ -445,22 +444,26 @@ export function ModerateRoomPostListPage() {
                                             </div>
 
                                             <div className="flex gap-2.5">
-                                                <button
-                                                    type="button"
-                                                    disabled={isSubmitting || (queueLock?.hasQueue && (queueLock.status === 'OPEN' || (queueLock.status === 'IN_PROGRESS' && queueLock.assignedTo !== user?.id)))}
-                                                    onClick={() => handleDecision('approved')}
-                                                    className="h-10 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-50"
-                                                >
-                                                    Duyệt phòng
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    disabled={isSubmitting || (queueLock?.hasQueue && (queueLock.status === 'OPEN' || (queueLock.status === 'IN_PROGRESS' && queueLock.assignedTo !== user?.id)))}
-                                                    onClick={() => handleDecision('rejected')}
-                                                    className="h-10 rounded-md border border-input bg-card px-4 text-sm font-medium text-red-700 transition-colors hover:bg-red-50 disabled:opacity-50"
-                                                >
-                                                    Từ chối
-                                                </button>
+                                                {selectedItem.moderation_status !== 'approved' && (
+                                                    <button
+                                                        type="button"
+                                                        disabled={isSubmitting}
+                                                        onClick={() => handleDecision('approved')}
+                                                        className="h-10 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-50"
+                                                    >
+                                                        {selectedItem.moderation_status === 'rejected' ? 'Duyệt lại' : 'Duyệt phòng'}
+                                                    </button>
+                                                )}
+                                                {selectedItem.moderation_status !== 'rejected' && (
+                                                    <button
+                                                        type="button"
+                                                        disabled={isSubmitting}
+                                                        onClick={() => handleDecision('rejected')}
+                                                        className="h-10 rounded-md border border-input bg-card px-4 text-sm font-medium text-red-700 transition-colors hover:bg-red-50 disabled:opacity-50"
+                                                    >
+                                                        {selectedItem.moderation_status === 'approved' ? 'Gỡ duyệt' : 'Từ chối'}
+                                                    </button>
+                                                )}
                                             </div>
                                         </div>
                                     </section>

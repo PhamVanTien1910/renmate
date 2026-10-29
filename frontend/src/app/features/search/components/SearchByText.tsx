@@ -30,6 +30,7 @@ import { useRoomTypes } from '@/app/hooks/useRoomTypes';
 import { VoiceSearchButton } from '@/app/components/VoiceSearchButton';
 import { useGeolocation } from '@/app/hooks/useGeolocation';
 import { useAuth } from '@/app/context/useAuth';
+import { Select } from '@/app/components/Select';
 
 interface SearchByTextProps {
     onSearch: (criteria: SearchCriteria) => void;
@@ -350,32 +351,32 @@ export function SearchByText({ onSearch, isSearching, basicOnly = false, onVoice
                     </div>
 
                     <div className="flex items-center gap-2">
-                        <select
+                        <Select
                             value={formState.city}
                             onChange={(e) => handleInputChange('city', e.target.value)}
                             disabled={isSearching || locationsLoading}
                             aria-label="Tỉnh / Thành phố"
-                            className="h-10 px-3 bg-muted/60 focus:bg-background focus:ring-1 focus:ring-primary rounded-md text-sm text-foreground transition-colors cursor-pointer disabled:opacity-50 min-w-[130px]"
+                            size="lg" className="min-w-[130px]"
                         >
                             <option value="">Tỉnh / TP</option>
                             {provinces.map((p) => (
                                 <option key={p.code} value={p.name}>{p.name}</option>
                             ))}
-                        </select>
+                        </Select>
 
                         {formState.city && (
-                            <select
+                            <Select
                                 value={formState.district}
                                 onChange={(e) => handleInputChange('district', e.target.value)}
                                 disabled={isSearching || locationsLoading}
                                 aria-label="Quận / Huyện"
-                                className="h-10 px-3 bg-muted/60 focus:bg-background focus:ring-1 focus:ring-primary rounded-md text-sm text-foreground transition-colors cursor-pointer disabled:opacity-50 min-w-[120px]"
+                                size="lg" className="min-w-[120px]"
                             >
                                 <option value="">Quận / Huyện</option>
                                 {wardOptions.map((w) => (
                                     <option key={w.code} value={w.name}>{w.name}</option>
                                 ))}
-                            </select>
+                            </Select>
                         )}
 
                         <button

@@ -11,13 +11,13 @@ import {
     AppstoreOutlined,
     WalletOutlined,
     DollarCircleOutlined,
-    TeamOutlined,
     MenuFoldOutlined,
     MenuUnfoldOutlined,
     LogoutOutlined,
     SettingOutlined,
     LockOutlined,
     BookOutlined,
+    SafetyCertificateOutlined,
 } from '@ant-design/icons';
 import { useAuth } from '@/app/context/useAuth';
 import { useTranslation } from 'react-i18next';
@@ -49,10 +49,10 @@ export function AdminLayout() {
         getItem(t('admin.menu.users'), '/admin/users', <UserOutlined />),
         getItem(t('admin.menu.rentals'), '/admin/rentals', <HomeOutlined />),
         getItem(t('admin.menu.blogs'), '/admin/blogs', <BookOutlined />),
+        getItem(t('admin.menu.moderation', 'Kiểm duyệt'), '/moderator', <SafetyCertificateOutlined />),
         getItem(t('admin.menu.wallets'), '/admin/wallets', <WalletOutlined />),
         getItem(t('admin.menu.reportsGroup'), 'reports-group', <DollarCircleOutlined />, [
             getItem(t('admin.menu.finance'), '/admin/finance', <DollarCircleOutlined />),
-            getItem(t('admin.menu.moderatorKpis'), '/admin/moderators', <TeamOutlined />),
         ]),
         getItem(t('admin.menu.settingsGroup'), 'settings-group', <SettingOutlined />, [
             getItem(t('admin.menu.locations'), '/admin/locations', <EnvironmentOutlined />),
@@ -98,9 +98,7 @@ export function AdminLayout() {
         ? '/admin/users'
         : location.pathname.startsWith('/admin/finance')
             ? '/admin/finance'
-            : location.pathname.startsWith('/admin/moderators')
-                ? '/admin/moderators'
-                : location.pathname.startsWith('/admin/rentals')
+            : location.pathname.startsWith('/admin/rentals')
                     ? '/admin/rentals'
                     : location.pathname.startsWith('/admin/blogs')
                         ? '/admin/blogs'
@@ -117,7 +115,7 @@ export function AdminLayout() {
                                             : location.pathname.startsWith('/admin/home-config')
                                                 ? '/admin/home-config'
                                                 : '/admin';
-    const autoOpenKeys = selectedKey.startsWith('/admin/finance') || selectedKey.startsWith('/admin/moderators')
+    const autoOpenKeys = selectedKey.startsWith('/admin/finance')
         ? ['reports-group']
         : selectedKey.startsWith('/admin/locations') || selectedKey.startsWith('/admin/amenities') || selectedKey.startsWith('/admin/settings')
             || selectedKey.startsWith('/admin/vip') || selectedKey.startsWith('/admin/home-config')

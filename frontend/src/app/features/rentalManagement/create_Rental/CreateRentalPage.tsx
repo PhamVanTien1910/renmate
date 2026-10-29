@@ -1,16 +1,16 @@
 import { useMemo, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Check, FileCheck2, MapPin, PencilLine } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, FileCheck2, MapPin, PencilLine, ShieldCheck } from 'lucide-react';
 import { MultiImageUpload } from '@/app/components/MultiImageUpload';
 import { MultiFileSelect } from '@/app/components/MultiFileSelect';
 import { createRentalRequest } from '@/lib/api';
 import { useProvinces } from '@/app/hooks/useProvinces';
 import { findOldAddress, type OldAddressInfo } from '@/app/constants/v1-v2-mapping';
 import { PROPERTY_TYPE_OPTIONS, type PropertyType } from '../shared/types';
+import { Select } from '@/app/components/Select';
 
 interface CreateRentalFormState {
     title: string;
-    summary: string;
     description: string;
     city: string;
     district: string;
@@ -41,11 +41,23 @@ const initialDocuments: DocumentsState = {
     other: [],
 };
 
+const PROPERTY_TYPE_HINTS: Record<PropertyType, string> = {
+    boarding_house: 'Nhiều phòng nhỏ, cho thuê riêng từng phòng',
+    apartment: 'Tòa nhà gồm nhiều căn hộ',
+    house: 'Cho thuê cả căn nhà',
+    studio: 'Căn hộ một không gian, đủ tiện nghi',
+};
+
+const HOW_IT_WORKS = [
+    { title: 'Điền thông tin khu trọ', description: 'Tên, địa chỉ, ảnh và giấy tờ' },
+    { title: 'Admin xét duyệt', description: 'Khu trọ ở trạng thái Chờ duyệt' },
+    { title: 'Thêm phòng và cho thuê', description: 'Đăng từng phòng với giá và ảnh riêng' },
+];
+
 type FormErrors = Partial<Record<keyof CreateRentalFormState | keyof DocumentsState, string>>;
 
 const initialForm: CreateRentalFormState = {
     title: '',
-    summary: '',
     description: '',
     city: 'Thành phố Đà Nẵng',
     district: '',
@@ -71,7 +83,7 @@ export function CreateRentalPage() {
         const nextErrors: FormErrors = {};
 
         if (step === undefined || step === 1) {
-            if (!form.title.trim()) nextErrors.title = 'Tiêu đề là bắt buộc.';
+            if (!form.title.trim()) nextErrors.title = 'Vui lòng nhập tên khu trọ.';
         }
 
         if (step === undefined || step === 2) {
@@ -79,7 +91,7 @@ export function CreateRentalPage() {
             if (!form.district.trim()) nextErrors.district = 'Phường/xã là bắt buộc.';
             if (!form.address.trim()) nextErrors.address = 'Địa chỉ là bắt buộc.';
             if (!Number.isFinite(availableRoomNumber) || availableRoomNumber < 0) {
-                nextErrors.available_room = 'Số phòng phải là số nguyên dương.';
+                nextErrors.available_room = 'Số phòng phải là số từ 0 trở lên.';
             }
         }
 
@@ -160,31 +172,50 @@ export function CreateRentalPage() {
                 city: form.city,
                 district: form.district,
                 address: form.address,
+                propertyType: form.property_type,
+                availableRooms: availableRoomNumber,
                 imageUrls: form.images.length > 0 ? form.images : undefined,
                 documentFiles: allDocumentFiles.length > 0 ? allDocumentFiles : undefined,
                 documentTypes: allDocumentTypes.length > 0 ? allDocumentTypes : undefined,
             });
 
-            navigate('/rental-management/rentals');
+            navigate('/rental-management/rentals', { state: { justCreated: true } });
         } catch (err) {
-            setSubmitError(err instanceof Error ? err.message : 'Tạo bài đăng thất bại');
+            setSubmitError(err instanceof Error ? err.message : 'Thêm khu trọ thất bại');
         } finally {
             setIsSubmitting(false);
         }
     };
 
     const steps = [
-        { number: 1, title: 'Thông tin cơ bản', description: 'Giới thiệu nơi ở', icon: PencilLine },
-        { number: 2, title: 'Vị trí & phòng', description: 'Địa chỉ và số lượng', icon: MapPin },
-        { number: 3, title: 'Ảnh & xác minh', description: 'Hoàn tất bài đăng', icon: FileCheck2 },
+        { number: 1, title: 'Thông tin chung', description: 'Tên và loại hình', icon: PencilLine },
+        { number: 2, title: 'Địa chỉ', description: 'Vị trí khu trọ', icon: MapPin },
+        { number: 3, title: 'Ảnh & giấy tờ', description: 'Xác nhận chủ khu trọ', icon: FileCheck2 },
     ];
 
     return (
-        <section className="mx-auto w-full max-w-4xl">
-            <header className="mb-6.5">
-                <h1 className="text-2xl font-semibold text-foreground">Tạo bài đăng mới</h1>
-                <p className="mt-1 text-sm text-muted-foreground">Hoàn thành từng bước để đăng thông tin phòng trọ rõ ràng hơn.</p>
+        <section className="w-full">
+            <header className="mb-4">
+                <h1 className="text-2xl font-semibold text-foreground">Thêm khu trọ mới</h1>
+                <p className="mt-1 text-sm text-muted-foreground">
+                    Khu trọ là nơi bạn cho thuê (dãy trọ, chung cư mini, căn hộ...). Sau khi được duyệt, bạn sẽ thêm từng phòng vào khu trọ này.
+                </p>
             </header>
+
+            <p className="mb-1.5 text-xs font-semibold text-muted-foreground">Quy trình thêm khu trọ</p>
+            <ol className="mb-4 grid gap-2.5 sm:grid-cols-3">
+                {HOW_IT_WORKS.map((item, index) => (
+                    <li key={item.title} className="flex items-start gap-2.5 rounded-lg border border-border bg-card px-3 py-2.5">
+                        <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
+                            {index + 1}
+                        </span>
+                        <span className="min-w-0">
+                            <span className="block text-sm font-medium text-foreground">{item.title}</span>
+                            <span className="block text-xs text-muted-foreground">{item.description}</span>
+                        </span>
+                    </li>
+                ))}
+            </ol>
 
             <div className="mb-4 grid grid-cols-3 gap-1.5 rounded-lg border border-border bg-card p-1.5">
                 {steps.map(({ number, title, description, icon: Icon }) => {
@@ -199,7 +230,7 @@ export function CreateRentalPage() {
                             className={`rounded-md px-2.5 py-1.5 text-left transition-colors ${isActive ? 'bg-primary-soft text-foreground' : isComplete ? 'text-foreground hover:bg-muted' : 'cursor-not-allowed text-muted-foreground'}`}
                         >
                             <span className="flex items-center gap-2">
-                                {isComplete ? <Check className="h-4 w-4 shrink-0 text-positive" /> : <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />}
+                                {isComplete ? <Check className="h-4 w-4 shrink-0 text-positive" /> : <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-primary' : 'text-muted-foreground'}`} />}
                                 <span className="min-w-0">
                                     <span className={`block truncate text-sm ${isActive ? 'font-medium' : ''}`}>{title}</span>
                                     <span className="hidden text-xs text-muted-foreground sm:block">{description}</span>
@@ -212,31 +243,46 @@ export function CreateRentalPage() {
 
             <form onSubmit={onSubmit} className="rounded-lg border border-border bg-card p-5">
                 {currentStep === 1 && (
-                    <div className="space-y-4">
+                    <div className="space-y-5">
                         <div>
-                            <h2 className="text-lg font-semibold text-foreground">Bắt đầu với một tiêu đề thu hút</h2>
-                            <p className="mt-1 text-sm text-muted-foreground">Người thuê thường quyết định xem tiếp dựa trên tiêu đề và loại hình.</p>
+                            <h2 className="text-lg font-semibold text-foreground">Khu trọ của bạn tên là gì?</h2>
+                            <p className="mt-1 text-sm text-muted-foreground">Đặt tên dễ nhớ, người thuê sẽ nhìn thấy tên này.</p>
                         </div>
                         <div>
-                            <label className="mb-1.5 block text-sm font-medium text-foreground">Tiêu đề *</label>
-                            <input value={form.title} onChange={(event) => onChangeField('title')(event.target.value)} placeholder="VD: Maple Residence - gần đại học" className="w-full rounded-md border border-input bg-card px-2.5 py-1.5 text-sm outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/10" />
+                            <label className="mb-1.5 block text-sm font-medium text-foreground">Tên khu trọ <span className="text-destructive">*</span></label>
+                            <input value={form.title} onChange={(event) => onChangeField('title')(event.target.value)} placeholder="VD: Dãy trọ Hoa Mai, Chung cư mini Sơn Trà" className="w-full rounded-md border border-input bg-card px-2.5 py-1.5 text-sm outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/10" />
                             {errors.title ? <p className="mt-1 text-xs text-red-800">{errors.title}</p> : null}
                         </div>
+                        <fieldset>
+                            <legend className="mb-1.5 block text-sm font-medium text-foreground">Khu trọ thuộc loại nào?</legend>
+                            <div className="grid gap-2.5 sm:grid-cols-2">
+                                {PROPERTY_TYPE_OPTIONS.map((option) => {
+                                    const selected = form.property_type === option.value;
+                                    return (
+                                        <label
+                                            key={option.value}
+                                            className={`flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2.5 transition-colors ${selected ? 'border-primary bg-primary-soft' : 'border-border bg-card hover:bg-muted'}`}
+                                        >
+                                            <input
+                                                type="radio"
+                                                name="property_type"
+                                                value={option.value}
+                                                checked={selected}
+                                                onChange={() => onChangeField('property_type')(option.value)}
+                                                className="mt-1 accent-[var(--color-primary,#1F3D99)]"
+                                            />
+                                            <span>
+                                                <span className="block text-sm font-medium text-foreground">{option.label}</span>
+                                                <span className="block text-xs text-muted-foreground">{PROPERTY_TYPE_HINTS[option.value]}</span>
+                                            </span>
+                                        </label>
+                                    );
+                                })}
+                            </div>
+                        </fieldset>
                         <div>
-                            <label className="mb-1.5 block text-sm font-medium text-foreground">Loại bất động sản</label>
-                            <select value={form.property_type} onChange={(event) => onChangeField('property_type')(event.target.value as PropertyType)} className="w-full rounded-md border border-input bg-card px-2.5 py-1.5 text-sm outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/10">
-                                {PROPERTY_TYPE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-                            </select>
-                        </div>
-                        <div className="grid gap-4 md:grid-cols-2">
-                            <div>
-                                <label className="mb-1.5 block text-sm font-medium text-foreground">Tóm tắt</label>
-                                <textarea value={form.summary} onChange={(event) => onChangeField('summary')(event.target.value)} rows={4} placeholder="Mô tả ngắn gọn cho bài đăng" className="w-full rounded-md border border-input bg-card px-2.5 py-1.5 text-sm outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/10" />
-                            </div>
-                            <div>
-                                <label className="mb-1.5 block text-sm font-medium text-foreground">Mô tả chi tiết</label>
-                                <textarea value={form.description} onChange={(event) => onChangeField('description')(event.target.value)} rows={4} placeholder="Thông tin về dịch vụ, nội quy, tiện ích..." className="w-full rounded-md border border-input bg-card px-2.5 py-1.5 text-sm outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/10" />
-                            </div>
+                            <label className="mb-1.5 block text-sm font-medium text-foreground">Giới thiệu khu trọ <span className="font-normal text-muted-foreground">(không bắt buộc)</span></label>
+                            <textarea value={form.description} onChange={(event) => onChangeField('description')(event.target.value)} rows={4} placeholder="VD: Gần chợ và trường đại học, có chỗ để xe, giờ giấc tự do, có camera an ninh..." className="w-full rounded-md border border-input bg-card px-2.5 py-1.5 text-sm outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/10" />
                         </div>
                     </div>
                 )}
@@ -244,21 +290,21 @@ export function CreateRentalPage() {
                 {currentStep === 2 && (
                     <div className="space-y-4">
                         <div>
-                            <h2 className="text-lg font-semibold text-foreground">Cho người thuê biết vị trí và quy mô</h2>
-                            <p className="mt-1 text-sm text-muted-foreground">Địa chỉ sẽ giúp bài đăng xuất hiện đúng trong kết quả tìm kiếm.</p>
+                            <h2 className="text-lg font-semibold text-foreground">Khu trọ nằm ở đâu?</h2>
+                            <p className="mt-1 text-sm text-muted-foreground">Địa chỉ giúp người thuê tìm thấy khu trọ của bạn khi tìm kiếm.</p>
                         </div>
                         <div className="rounded-md bg-amber-50 px-4 py-2.5">
-                            <p className="text-sm font-medium text-amber-800">Trạng thái sau khi gửi: Chờ duyệt</p>
-                            <p className="mt-0.5 text-xs text-amber-800">Moderator sẽ kiểm tra trước khi bài đăng chuyển sang trạng thái còn phòng.</p>
+                            <p className="text-sm font-medium text-amber-800">Sau khi gửi, khu trọ ở trạng thái Chờ duyệt</p>
+                            <p className="mt-0.5 text-xs text-amber-800">Admin kiểm tra xong, bạn mới thêm được phòng vào khu trọ.</p>
                         </div>
                         <div className="grid gap-4 md:grid-cols-2">
                             <div>
-                                <label className="mb-1.5 block text-sm font-medium text-foreground">Tỉnh / Thành phố *</label>
-                                <select
+                                <label className="mb-1.5 block text-sm font-medium text-foreground">Tỉnh / Thành phố <span className="text-destructive">*</span></label>
+                                <Select
                                     value={form.city}
                                     onChange={(event) => onChangeField('city')(event.target.value)}
                                     disabled={locationsLoading}
-                                    className="w-full rounded-md border border-input bg-card px-2.5 py-1.5 text-sm outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/10"
+                                    className="w-full"
                                 >
                                     <option value="">Chọn tỉnh / thành phố</option>
                                     {provinces.map((province) => (
@@ -266,27 +312,28 @@ export function CreateRentalPage() {
                                             {province.name}
                                         </option>
                                     ))}
-                                </select>
+                                </Select>
                                 {errors.city ? <p className="mt-1 text-xs text-red-800">{errors.city}</p> : null}
                             </div>
                             <div>
-                                <label className="mb-1.5 block text-sm font-medium text-foreground">Phường / Xã *</label>
-                                <select value={form.district} onChange={(event) => onChangeField('district')(event.target.value)} disabled={!form.city || locationsLoading} className="w-full rounded-md border border-input bg-card px-2.5 py-1.5 text-sm outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/10">
+                                <label className="mb-1.5 block text-sm font-medium text-foreground">Phường / Xã <span className="text-destructive">*</span></label>
+                                <Select value={form.district} onChange={(event) => onChangeField('district')(event.target.value)} disabled={!form.city || locationsLoading} className="w-full">
                                     <option value="">Chọn phường / xã</option>
                                     {wardOptions.map((w) => <option key={w.code} value={w.name}>{w.name}</option>)}
-                                </select>
+                                </Select>
                                 {errors.district ? <p className="mt-1 text-xs text-red-800">{errors.district}</p> : null}
                             </div>
                         </div>
                         {oldAddress && <div className="rounded-md border border-border bg-muted px-4 py-2.5 text-sm text-foreground">Cập nhật địa chỉ hành chính: <strong className="font-medium">{oldAddress.v1District}, {oldAddress.v1Province}</strong> → <strong className="font-medium">{form.district}, {form.city}</strong></div>}
                         <div>
-                            <label className="mb-1.5 block text-sm font-medium text-foreground">Địa chỉ chi tiết (đường, số nhà) *</label>
+                            <label className="mb-1.5 block text-sm font-medium text-foreground">Địa chỉ chi tiết (đường, số nhà) <span className="text-destructive">*</span></label>
                             <input value={form.address} onChange={(event) => onChangeField('address')(event.target.value)} placeholder="VD: 268 Tây Sơn" className="w-full rounded-md border border-input bg-card px-2.5 py-1.5 text-sm outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/10" />
                             {errors.address ? <p className="mt-1 text-xs text-red-800">{errors.address}</p> : null}
                         </div>
                         <div className="max-w-sm">
-                            <label className="mb-1.5 block text-sm font-medium text-foreground">Số phòng trống *</label>
+                            <label className="mb-1.5 block text-sm font-medium text-foreground">Số phòng đang trống <span className="text-destructive">*</span></label>
                             <input type="number" min={0} value={form.available_room} onChange={(event) => onChangeField('available_room')(event.target.value)} className="w-full rounded-md border border-input bg-card px-2.5 py-1.5 text-sm outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/10" />
+                            <p className="mt-1 text-xs text-muted-foreground">Chỉ để tham khảo. Giá và ảnh từng phòng bạn sẽ nhập sau khi khu trọ được duyệt.</p>
                             {errors.available_room ? <p className="mt-1 text-xs text-red-800">{errors.available_room}</p> : null}
                         </div>
                     </div>
@@ -295,16 +342,16 @@ export function CreateRentalPage() {
                 {currentStep === 3 && (
                     <div className="space-y-4">
                         <div>
-                            <h2 className="text-lg font-semibold text-foreground">Thêm ảnh và hoàn tất xác minh</h2>
-                            <p className="mt-1 text-sm text-muted-foreground">Ảnh bài đăng hiển thị công khai; giấy tờ chỉ gửi cho moderator kiểm tra.</p>
+                            <h2 className="text-lg font-semibold text-foreground">Thêm ảnh và giấy tờ xác nhận</h2>
+                            <p className="mt-1 text-sm text-muted-foreground">Ảnh khu trọ hiển thị công khai. Giấy tờ chỉ admin xem, dùng để xác nhận bạn là chủ khu trọ.</p>
                         </div>
                         <div className="rounded-md border border-border bg-muted p-4">
-                            <div className="mb-2.5"><h3 className="text-sm font-semibold text-foreground">Ảnh bài đăng</h3><p className="text-xs text-muted-foreground">Tối đa 10 ảnh, chọn ảnh sáng và rõ không gian.</p></div>
+                            <div className="mb-2.5"><h3 className="text-sm font-semibold text-foreground">Ảnh khu trọ</h3><p className="text-xs text-muted-foreground">Tối đa 10 ảnh. Chọn ảnh sáng, rõ mặt tiền và lối vào.</p></div>
                             <MultiImageUpload label="" value={form.images} onChange={(urls) => onChangeField('images')(urls)} maxImages={10} />
                         </div>
-                        <div className="rounded-md border border-border bg-muted p-4">
-                            <h3 className="mb-1 text-sm font-semibold text-foreground">Giấy tờ xác minh</h3>
-                            <p className="mb-4 text-xs text-muted-foreground">Thông tin bắt buộc để chứng minh quyền đăng tin. Không hiển thị công khai.</p>
+                        <div className="rounded-md border border-border bg-primary-soft p-4">
+                            <h3 className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-foreground"><ShieldCheck className="h-4 w-4 text-primary" />Giấy tờ xác nhận chủ khu trọ</h3>
+                            <p className="mb-4 text-xs text-muted-foreground">Cần để admin duyệt khu trọ. Không hiển thị công khai.</p>
                             <div className="grid gap-4 md:grid-cols-2">
                                 {(Object.keys(DOCUMENT_LABELS) as Array<keyof DocumentsState>).map((key) => {
                                     const { label, required, description, minImages, maxImages } = DOCUMENT_LABELS[key];
@@ -313,9 +360,9 @@ export function CreateRentalPage() {
                                 })}
                             </div>
                         </div>
-                        <div className="rounded-md border border-border p-4">
-                            <h3 className="mb-3 text-sm font-semibold text-foreground">Xem lại thông tin</h3>
-                            <div className="grid gap-3 text-sm sm:grid-cols-2"><div><span className="text-muted-foreground">Tiêu đề</span><p className="font-medium text-foreground">{form.title || 'Chưa nhập'}</p></div><div><span className="text-muted-foreground">Loại hình</span><p className="font-medium text-foreground">{PROPERTY_TYPE_OPTIONS.find((option) => option.value === form.property_type)?.label}</p></div><div><span className="text-muted-foreground">Địa chỉ</span><p className="font-medium text-foreground">{form.address || 'Chưa nhập'}{form.district ? `, ${form.district}` : ''}</p></div><div><span className="text-muted-foreground">Phòng trống</span><p className="font-medium text-foreground">{form.available_room}</p></div></div>
+                        <div className="rounded-md border border-emerald-200 bg-emerald-50 p-4">
+                            <h3 className="mb-3 text-sm font-semibold text-emerald-800">Kiểm tra lại trước khi gửi</h3>
+                            <div className="grid gap-3 text-sm sm:grid-cols-2"><div><span className="text-muted-foreground">Tên khu trọ</span><p className="font-medium text-foreground">{form.title || 'Chưa nhập'}</p></div><div><span className="text-muted-foreground">Loại hình</span><p className="font-medium text-foreground">{PROPERTY_TYPE_OPTIONS.find((option) => option.value === form.property_type)?.label}</p></div><div><span className="text-muted-foreground">Địa chỉ</span><p className="font-medium text-foreground">{form.address || 'Chưa nhập'}{form.district ? `, ${form.district}` : ''}</p></div><div><span className="text-muted-foreground">Số phòng trống</span><p className="font-medium text-foreground">{form.available_room}</p></div></div>
                         </div>
                     </div>
                 )}
@@ -326,7 +373,7 @@ export function CreateRentalPage() {
                     <button type="button" onClick={() => navigate('/rental-management/rentals')} className="inline-flex h-8 items-center rounded-md border border-input bg-card px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted">Hủy</button>
                     <div className="flex gap-2">
                         {currentStep > 1 && <button type="button" onClick={goToPreviousStep} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-input bg-card px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted"><ArrowLeft className="h-4 w-4" />Quay lại</button>}
-                        {currentStep < 3 ? <button type="button" onClick={goToNextStep} className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover">Tiếp tục<ArrowRight className="h-4 w-4" /></button> : <button type="submit" disabled={isSubmitting} className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-70"><Check className="h-4 w-4" />{isSubmitting ? 'Đang tạo...' : 'Tạo bài đăng'}</button>}
+                        {currentStep < 3 ? <button type="button" onClick={goToNextStep} className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover">Tiếp tục<ArrowRight className="h-4 w-4" /></button> : <button type="submit" disabled={isSubmitting} className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-70"><Check className="h-4 w-4" />{isSubmitting ? 'Đang gửi...' : 'Gửi khu trọ để duyệt'}</button>}
                     </div>
                 </div>
             </form>

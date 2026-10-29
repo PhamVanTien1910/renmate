@@ -1,1 +1,0 @@
-export { ModerationQueuePage } from './ModerationQueuePage';
