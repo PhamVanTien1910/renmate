@@ -6,6 +6,7 @@ import { ImageWithFallback } from '@/app/components/ImageWithFallback';
 import { Header, Footer } from '@/app/features/home/components';
 import { getPublicRentalsRequest, type PublicRental, type PublicRentalsSort } from '@/lib/api';
 import { useProvinces } from '@/app/hooks/useProvinces';
+import { Select } from '@/app/components/Select';
 
 const PAGE_SIZE = 24;
 
@@ -134,17 +135,17 @@ export function BrowsePage() {
                     </button>
                     <div className="flex items-center gap-2">
                         <ArrowUpDown className="w-4 h-4 text-muted-foreground shrink-0" />
-                        <select
+                        <Select
                             value={sortFromUrl}
                             onChange={(e) => handleSortChange(e.target.value as PublicRentalsSort)}
-                            className="h-8 px-2.5 bg-card border border-input rounded-md text-sm focus:border-primary focus:outline-none touch-manipulation"
+                            size="sm"
                         >
                             {sortOptions.map((opt) => (
                                 <option key={opt.value} value={opt.value}>
                                     {opt.label}
                                 </option>
                             ))}
-                        </select>
+                        </Select>
                     </div>
                 </div>
 
@@ -156,10 +157,10 @@ export function BrowsePage() {
                                 <label className="block text-sm font-medium text-foreground mb-1.5">
                                     {t('browse.city')}
                                 </label>
-                                <select
+                                <Select
                                     value={cityFromUrl}
                                     onChange={(e) => handleCityChange(e.target.value)}
-                                    className="w-full h-8 px-2.5 bg-card border border-input rounded-md text-sm focus:border-primary focus:outline-none touch-manipulation"
+                                    size="sm" className="w-full"
                                 >
                                     <option value="">{t('browse.all')}</option>
                                     {cityOptions.map((c) => (
@@ -167,20 +168,20 @@ export function BrowsePage() {
                                             {c}
                                         </option>
                                     ))}
-                                </select>
+                                </Select>
                             </div>
                             <div>
                                 <label className="block text-sm font-medium text-foreground mb-1.5">
                                     {t('browse.ward')}
                                 </label>
-                                <select
+                                <Select
                                     value={
                                         districtFromUrl && wardOptions.includes(districtFromUrl)
                                             ? districtFromUrl
                                             : ''
                                     }
                                     onChange={(e) => handleDistrictChange(e.target.value)}
-                                    className="w-full h-8 px-2.5 bg-card border border-input rounded-md text-sm focus:border-primary focus:outline-none touch-manipulation"
+                                    size="sm" className="w-full"
                                 >
                                     <option value="">{t('browse.all')}</option>
                                     {wardOptions.map((w) => (
@@ -188,7 +189,7 @@ export function BrowsePage() {
                                             {w}
                                         </option>
                                     ))}
-                                </select>
+                                </Select>
                             </div>
                         </div>
                         <div className="mt-4">

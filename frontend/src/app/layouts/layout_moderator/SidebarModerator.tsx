@@ -6,8 +6,6 @@ import {
     DoorOpen,
     Flag,
     MessageSquareText,
-    Users,
-    ListTodo,
     PanelLeftClose,
     PanelLeftOpen,
 } from 'lucide-react';
@@ -25,12 +23,10 @@ const defaultCollapsedWidth = 56;
 
 const items = [
     { label: 'Tổng quan', path: '/moderator', Icon: LayoutDashboard },
-    { label: 'Hàng đợi kiểm duyệt', path: '/moderator/queue', Icon: ListTodo },
-    { label: 'Duyệt nhà cho thuê', path: '/moderator/rentals', Icon: Building2 },
-    { label: 'Duyệt bài đăng phòng', path: '/moderator/room-posts', Icon: DoorOpen },
+    { label: 'Duyệt khu trọ', path: '/moderator/rentals', Icon: Building2 },
+    { label: 'Duyệt phòng', path: '/moderator/room-posts', Icon: DoorOpen },
     { label: 'Báo cáo vi phạm', path: '/moderator/reports', Icon: Flag },
     { label: 'Đánh giá', path: '/moderator/reviews', Icon: MessageSquareText },
-    { label: 'Người thuê / Chủ trọ', path: '/moderator/users', Icon: Users },
 ] as const;
 
 export default function SidebarModerator({

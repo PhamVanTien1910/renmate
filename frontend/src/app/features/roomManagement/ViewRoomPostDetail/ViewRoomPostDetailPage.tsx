@@ -178,7 +178,7 @@ export function ViewRoomPostDetailPage() {
 
     if (isLoading) {
         return (
-            <section className="mx-auto w-full max-w-5xl rounded-lg border border-border bg-card p-5">
+            <section className="w-full rounded-lg border border-border bg-card p-5">
                 <p className="text-sm text-muted-foreground">Loading room post detail...</p>
             </section>
         );
@@ -186,7 +186,7 @@ export function ViewRoomPostDetailPage() {
 
     if (!roomPost || !rentalId) {
         return (
-            <section className="mx-auto w-full max-w-5xl rounded-lg border border-dashed border-border bg-card p-6.5 text-center">
+            <section className="w-full rounded-lg border border-dashed border-border bg-card p-6.5 text-center">
                 <h1 className="text-lg font-semibold text-foreground">Room post not found</h1>
                 <p className="mt-1 text-sm text-muted-foreground">
                     The room post does not exist in this rental.
@@ -203,7 +203,7 @@ export function ViewRoomPostDetailPage() {
     }
 
     return (
-        <section className="mx-auto w-full max-w-5xl space-y-4">
+        <section className="w-full space-y-4">
             {/* Page header */}
             <div>
                 <h1 className="text-2xl font-semibold text-foreground">Chi tiết phòng</h1>
@@ -217,7 +217,7 @@ export function ViewRoomPostDetailPage() {
                 <button
                     type="button"
                     onClick={() => navigate(`/rental-management/rentals/${rentalId}/room-posts`)}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-md border border-input bg-card px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+                    className="inline-flex items-center gap-1.5 text-sm font-medium text-primary transition-colors hover:text-primary-hover"
                 >
                     <ArrowLeft className="h-4 w-4" />
                     Quay lại danh sách phòng

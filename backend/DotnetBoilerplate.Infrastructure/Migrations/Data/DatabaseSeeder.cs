@@ -117,23 +117,6 @@ namespace DotnetBoilerplate.Infrastructure.Migrations.Data
                 UpdatedAt = DateTime.UtcNow
             };
 
-            var moderator = new User
-            {
-                Id = DemoModeratorId,
-                Email = "moderator.danang@rentmate.vn",
-                PasswordHash = passwordHash,
-                FullName = "Lê Thị Kiểm Duyệt (Moderator Đà Nẵng)",
-                Phone = "0905000002",
-                Role = UserRoleEnum.MODERATOR,
-                Status = UserStatusEnum.ACTIVE,
-                Gender = "FEMALE",
-                BirthYear = 1995,
-                IsVip = true,
-                AvatarUrl = "https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=300&q=80",
-                CreatedAt = DateTime.UtcNow,
-                UpdatedAt = DateTime.UtcNow
-            };
-
             var roommate1 = new User
             {
                 Id = DemoRoommate1Id,
@@ -265,7 +248,7 @@ namespace DotnetBoilerplate.Infrastructure.Migrations.Data
                 UpdatedAt = DateTime.UtcNow
             };
 
-            await context.Users.AddRangeAsync(tenant, landlord1, landlord2, admin, moderator, roommate1, roommate2, roommate3, roommate4, roommate5, simpleUser, simpleAdmin, simpleLandlord);
+            await context.Users.AddRangeAsync(tenant, landlord1, landlord2, admin, roommate1, roommate2, roommate3, roommate4, roommate5, simpleUser, simpleAdmin, simpleLandlord);
 
             // ==================== 2. WALLETS & TRANSACTIONS ====================
             var tenantWallet = new Wallet { Id = Guid.NewGuid(), UserId = DemoTenantId, Balance = 8500000m, CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow };

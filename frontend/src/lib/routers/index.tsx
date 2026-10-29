@@ -28,7 +28,6 @@ const ViewListRoomPostPage = lazy(() => import('@/app/features/roomManagement').
 const ViewRoomPostDetailPage = lazy(() => import('@/app/features/roomManagement').then((m) => ({ default: m.ViewRoomPostDetailPage })));
 const RequestsPage = lazy(() => import('@/app/features/rentalManagement/requests').then((m) => ({ default: m.RequestsPage })));
 const ReviewsPage = lazy(() => import('@/app/features/rentalManagement/reviews').then((m) => ({ default: m.ReviewsPage })));
-const TenantReviewsPage = lazy(() => import('@/app/features/rentalManagement').then((m) => ({ default: m.TenantReviewsPage })));
 const EditRentalPage = lazy(() => import('@/app/features/rentalManagement/EditRental/EditRentalPage').then((m) => ({ default: m.EditRentalPage })));
 const EditRoomPostPage = lazy(() => import('@/app/features/roomManagement/EditRoomPost/EditRoomPostPage').then((m) => ({ default: m.EditRoomPostPage })));
 const HandleReportsPage = lazy(() => import('@/app/features/moderator/handle-reports').then((m) => ({ default: m.HandleReportsPage })));
@@ -36,8 +35,6 @@ const ModerateRentalListPage = lazy(() => import('@/app/features/moderator/moder
 const ModerateReviewsPage = lazy(() => import('@/app/features/moderator/moderate-reviews').then((m) => ({ default: m.ModerateReviewsPage })));
 const ModerateRoomPostListPage = lazy(() => import('@/app/features/moderator/moderateRoomPost').then((m) => ({ default: m.ModerateRoomPostListPage })));
 const ModeratorDashboardPage = lazy(() => import('@/app/features/moderator').then((m) => ({ default: m.ModeratorDashboardPage })));
-const ModerationQueuePage = lazy(() => import('@/app/features/moderator/moderation-queue').then((m) => ({ default: m.ModerationQueuePage })));
-const TenantLandlordListPage = lazy(() => import('@/app/features/moderator/tenant-landlord').then((m) => ({ default: m.TenantLandlordListPage })));
 const AdminLayout = lazy(() => import('@/app/features/admin').then((m) => ({ default: m.AdminLayout })));
 const AdminDashboardPage = lazy(() => import('@/app/features/admin').then((m) => ({ default: m.AdminDashboardPage })));
 const AdminUsersPage = lazy(() => import('@/app/features/admin').then((m) => ({ default: m.AdminUsersPage })));
@@ -47,7 +44,6 @@ const AdminLocationsPage = lazy(() => import('@/app/features/admin').then((m) =>
 const AdminWalletsPage = lazy(() => import('@/app/features/admin').then((m) => ({ default: m.AdminWalletsPage })));
 const AdminFinancePage = lazy(() => import('@/app/features/admin').then((m) => ({ default: m.AdminFinancePage })));
 const AdminSettingsPage = lazy(() => import('@/app/features/admin').then((m) => ({ default: m.AdminSettingsPage })));
-const AdminModeratorsPage = lazy(() => import('@/app/features/admin').then((m) => ({ default: m.AdminModeratorsPage })));
 const AdminBlogPostsPage = lazy(() => import('@/app/features/admin').then((m) => ({ default: m.AdminBlogPostsPage })));
 const AdminVipPackagesPage = lazy(() => import('@/app/features/admin').then((m) => ({ default: m.AdminVipPackagesPage })));
 const AdminHomeConfigPage = lazy(() => import('@/app/features/admin').then((m) => ({ default: m.AdminHomeConfigPage })));
@@ -226,10 +222,9 @@ const routes = [
             { path: 'rentals/:rentalId/room-posts/:roomPostId/edit', element: <Suspense fallback={<PageLoader />}><EditRoomPostPage /></Suspense> },
             { path: 'requests', element: <Suspense fallback={<PageLoader />}><RequestsPage /></Suspense> },
             { path: 'reviews', element: <Suspense fallback={<PageLoader />}><ReviewsPage /></Suspense> },
-            { path: 'tenant-reviews', element: <Suspense fallback={<PageLoader />}><TenantReviewsPage /></Suspense> },
             { path: 'wallet', element: <Suspense fallback={<PageLoader />}><WalletPage /></Suspense> },
-            { path: 'messages', element: <Suspense fallback={<PageLoader />}><ChatPage /></Suspense> },
-            { path: 'messages/:userId', element: <Suspense fallback={<PageLoader />}><ChatPage /></Suspense> },
+            { path: 'messages', element: <Suspense fallback={<PageLoader />}><ChatPage embedded /></Suspense> },
+            { path: 'messages/:userId', element: <Suspense fallback={<PageLoader />}><ChatPage embedded /></Suspense> },
         ],
     },
     {
@@ -271,12 +266,10 @@ const routes = [
         ),
         children: [
             { index: true, element: <Suspense fallback={<PageLoader />}><ModeratorDashboardPage /></Suspense> },
-            { path: 'queue', element: <Suspense fallback={<PageLoader />}><ModerationQueuePage /></Suspense> },
             { path: 'rentals', element: <Suspense fallback={<PageLoader />}><ModerateRentalListPage /></Suspense> },
             { path: 'room-posts', element: <Suspense fallback={<PageLoader />}><ModerateRoomPostListPage /></Suspense> },
             { path: 'reports', element: <Suspense fallback={<PageLoader />}><HandleReportsPage /></Suspense> },
             { path: 'reviews', element: <Suspense fallback={<PageLoader />}><ModerateReviewsPage /></Suspense> },
-            { path: 'users', element: <Suspense fallback={<PageLoader />}><TenantLandlordListPage /></Suspense> },
         ],
     },
     {
@@ -292,7 +285,6 @@ const routes = [
             { index: true, element: <Suspense fallback={<PageLoader />}><AdminDashboardPage /></Suspense> },
             { path: 'users', element: <Suspense fallback={<PageLoader />}><AdminUsersPage /></Suspense> },
             { path: 'finance', element: <Suspense fallback={<PageLoader />}><AdminFinancePage /></Suspense> },
-            { path: 'moderators', element: <Suspense fallback={<PageLoader />}><AdminModeratorsPage /></Suspense> },
             { path: 'rentals', element: <Suspense fallback={<PageLoader />}><AdminRentalsPage /></Suspense> },
             { path: 'amenities', element: <Suspense fallback={<PageLoader />}><AdminAmenitiesPage /></Suspense> },
             { path: 'locations', element: <Suspense fallback={<PageLoader />}><AdminLocationsPage /></Suspense> },

@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { AlertTriangle, Lock, MapPin, X } from 'lucide-react';
+import { MapPin, X } from 'lucide-react';
 import { useAuth } from '@/app/context/useAuth';
-import { checkQueueStatus, listRentalModerationItems, moderateRental, type QueueLockStatus } from '../shared/moderator-storage';
+import { listRentalModerationItems, moderateRental } from '../shared/moderator-storage';
+import { useModeratorFeedback } from '../shared/feedback-context';
 import type { ModerationDecision, RentalDocument, RentalModerationItem } from '../shared/types';
+import { Select } from '@/app/components/Select';
 
 const moderationBadgeClass: Record<ModerationDecision, string> = {
     pending_review: 'bg-amber-50 text-amber-800',
@@ -73,6 +75,7 @@ const DEFAULT_THUMB =
     '/placeholder-room.svg';
 
 export function ModerateRentalListPage() {
+    const { toast, confirm } = useModeratorFeedback();
     const { user } = useAuth();
     const [searchParams, setSearchParams] = useSearchParams();
     const highlightId = searchParams.get('highlight');
@@ -87,7 +90,6 @@ export function ModerateRentalListPage() {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [activeImageIdx, setActiveImageIdx] = useState(0);
     const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
-    const [queueLock, setQueueLock] = useState<QueueLockStatus>({ hasQueue: false });
 
     const loadData = async () => {
         setIsLoading(true);
@@ -146,14 +148,23 @@ export function ModerateRentalListPage() {
         setActiveImageIdx(0);
     }, [selectedId]);
 
-    // Check queue lock status when selection changes
-    useEffect(() => {
-        if (!selectedId) { setQueueLock({ hasQueue: false }); return; }
-        checkQueueStatus('RENTAL', selectedId).then((res) => setQueueLock(res ?? { hasQueue: false }));
-    }, [selectedId]);
-
     const handleDecision = async (decision: 'approved' | 'rejected') => {
         if (!selectedItem) return;
+        const approve = decision === 'approved';
+        const wasApproved = selectedItem.moderation_status === 'approved';
+        const ok = await confirm({
+            title: approve
+                ? (selectedItem.moderation_status === 'rejected' ? 'Duyệt lại khu trọ này?' : 'Duyệt khu trọ này?')
+                : (selectedItem.moderation_status === 'approved' ? 'Gỡ duyệt khu trọ này?' : 'Từ chối khu trọ này?'),
+            description: approve
+                ? `"${selectedItem.title}" sẽ được duyệt và hiển thị công khai.`
+                : `"${selectedItem.title}" sẽ bị từ chối và chủ nhà sẽ nhận được thông báo.`,
+            confirmLabel: approve
+                ? (selectedItem.moderation_status === 'rejected' ? 'Duyệt lại' : 'Duyệt')
+                : (selectedItem.moderation_status === 'approved' ? 'Gỡ duyệt' : 'Từ chối'),
+            danger: !approve,
+        });
+        if (!ok) return;
         setIsSubmitting(true);
         try {
             await moderateRental({
@@ -164,9 +175,9 @@ export function ModerateRentalListPage() {
             });
             setNote('');
             await loadData();
-            setQueueLock({ hasQueue: false });
+            toast(approve ? 'Đã duyệt khu trọ' : (wasApproved ? 'Đã gỡ duyệt khu trọ' : 'Đã từ chối khu trọ'), 'success');
         } catch (err) {
-            alert(err instanceof Error ? err.message : 'Thao tác thất bại');
+            toast(err instanceof Error ? err.message : 'Thao tác thất bại', 'error');
         } finally {
             setIsSubmitting(false);
         }
@@ -175,11 +186,11 @@ export function ModerateRentalListPage() {
     const selectedImages = selectedItem?.images ?? [];
 
     return (
-        <section className="mx-auto w-full max-w-7xl space-y-6.5">
+        <section className="w-full space-y-6.5">
             <header>
-                <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-[1.375rem]">Duyệt nhà cho thuê</h1>
+                <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-[1.375rem]">Duyệt khu trọ</h1>
                 <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
-                    Xem xét và duyệt các bài đăng nhà cho thuê trước khi công khai.
+                    Xem xét và duyệt các khu trọ trước khi công khai.
                 </p>
             </header>
 
@@ -190,28 +201,28 @@ export function ModerateRentalListPage() {
                     placeholder="Tìm theo tiêu đề, thành phố, quận, địa chỉ…"
                     className="h-8 w-full rounded-md border border-input bg-card px-2.5 text-sm outline-none focus:border-primary sm:w-80"
                 />
-                <select
+                <Select
                     value={statusFilter}
                     onChange={(event) => setStatusFilter(event.target.value as 'all' | ModerationDecision)}
-                    className="h-8 rounded-md border border-input bg-card px-2.5 text-sm outline-none focus:border-primary"
+                    size="sm"
                 >
                     <option value="all">Tất cả trạng thái</option>
                     <option value="pending_review">Chờ duyệt</option>
                     <option value="approved">Đã duyệt</option>
                     <option value="rejected">Từ chối</option>
-                </select>
+                </Select>
             </div>
 
             {isLoading ? (
                 <div className="rounded-lg border border-border bg-card px-4 py-6.5 text-sm text-muted-foreground">
-                    Đang tải danh sách bài đăng…
+                    Đang tải danh sách khu trọ…
                 </div>
             ) : (
                 <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.618fr)]">
                     {/* ─── Left: Rental list ─── */}
                     <div className="max-h-[calc(100vh-180px)] overflow-y-auto rounded-lg border border-border bg-card p-1.5">
                         {filteredItems.length === 0 ? (
-                            <p className="px-2.5 py-4 text-sm text-muted-foreground">Không tìm thấy bài đăng nào.</p>
+                            <p className="px-2.5 py-4 text-sm text-muted-foreground">Không tìm thấy khu trọ nào.</p>
                         ) : (
                             <ul className="space-y-0.5">
                                 {filteredItems.map((item) => (
@@ -245,7 +256,7 @@ export function ModerateRentalListPage() {
                     {/* ─── Right: Detail panel ─── */}
                     <div className="max-h-[calc(100vh-180px)] overflow-y-auto rounded-lg border border-border bg-card">
                         {!selectedItem ? (
-                            <p className="px-4 py-6.5 text-sm text-muted-foreground">Chọn một bài đăng để xem chi tiết.</p>
+                            <p className="px-4 py-6.5 text-sm text-muted-foreground">Chọn một khu trọ để xem chi tiết.</p>
                         ) : (
                             <div>
                                 {/* ── Image gallery ── */}
@@ -318,10 +329,10 @@ export function ModerateRentalListPage() {
 
                                     {/* ── Rental info grid ── */}
                                     <section>
-                                        <h3 className="mb-2 text-sm font-medium text-muted-foreground">Thông tin bài đăng</h3>
+                                        <h3 className="mb-2 text-sm font-medium text-muted-foreground">Thông tin khu trọ</h3>
                                         <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border text-sm">
                                             <div className="bg-card px-3 py-2.5">
-                                                <dt className="text-xs text-muted-foreground">Mã bài đăng</dt>
+                                                <dt className="text-xs text-muted-foreground">Mã khu trọ</dt>
                                                 <dd className="mt-0.5 break-all font-mono text-xs text-foreground">
                                                     {selectedItem.rental_id}
                                                 </dd>
@@ -456,7 +467,7 @@ export function ModerateRentalListPage() {
                                             <div>
                                                 <h3 className="mb-2 text-sm font-medium text-muted-foreground">Giấy tờ xác minh</h3>
                                                 <p className="rounded-lg border border-dashed border-border px-3 py-2.5 text-sm text-muted-foreground">
-                                                    Chủ trọ chưa cung cấp giấy tờ xác minh cho bài đăng này.
+                                                    Chủ trọ chưa cung cấp giấy tờ xác minh cho khu trọ này.
                                                 </p>
                                             </div>
                                         </section>
@@ -497,18 +508,6 @@ export function ModerateRentalListPage() {
                                     <section className="border-t border-border pt-4">
                                         <h3 className="mb-2.5 text-sm font-medium text-muted-foreground">Quyết định</h3>
 
-                                        {queueLock?.hasQueue && queueLock.status === 'OPEN' && (
-                                            <div className="mb-2.5 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-800">
-                                                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                                                <span>Bạn cần nhận task trong <strong className="font-medium">Hàng đợi kiểm duyệt</strong> trước khi xử lý mục này.</span>
-                                            </div>
-                                        )}
-                                        {queueLock?.hasQueue && queueLock.status === 'IN_PROGRESS' && queueLock.assignedTo !== user?.id && (
-                                            <div className="mb-2.5 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-800">
-                                                <Lock className="mt-0.5 h-4 w-4 shrink-0" />
-                                                <span>Task này đang được <strong className="font-medium">{queueLock.assignedToName || 'moderator khác'}</strong> xử lý.</span>
-                                            </div>
-                                        )}
                                         <div className="space-y-2.5">
                                             <div>
                                                 <label className="mb-1.5 block text-sm text-foreground">
@@ -524,22 +523,26 @@ export function ModerateRentalListPage() {
                                             </div>
 
                                             <div className="flex gap-2.5">
-                                                <button
-                                                    type="button"
-                                                    disabled={isSubmitting || (queueLock?.hasQueue && (queueLock.status === 'OPEN' || (queueLock.status === 'IN_PROGRESS' && queueLock.assignedTo !== user?.id)))}
-                                                    onClick={() => handleDecision('approved')}
-                                                    className="h-10 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-50"
-                                                >
-                                                    Duyệt bài đăng
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    disabled={isSubmitting || (queueLock?.hasQueue && (queueLock.status === 'OPEN' || (queueLock.status === 'IN_PROGRESS' && queueLock.assignedTo !== user?.id)))}
-                                                    onClick={() => handleDecision('rejected')}
-                                                    className="h-10 rounded-md border border-input bg-card px-4 text-sm font-medium text-red-700 transition-colors hover:bg-red-50 disabled:opacity-50"
-                                                >
-                                                    Từ chối
-                                                </button>
+                                                {selectedItem.moderation_status !== 'approved' && (
+                                                    <button
+                                                        type="button"
+                                                        disabled={isSubmitting}
+                                                        onClick={() => handleDecision('approved')}
+                                                        className="h-10 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-50"
+                                                    >
+                                                        {selectedItem.moderation_status === 'rejected' ? 'Duyệt lại' : 'Duyệt khu trọ'}
+                                                    </button>
+                                                )}
+                                                {selectedItem.moderation_status !== 'rejected' && (
+                                                    <button
+                                                        type="button"
+                                                        disabled={isSubmitting}
+                                                        onClick={() => handleDecision('rejected')}
+                                                        className="h-10 rounded-md border border-input bg-card px-4 text-sm font-medium text-red-700 transition-colors hover:bg-red-50 disabled:opacity-50"
+                                                    >
+                                                        {selectedItem.moderation_status === 'approved' ? 'Gỡ duyệt' : 'Từ chối'}
+                                                    </button>
+                                                )}
                                             </div>
                                         </div>
                                     </section>

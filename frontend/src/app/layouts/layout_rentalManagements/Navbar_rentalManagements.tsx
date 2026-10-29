@@ -44,9 +44,9 @@ function toTitleFromPath(pathname: string) {
     if (pathname.includes('/room-posts/create')) return 'Thêm phòng';
     if (pathname.includes('/room-posts/') && pathname.match(/\/room-posts\/[^/]+$/)) return 'Chi tiết phòng';
     if (pathname.includes('/room-posts')) return 'Danh sách phòng';
-    if (pathname.includes('/rentals/create')) return 'Thêm nhà cho thuê';
-    if (pathname.includes('/rentals/') && pathname.match(/\/rentals\/[^/]+$/)) return 'Chi tiết nhà cho thuê';
-    if (pathname.includes('/rentals')) return 'Danh sách nhà cho thuê';
+    if (pathname.includes('/rentals/create')) return 'Thêm khu trọ';
+    if (pathname.includes('/rentals/') && pathname.match(/\/rentals\/[^/]+$/)) return 'Chi tiết khu trọ';
+    if (pathname.includes('/rentals')) return 'Khu trọ của tôi';
     if (pathname.includes('/rental-management')) return 'Quản lý cho thuê';
     return 'Quản lý cho thuê';
 }

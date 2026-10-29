@@ -7,6 +7,7 @@ import { SORT_OPTIONS } from '../constants';
 import { sortRooms } from '../utils';
 import { SearchResultCard } from './SearchResultCard';
 import { useFavorites } from '@/app/context/useFavorites';
+import { Select } from '@/app/components/Select';
 
 interface SearchResultsProps {
     results: Room[];
@@ -118,17 +119,17 @@ export function SearchResults({ results, isSearching, hasSearched, searchError =
                 {/* Sort Options */}
                 <div className="flex items-center gap-2 self-start sm:self-auto">
                     <ArrowUpDown className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-                    <select
+                    <Select
                         value={sortBy}
                         onChange={(e) => setSortBy(e.target.value as SortOption)}
-                        className="h-8 px-2.5 bg-muted/60 focus:bg-background focus:ring-1 focus:ring-primary rounded-md text-xs sm:text-sm text-foreground transition-colors cursor-pointer"
+                        size="sm"
                     >
                         {SORT_OPTIONS.map((opt) => (
                             <option key={opt.value} value={opt.value}>
                                 {t(opt.labelKey)}
                             </option>
                         ))}
-                    </select>
+                    </Select>
                 </div>
             </div>
 

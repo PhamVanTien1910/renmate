@@ -326,7 +326,6 @@
       "wallets": "Wallets",
       "reportsGroup": "Reports",
       "finance": "Finance",
-      "moderatorKpis": "Moderator KPIs",
       "settingsGroup": "Settings",
       "locations": "Locations",
       "amenities": "Amenities",
@@ -374,21 +373,6 @@
       "table": {
         "preorder": "Preorder",
         "paymentOrder": "Payment order"
-      }
-    },
-    "moderators": {
-      "title": "Moderator KPIs",
-      "subtitle": "Monitor moderation productivity and quality",
-      "filters": {
-        "apply": "Apply filters"
-      },
-      "table": {
-        "moderator": "Moderator",
-        "status": "Status",
-        "openAssigned": "Open Assigned",
-        "resolvedInRange": "Resolved (range)",
-        "escalatedInRange": "Escalated (range)",
-        "avgResolution": "Avg Resolution"
       }
     },
     "settings": {

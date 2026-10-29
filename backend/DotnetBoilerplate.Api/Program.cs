@@ -81,7 +81,9 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var context = scope.ServiceProvider.GetRequiredService<DotnetBoilerplate.Infrastructure.Migrations.Data.DataContext>();
-    await DotnetBoilerplate.Infrastructure.Migrations.Data.DatabaseSeeder.SeedAsync(context, force: true);
+    // Seed:Force=true wipes and reseeds on every start; false seeds only an empty database.
+    var forceSeed = builder.Configuration.GetValue("Seed:Force", true);
+    await DotnetBoilerplate.Infrastructure.Migrations.Data.DatabaseSeeder.SeedAsync(context, force: forceSeed);
     Console.WriteLine(">>> DATABASE SEEDED SUCCESSFULLY WITH DA NANG DATA! <<<");
 }
 

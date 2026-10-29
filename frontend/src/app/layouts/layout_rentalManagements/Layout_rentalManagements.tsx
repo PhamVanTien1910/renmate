@@ -52,7 +52,9 @@ export default function LayoutRentalManagements() {
                     transition: 'margin-left 220ms ease',
                 }}
             >
-                <Outlet />
+                <div className="mx-auto w-full max-w-[100rem]">
+                    <Outlet />
+                </div>
             </main>
         </div>
     );

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import NavbarModerator from './NavbarModerator';
 import SidebarModerator from './SidebarModerator';
+import { ModeratorFeedbackProvider } from '@/app/features/moderator/shared/ModeratorFeedbackProvider';
 
 const SIDEBAR_WIDTH = 232;
 const SIDEBAR_COLLAPSED = 56;
@@ -29,6 +30,7 @@ export default function LayoutModerator() {
     const leftOffset = isDesktop ? (open ? SIDEBAR_WIDTH : SIDEBAR_COLLAPSED) : 0;
 
     return (
+        <ModeratorFeedbackProvider>
         <div className="min-h-screen bg-background">
             <NavbarModerator
                 onToggleDrawer={() => setOpen((prev) => !prev)}
@@ -51,8 +53,11 @@ export default function LayoutModerator() {
                     transition: 'margin-left 220ms ease',
                 }}
             >
-                <Outlet />
+                <div className="mx-auto w-full max-w-[100rem]">
+                    <Outlet />
+                </div>
             </main>
         </div>
+        </ModeratorFeedbackProvider>
     );
 }

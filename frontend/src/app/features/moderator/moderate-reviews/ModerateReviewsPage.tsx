@@ -1,17 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { AlertTriangle, Lock, Star } from 'lucide-react';
-import { useAuth } from '@/app/context/useAuth';
+import { Star } from 'lucide-react';
 import {
-    checkQueueStatus,
     getReviewDetail,
     listModeratedReviews,
     moderateReviewStatus,
     type FeedbackStatusEnum,
     type ModeratorReviewDetail,
     type ModeratorReviewItem,
-    type QueueLockStatus,
 } from '../shared/moderator-storage';
+import { useModeratorFeedback } from '../shared/feedback-context';
 
 const TAB_ALL = 'all';
 const TABS: { value: string; label: string; status?: FeedbackStatusEnum }[] = [
@@ -50,6 +48,7 @@ function formatDate(dateString?: string | null) {
 }
 
 export function ModerateReviewsPage() {
+    const { toast, confirm } = useModeratorFeedback();
     const [searchParams, setSearchParams] = useSearchParams();
     const highlightId = searchParams.get('highlight');
     const highlightApplied = useRef(false);
@@ -63,8 +62,6 @@ export function ModerateReviewsPage() {
     const [moderatorNote, setModeratorNote] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const [queueLock, setQueueLock] = useState<QueueLockStatus>({ hasQueue: false });
-    const { user } = useAuth();
 
     const statusFilter = activeTab === TAB_ALL ? undefined : (activeTab as FeedbackStatusEnum);
     const selectedIdRef = useRef(selectedId);
@@ -140,12 +137,6 @@ export function ModerateReviewsPage() {
         };
     }, [selectedId]);
 
-    // Check queue lock status when selection changes
-    useEffect(() => {
-        if (!selectedId) { setQueueLock({ hasQueue: false }); return; }
-        checkQueueStatus('FEEDBACK', selectedId).then(setQueueLock);
-    }, [selectedId]);
-
     const invalidateDetailCache = useCallback((id: string) => {
         delete detailCache.current[id];
     }, []);
@@ -159,14 +150,18 @@ export function ModerateReviewsPage() {
 
     const selectedItem = items.find((i) => i.id === selectedId) ?? null;
 
-    const isLocked = queueLock.hasQueue && (queueLock.status === 'OPEN' || (queueLock.status === 'IN_PROGRESS' && queueLock.assignedTo !== user?.id));
-
-    const canApprove = selectedItem?.status === 'PENDING' && !isLocked;
-    const canReject = selectedItem?.status === 'PENDING' && !isLocked;
+    const canApprove = selectedItem?.status === 'PENDING';
+    const canReject = selectedItem?.status === 'PENDING';
     const alreadyProcessed = selectedItem?.status !== 'PENDING' && selectedItem?.status !== undefined;
 
     const handleApprove = async () => {
         if (!selectedId || !canApprove) return;
+        const ok = await confirm({
+            title: 'Duyệt đánh giá này?',
+            description: 'Đánh giá sẽ được hiển thị công khai.',
+            confirmLabel: 'Duyệt',
+        });
+        if (!ok) return;
         setError(null);
         setIsSubmitting(true);
         try {
@@ -174,8 +169,11 @@ export function ModerateReviewsPage() {
             setModeratorNote('');
             invalidateDetailCache(selectedId);
             await Promise.all([loadList(), refreshDetailForSelection()]);
+            toast('Đã duyệt đánh giá', 'success');
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'Duyệt thất bại');
+            const msg = err instanceof Error ? err.message : 'Duyệt thất bại';
+            setError(msg);
+            toast(msg, 'error');
         } finally {
             setIsSubmitting(false);
         }
@@ -188,6 +186,13 @@ export function ModerateReviewsPage() {
             setError('Vui lòng nhập lý do từ chối (tối thiểu 10 ký tự)');
             return;
         }
+        const ok = await confirm({
+            title: 'Từ chối đánh giá này?',
+            description: 'Đánh giá sẽ bị từ chối và không được hiển thị.',
+            confirmLabel: 'Từ chối',
+            danger: true,
+        });
+        if (!ok) return;
         setError(null);
         setIsSubmitting(true);
         try {
@@ -195,15 +200,18 @@ export function ModerateReviewsPage() {
             setModeratorNote('');
             invalidateDetailCache(selectedId);
             await Promise.all([loadList(), refreshDetailForSelection()]);
+            toast('Đã từ chối đánh giá', 'success');
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'Từ chối thất bại');
+            const msg = err instanceof Error ? err.message : 'Từ chối thất bại';
+            setError(msg);
+            toast(msg, 'error');
         } finally {
             setIsSubmitting(false);
         }
     };
 
     return (
-        <section className="mx-auto w-full max-w-7xl space-y-6.5">
+        <section className="w-full space-y-6.5">
             <header>
                 <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-[1.375rem]">Quản lý đánh giá</h1>
                 <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
@@ -387,20 +395,8 @@ export function ModerateReviewsPage() {
                                     </dl>
                                 )}
 
-                                {(canApprove || canReject || (selectedItem?.status === 'PENDING' && isLocked) || (selectedItem?.status === 'APPROVED' && isLocked)) && (
+                                {(canApprove || canReject) && (
                                     <>
-                                        {queueLock.hasQueue && queueLock.status === 'OPEN' && (
-                                            <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-800">
-                                                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                                                <span>Bạn cần nhận task trong <strong className="font-medium">Hàng đợi kiểm duyệt</strong> trước khi xử lý mục này.</span>
-                                            </div>
-                                        )}
-                                        {queueLock.hasQueue && queueLock.status === 'IN_PROGRESS' && queueLock.assignedTo !== user?.id && (
-                                            <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-800">
-                                                <Lock className="mt-0.5 h-4 w-4 shrink-0" />
-                                                <span>Task này đang được <strong className="font-medium">{queueLock.assignedToName || 'moderator khác'}</strong> xử lý.</span>
-                                            </div>
-                                        )}
                                         <div>
                                             <label className="mb-1.5 block text-sm text-foreground">
                                                 Ghi chú {canReject ? '(bắt buộc khi từ chối)' : '(không bắt buộc)'}

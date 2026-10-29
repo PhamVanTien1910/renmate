@@ -5,6 +5,7 @@ import { getRentalByIdRequest, deleteRentalRequest, getRejectionInfoRequest } fr
 import { getSupabasePublicUrl, filterOutDocuments } from '@/lib/supabase-urls';
 import { RENTAL_STATUS_OPTIONS } from '../shared/types';
 import { LandlordDocumentsViewer } from '../EditRental/components/LandlordDocumentsViewer';
+import { Select } from '@/app/components/Select';
 
 const RENTAL_DETAIL_CACHE_PREFIX = 'RentMate:rental-detail:v1:';
 
@@ -118,15 +119,15 @@ export function ViewRentalDetailPage() {
 
     if (isLoading) {
         return (
-            <section className="mx-auto w-full max-w-5xl rounded-lg border border-border bg-card p-5">
-                <p className="text-sm text-muted-foreground">Đang tải chi tiết bài đăng...</p>
+            <section className="w-full rounded-lg border border-border bg-card p-5">
+                <p className="text-sm text-muted-foreground">Đang tải chi tiết khu trọ...</p>
             </section>
         );
     }
 
     if (loadError) {
         return (
-            <section className="mx-auto w-full max-w-5xl rounded-lg border border-border bg-card p-6.5 text-center text-sm">
+            <section className="w-full rounded-lg border border-border bg-card p-6.5 text-center text-sm">
                 <p className="font-medium text-red-800">Lỗi khi tải chi tiết</p>
                 <p className="mt-1 text-muted-foreground">{loadError}</p>
                 <button
@@ -142,7 +143,7 @@ export function ViewRentalDetailPage() {
 
     if (!rental) {
         return (
-            <section className="mx-auto w-full max-w-5xl rounded-lg border border-dashed border-border bg-card p-6.5 text-center">
+            <section className="w-full rounded-lg border border-dashed border-border bg-card p-6.5 text-center">
                 <h1 className="text-lg font-semibold text-foreground">Không tìm thấy bài đăng</h1>
                 <p className="mt-1 text-sm text-muted-foreground">
                     Bài đăng này có thể đã bị xóa hoặc không tồn tại.
@@ -159,7 +160,7 @@ export function ViewRentalDetailPage() {
     }
 
     return (
-        <section className="mx-auto w-full max-w-5xl space-y-4">
+        <section className="w-full space-y-4">
             {/* Page header */}
             <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
@@ -172,7 +173,7 @@ export function ViewRentalDetailPage() {
                 <button
                     type="button"
                     onClick={() => navigate('/rental-management/rentals')}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-md border border-input bg-card px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+                    className="inline-flex items-center gap-1.5 text-sm font-medium text-primary transition-colors hover:text-primary-hover"
                 >
                     <ArrowLeft className="h-4 w-4" />
                     Quay lại
@@ -207,7 +208,7 @@ export function ViewRentalDetailPage() {
                 <div className="rounded-lg border border-red-200 bg-red-50 p-4">
                     <div>
                         <div>
-                            <h3 className="text-sm font-semibold text-red-800">Bài đăng bị từ chối bởi Moderator</h3>
+                            <h3 className="text-sm font-semibold text-red-800">Khu trọ bị từ chối bởi Admin</h3>
                             {rejectionInfo.reason && (
                                 <p className="mt-1 text-sm text-red-800">
                                     <span className="font-medium">Lý do:</span> {rejectionInfo.reason}
@@ -278,7 +279,7 @@ export function ViewRentalDetailPage() {
 
             <article className="overflow-hidden rounded-lg border border-border bg-card">
                 <div className="p-5">
-                    <h2 className="mb-4 text-lg font-semibold text-foreground">Thông tin chi tiết nhà cho thuê</h2>
+                    <h2 className="mb-4 text-lg font-semibold text-foreground">Thông tin chi tiết khu trọ</h2>
 
                     <div className="grid gap-4 md:grid-cols-2">
                         {/* Tiêu đề */}
@@ -294,13 +295,13 @@ export function ViewRentalDetailPage() {
                         {/* Phân loại & Trạng thái */}
                         <div>
                             <label className="mb-1.5 block text-sm text-muted-foreground">Loại bất động sản</label>
-                            <select
+                            <Select
                                 value="boarding_house"
                                 disabled
-                                className="w-full rounded-md border border-border bg-muted px-2.5 py-1.5 text-sm text-foreground pointer-events-none"
+                                className="w-full"
                             >
-                                <option value="boarding_house">Boarding house</option>
-                            </select>
+                                <option value="boarding_house">Nhà trọ / Dãy trọ</option>
+                            </Select>
                         </div>
 
                         <div>

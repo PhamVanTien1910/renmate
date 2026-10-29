@@ -860,7 +860,7 @@ BEGIN
     IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261012025319_InitialEzRoomPostgresDb') THEN
     CREATE TABLE feedback (
         "Id" uuid NOT NULL DEFAULT (gen_random_uuid()),
-        rental_period_id uuid NOT NULL,
+        rental_period_id uuid,
         user_id uuid NOT NULL,
         room_id uuid NOT NULL,
         "Rating" smallint NOT NULL,

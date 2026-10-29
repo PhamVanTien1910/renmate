@@ -33,10 +33,10 @@ export interface CreateManagedRentalInput {
 }
 
 export const PROPERTY_TYPE_OPTIONS: Array<{ value: PropertyType; label: string }> = [
-    { value: 'boarding_house', label: 'Boarding house' },
-    { value: 'apartment', label: 'Apartment' },
-    { value: 'house', label: 'House' },
-    { value: 'studio', label: 'Studio' },
+    { value: 'boarding_house', label: 'Nhà trọ / Dãy trọ' },
+    { value: 'apartment', label: 'Căn hộ / Chung cư mini' },
+    { value: 'house', label: 'Nhà nguyên căn' },
+    { value: 'studio', label: 'Căn hộ studio' },
 ];
 
 export const RENTAL_STATUS_OPTIONS: Array<{ value: RentalStatus; label: string }> = [

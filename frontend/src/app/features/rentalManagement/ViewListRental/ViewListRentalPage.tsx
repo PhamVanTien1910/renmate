@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Plus, Search, LayoutGrid, FileText, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { Plus, Search, LayoutGrid, FileText, ChevronLeft, ChevronRight, CheckCircle2, X } from 'lucide-react';
 import type { RentalStatus } from '@/lib/models/rental.model';
 import { getMyRentalsRequest } from '@/lib/api';
 import { RENTAL_STATUS_OPTIONS } from '../shared/types';
+import { Select } from '@/app/components/Select';
 
 const statusClassName: Record<string, string> = {
     AVAILABLE: 'bg-emerald-50 text-emerald-800',
@@ -47,6 +48,17 @@ interface RentalListItem {
 
 export function ViewListRentalPage() {
     const navigate = useNavigate();
+    const location = useLocation();
+    const [showCreatedNotice, setShowCreatedNotice] = useState(
+        () => Boolean((location.state as { justCreated?: boolean } | null)?.justCreated)
+    );
+
+    // Clear the navigation state so the notice does not reappear after a refresh.
+    useEffect(() => {
+        if ((location.state as { justCreated?: boolean } | null)?.justCreated) {
+            navigate(location.pathname, { replace: true, state: null });
+        }
+    }, [location.pathname, location.state, navigate]);
     const [rentals, setRentals] = useState<RentalListItem[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [loadError, setLoadError] = useState<string | null>(null);
@@ -156,12 +168,12 @@ export function ViewListRentalPage() {
         'inline-flex h-8 items-center gap-1.5 rounded-md border border-input bg-card px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:text-muted-foreground';
 
     return (
-        <section className="mx-auto w-full max-w-6xl space-y-6.5">
+        <section className="w-full space-y-6.5">
             <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div>
-                    <h1 className="text-2xl font-semibold text-foreground">Nhà cho thuê</h1>
+                    <h1 className="text-2xl font-semibold text-foreground">Khu trọ của tôi</h1>
                     <p className="mt-1 text-sm text-muted-foreground">
-                        Quản lý các bất động sản cho thuê của bạn
+                        Mỗi khu trọ gồm nhiều phòng. Thêm khu trọ trước, rồi thêm phòng vào bên trong.
                     </p>
                 </div>
                 <button
@@ -170,9 +182,21 @@ export function ViewListRentalPage() {
                     className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover"
                 >
                     <Plus className="h-4 w-4" />
-                    Thêm nhà cho thuê
+                    Thêm khu trọ
                 </button>
             </header>
+
+            {showCreatedNotice && (
+                <div role="status" className="flex items-start gap-2.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-800">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+                    <p className="flex-1">
+                        <span className="font-medium">Đã gửi khu trọ để duyệt.</span> Admin duyệt xong, bạn sẽ thêm được phòng vào khu trọ này.
+                    </p>
+                    <button type="button" onClick={() => setShowCreatedNotice(false)} aria-label="Đóng" className="rounded p-0.5 transition-colors hover:bg-black/5">
+                        <X className="h-4 w-4" />
+                    </button>
+                </div>
+            )}
 
             <div className="space-y-4">
                 <div className="flex flex-col gap-2.5 sm:flex-row">
@@ -185,10 +209,10 @@ export function ViewListRentalPage() {
                             className="h-8 w-full rounded-md border border-input bg-card pl-8 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/10"
                         />
                     </div>
-                    <select
+                    <Select
                         value={statusFilter}
                         onChange={(e) => setStatusFilter(e.target.value as 'all' | RentalStatus)}
-                        className="h-8 rounded-md border border-input bg-card px-2.5 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/10 sm:w-52"
+                        size="sm" className="sm:w-52"
                     >
                         <option value="all">Tất cả trạng thái</option>
                         {RENTAL_STATUS_OPTIONS.map((option) => (
@@ -196,7 +220,7 @@ export function ViewListRentalPage() {
                                 {option.label}
                             </option>
                         ))}
-                    </select>
+                    </Select>
                 </div>
 
                 {isLoading ? (
@@ -211,7 +235,7 @@ export function ViewListRentalPage() {
                 ) : filteredRentals.length === 0 ? (
                     <div className="rounded-lg border border-dashed border-border bg-card p-6.5 text-center">
                         <p className="text-sm text-muted-foreground">
-                            Chưa có nhà cho thuê nào. Thêm bất động sản đầu tiên để bắt đầu quản lý.
+                            Bạn chưa có khu trọ nào. Thêm khu trọ đầu tiên để bắt đầu cho thuê phòng.
                         </p>
                         <button
                             type="button"
@@ -219,7 +243,7 @@ export function ViewListRentalPage() {
                             className={`mt-4 ${outlineBtn}`}
                         >
                             <Plus className="h-4 w-4" />
-                            Thêm nhà cho thuê
+                            Thêm khu trọ
                         </button>
                     </div>
                 ) : (
@@ -250,6 +274,12 @@ export function ViewListRentalPage() {
                                         {item.description ? (
                                             <p className="line-clamp-2 text-sm text-muted-foreground">{item.description}</p>
                                         ) : null}
+                                        {item.status === 'PENDING' && (
+                                            <p className="text-sm text-amber-800">Đang chờ admin duyệt. Duyệt xong bạn mới thêm được phòng.</p>
+                                        )}
+                                        {item.status === 'VIOLATE' && (
+                                            <p className="text-sm text-red-800">Khu trọ bị từ chối duyệt nên chưa thể thêm phòng.</p>
+                                        )}
                                         <p className="text-xs tabular-nums text-muted-foreground">
                                             {item.imageCount ?? item.images?.length ?? 0} ảnh · Tạo lúc {formatDateTime(item.createdAt)}
                                         </p>
@@ -268,7 +298,7 @@ export function ViewListRentalPage() {
                                                 className={outlineBtn}
                                             >
                                                 <LayoutGrid className="h-4 w-4" />
-                                                Danh sách phòng
+                                                Quản lý phòng
                                             </button>
                                         </div>
                                     </div>
@@ -280,7 +310,7 @@ export function ViewListRentalPage() {
                         {totalPages > 1 && (
                             <div className="flex flex-wrap items-center justify-between gap-2.5">
                                 <p className="text-sm tabular-nums text-muted-foreground">
-                                    Tổng cộng {filteredRentals.length} nhà trọ
+                                    Tổng cộng {filteredRentals.length} khu trọ
                                 </p>
                                 <div className="flex flex-wrap items-center gap-2">
                                     <button

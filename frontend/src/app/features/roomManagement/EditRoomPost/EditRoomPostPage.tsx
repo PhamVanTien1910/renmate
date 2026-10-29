@@ -148,7 +148,7 @@ export function EditRoomPostPage() {
 
     if (isLoading) {
         return (
-            <section className="mx-auto w-full max-w-4xl rounded-2xl border border-slate-200 bg-white p-6">
+            <section className="w-full rounded-2xl border border-slate-200 bg-white p-6">
                 <p className="text-sm text-slate-600">Đang tải...</p>
             </section>
         );
@@ -157,8 +157,8 @@ export function EditRoomPostPage() {
     // Chặn edit khi đang chờ duyệt
     if (form.status === 'PENDING') {
         return (
-            <section className="mx-auto w-full max-w-4xl rounded-2xl border border-amber-200 bg-amber-50 p-8 text-center">
-                <p className="text-amber-800 font-medium">⏳ Phòng đang chờ moderator duyệt</p>
+            <section className="w-full rounded-2xl border border-amber-200 bg-amber-50 p-8 text-center">
+                <p className="text-amber-800 font-medium">⏳ Phòng đang chờ admin duyệt</p>
                 <p className="mt-1 text-sm text-amber-700">Bạn không thể chỉnh sửa trong khi chờ duyệt.</p>
                 <button
                     type="button"
@@ -174,7 +174,7 @@ export function EditRoomPostPage() {
     const isEditApproved = form.status === 'AVAILABLE';
 
     return (
-        <section className="mx-auto w-full max-w-4xl">
+        <section className="w-full">
             <header className="mb-6">
                 <h2 className="text-2xl font-semibold text-slate-900">Chỉnh sửa phòng</h2>
                 <p className="mt-1 text-sm text-slate-500">
@@ -210,7 +210,7 @@ export function EditRoomPostPage() {
                             <div className="flex-1">
                                 <h3 className="font-semibold text-blue-800">Lưu ý</h3>
                                 <p className="mt-1 text-sm text-blue-700">
-                                    Sau khi lưu, phòng sẽ được gửi cho Moderator duyệt lại. Trong thời gian chờ duyệt, bạn sẽ không thể chỉnh sửa tiếp.
+                                    Sau khi lưu, phòng sẽ được gửi cho admin duyệt lại. Trong thời gian chờ duyệt, bạn sẽ không thể chỉnh sửa tiếp.
                                 </p>
                             </div>
                         </div>

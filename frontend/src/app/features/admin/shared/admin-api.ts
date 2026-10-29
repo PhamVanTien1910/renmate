@@ -1264,39 +1264,6 @@ export async function getFinanceReconciliation(params: DateRangeParams & { page?
     }
 }
 
-// ==================== Moderator KPI API ====================
-
-export interface ModeratorKpiItem {
-    id: string;
-    fullName: string;
-    email: string;
-    status: string;
-    queue: {
-        openAssigned: number;
-        resolvedInRange: number;
-        escalatedInRange: number;
-        avgResolutionMs: number | null;
-    };
-}
-
-export interface ModeratorKpiData {
-    range: { from: string; to: string };
-    moderators: ModeratorKpiItem[];
-}
-
-export async function getModeratorKpis(params: DateRangeParams = {}): Promise<ModeratorKpiData | null> {
-    try {
-        const res = await axios.get(getApiUrl('/admin/moderators/kpis'), {
-            headers: getAuthHeader(),
-            params,
-        });
-        return res.data.data;
-    } catch (error) {
-        console.error('getModeratorKpis error:', error);
-        return null;
-    }
-}
-
 // ==================== VIP Admin API ====================
 
 export interface AdminVipPackage {

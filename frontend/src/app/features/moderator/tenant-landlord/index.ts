@@ -1,1 +1,0 @@
-export { TenantLandlordListPage } from './TenantLandlordListPage';

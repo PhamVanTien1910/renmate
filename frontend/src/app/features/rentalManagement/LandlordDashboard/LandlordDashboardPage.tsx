@@ -391,7 +391,7 @@ export function LandlordDashboardPage() {
             <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
                     <h1 className="text-2xl font-semibold">Tổng quan</h1>
-                    <p className="mt-1 text-sm text-muted-foreground">Nhà cho thuê, phòng trọ và đặt cọc của bạn.</p>
+                    <p className="mt-1 text-sm text-muted-foreground">Khu trọ, phòng và đặt cọc của bạn.</p>
                 </div>
                 {isVipActive ? (
                     <div className="flex flex-wrap items-end gap-2.5">
@@ -423,7 +423,7 @@ export function LandlordDashboardPage() {
 
             {/* All-time KPIs */}
             <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-3 xl:grid-cols-6">
-                <Kpi label="Nhà cho thuê" value={allTimeStats.rentals.total.toLocaleString('vi-VN')} />
+                <Kpi label="Khu trọ" value={allTimeStats.rentals.total.toLocaleString('vi-VN')} />
                 <Kpi label="Phòng trọ" value={allTimeStats.rooms.total.toLocaleString('vi-VN')} />
                 <Kpi label="Đặt cọc" value={allTimeStats.preorders.total.toLocaleString('vi-VN')} />
                 <Kpi label="Số dư ví" value={Number(allTimeStats.wallet.balance).toLocaleString('vi-VN')} unit="đ" />
@@ -433,7 +433,7 @@ export function LandlordDashboardPage() {
 
             {/* Status breakdown */}
             <div className="grid gap-4 lg:grid-cols-2">
-                <Panel title={`Nhà cho thuê theo trạng thái · ${selectedMonthLabel}`}>
+                <Panel title={`Khu trọ theo trạng thái · ${selectedMonthLabel}`}>
                     <StatusList
                         rows={[
                             { label: 'Đang hiển thị', value: safeStats.rentals.byStatus.AVAILABLE },
@@ -543,7 +543,7 @@ export function LandlordDashboardPage() {
 
             {isVipActive ? (
                 <div className="grid gap-4 lg:grid-cols-2">
-                    <Panel title="Trạng thái nhà cho thuê">
+                    <Panel title="Trạng thái khu trọ">
                         <StatusBarChart data={rentalStatusData} currentLabel={selectedMonthLabel} previousLabel={compareMonthLabel} />
                     </Panel>
                     <Panel title="Trạng thái phòng trọ">

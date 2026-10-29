@@ -10,7 +10,6 @@ import {
     MessageSquare,
     Star,
     Wallet,
-    Users,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -26,14 +25,13 @@ const defaultCollapsedWidth = 56;
 
 const items = [
     { label: 'Tổng quan', path: '/rental-management', Icon: LayoutDashboard },
-    { label: 'Danh sách nhà cho thuê', path: '/rental-management/rentals', Icon: Building2 },
+    { label: 'Khu trọ của tôi', path: '/rental-management/rentals', Icon: Building2 },
     { label: 'Yêu cầu', path: '/rental-management/requests', Icon: FileText },
     { label: 'Ví tiền', path: '/rental-management/wallet', Icon: Wallet },
     { label: 'Đánh giá phòng', path: '/rental-management/reviews', Icon: Star },
-    { label: 'Đánh giá người thuê', path: '/rental-management/tenant-reviews', Icon: Users },
     { label: 'Tin nhắn', path: '/rental-management/messages', Icon: MessageSquare },
     { label: 'Đăng ký VIP', path: '/vip-plans?source=landlord-sidebar', Icon: Crown },
-    { label: 'Thêm nhà cho thuê', path: '/rental-management/rentals/create', Icon: CirclePlus },
+    { label: 'Thêm khu trọ', path: '/rental-management/rentals/create', Icon: CirclePlus },
 ] as const;
 
 export default function SidebarRentalManagements({

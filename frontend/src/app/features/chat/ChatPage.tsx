@@ -15,8 +15,8 @@ import { useAuth } from '@/app/context/useAuth';
 import { getChatSocket } from '@/lib/socket';
 import {
     ArrowLeft, Send, Loader2,
-    Check, CheckCheck, Circle, ChevronUp,
-    Search, MessageSquare, Sparkles, X,
+    Check, CheckCheck, ChevronUp,
+    Search, MessageSquare, X,
 } from 'lucide-react';
 
 const AVATAR_PLACEHOLDER = '/avatar-facebook-mac-dinh.jpg';
@@ -70,7 +70,7 @@ function TypingBubble({ avatarUrl }: { avatarUrl: string | null }) {
             <div className="shrink-0 w-8 h-8 rounded-full overflow-hidden bg-muted">
                 <ImageWithFallback src={avatarUrl || AVATAR_PLACEHOLDER} alt="" className="w-full h-full object-cover" />
             </div>
-            <div className="bg-muted text-foreground rounded-2xl rounded-bl-sm px-4 py-2.5 flex items-center gap-1.5" aria-label="typing">
+            <div className="bg-card border border-border text-foreground rounded-2xl rounded-bl-sm px-4 py-2.5 flex items-center gap-1.5" aria-label="typing">
                 <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground opacity-90" />
                 <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground opacity-60" />
                 <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground opacity-40" />
@@ -106,7 +106,7 @@ function Bubble({
                     className={`relative px-3.5 py-2 text-sm leading-relaxed ${
                         isFromMe
                             ? 'bg-primary text-primary-foreground rounded-2xl rounded-br-sm'
-                            : 'bg-muted text-foreground rounded-2xl rounded-bl-sm'
+                            : 'bg-card border border-border text-foreground rounded-2xl rounded-bl-sm'
                     }`}
                 >
                     <p className="whitespace-pre-wrap break-words">{message.content}</p>
@@ -121,13 +121,19 @@ function Bubble({
     );
 }
 
-export function ChatPage() {
+/**
+ * Messaging inbox. `embedded` renders it inside the landlord portal (no public header,
+ * fills the portal's content area, stays under /rental-management/messages).
+ */
+export function ChatPage({ embedded = false }: { embedded?: boolean } = {}) {
     const { userId: paramUserId } = useParams<{ userId?: string }>();
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const bookingFromQuery = searchParams.get('booking');
     const { t } = useTranslation();
     const { accessToken } = useAuth();
+    const basePath = embedded ? '/rental-management/messages' : '/chat';
+    const [filter, setFilter] = useState<'all' | 'unread'>('all');
 
     const [conversations, setConversations] = useState<ConversationItem[]>([]);
     const [selectedPeerId, setSelectedPeerId] = useState<string | null>(paramUserId || null);
@@ -289,11 +295,11 @@ export function ChatPage() {
         getLandlordPeerForRentalPeriodRequest(bookingFromQuery)
             .then((r) => {
                 if (cancelled || !r.data?.landlordId) return;
-                navigate(`/chat/${r.data.landlordId}`, { replace: true });
+                navigate(`${basePath}/${r.data.landlordId}`, { replace: true });
             })
             .catch(() => { /* stay on /chat; user can pick conversation */ });
         return () => { cancelled = true; };
-    }, [bookingFromQuery, paramUserId, navigate]);
+    }, [bookingFromQuery, paramUserId, navigate, basePath]);
 
     useEffect(() => {
         if (paramUserId) setSelectedPeerId(paramUserId);
@@ -307,12 +313,12 @@ export function ChatPage() {
                 c.peer.id === selectedPeerId ? { ...c, unreadCount: 0 } : c
             ));
             if (!paramUserId || paramUserId !== selectedPeerId) {
-                navigate(`/chat/${selectedPeerId}`, { replace: true });
+                navigate(`${basePath}/${selectedPeerId}`, { replace: true });
             }
         } else {
             setMessages([]);
             setPeer(null);
-            if (paramUserId) navigate('/chat', { replace: true });
+            if (paramUserId) navigate(basePath, { replace: true });
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [selectedPeerId]);
@@ -382,319 +388,334 @@ export function ChatPage() {
 
     const filteredConversations = useMemo(() => {
         const q = searchQuery.trim().toLowerCase();
-        if (!q) return conversations;
         return conversations.filter((c) => {
+            if (filter === 'unread' && c.unreadCount === 0) return false;
+            if (!q) return true;
             const name = (c.peer.fullName || '').toLowerCase();
             const last = (c.lastMessage?.content || '').toLowerCase();
             return name.includes(q) || last.includes(q);
         });
-    }, [conversations, searchQuery]);
+    }, [conversations, searchQuery, filter]);
 
-    return (
-        <div className="min-h-dvh bg-background flex flex-col">
-            <Header onLogin={() => navigate('/login')} onRegister={() => navigate('/register')} />
 
-            <div className="flex-1 flex flex-col max-w-6xl mx-auto w-full px-2 sm:px-4 py-2 sm:py-4">
-                <div data-ui className="flex-1 flex flex-col md:flex-row bg-card border border-border rounded-xl overflow-hidden min-h-[620px] max-h-[calc(100dvh-5.5rem)]">
-                    {/* Sidebar */}
-                    <aside className="w-full md:w-72 lg:w-80 border-b md:border-b-0 md:border-r border-border bg-card shrink-0 flex flex-col">
-                        {/* Sidebar Header */}
-                        <div data-ui className="p-3.5 border-b border-border">
-                            <div className="flex items-center justify-between mb-2.5">
-                                <div className="flex items-center gap-2">
-                                    <h1 className="text-base font-semibold text-foreground m-0">
-                                        {t('chat.title')}
-                                    </h1>
-                                    {totalUnread > 0 && (
-                                        <span className="min-w-5 h-5 rounded-full bg-primary-soft text-foreground text-xs font-semibold tabular-nums flex items-center justify-center px-1.5">
-                                            {totalUnread > 99 ? '99+' : totalUnread}
-                                        </span>
-                                    )}
-                                </div>
-                                <span className={`flex items-center gap-1.5 text-xs font-medium ${socketConnected ? 'text-emerald-700' : 'text-muted-foreground'}`}>
-                                    <Circle className={`w-2 h-2 ${socketConnected ? 'fill-emerald-600 text-emerald-600' : 'fill-muted-foreground'}`} />
-                                    <span>{socketConnected ? t('chat.online') : t('chat.connecting')}</span>
-                                </span>
-                            </div>
+    const inbox = (
+        <div
+            data-ui
+            className={`flex flex-col md:flex-row overflow-hidden rounded-lg border border-border bg-card ${
+                embedded ? 'h-[calc(100dvh-8rem)] min-h-[480px]' : 'flex-1 min-h-[620px] max-h-[calc(100dvh-5.5rem)]'
+            }`}
+        >
+            {/* Conversation list */}
+            <aside className={`${selectedPeerId ? 'hidden md:flex' : 'flex'} w-full md:w-80 shrink-0 flex-col border-b border-border bg-card md:border-b-0 md:border-r`}>
+                <div className="border-b border-border p-4">
+                    <div className="flex items-center justify-between gap-2">
+                        <h1 className="m-0 text-lg font-semibold text-foreground">{t('chat.title')}</h1>
+                        <span className={`inline-flex items-center gap-1.5 text-xs ${socketConnected ? 'text-emerald-700' : 'text-muted-foreground'}`}>
+                            <span className={`h-2 w-2 rounded-full ${socketConnected ? 'bg-emerald-600' : 'bg-zinc-400'}`} />
+                            {socketConnected ? t('chat.online') : t('chat.connecting')}
+                        </span>
+                    </div>
 
-                            {/* Conversation Quick Search */}
-                            <div className="relative flex items-center bg-muted rounded-md px-2.5 h-8">
-                                <Search className="w-3.5 h-3.5 text-muted-foreground shrink-0 mr-2" />
-                                <input
-                                    type="text"
-                                    value={searchQuery}
-                                    onChange={(e) => setSearchQuery(e.target.value)}
-                                    placeholder="Tìm liên hệ, tin nhắn..."
-                                    className="w-full bg-transparent border-0 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none"
-                                />
-                                {searchQuery && (
-                                    <button
-                                        type="button"
-                                        onClick={() => setSearchQuery('')}
-                                        className="text-muted-foreground hover:text-foreground cursor-pointer p-0.5"
-                                        aria-label="Xóa tìm kiếm"
-                                    >
-                                        <X className="w-3 h-3" />
-                                    </button>
+                    <div className="mt-3 flex items-center rounded-md border border-input bg-card px-2.5 transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/10">
+                        <Search className="mr-2 h-4 w-4 shrink-0 text-muted-foreground" />
+                        <input
+                            type="text"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            placeholder="Tìm người hoặc tin nhắn..."
+                            className="h-8 w-full border-0 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
+                        />
+                        {searchQuery && (
+                            <button
+                                type="button"
+                                onClick={() => setSearchQuery('')}
+                                className="cursor-pointer rounded p-0.5 text-muted-foreground hover:text-foreground"
+                                aria-label="Xóa tìm kiếm"
+                            >
+                                <X className="h-3.5 w-3.5" />
+                            </button>
+                        )}
+                    </div>
+
+                    <div className="mt-3 inline-flex rounded-md bg-muted p-0.5 text-sm" role="group" aria-label="Lọc hội thoại">
+                        {([['all', 'Tất cả'], ['unread', 'Chưa đọc']] as const).map(([value, label]) => (
+                            <button
+                                key={value}
+                                type="button"
+                                aria-pressed={filter === value}
+                                onClick={() => setFilter(value)}
+                                className={`inline-flex h-7 cursor-pointer items-center gap-1.5 rounded px-3 transition-colors ${
+                                    filter === value ? 'bg-card font-medium text-foreground' : 'text-muted-foreground hover:text-foreground'
+                                }`}
+                            >
+                                {label}
+                                {value === 'unread' && totalUnread > 0 && (
+                                    <span className="min-w-4 rounded-full bg-primary px-1 text-center text-[11px] font-semibold leading-4 tabular-nums text-primary-foreground">
+                                        {totalUnread > 99 ? '99+' : totalUnread}
+                                    </span>
                                 )}
-                            </div>
-                        </div>
+                            </button>
+                        ))}
+                    </div>
+                </div>
 
-                        {/* Conversation List */}
-                        <div className="flex-1 overflow-y-auto p-1.5 min-h-0">
-                            {loadingConvs ? (
-                                <div className="p-8 flex justify-center">
-                                    <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
-                                </div>
-                            ) : filteredConversations.length === 0 ? (
-                                <div className="py-12 px-4 text-center text-muted-foreground text-xs leading-relaxed">
-                                    {searchQuery ? 'Không tìm thấy cuộc trò chuyện phù hợp.' : t('chat.noConversations')}
-                                </div>
-                            ) : (
-                                <ul className="list-none p-0 m-0 space-y-1">
-                                    {filteredConversations.map((c) => {
-                                        const isActive = selectedPeerId === c.peer.id;
-                                        const online = onlineUsers.has(c.peer.id);
-                                        return (
-                                            <li key={c.peer.id}>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setSelectedPeerId(c.peer.id)}
-                                                    className={`w-full flex items-center gap-3 p-2.5 rounded-lg text-left transition-colors cursor-pointer border-0 ${
-                                                        isActive
-                                                            ? 'bg-primary-soft text-foreground'
-                                                            : 'bg-transparent hover:bg-muted text-muted-foreground'
-                                                    }`}
-                                                >
-                                                    <div className="relative shrink-0">
-                                                        <ImageWithFallback
-                                                            src={c.peer.avatarUrl || AVATAR_PLACEHOLDER}
-                                                            alt={c.peer.fullName}
-                                                            className="w-10 h-10 rounded-full object-cover"
-                                                        />
-                                                        {online && (
-                                                            <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-600 ring-2 ring-card" />
-                                                        )}
-                                                        {c.unreadCount > 0 && (
-                                                            <span className="absolute -top-1 -right-1 min-w-[17px] h-[17px] rounded-full bg-primary text-primary-foreground text-[10px] tabular-nums flex items-center justify-center font-bold px-1">
-                                                                {c.unreadCount > 9 ? '9+' : c.unreadCount}
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                    <div className="min-w-0 flex-1">
-                                                        <div className="flex items-center justify-between gap-1 mb-0.5">
-                                                            <span className={`truncate text-sm ${c.unreadCount > 0 ? 'font-semibold text-foreground' : 'font-medium text-foreground'}`}>
-                                                                {c.peer.fullName}
-                                                            </span>
-                                                            <span className="text-[11px] text-muted-foreground shrink-0 tabular-nums">
-                                                                {formatTime(c.lastMessage.created_at)}
-                                                            </span>
-                                                        </div>
-                                                        <p className={`text-xs truncate m-0 ${c.unreadCount > 0 ? 'text-foreground font-medium' : 'text-muted-foreground'}`}>
-                                                            {c.lastMessage.isFromMe ? `${t('chat.youPrefix')}: ` : ''}{c.lastMessage.content}
-                                                        </p>
-                                                    </div>
-                                                </button>
-                                            </li>
-                                        );
-                                    })}
-                                </ul>
-                            )}
+                <div className="min-h-0 flex-1 overflow-y-auto p-2">
+                    {loadingConvs ? (
+                        <div className="flex justify-center p-8">
+                            <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
                         </div>
-                    </aside>
-
-                    {/* Thread Area */}
-                    <main className="flex-1 flex flex-col min-h-0 bg-background">
-                        {!selectedPeerId ? (
-                            <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
-                                <div className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center mb-3 text-muted-foreground">
-                                    <MessageSquare className="w-6 h-6 stroke-[1.5]" />
-                                </div>
-                                <h2 className="text-base font-semibold text-foreground mb-1">
-                                    {t('chat.selectConversation')}
-                                </h2>
-                                <p className="text-xs text-muted-foreground max-w-sm leading-relaxed">
-                                    Chọn một liên hệ từ danh sách bên trái để bắt đầu nhắn tin trao đổi phòng trọ hoặc tìm bạn cùng phòng.
-                                </p>
-                            </div>
-                        ) : (
-                            <>
-                                {/* Chat Header */}
-                                <header data-ui className="h-14 px-4 bg-card border-b border-border flex items-center justify-between shrink-0">
-                                    <div className="flex items-center gap-3 min-w-0">
+                    ) : filteredConversations.length === 0 ? (
+                        <div className="px-4 py-12 text-center text-sm leading-relaxed text-muted-foreground">
+                            {searchQuery
+                                ? 'Không tìm thấy cuộc trò chuyện phù hợp.'
+                                : filter === 'unread'
+                                    ? 'Bạn đã đọc hết tin nhắn.'
+                                    : embedded
+                                        ? 'Chưa có tin nhắn nào. Khi người thuê nhắn hỏi về phòng của bạn, cuộc trò chuyện sẽ hiện ở đây.'
+                                        : t('chat.noConversations')}
+                        </div>
+                    ) : (
+                        <ul className="m-0 list-none space-y-0.5 p-0">
+                            {filteredConversations.map((c) => {
+                                const isActive = selectedPeerId === c.peer.id;
+                                const online = onlineUsers.has(c.peer.id);
+                                const unread = c.unreadCount > 0;
+                                return (
+                                    <li key={c.peer.id}>
                                         <button
                                             type="button"
-                                            onClick={() => setSelectedPeerId(null)}
-                                            className="md:hidden w-8 h-8 inline-flex items-center justify-center -ml-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
-                                            aria-label="Quay lại danh sách"
+                                            onClick={() => setSelectedPeerId(c.peer.id)}
+                                            aria-current={isActive ? 'true' : undefined}
+                                            className={`flex w-full cursor-pointer items-center gap-3 rounded-lg border-0 p-2.5 text-left transition-colors ${
+                                                isActive ? 'bg-primary-soft' : 'bg-transparent hover:bg-muted'
+                                            }`}
                                         >
-                                            <ArrowLeft className="w-4 h-4" />
-                                        </button>
-                                        {peer && (
-                                            <>
-                                                <div className="relative shrink-0">
-                                                    <ImageWithFallback
-                                                        src={peer.avatarUrl || AVATAR_PLACEHOLDER}
-                                                        alt={peer.fullName}
-                                                        className="w-9 h-9 rounded-full object-cover"
-                                                    />
-                                                    {onlineUsers.has(peer.id) && (
-                                                        <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-600 ring-2 ring-card" />
+                                            <div className="relative shrink-0">
+                                                <ImageWithFallback
+                                                    src={c.peer.avatarUrl || AVATAR_PLACEHOLDER}
+                                                    alt=""
+                                                    className="h-10 w-10 rounded-full object-cover"
+                                                />
+                                                {online && (
+                                                    <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-emerald-600 ring-2 ring-card" />
+                                                )}
+                                            </div>
+                                            <div className="min-w-0 flex-1">
+                                                <div className="flex items-baseline justify-between gap-2">
+                                                    <span className={`truncate text-sm text-foreground ${unread ? 'font-semibold' : 'font-medium'}`}>
+                                                        {c.peer.fullName}
+                                                    </span>
+                                                    <span className={`shrink-0 text-xs tabular-nums ${unread ? 'font-medium text-primary' : 'text-muted-foreground'}`}>
+                                                        {formatTime(c.lastMessage.created_at)}
+                                                    </span>
+                                                </div>
+                                                <div className="mt-0.5 flex items-center justify-between gap-2">
+                                                    <p className={`m-0 truncate text-sm ${unread ? 'font-medium text-foreground' : 'text-muted-foreground'}`}>
+                                                        {c.lastMessage.isFromMe ? t('chat.youPrefix') : ''}{c.lastMessage.content}
+                                                    </p>
+                                                    {unread && (
+                                                        <span className="min-w-5 shrink-0 rounded-full bg-primary px-1.5 text-center text-[11px] font-semibold leading-5 tabular-nums text-primary-foreground">
+                                                            {c.unreadCount > 9 ? '9+' : c.unreadCount}
+                                                        </span>
                                                     )}
                                                 </div>
-                                                <div className="min-w-0">
-                                                    <p className="font-semibold text-foreground truncate text-sm m-0 leading-tight">
-                                                        {peer.fullName}
-                                                    </p>
-                                                    <p className="text-[11px] text-muted-foreground m-0 mt-0.5">
-                                                        {onlineUsers.has(peer.id) ? (
-                                                            <span className="text-emerald-700 font-medium">{t('chat.active')}</span>
-                                                        ) : (
-                                                            t('chat.inactive')
-                                                        )}
-                                                    </p>
-                                                </div>
-                                            </>
+                                            </div>
+                                        </button>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    )}
+                </div>
+            </aside>
+
+            {/* Thread */}
+            <main className={`${selectedPeerId ? 'flex' : 'hidden md:flex'} min-h-0 min-w-0 flex-1 flex-col bg-background`}>
+                {!selectedPeerId ? (
+                    <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
+                        <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-lg bg-primary-soft text-primary">
+                            <MessageSquare className="h-6 w-6 stroke-[1.5]" />
+                        </div>
+                        <h2 className="mb-1 text-base font-semibold text-foreground">Chọn một cuộc trò chuyện</h2>
+                        <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">
+                            {embedded
+                                ? 'Tin nhắn từ người thuê quan tâm đến khu trọ của bạn sẽ hiện ở đây. Trả lời sớm giúp bạn dễ chốt người thuê hơn.'
+                                : 'Chọn một liên hệ ở danh sách bên trái để bắt đầu trao đổi về phòng trọ hoặc bạn cùng phòng.'}
+                        </p>
+                        {!loadingConvs && conversations.length > 0 && (
+                            <p className="mt-4 text-sm tabular-nums text-muted-foreground">
+                                {conversations.length} cuộc trò chuyện
+                                {totalUnread > 0 && <> · <span className="font-medium text-primary">{totalUnread} chưa đọc</span></>}
+                            </p>
+                        )}
+                    </div>
+                ) : (
+                    <>
+                        <header className="flex h-16 shrink-0 items-center gap-3 border-b border-border bg-card px-4">
+                            <button
+                                type="button"
+                                onClick={() => setSelectedPeerId(null)}
+                                className="-ml-1 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-primary hover:bg-muted md:hidden"
+                                aria-label="Quay lại danh sách"
+                            >
+                                <ArrowLeft className="h-4 w-4" />
+                            </button>
+                            {peer && (
+                                <>
+                                    <div className="relative shrink-0">
+                                        <ImageWithFallback
+                                            src={peer.avatarUrl || AVATAR_PLACEHOLDER}
+                                            alt=""
+                                            className="h-10 w-10 rounded-full object-cover"
+                                        />
+                                        {onlineUsers.has(peer.id) && (
+                                            <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-emerald-600 ring-2 ring-card" />
                                         )}
                                     </div>
-                                </header>
-
-                                {error && (
-                                    <div className="mx-4 mt-3 p-3 bg-red-50 rounded-lg text-red-800 text-xs">
-                                        {error}
-                                    </div>
-                                )}
-
-                                {/* Message Stream */}
-                                <div className="flex-1 overflow-y-auto px-4 py-4 space-y-1">
-                                    {/* Load more */}
-                                    {hasMore && (
-                                        <div className="flex justify-center mb-3">
-                                            <button
-                                                type="button"
-                                                onClick={loadMoreMessages}
-                                                disabled={loadingMore}
-                                                className="flex items-center gap-1.5 h-7 px-3 rounded-full bg-muted text-[11px] font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer border-0"
-                                            >
-                                                {loadingMore ? (
-                                                    <Loader2 className="w-3 h-3 animate-spin" />
-                                                ) : (
-                                                    <ChevronUp className="w-3 h-3" />
-                                                )}
-                                                <span>{t('chat.loadOlderMessages')}</span>
-                                            </button>
-                                        </div>
-                                    )}
-
-                                    {loadingThread ? (
-                                        <div className="flex justify-center py-16">
-                                            <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
-                                        </div>
-                                    ) : (
-                                        messages.map((m, i) => {
-                                            const prev = messages[i - 1];
-                                            const isDifferentDay = !prev || !isSameDay(prev.created_at, m.created_at);
-                                            const isNewGroup = !prev || prev.isFromMe !== m.isFromMe;
-
-                                            return (
-                                                <div key={m.id} className="flex flex-col">
-                                                    {isDifferentDay && (
-                                                        <div className="flex justify-center my-3">
-                                                            <span className="text-[11px] font-medium text-muted-foreground bg-muted/70 px-2.5 py-0.5 rounded-full">
-                                                                {formatDateDivider(m.created_at)}
-                                                            </span>
-                                                        </div>
-                                                    )}
-                                                    <div className={isNewGroup ? 'mt-2.5' : 'mt-0.5'}>
-                                                        <Bubble
-                                                            message={m}
-                                                            isFromMe={m.isFromMe}
-                                                            peerAvatar={peer?.avatarUrl || null}
-                                                            showAvatar={showAvatarFor(i)}
-                                                        />
-                                                    </div>
-                                                </div>
-                                            );
-                                        })
-                                    )}
-
-                                    {peerTyping && peer && (
-                                        <div className="mt-2">
-                                            <TypingBubble avatarUrl={peer.avatarUrl} />
-                                        </div>
-                                    )}
-                                    <div ref={messagesEndRef} />
-                                </div>
-
-                                {/* Quick Rental Prompts */}
-                                {messages.length < 3 && (
-                                    <div data-ui className="px-4 py-2 flex flex-wrap gap-1.5 border-t border-border/50 bg-card/60">
-                                        <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground mr-1">
-                                            <Sparkles className="w-3 h-3 text-primary" />
-                                            <span>Gợi ý:</span>
-                                        </span>
-                                        {QUICK_RENTAL_PROMPTS.map((prompt, idx) => (
-                                            <button
-                                                key={idx}
-                                                type="button"
-                                                onClick={() => handleQuickPromptClick(prompt)}
-                                                className="text-xs bg-muted hover:bg-primary-soft text-foreground px-2.5 py-1 rounded-md transition-colors cursor-pointer border-0 text-left"
-                                            >
-                                                {prompt}
-                                            </button>
-                                        ))}
-                                    </div>
-                                )}
-
-                                {/* Input Dock */}
-                                <form data-ui onSubmit={handleSend} className="p-3 sm:p-3.5 bg-card border-t border-border shrink-0">
-                                    <div className="flex items-end gap-2 rounded-xl bg-muted p-1.5 pl-3 transition-colors">
-                                        <textarea
-                                            value={input}
-                                            onChange={(e) => handleInputChange(e.target.value)}
-                                            onKeyDown={(e) => {
-                                                if (e.key === 'Enter' && !e.shiftKey) {
-                                                    e.preventDefault();
-                                                    handleSend();
-                                                }
-                                            }}
-                                            placeholder={t('chat.inputPlaceholder')}
-                                            className="flex-1 min-w-0 bg-transparent text-foreground placeholder:text-muted-foreground text-sm py-1.5 focus:outline-none resize-none max-h-32 overflow-y-auto leading-relaxed"
-                                            rows={1}
-                                            maxLength={5000}
-                                            disabled={sending}
-                                            style={{ height: 'auto' }}
-                                            onInput={(e) => {
-                                                const t = e.currentTarget;
-                                                t.style.height = 'auto';
-                                                t.style.height = `${Math.min(t.scrollHeight, 128)}px`;
-                                            }}
-                                        />
-                                        <button
-                                            type="submit"
-                                            disabled={sending || !input.trim()}
-                                            className="shrink-0 w-8 h-8 rounded-lg bg-primary text-primary-foreground flex items-center justify-center hover:bg-primary-hover active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer border-0"
-                                            aria-label="Gửi tin nhắn"
-                                        >
-                                            {sending ? (
-                                                <Loader2 className="w-4 h-4 animate-spin" />
+                                    <div className="min-w-0">
+                                        <p className="m-0 truncate text-sm font-semibold leading-tight text-foreground">{peer.fullName}</p>
+                                        <p className="m-0 mt-0.5 text-xs text-muted-foreground">
+                                            {onlineUsers.has(peer.id) ? (
+                                                <span className="font-medium text-emerald-700">{t('chat.active').replace('● ', '')}</span>
                                             ) : (
-                                                <Send className="w-4 h-4" />
+                                                t('chat.inactive')
                                             )}
-                                        </button>
+                                        </p>
                                     </div>
-                                    <div className="flex items-center justify-between text-[11px] text-muted-foreground mt-1.5 px-1">
-                                        <span className="hidden sm:inline">Nhấn Enter để gửi · Shift + Enter để xuống dòng</span>
-                                        <span className="ml-auto tabular-nums">
-                                            {input.length > 0 ? `${input.length}/5000` : ''}
-                                        </span>
-                                    </div>
-                                </form>
-                            </>
+                                </>
+                            )}
+                        </header>
+
+                        {error && (
+                            <div className="mx-4 mt-3 rounded-md bg-red-50 p-3 text-sm text-red-800">{error}</div>
                         )}
-                    </main>
-                </div>
-            </div>
+
+                        <div className="flex-1 space-y-1 overflow-y-auto px-4 py-4">
+                            {hasMore && (
+                                <div className="mb-3 flex justify-center">
+                                    <button
+                                        type="button"
+                                        onClick={loadMoreMessages}
+                                        disabled={loadingMore}
+                                        className="flex h-7 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-card px-3 text-xs font-medium text-primary transition-colors hover:bg-primary-soft"
+                                    >
+                                        {loadingMore ? <Loader2 className="h-3 w-3 animate-spin" /> : <ChevronUp className="h-3 w-3" />}
+                                        <span>{t('chat.loadOlderMessages')}</span>
+                                    </button>
+                                </div>
+                            )}
+
+                            {loadingThread ? (
+                                <div className="flex justify-center py-16">
+                                    <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                                </div>
+                            ) : messages.length === 0 ? (
+                                <p className="py-16 text-center text-sm text-muted-foreground">
+                                    Chưa có tin nhắn. Hãy gửi lời chào đầu tiên.
+                                </p>
+                            ) : (
+                                messages.map((m, i) => {
+                                    const prev = messages[i - 1];
+                                    const isDifferentDay = !prev || !isSameDay(prev.created_at, m.created_at);
+                                    const isNewGroup = !prev || prev.isFromMe !== m.isFromMe;
+
+                                    return (
+                                        <div key={m.id} className="flex flex-col">
+                                            {isDifferentDay && (
+                                                <div className="my-3 flex justify-center">
+                                                    <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+                                                        {formatDateDivider(m.created_at)}
+                                                    </span>
+                                                </div>
+                                            )}
+                                            <div className={isNewGroup ? 'mt-2.5' : 'mt-0.5'}>
+                                                <Bubble
+                                                    message={m}
+                                                    isFromMe={m.isFromMe}
+                                                    peerAvatar={peer?.avatarUrl || null}
+                                                    showAvatar={showAvatarFor(i)}
+                                                />
+                                            </div>
+                                        </div>
+                                    );
+                                })
+                            )}
+
+                            {peerTyping && peer && (
+                                <div className="mt-2">
+                                    <TypingBubble avatarUrl={peer.avatarUrl} />
+                                </div>
+                            )}
+                            <div ref={messagesEndRef} />
+                        </div>
+
+                        <form onSubmit={handleSend} className="shrink-0 border-t border-border bg-card p-3">
+                            {!embedded && messages.length < 3 && (
+                                <div className="mb-2.5 flex flex-wrap items-center gap-1.5">
+                                    <span className="mr-1 text-xs text-muted-foreground">Gợi ý:</span>
+                                    {QUICK_RENTAL_PROMPTS.map((prompt) => (
+                                        <button
+                                            key={prompt}
+                                            type="button"
+                                            onClick={() => handleQuickPromptClick(prompt)}
+                                            className="cursor-pointer rounded-full border border-input bg-card px-3 py-1 text-left text-xs text-foreground transition-colors hover:border-primary hover:bg-primary-soft"
+                                        >
+                                            {prompt}
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+                            <div className="flex items-end gap-2 rounded-lg border border-input bg-card p-1.5 pl-3 transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/10">
+                                <textarea
+                                    value={input}
+                                    onChange={(e) => handleInputChange(e.target.value)}
+                                    onKeyDown={(e) => {
+                                        if (e.key === 'Enter' && !e.shiftKey) {
+                                            e.preventDefault();
+                                            handleSend();
+                                        }
+                                    }}
+                                    placeholder="Nhập tin nhắn..."
+                                    className="max-h-32 min-w-0 flex-1 resize-none overflow-y-auto bg-transparent py-1.5 text-sm leading-relaxed text-foreground outline-none placeholder:text-muted-foreground"
+                                    rows={1}
+                                    maxLength={5000}
+                                    disabled={sending}
+                                    style={{ height: 'auto' }}
+                                    onInput={(e) => {
+                                        const el = e.currentTarget;
+                                        el.style.height = 'auto';
+                                        el.style.height = `${Math.min(el.scrollHeight, 128)}px`;
+                                    }}
+                                />
+                                <button
+                                    type="submit"
+                                    disabled={sending || !input.trim()}
+                                    className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border-0 bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-40"
+                                    aria-label="Gửi tin nhắn"
+                                >
+                                    {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                                    <span className="hidden sm:inline">Gửi</span>
+                                </button>
+                            </div>
+                            <div className="mt-1.5 flex items-center justify-between px-1 text-xs text-muted-foreground">
+                                <span className="hidden sm:inline">Enter để gửi · Shift + Enter để xuống dòng</span>
+                                <span className="ml-auto tabular-nums">{input.length > 0 ? `${input.length}/5000` : ''}</span>
+                            </div>
+                        </form>
+                    </>
+                )}
+            </main>
+        </div>
+    );
+
+    if (embedded) {
+        return <section className="w-full">{inbox}</section>;
+    }
+
+    return (
+        <div className="flex min-h-dvh flex-col bg-background">
+            <Header onLogin={() => navigate('/login')} onRegister={() => navigate('/register')} />
+            <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-2 py-2 sm:px-4 sm:py-4">{inbox}</div>
         </div>
     );
 }

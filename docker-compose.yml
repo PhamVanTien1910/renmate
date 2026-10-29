@@ -1,0 +1,98 @@
+# Full stack: PostgreSQL + MinIO (file storage) + .NET API + React frontend.
+#   cp .env.example .env   # optional, to change ports/passwords
+#   docker compose up -d --build
+# Frontend http://localhost:4173 · API http://localhost:5283/swagger · MinIO console http://localhost:9101
+
+name: rentmate
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-ezroom_db}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # Runs only when the volume is empty (first start).
+      - ./backend/InitialEzRoomPostgresDb.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - rentmate
+
+  minio:
+    image: quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-rentmate}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-rentmate-secret}
+    ports:
+      - "127.0.0.1:${MINIO_API_PORT:-9100}:9000"
+      - "127.0.0.1:${MINIO_CONSOLE_PORT:-9101}:9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - rentmate
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: DotnetBoilerplate.Api/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=${POSTGRES_DB:-ezroom_db};Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:-postgres}
+      Storage__Endpoint: minio:9000
+      Storage__AccessKey: ${MINIO_ROOT_USER:-rentmate}
+      Storage__SecretKey: ${MINIO_ROOT_PASSWORD:-rentmate-secret}
+      Storage__BucketName: ${MINIO_BUCKET:-rentmate}
+      # The browser loads files from here, so it must be reachable from outside docker.
+      Storage__PublicUrl: ${MINIO_PUBLIC_URL:-http://localhost:9100}
+      Seed__Force: ${SEED_FORCE:-false}
+    ports:
+      - "${API_PORT:-5283}:8080"
+    networks:
+      - rentmate
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:5283}
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL:-}
+        VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY:-}
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "${FRONTEND_PORT:-4173}:80"
+    networks:
+      - rentmate
+
+networks:
+  # Services reach each other by service name (postgres, minio, api) on this network.
+  rentmate:
+    name: rentmate_network
+    driver: bridge
+
+volumes:
+  postgres_data:
+  minio_data:

@@ -1,0 +1,12 @@
+node_modules
+dist
+.env
+.env.*
+!.env.example
+.git
+.claude
+.agents
+.taste-skill
+Dockerfile
+.dockerignore
+npm-debug.log

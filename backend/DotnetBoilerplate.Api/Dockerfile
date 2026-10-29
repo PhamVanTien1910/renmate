@@ -1,33 +1,24 @@
-# See https://aka.ms/customizecontainer to learn how to customize your debug container and how Visual Studio uses this Dockerfile to build your images for faster debugging.
+# Build context: the backend/ folder (see docker-compose.yml at the repo root).
 
-# This stage is used when running from VS in fast mode (Default for Debug configuration)
-FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS base
-USER app
-WORKDIR /app
-EXPOSE 8080
-EXPOSE 8081
-
-
-# This stage is used to build the service project
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
+
+# Restore first so the package layer is cached until a .csproj changes.
 COPY ["DotnetBoilerplate.Api/DotnetBoilerplate.Api.csproj", "DotnetBoilerplate.Api/"]
 COPY ["DotnetBoilerplate.Application/DotnetBoilerplate.Application.csproj", "DotnetBoilerplate.Application/"]
 COPY ["DotnetBoilerplate.Domain/DotnetBoilerplate.Domain.csproj", "DotnetBoilerplate.Domain/"]
 COPY ["DotnetBoilerplate.Infrastructure/DotnetBoilerplate.Infrastructure.csproj", "DotnetBoilerplate.Infrastructure/"]
-RUN dotnet restore "./DotnetBoilerplate.Api/DotnetBoilerplate.Api.csproj"
+RUN dotnet restore "DotnetBoilerplate.Api/DotnetBoilerplate.Api.csproj"
+
 COPY . .
-WORKDIR "/src/DotnetBoilerplate.Api"
-RUN dotnet build "./DotnetBoilerplate.Api.csproj" -c $BUILD_CONFIGURATION -o /app/build
+RUN dotnet publish "DotnetBoilerplate.Api/DotnetBoilerplate.Api.csproj" \
+    -c $BUILD_CONFIGURATION -o /app/publish --no-restore /p:UseAppHost=false
 
-# This stage is used to publish the service project to be copied to the final stage
-FROM build AS publish
-ARG BUILD_CONFIGURATION=Release
-RUN dotnet publish "./DotnetBoilerplate.Api.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
-
-# This stage is used in production or when running from VS in regular mode (Default when not using the Debug configuration)
-FROM base AS final
+FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS final
 WORKDIR /app
-COPY --from=publish /app/publish .
+ENV ASPNETCORE_HTTP_PORTS=8080
+EXPOSE 8080
+COPY --from=build /app/publish .
+USER app
 ENTRYPOINT ["dotnet", "DotnetBoilerplate.Api.dll"]

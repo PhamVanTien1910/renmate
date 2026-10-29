@@ -3,6 +3,7 @@ import { MapPin, X, Loader2, School, Utensils, Hospital, ShoppingBag, Bus, Trees
 import { useTranslation } from 'react-i18next';
 import { useGeolocation } from '@/app/hooks/useGeolocation';
 import type { NearbyPOICategory } from '../types';
+import { Select } from '@/app/components/Select';
 
 interface NearbySearchBlockProps {
     onSearchNearby: (lat: number, lng: number, radius?: number) => void;
@@ -59,15 +60,15 @@ export function NearbyPlaceholder({ onSearchNearby, isSearching, isLoggedIn }: N
                 {/* Radius selector */}
                 <div className="flex items-center gap-1.5">
                     <label className="text-xs sm:text-sm text-foreground">{t('nearby.radius')}</label>
-                    <select
+                    <Select
                         value={radius}
                         onChange={(e) => setRadius(Number(e.target.value))}
-                        className="h-8 px-2 bg-muted/60 focus:bg-background focus:ring-1 focus:ring-primary rounded-md text-xs sm:text-sm text-foreground transition-colors cursor-pointer"
+                        size="sm"
                     >
                         {RADIUS_OPTIONS.map((opt) => (
                             <option key={opt.value} value={opt.value}>{opt.label}</option>
                         ))}
-                    </select>
+                    </Select>
                 </div>
 
                 {/* Find nearby button */}
