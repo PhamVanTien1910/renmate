@@ -73,6 +73,66 @@ namespace DotnetBoilerplate.Application.Services.Roommates
             _compatibilityCalculator = compatibilityCalculator;
         }
 
+        // ==================== Suggestions ====================
+
+        public async Task<ApiResponse<List<RoommateSuggestionItemDto>>> GetSuggestionsAsync(int limit, IReadOnlyDictionary<string, decimal>? weights)
+        {
+            var userId = _currentUserService.UserId;
+            limit = NormalizeLimit(limit);
+
+            var me = await _userRepository.GetByIdAsync(userId)
+                ?? throw new NotFoundExceptions("Không tìm thấy người dùng");
+            var myLifestyle = await _lifestyleProfileRepository.FristOrDefaultAsync(new LifestyleProfileByUserSpecification(userId));
+            var myInterests = (await LoadProfileExtrasAsync(new List<User> { me }))[userId].Interests;
+
+            var candidates = await _userRepository.ToListAsync(
+                new UserNotIdSpecification(userId)
+                    .And(new UserRoleIdSpecification(UserRoleEnum.TENANT))
+                    .And(new UserStatusSpecification(UserStatusEnum.ACTIVE)),
+                ProfileIncludes(),
+                q => q.OrderByDescending(u => u.UpdatedAt),
+                page: 1,
+                size: MaxSearchCandidates);
+
+            // Gender is stored as "MALE"/"Nam"/... so it is compared after normalizing, in memory.
+            // Users who have not set a gender see everyone.
+            var myGender = LifestyleValueNormalizer.NormalizeGender(me.Gender);
+            if (myGender != null)
+            {
+                candidates = candidates.Where(u => LifestyleValueNormalizer.NormalizeGender(u.Gender) == myGender).ToList();
+            }
+
+            var matchStatusByUser = await LoadMatchStatusesAsync(userId);
+            candidates = candidates
+                .Where(u => matchStatusByUser.GetValueOrDefault(u.Id) != MatchStatusEnum.BLOCKED.ToString())
+                .ToList();
+
+            var profiles = await LoadProfileExtrasAsync(candidates);
+
+            var ranked = candidates
+                .Select(u => (User: u, Score: _compatibilityCalculator.Calculate(myLifestyle, u.LifestyleProfile, myInterests, profiles[u.Id].Interests, weights)))
+                .OrderByDescending(x => x.Score)
+                .Take(limit)
+                .ToList();
+
+            var data = ranked.Select(x =>
+            {
+                var extras = profiles[x.User.Id];
+                return new RoommateSuggestionItemDto
+                {
+                    User = x.User.ToRoommateSearchUserDto(),
+                    Lifestyle = x.User.LifestyleProfile.ToRoommateSearchLifestyleDto(extras.Interests),
+                    Preference = x.User.Preference.ToRoommateSearchPreferenceDto(extras.Districts),
+                    MatchScore = x.Score,
+                    IsSameGender = myGender != null && LifestyleValueNormalizer.NormalizeGender(x.User.Gender) == myGender,
+                    MatchStatus = matchStatusByUser.GetValueOrDefault(x.User.Id),
+                    MatchHighlights = _compatibilityCalculator.GetHighlights(myLifestyle, x.User.LifestyleProfile)
+                };
+            }).ToList();
+
+            return ApiResponse<List<RoommateSuggestionItemDto>>.Ok(data);
+        }
+
         // ==================== Free-text search ====================
 
         public async Task<ApiResponse<List<RoommateSearchResultDto>>> SearchRoommatesAsync(string? query, int limit)
@@ -265,11 +325,7 @@ namespace DotnetBoilerplate.Application.Services.Roommates
 
             var me = await _userRepository.GetByIdAsync(userId);
             var myLifestyle = await _lifestyleProfileRepository.FristOrDefaultAsync(new LifestyleProfileByUserSpecification(userId));
-            var matchStatusByUser = (await _matchRepository.ToListAsync(
-                    new RoommateMatchInvolvingUserSpecification(userId),
-                    orderBy: q => q.OrderByDescending(m => m.UpdatedAt)))
-                .GroupBy(m => m.RequesterId == userId ? m.TargetId : m.RequesterId)
-                .ToDictionary(g => g.Key, g => g.First().Status.ToString());
+            var matchStatusByUser = await LoadMatchStatusesAsync(userId);
             var profiles = await LoadProfileExtrasAsync(topUsers);
 
             response.Data = topUsers.Select(u =>
@@ -281,7 +337,7 @@ namespace DotnetBoilerplate.Application.Services.Roommates
                     Lifestyle = u.LifestyleProfile.ToRoommateSearchLifestyleDto(extras.Interests),
                     Preference = u.Preference.ToRoommateSearchPreferenceDto(extras.Districts),
                     MatchScore = _compatibilityCalculator.Calculate(myLifestyle, u.LifestyleProfile),
-                    IsSameGender = me != null && string.Equals(me.Gender, u.Gender, StringComparison.OrdinalIgnoreCase),
+                    IsSameGender = me != null && LifestyleValueNormalizer.NormalizeGender(me.Gender) is { } g && LifestyleValueNormalizer.NormalizeGender(u.Gender) == g,
                     MatchStatus = matchStatusByUser.GetValueOrDefault(u.Id),
                     ActivityInArea = activity[u.Id]
                 };
@@ -331,6 +387,16 @@ namespace DotnetBoilerplate.Application.Services.Roommates
         private static List<Expression<Func<User, object>>> ProfileIncludes()
         {
             return new List<Expression<Func<User, object>>> { u => u.LifestyleProfile!, u => u.Preference! };
+        }
+
+        // Latest match status with each other user, keyed by that user's id
+        private async Task<Dictionary<Guid, string>> LoadMatchStatusesAsync(Guid userId)
+        {
+            return (await _matchRepository.ToListAsync(
+                    new RoommateMatchInvolvingUserSpecification(userId),
+                    orderBy: q => q.OrderByDescending(m => m.UpdatedAt)))
+                .GroupBy(m => m.RequesterId == userId ? m.TargetId : m.RequesterId)
+                .ToDictionary(g => g.Key, g => g.First().Status.ToString());
         }
 
         // Interests and preferred districts need a second level of includes, so load them in two batched queries
@@ -394,7 +460,7 @@ namespace DotnetBoilerplate.Application.Services.Roommates
             return phrase.Length >= 3 && $" {normalizedQuery} ".Contains($" {phrase} ");
         }
 
-        /// <summary>Lowercase, strip Vietnamese diacritics, collapse punctuation to single spaces.</summary>
+        // Lowercase, strip Vietnamese diacritics, collapse punctuation to single spaces.
         private static string Normalize(string text)
         {
             var decomposed = text.ToLowerInvariant().Replace('đ', 'd').Normalize(NormalizationForm.FormD);
@@ -422,7 +488,7 @@ namespace DotnetBoilerplate.Application.Services.Roommates
             return !string.IsNullOrEmpty(value) && needles.Any(n => value.Contains(n, StringComparison.OrdinalIgnoreCase));
         }
 
-        /// <summary>A lifestyle requirement recognised in the query (keywords are diacritic-free, matched as whole phrases).</summary>
+        // A lifestyle requirement recognised in the query (keywords are diacritic-free, matched as whole phrases).
         private sealed class SearchCriterion
         {
             public string Label { get; }

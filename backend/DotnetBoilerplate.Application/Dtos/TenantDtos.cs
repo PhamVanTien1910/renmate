@@ -287,6 +287,7 @@ namespace DotnetBoilerplate.Application.Dtos
         public DateTime CreatedAt { get; set; }
         public RoommateBriefDto OtherUser { get; set; } = null!;
         public bool IsIncoming { get; set; }
+        public bool IsRequester => !IsIncoming;
     }
 
     public class RoommateBriefDto

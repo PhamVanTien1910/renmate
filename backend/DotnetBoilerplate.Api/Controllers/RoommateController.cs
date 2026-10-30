@@ -1,6 +1,7 @@
 using DotnetBoilerplate.Application.Dtos;
 using DotnetBoilerplate.Application.Services.Roommates;
 using Microsoft.AspNetCore.Mvc;
+using System.Text.Json;
 
 namespace DotnetBoilerplate.Api.Controllers
 {
@@ -9,6 +10,8 @@ namespace DotnetBoilerplate.Api.Controllers
     [Route("api/roommate")]
     public class RoommateController : ControllerBase
     {
+        private const int PeopleYouMayKnowLimit = 6;
+
         private readonly IRoommateService _roommateService;
         private readonly IRoommateRatingService _ratingService;
         private readonly IRoommateSearchService _searchService;
@@ -43,9 +46,9 @@ namespace DotnetBoilerplate.Api.Controllers
         }
 
         [HttpGet("suggestions")]
-        public async Task<IActionResult> GetSuggestions([FromQuery] int limit = 20)
+        public async Task<IActionResult> GetSuggestions([FromQuery] int limit = 20, [FromQuery] string? weights = null)
         {
-            var result = await _roommateService.GetRoommateSuggestionsAsync(limit);
+            var result = await _searchService.GetSuggestionsAsync(limit, ParseWeights(weights));
             return Ok(result);
         }
 
@@ -101,7 +104,7 @@ namespace DotnetBoilerplate.Api.Controllers
         [HttpGet("people-you-may-know")]
         public async Task<IActionResult> GetPeopleYouMayKnow()
         {
-            var result = await _roommateService.GetPeopleYouMayKnowAsync();
+            var result = await _searchService.GetSuggestionsAsync(PeopleYouMayKnowLimit, null);
             return Ok(result);
         }
 
@@ -136,6 +139,20 @@ namespace DotnetBoilerplate.Api.Controllers
         {
             var result = await _ratingService.CheckRoommateRatingAsync(targetId, rentalPeriodId);
             return Ok(result);
+        }
+
+        // ?weights={"smoking":8,"pets_allowed":0,...} – malformed input falls back to default weights
+        private static IReadOnlyDictionary<string, decimal>? ParseWeights(string? weights)
+        {
+            if (string.IsNullOrWhiteSpace(weights)) return null;
+            try
+            {
+                return JsonSerializer.Deserialize<Dictionary<string, decimal>>(weights);
+            }
+            catch (JsonException)
+            {
+                return null;
+            }
         }
     }
 

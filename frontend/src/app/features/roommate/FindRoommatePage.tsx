@@ -51,6 +51,14 @@ import { Select } from '@/app/components/Select';
 
 const AVATAR_PLACEHOLDER = '/avatar-facebook-mac-dinh.jpg';
 
+// Gender is stored either as a code (MALE/FEMALE, seed data) or as the profile label (Nam/Nữ).
+function genderLabel(gender: string | null | undefined): string | null {
+    const g = (gender ?? '').trim().toLowerCase();
+    if (g === 'male' || g === 'nam') return 'Nam';
+    if (g === 'female' || g === 'nữ') return 'Nữ';
+    return null;
+}
+
 const DANANG_DISTRICTS = [
     { id: '', name: 'Tất cả', count: 120 },
     { id: 'Hải Châu', name: 'Hải Châu', count: 42, avgBudget: '3.5 - 5.0 tr' },
@@ -61,9 +69,7 @@ const DANANG_DISTRICTS = [
     { id: 'Liên Chiểu', name: 'Liên Chiểu', count: 12, avgBudget: '1.8 - 2.8 tr' },
 ];
 
-/**
- * Concise visual badges for roommate lifestyle tokens
- */
+// Concise visual badges for roommate lifestyle tokens
 function LifestyleBadges({ item }: { item: RoommateSuggestionItem }) {
     const L = item.lifestyle;
     if (!L) return null;
@@ -250,11 +256,7 @@ export function FindRoommatePage() {
                 ));
                 loadMatches();
             })
-            .catch(() => {
-                setSuggestions((prev) => prev.map((s) =>
-                    s.user.id === targetId ? { ...s, matchStatus: 'PENDING' as const } : s
-                ));
-            })
+            .catch((e) => setMessage(e instanceof Error ? e.message : 'Gửi lời mời thất bại'))
             .finally(() => setSendingId(null));
     };
 
@@ -262,10 +264,11 @@ export function FindRoommatePage() {
         setUpdatingId(matchId);
         setMessage(null);
         updateRoommateMatchStatusRequest(matchId, status)
-            .then(() => loadMatches())
-            .catch(() => {
-                setMatches((prev) => prev.map((m) => m.id === matchId ? { ...m, status } : m));
+            .then(() => {
+                loadMatches();
+                loadSuggestions(appliedWeights);
             })
+            .catch((e) => setMessage(e instanceof Error ? e.message : 'Cập nhật thất bại'))
             .finally(() => setUpdatingId(null));
     };
 
@@ -337,8 +340,7 @@ export function FindRoommatePage() {
 
             // Gender Filter
             if (filterGender) {
-                const g = (item.user.gender ?? '').toLowerCase();
-                if (g !== filterGender.toLowerCase()) return false;
+                if (genderLabel(item.user.gender) !== filterGender) return false;
             }
 
             // Budget Filter
@@ -583,7 +585,7 @@ export function FindRoommatePage() {
                         ) : (
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                                 {filteredSuggestions.map((item) => {
-                                    const matchPercent = Math.round(item.matchScore || 85);
+                                    const matchPercent = Math.round(item.matchScore ?? 0);
 
                                     return (
                                         <div
@@ -610,7 +612,7 @@ export function FindRoommatePage() {
                                                                 <CheckCircle2 className="w-3.5 h-3.5 text-primary shrink-0" />
                                                             </div>
                                                             <div className="text-xs text-muted-foreground truncate">
-                                                                {item.user.gender || 'Đà Nẵng'}
+                                                                {genderLabel(item.user.gender) ?? 'Chưa cập nhật giới tính'}
                                                             </div>
                                                         </div>
                                                     </div>
@@ -663,6 +665,15 @@ export function FindRoommatePage() {
                                                     >
                                                         <Clock className="w-3.5 h-3.5 text-amber-600" />
                                                         <span>Đang chờ</span>
+                                                    </button>
+                                                ) : item.matchStatus === 'ACCEPTED' ? (
+                                                    <button
+                                                        type="button"
+                                                        disabled
+                                                        className="flex-1 py-1.5 px-3 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-medium flex items-center justify-center gap-1 cursor-default"
+                                                    >
+                                                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                                                        <span>Đã ghép</span>
                                                     </button>
                                                 ) : (
                                                     <button
