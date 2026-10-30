@@ -8,6 +8,8 @@ using RentMate.Domain.Specifications.Wallets;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
+using System;
+using System.Threading.Tasks;
 
 namespace RentMate.Api.Controllers
 {
@@ -21,6 +23,7 @@ namespace RentMate.Api.Controllers
         private readonly IOrderRepositoty _orderRepository;
         private readonly IWalletRepository _walletRepository;
         private readonly IWalletTransactionRepository _transactionRepository;
+        private readonly IPreorderRepository _preorderRepository;
         private readonly IUnitOfWork _unitOfWork;
 
         public VNPayOrderController(
@@ -30,6 +33,7 @@ namespace RentMate.Api.Controllers
             IOrderRepositoty orderRepository,
             IWalletRepository walletRepository,
             IWalletTransactionRepository transactionRepository,
+            IPreorderRepository preorderRepository,
             IUnitOfWork unitOfWork)
         {
             _orderService = orderService;
@@ -38,6 +42,7 @@ namespace RentMate.Api.Controllers
             _orderRepository = orderRepository;
             _walletRepository = walletRepository;
             _transactionRepository = transactionRepository;
+            _preorderRepository = preorderRepository;
             _unitOfWork = unitOfWork;
         }
 
@@ -62,7 +67,7 @@ namespace RentMate.Api.Controllers
                 }
             }
 
-            var vnp_HashSecret = _configuration["VNPaySettings:VnPayHashSecret"] ?? "";
+            var vnp_HashSecret = _configuration["VNPaySettings:VnPayHashSecret"] ?? "HCNOCVAYFBXXIQETFNDMDEYRYYUWQCGM";
             var vnp_SecureHash = queryString["vnp_SecureHash"].ToString();
 
             bool isValidSignature = vnPayLibrary.ValidateSignature(vnp_SecureHash, vnp_HashSecret);
@@ -84,11 +89,53 @@ namespace RentMate.Api.Controllers
                         order.Status = OrderStatusEnum.Success;
                         _orderRepository.Update(order);
 
-                        var spec = new WalletByUserSpecification(order.UserId);
-                        var wallet = await _walletRepository.FristOrDefaultAsync(spec);
-                        if (wallet == null)
+                        // Xử lý nếu đây là đơn ĐẶT CỌC GIỮ PHÒNG (PREORDER)
+                        if (!string.IsNullOrEmpty(order.PaymentOrderId) && order.PaymentOrderId.StartsWith("PREORDER:"))
                         {
-                            wallet = new Wallet
+                            var preorderIdStr = order.PaymentOrderId.Substring("PREORDER:".Length);
+                            if (Guid.TryParse(preorderIdStr, out var preorderId))
+                            {
+                                var preorder = await _preorderRepository.GetByIdAsync(preorderId);
+                                if (preorder != null)
+                                {
+                                    preorder.PaymentStatus = PreorderPaymentEnum.PAID;
+                                    preorder.Status = PreorderStatusEnum.PENDING; // Chờ chủ trọ duyệt
+                                    preorder.UpdatedAt = DateTime.UtcNow;
+                                    _preorderRepository.Update(preorder);
+
+                                    // Ghi log giao dịch ví nếu có ví
+                                    var spec = new WalletByUserSpecification(order.UserId);
+                                    var wallet = await _walletRepository.FristOrDefaultAsync(spec);
+                                    if (wallet != null)
+                                    {
+                                        var tx = new WalletTransaction
+                                        {
+                                            Id = Guid.NewGuid(),
+                                            WalletId = wallet.Id,
+                                            TransactionType = TransactionTypeEnum.PREORDER,
+                                            Amount = vnp_Amount,
+                                            Status = TransactionStatusEnum.SUCCESS,
+                                            Description = $"Đặt cọc phòng qua VNPay (Đơn #{order.Id})",
+                                            CreatedAt = DateTime.UtcNow,
+                                            RefType = "PREORDER",
+                                            RefId = preorder.Id
+                                        };
+                                        await _transactionRepository.AddAsync(tx);
+                                    }
+
+                                    await _unitOfWork.SaveChangesAsync();
+                                }
+
+                                return Redirect($"http://localhost:5173/payment/payos-result?orderCode={order.Id}&status=success&preorderId={preorderId}&amount={vnp_Amount}");
+                            }
+                        }
+
+                        // Mặc định: Nạp tiền vào ví
+                        var walletSpec = new WalletByUserSpecification(order.UserId);
+                        var userWallet = await _walletRepository.FristOrDefaultAsync(walletSpec);
+                        if (userWallet == null)
+                        {
+                            userWallet = new Wallet
                             {
                                 Id = Guid.NewGuid(),
                                 UserId = order.UserId,
@@ -96,17 +143,17 @@ namespace RentMate.Api.Controllers
                                 CreatedAt = DateTime.UtcNow,
                                 UpdatedAt = DateTime.UtcNow,
                             };
-                            await _walletRepository.AddAsync(wallet);
+                            await _walletRepository.AddAsync(userWallet);
                         }
 
-                        wallet.Balance += vnp_Amount;
-                        wallet.UpdatedAt = DateTime.UtcNow;
-                        _walletRepository.Update(wallet);
+                        userWallet.Balance += vnp_Amount;
+                        userWallet.UpdatedAt = DateTime.UtcNow;
+                        _walletRepository.Update(userWallet);
 
-                        var tx = new WalletTransaction
+                        var depositTx = new WalletTransaction
                         {
                             Id = Guid.NewGuid(),
-                            WalletId = wallet.Id,
+                            WalletId = userWallet.Id,
                             TransactionType = TransactionTypeEnum.DEPOSIT,
                             Amount = vnp_Amount,
                             Status = TransactionStatusEnum.SUCCESS,
@@ -114,12 +161,28 @@ namespace RentMate.Api.Controllers
                             CreatedAt = DateTime.UtcNow,
                             RefType = "VNPAY",
                         };
-                        await _transactionRepository.AddAsync(tx);
+                        await _transactionRepository.AddAsync(depositTx);
                         await _unitOfWork.SaveChangesAsync();
+                    }
+                    else if (order != null && !string.IsNullOrEmpty(order.PaymentOrderId) && order.PaymentOrderId.StartsWith("PREORDER:"))
+                    {
+                        var preorderIdStr = order.PaymentOrderId.Substring("PREORDER:".Length);
+                        return Redirect($"http://localhost:5173/payment/payos-result?orderCode={order.Id}&status=success&preorderId={preorderIdStr}&amount={vnp_Amount}");
                     }
                 }
 
                 return Redirect($"http://localhost:5173/payment-success?orderId={vnp_TxnRef}&amount={vnp_Amount}&status=PAID");
+            }
+
+            // Xử lý trường hợp hủy hoặc thanh toán không thành công
+            if (int.TryParse(vnp_TxnRef, out int failOrderId))
+            {
+                var failOrder = await _orderRepository.GetByIdAsync(failOrderId);
+                if (failOrder != null && !string.IsNullOrEmpty(failOrder.PaymentOrderId) && failOrder.PaymentOrderId.StartsWith("PREORDER:"))
+                {
+                    var preorderIdStr = failOrder.PaymentOrderId.Substring("PREORDER:".Length);
+                    return Redirect($"http://localhost:5173/payment/payos-result?orderCode={failOrder.Id}&status=cancel&preorderId={preorderIdStr}");
+                }
             }
 
             return Redirect($"http://localhost:5173/payment-cancel?orderId={vnp_TxnRef}&code={vnp_ResponseCode}");

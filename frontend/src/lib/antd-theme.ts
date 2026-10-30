@@ -3,7 +3,7 @@ import type { ThemeConfig } from 'antd';
 // Antd tokens mirroring index.css (type 12/14/18/22/26, controls 24/32/40).
 export const RentMateTheme: ThemeConfig = {
   token: {
-    // @ts-expect-error antd v6 token
+    // antd token
 
     colorPrimary: '#1F3D99',
     colorSuccess: '#247B50',
@@ -20,6 +20,7 @@ export const RentMateTheme: ThemeConfig = {
     colorTextSecondary: '#5C5C66',
     colorTextTertiary: '#6B6B75',
     colorTextPlaceholder: '#6B6B75',
+    // @ts-expect-error antd token
     borderRadius: 6,
     borderRadiusLG: 8,
     borderRadiusSM: 4,

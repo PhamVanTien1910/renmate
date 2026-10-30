@@ -33,6 +33,10 @@ import {
   ShieldCheck,
   GraduationCap,
   Flame,
+  Wallet,
+  QrCode,
+  AlertCircle,
+  Plus,
   type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
@@ -44,32 +48,11 @@ import { useAuth } from '@/app/context/useAuth';
 import { useChatBox } from '@/app/context/useChatBox';
 import { RoomReviews } from './RoomReviews';
 import { ShareModal } from '@/app/components/ShareModal';
-import { createPreorderDepositPaymentRequest } from '@/lib/api';
+import { createPreorderDepositPaymentRequest, getMyWalletRequest } from '@/lib/api';
 import { T } from '@/app/components/T';
+import type { RoomDetailData } from '../types';
 
-export interface RoomDetailData {
-  id: string;
-  title: string;
-  description: string;
-  price: number;
-  area: number;
-  max_occupants: number;
-  roomType?: string;
-  status: 'available' | 'occupied' | 'maintenance' | 'nearly_available';
-  availableFrom?: string | null;
-  daysUntilAvailable?: number | null;
-  address: string;
-  images: string[];
-  amenities: string[];
-  rentalName: string;
-  landlord: {
-    id: string;
-    name: string;
-    phone: string;
-    email: string;
-    avatar: string;
-  };
-}
+export type { RoomDetailData };
 
 interface RoomDetailProps {
   room: RoomDetailData;
@@ -90,6 +73,10 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
   const [depositMonthsOption, setDepositMonthsOption] = useState('1');
   const [depositError, setDepositError] = useState('');
   const [redirectingToPayOS, setRedirectingToPayOS] = useState(false);
+  const [redirectingToVNPay, setRedirectingToVNPay] = useState(false);
+  const [walletBalance, setWalletBalance] = useState<number | null>(null);
+  const [loadingWallet, setLoadingWallet] = useState(false);
+  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<'WALLET' | 'VNPAY'>('WALLET');
   const [copied, setCopied] = useState(false);
   const [copiedAddress, setCopiedAddress] = useState(false);
   const [showFullGallery, setShowFullGallery] = useState(false);
@@ -187,12 +174,36 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
     setDepositMonthsOption('1');
     setDepositError('');
     setShowDepositModal(true);
+
+    // Tải số dư ví của người dùng để gợi ý phương thức phù hợp
+    setLoadingWallet(true);
+    getMyWalletRequest()
+      .then((res) => {
+        const bal = res.data?.balance ?? 0;
+        setWalletBalance(bal);
+        if (bal >= suggestedAmount) {
+          setSelectedPaymentMethod('WALLET');
+        } else {
+          setSelectedPaymentMethod('VNPAY');
+        }
+      })
+      .catch(() => {
+        setSelectedPaymentMethod('VNPAY');
+      })
+      .finally(() => {
+        setLoadingWallet(false);
+      });
   };
 
   const handleDepositNow = async () => {
     const numericAmount = Number(depositAmountInput);
     if (!Number.isFinite(numericAmount) || numericAmount < 1000) {
       setDepositError(t('roomDetail.depositMinError') || 'Số tiền đặt cọc tối thiểu là 1.000 VNĐ.');
+      return;
+    }
+
+    if (selectedPaymentMethod === 'WALLET' && walletBalance !== null && walletBalance < numericAmount) {
+      setDepositError(`Số dư ví không đủ (${walletBalance.toLocaleString('vi-VN')} ₫). Vui lòng chọn VNPay hoặc nạp thêm tiền vào ví.`);
       return;
     }
 
@@ -204,14 +215,22 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
         roomId: room.id,
         depositAmount: numericAmount,
         depositMonths: selectedDepositMonths,
+        paymentMethod: selectedPaymentMethod,
       });
 
-      const checkoutUrl = resp.data?.payment?.checkoutUrl;
-      if (checkoutUrl) {
-        setRedirectingToPayOS(true);
-        window.location.href = checkoutUrl;
+      if (selectedPaymentMethod === 'WALLET') {
+        message.success('Thanh toán đặt cọc từ ví RentMate thành công!');
+        setShowDepositModal(false);
+        const preorderId = resp.data?.preorderId;
+        navigate(`/payment/payos-result?preorderId=${preorderId}&status=success`);
       } else {
-        setDepositError(t('roomDetail.noCheckoutUrl') || 'Không tìm thấy đường link thanh toán PayOS.');
+        const checkoutUrl = resp.data?.payment?.checkoutUrl;
+        if (checkoutUrl) {
+          setRedirectingToVNPay(true);
+          window.location.href = checkoutUrl;
+        } else {
+          setDepositError('Không thể tạo liên kết thanh toán VNPay.');
+        }
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : (t('roomDetail.depositFailed') || 'Khởi tạo thanh toán đặt cọc thất bại.');
@@ -785,7 +804,7 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
           <section data-ui="dialog" className="relative w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xl z-10">
             <h3 className="text-lg font-bold text-slate-900 tracking-tight mb-1">{t('roomDetail.depositTitle') || 'Đặt cọc giữ phòng'}</h3>
             <p className="text-xs sm:text-sm text-slate-500 leading-relaxed mb-4">
-              {t('roomDetail.depositSubtitle') || 'Chọn số tháng cọc và xác nhận số tiền để chuyển hướng tới cổng PayOS an toàn.'}
+              Chọn mức cọc và phương thức thanh toán an toàn để giữ phòng ngay lập tức.
             </p>
 
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">{t('roomDetail.depositMonths') || 'Số tháng đặt cọc'}</label>
@@ -796,7 +815,8 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
                   type="button"
                   onClick={() => {
                     setDepositMonthsOption(choice.value);
-                    setDepositAmountInput(String(Math.max(1000, Math.round(room.price * Number(choice.value)))));
+                    const newAmt = Math.max(1000, Math.round(room.price * Number(choice.value)));
+                    setDepositAmountInput(String(newAmt));
                     if (depositError) setDepositError('');
                   }}
                   className={`h-8.5 rounded-xl border px-2 text-xs font-semibold transition-colors cursor-pointer active:scale-[0.98] ${depositMonthsOption === choice.value
@@ -830,9 +850,108 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
               </p>
             )}
 
+            {/* Phương thức thanh toán (Phương án 3: Cả Ví RentMate và VNPay) */}
+            <div className="mt-4">
+              <label className="block text-xs font-semibold text-slate-700 mb-2">Chọn phương thức thanh toán</label>
+              <div className="space-y-2">
+                {/* Tùy chọn 1: Ví RentMate */}
+                <div
+                  onClick={() => {
+                    if (!depositSubmitting) setSelectedPaymentMethod('WALLET');
+                  }}
+                  className={`relative flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer ${
+                    selectedPaymentMethod === 'WALLET'
+                      ? 'border-primary bg-blue-50/60 shadow-xs'
+                      : 'border-slate-200 bg-white hover:border-slate-300'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${
+                      selectedPaymentMethod === 'WALLET' ? 'bg-primary text-white' : 'bg-slate-100 text-slate-600'
+                    }`}>
+                      <Wallet className="w-4.5 h-4.5" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold text-slate-900">Ví RentMate</span>
+                        {walletBalance !== null && walletBalance >= Number(depositAmountInput || 0) && (
+                          <span className="text-[10px] font-semibold bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded">Khuyên dùng</span>
+                        )}
+                      </div>
+                      <div className="text-[11px] text-slate-500 mt-0.5 flex items-center gap-1.5">
+                        <span>Số dư hiện tại:</span>
+                        <span className="font-semibold text-slate-800 tabular-nums">
+                          {loadingWallet ? 'Đang tải...' : walletBalance !== null ? `${walletBalance.toLocaleString('vi-VN')} ₫` : '0 ₫'}
+                        </span>
+                        {walletBalance !== null && walletBalance < Number(depositAmountInput || 0) && (
+                          <span className="text-amber-600 font-medium">(Thiếu {(Number(depositAmountInput || 0) - walletBalance).toLocaleString('vi-VN')} ₫)</span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {walletBalance !== null && walletBalance < Number(depositAmountInput || 0) && (
+                      <Link
+                        to="/wallet"
+                        target="_blank"
+                        onClick={(e) => e.stopPropagation()}
+                        className="text-[11px] font-semibold text-primary hover:underline flex items-center gap-0.5 px-2 py-1 rounded bg-blue-50 border border-blue-200"
+                      >
+                        <Plus className="w-3 h-3" /> Nạp ví
+                      </Link>
+                    )}
+                    <div className={`w-4 h-4 rounded-full border flex items-center justify-center ${
+                      selectedPaymentMethod === 'WALLET' ? 'border-primary' : 'border-slate-300'
+                    }`}>
+                      {selectedPaymentMethod === 'WALLET' && (
+                        <div className="w-2 h-2 rounded-full bg-primary" />
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Tùy chọn 2: Cổng VNPay */}
+                <div
+                  onClick={() => {
+                    if (!depositSubmitting) setSelectedPaymentMethod('VNPAY');
+                  }}
+                  className={`relative flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer ${
+                    selectedPaymentMethod === 'VNPAY'
+                      ? 'border-primary bg-blue-50/60 shadow-xs'
+                      : 'border-slate-200 bg-white hover:border-slate-300'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${
+                      selectedPaymentMethod === 'VNPAY' ? 'bg-[#1F3D99] text-white' : 'bg-slate-100 text-slate-600'
+                    }`}>
+                      <QrCode className="w-4.5 h-4.5" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold text-slate-900">Cổng thanh toán VNPay</span>
+                        <span className="text-[10px] font-semibold bg-blue-100 text-[#1F3D99] px-1.5 py-0.5 rounded">Quét QR / ATM</span>
+                      </div>
+                      <div className="text-[11px] text-slate-500 mt-0.5">
+                        Quét mã QR qua mọi app ngân hàng hoặc ví VNPAY
+                      </div>
+                    </div>
+                  </div>
+                  <div className={`w-4 h-4 rounded-full border flex items-center justify-center ${
+                    selectedPaymentMethod === 'VNPAY' ? 'border-primary' : 'border-slate-300'
+                  }`}>
+                    {selectedPaymentMethod === 'VNPAY' && (
+                      <div className="w-2 h-2 rounded-full bg-primary" />
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+
             {depositError && (
-              <p className="mt-2 text-xs text-red-700 bg-red-50 p-2.5 rounded-lg border border-red-100">
-                {depositError}
+              <p className="mt-3 text-xs text-red-700 bg-red-50 p-2.5 rounded-lg border border-red-100 flex items-start gap-1.5">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" />
+                <span>{depositError}</span>
               </p>
             )}
 
@@ -851,17 +970,30 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
                 disabled={depositSubmitting}
                 className="h-9 px-4 rounded-xl bg-primary hover:bg-primary-hover text-xs font-semibold text-white transition-colors cursor-pointer disabled:opacity-60 active:scale-[0.98] shadow-sm"
               >
-                {depositSubmitting ? (t('common.loading') || 'Đang xử lý...') : (t('roomDetail.continuePayment') || 'Thanh toán ngay')}
+                {depositSubmitting
+                  ? (t('common.loading') || 'Đang xử lý...')
+                  : selectedPaymentMethod === 'WALLET'
+                    ? `Thanh toán bằng Ví (${Number(depositAmountInput || 0).toLocaleString('vi-VN')} ₫)`
+                    : `Chuyển tới VNPay (${Number(depositAmountInput || 0).toLocaleString('vi-VN')} ₫)`}
               </button>
             </div>
           </section>
         </div>
       )}
 
+      {redirectingToVNPay && (
+        <div className="fixed top-5 left-1/2 -translate-x-1/2 z-60">
+          <div className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-900 shadow-xl flex items-center gap-2">
+            <div className="w-2 h-2 rounded-full bg-[#1F3D99] animate-pulse" />
+            Đang chuyển hướng tới cổng thanh toán VNPay Sandbox...
+          </div>
+        </div>
+      )}
+
       {redirectingToPayOS && (
         <div className="fixed top-5 left-1/2 -translate-x-1/2 z-60">
           <div className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-900 shadow-xl">
-            {t('roomDetail.redirecting') || 'Đang chuyển hướng tới cổng thanh toán PayOS...'}
+            {t('roomDetail.redirecting') || 'Đang chuyển hướng tới cổng thanh toán...'}
           </div>
         </div>
       )}

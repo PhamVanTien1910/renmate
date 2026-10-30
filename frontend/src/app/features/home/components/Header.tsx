@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { LoginOutlined, HeartOutlined, LogoutOutlined, UserOutlined, MenuOutlined, MessageOutlined, WalletOutlined, EnvironmentOutlined, TeamOutlined, CheckOutlined } from '@ant-design/icons';
+import { LoginOutlined, HeartOutlined, LogoutOutlined, UserOutlined, MenuOutlined, MessageOutlined, WalletOutlined, EnvironmentOutlined, TeamOutlined, CheckOutlined, FileTextOutlined } from '@ant-design/icons';
 import { Globe, MessageSquare, Bell } from 'lucide-react';
 import { Button, Avatar, Dropdown, Drawer, Modal, Spin } from 'antd';
 import type { MenuProps } from 'antd';
@@ -259,6 +259,12 @@ export function Header({ onLogin, onRegister }: HeaderProps) {
                 </div>
             ),
             onClick: () => navigate('/favorites'),
+        },
+        {
+            key: 'bookings',
+            icon: <FileTextOutlined />,
+            label: <span className="font-medium text-sm">Phòng đã cọc & thuê</span>,
+            onClick: () => navigate('/profile?tab=bookings'),
         },
         ...(showConsumerWallet ? [{
             key: 'wallet',

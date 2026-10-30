@@ -604,6 +604,7 @@ export interface CreatePreorderDepositPaymentRequest {
     buyerName?: string;
     buyerEmail?: string;
     buyerPhone?: string;
+    paymentMethod?: 'WALLET' | 'VNPAY';
 }
 
 export interface CreatePreorderDepositPaymentResponse {
@@ -616,7 +617,7 @@ export interface CreatePreorderDepositPaymentResponse {
         depositPercent?: number;
         depositMonths?: number;
         payment: {
-            provider: 'PAYOS';
+            provider: 'PAYOS' | 'VNPAY' | 'WALLET';
             orderCode: string;
             checkoutUrl: string | null;
             qrCode: string | null;

@@ -216,7 +216,7 @@ export function WalletPage() {
                     const vnpayRes = await createVNPayPaymentUrl({
                         amount,
                         customer_name: user?.fullName || 'Khách hàng RentMate',
-                        customer_phone: user?.phoneNumber || '0901234567',
+                        customer_phone: user?.phone || '0901234567',
                         return_url: 'http://localhost:5283/vnpay/callback',
                     });
 
