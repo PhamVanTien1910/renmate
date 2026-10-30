@@ -1,0 +1,20 @@
+using RentMate.Domain.Entities;
+using RentMate.Domain.Enums;
+using System.Linq.Expressions;
+
+namespace RentMate.Domain.Specifications.Admin
+{
+    // Queue items assigned to any of the given moderators.
+    public class ModerationQueueAssignedToSpecification : Specification<ModerationQueue>
+    {
+        private readonly List<Guid> _moderatorIds;
+        public ModerationQueueAssignedToSpecification(IEnumerable<Guid> moderatorIds)
+        {
+            _moderatorIds = moderatorIds.ToList();
+        }
+        public override Expression<Func<ModerationQueue, bool>> ToExpression()
+        {
+            return q => q.AssignedTo != null && _moderatorIds.Contains(q.AssignedTo.Value);
+        }
+    }
+}

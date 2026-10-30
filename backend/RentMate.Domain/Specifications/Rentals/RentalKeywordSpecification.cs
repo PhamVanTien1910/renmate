@@ -1,0 +1,21 @@
+using RentMate.Domain.Entities;
+using System.Linq.Expressions;
+
+namespace RentMate.Domain.Specifications.Rentals
+{
+    // Matches title or address.
+    public class RentalKeywordSpecification : Specification<Rental>
+    {
+        private readonly string _keyword;
+
+        public RentalKeywordSpecification(string keyword)
+        {
+            _keyword = keyword.ToLower();
+        }
+
+        public override Expression<Func<Rental, bool>> ToExpression()
+        {
+            return rental => rental.Title.ToLower().Contains(_keyword) || rental.Location.Address.ToLower().Contains(_keyword);
+        }
+    }
+}

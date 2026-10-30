@@ -1,0 +1,14 @@
+using RentMate.Application.Dtos;
+
+namespace RentMate.Application.Services.Vip
+{
+    // Admin management of VIP packages and VIP purchases/refunds (role ADMIN).
+    public interface IAdminVipService
+    {
+        Task<ApiResponse<List<VipPackageDto>>> GetPackagesAsync(int page, int limit, string? status, string? targetRole, string? search);
+        Task<ApiResponse<VipPackageDto>> CreatePackageAsync(CreateVipPackageDto dto);
+        Task<ApiResponse<VipPackageDto>> UpdatePackageAsync(Guid packageId, UpdateVipPackageDto dto);
+        Task<ApiResponseWithSummary<List<AdminVipPurchaseDto>, AdminVipPurchasesSummaryDto>> GetPurchasesAsync(AdminVipPurchaseQuery query);
+        Task<ApiResponse<AdminVipPurchaseDto>> RefundPurchaseAsync(Guid orderId, RefundVipPurchaseDto dto);
+    }
+}

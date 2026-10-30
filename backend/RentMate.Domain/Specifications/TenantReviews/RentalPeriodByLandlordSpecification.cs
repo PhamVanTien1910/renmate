@@ -1,0 +1,21 @@
+using RentMate.Domain.Entities;
+using System.Linq.Expressions;
+
+namespace RentMate.Domain.Specifications.TenantReviews
+{
+    // Rental periods of rooms owned by a landlord.
+    public class RentalPeriodByLandlordSpecification : Specification<RoomRentalPeriod>
+    {
+        private readonly Guid _landlordId;
+
+        public RentalPeriodByLandlordSpecification(Guid landlordId)
+        {
+            _landlordId = landlordId;
+        }
+
+        public override Expression<Func<RoomRentalPeriod, bool>> ToExpression()
+        {
+            return period => period.Room.Rental.OwnerId == _landlordId;
+        }
+    }
+}

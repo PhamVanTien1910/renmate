@@ -1,0 +1,12 @@
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace RentMate.Application.Services.Storage
+{
+    public interface IFileStorageService
+    {
+        // Stores the stream under {folder}/{guid}{ext} and returns its public URL.
+        Task<string> UploadAsync(Stream content, long length, string fileName, string contentType, string folder, CancellationToken cancellationToken = default);
+    }
+}

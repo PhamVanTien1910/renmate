@@ -1,0 +1,40 @@
+using RentMate.Application.Dtos;
+using RentMate.Application.Services.Payments;
+
+namespace RentMate.Application.Services.Payments
+{
+    // Mock PayOS: links go straight to the frontend success page. Swap in a real provider via DI.
+    public class MockPayOsPaymentLinkProvider : IPaymentLinkProvider
+    {
+        private const string Provider = "PAYOS";
+        private const string ResultPageUrl = "http://localhost:5173/payment-result";
+        private const string MockQrCode = "https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=PAYOS_MOCK_QR";
+
+        public PaymentLinkDataDto CreatePreorderPayment(Guid preorderId, bool includeQrCode = true)
+        {
+            var orderCode = NewOrderCode();
+            return new PaymentLinkDataDto
+            {
+                Provider = Provider,
+                OrderCode = orderCode,
+                CheckoutUrl = $"{ResultPageUrl}?orderCode={orderCode}&status=success&preorderId={preorderId}",
+                QrCode = includeQrCode ? MockQrCode : null,
+                Status = "PENDING"
+            };
+        }
+
+        public PaymentLinkDataDto CreateWalletDepositPayment()
+        {
+            var orderCode = NewOrderCode();
+            return new PaymentLinkDataDto
+            {
+                Provider = Provider,
+                OrderCode = orderCode,
+                CheckoutUrl = $"{ResultPageUrl}?orderCode={orderCode}&status=success",
+                Status = "PAID"
+            };
+        }
+
+        private static string NewOrderCode() => DateTime.UtcNow.Ticks.ToString()[^8..];
+    }
+}

@@ -1,0 +1,21 @@
+using RentMate.Domain.Entities;
+using System.Linq.Expressions;
+
+namespace RentMate.Domain.Specifications.Roommates
+{
+    // Interests of any of the given users.
+    public class UserInterestByUsersSpecification : Specification<UserInterest>
+    {
+        private readonly List<Guid> _userIds;
+
+        public UserInterestByUsersSpecification(IEnumerable<Guid> userIds)
+        {
+            _userIds = userIds.Distinct().ToList();
+        }
+
+        public override Expression<Func<UserInterest, bool>> ToExpression()
+        {
+            return userInterest => _userIds.Contains(userInterest.UserId);
+        }
+    }
+}
