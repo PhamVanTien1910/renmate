@@ -105,6 +105,7 @@ namespace RentMate.Application.Services.Roommates
             var matchStatusByUser = await LoadMatchStatusesAsync(userId);
             candidates = candidates
                 .Where(u => matchStatusByUser.GetValueOrDefault(u.Id) != MatchStatusEnum.BLOCKED.ToString())
+                .Where(u => u.Preference?.RoomType == RoomTypeEnum.SHARED)
                 .ToList();
 
             var profiles = await LoadProfileExtrasAsync(candidates);
@@ -166,6 +167,9 @@ namespace RentMate.Application.Services.Roommates
                 page: 1,
                 size: MaxSearchCandidates);
 
+            candidates = candidates
+                .Where(u => u.Preference?.RoomType == RoomTypeEnum.SHARED)
+                .ToList();
             var profiles = await LoadProfileExtrasAsync(candidates);
             var normalizedQuery = Normalize(text);
             var criteria = SearchCriteria.Where(c => c.Matches(normalizedQuery)).ToList();
@@ -318,6 +322,7 @@ namespace RentMate.Application.Services.Roommates
                 ProfileIncludes());
 
             var topUsers = users
+                .Where(u => u.Preference?.RoomType == RoomTypeEnum.SHARED)
                 .OrderByDescending(u => activity[u.Id].TotalScore)
                 .ThenByDescending(u => activity[u.Id].Preorders)
                 .Take(limit)

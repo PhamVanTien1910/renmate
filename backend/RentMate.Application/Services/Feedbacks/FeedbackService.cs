@@ -133,7 +133,7 @@ namespace RentMate.Application.Services.Feedbacks
 
             var userId = _currentUserService.GetEffectiveUserId();
             var result = await _feedbackRepository.GetPagedWithUserAsync(
-                new FeedbackByRoomSpecification(roomId).And(new FeedbackVisibleToUserSpecification(userId)),
+                new FeedbackByRoomSpecification(roomId),
                 page,
                 limit);
 

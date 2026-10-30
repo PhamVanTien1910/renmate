@@ -1,135 +1,124 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { MapPin, X } from 'lucide-react';
+import {
+    Search,
+    Filter,
+    ChevronRight,
+    ChevronLeft,
+    Calendar,
+    MapPin,
+    User,
+    Clock,
+    ExternalLink,
+    FileText,
+    Home,
+    ShieldCheck,
+    X,
+    Check,
+    Image as ImageIcon,
+    AlertTriangle,
+} from 'lucide-react';
 import { useAuth } from '@/app/context/useAuth';
 import { listRentalModerationItems, moderateRental } from '../shared/moderator-storage';
 import { useModeratorFeedback } from '../shared/feedback-context';
 import type { ModerationDecision, RentalDocument, RentalModerationItem } from '../shared/types';
-import { Select } from '@/app/components/Select';
+import { CustomDropdown } from '@/app/components/CustomDropdown';
 
-const moderationBadgeClass: Record<ModerationDecision, string> = {
-    pending_review: 'bg-amber-50 text-amber-800',
-    approved: 'bg-emerald-50 text-emerald-800',
-    rejected: 'bg-red-50 text-red-800',
-};
-
-const moderationLabel: Record<ModerationDecision, string> = {
-    pending_review: 'Chờ duyệt',
-    approved: 'Đã duyệt',
-    rejected: 'Từ chối',
-};
-
-const statusClassName: Record<string, string> = {
-    AVAILABLE: 'bg-emerald-50 text-emerald-800',
-    UNAVAILABLE: 'bg-muted text-muted-foreground',
-    HIDDEN: 'bg-amber-50 text-amber-800',
-    VIOLATE: 'bg-red-50 text-red-800',
-    PENDING: 'bg-amber-50 text-amber-800',
-    SUSPEND: 'bg-red-50 text-red-800',
-};
-
-const statusLabel: Record<string, string> = {
-    AVAILABLE: 'Đang hiển thị',
-    UNAVAILABLE: 'Hết phòng',
-    HIDDEN: 'Đang ẩn',
-    VIOLATE: 'Vi phạm',
-    PENDING: 'Chờ duyệt',
-    SUSPEND: 'Tạm ngưng',
-};
+const SYSTEM_BLUE = '#1F3D99';
 
 function formatDateTime(dateString?: string) {
     if (!dateString) return '—';
-    return new Date(dateString).toLocaleString('vi-VN', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-    });
+    const d = new Date(dateString);
+    if (isNaN(d.getTime())) return dateString;
+    const time = d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false });
+    const date = d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    return `${time} ${date}`;
 }
 
-const DOCUMENT_TYPE_LABELS: Record<string, string> = {
-    CCCD: 'Căn cước công dân',
-    SO_DO: 'Sổ đỏ / GCN quyền sử dụng đất',
-    GPKD: 'Giấy phép kinh doanh',
-    HOP_DONG: 'Hợp đồng thuê nhà',
-    OTHER: 'Giấy tờ khác',
+const statusBadgeMap: Record<string, { label: string; className: string }> = {
+    AVAILABLE: { label: 'Đang hiển thị', className: 'bg-emerald-50 text-emerald-600 border border-emerald-200/60' },
+    PENDING: { label: 'Chờ duyệt', className: 'bg-amber-50 text-amber-600 border border-amber-200/60' },
+    VIOLATE: { label: 'Vi phạm', className: 'bg-rose-50 text-rose-600 border border-rose-200/60' },
+    HIDDEN: { label: 'Đang ẩn', className: 'bg-slate-50 text-slate-600 border border-slate-200/60' },
+    UNAVAILABLE: { label: 'Hết phòng', className: 'bg-slate-50 text-slate-600 border border-slate-200/60' },
 };
 
-const DOCUMENT_STATUS_LABELS: Record<string, { label: string; className: string }> = {
-    PENDING: { label: 'Chờ xác minh', className: 'bg-amber-50 text-amber-800' },
-    VERIFIED: { label: 'Đã xác minh', className: 'bg-emerald-50 text-emerald-800' },
-    REJECTED: { label: 'Từ chối', className: 'bg-red-50 text-red-800' },
+const moderationBadgeMap: Record<ModerationDecision, { label: string; className: string }> = {
+    approved: { label: 'Đã duyệt', className: 'bg-emerald-50 text-emerald-600' },
+    pending_review: { label: 'Chờ duyệt', className: 'bg-amber-50 text-amber-600' },
+    rejected: { label: 'Từ chối', className: 'bg-rose-50 text-rose-600' },
 };
 
-function groupDocumentsByType(documents: RentalDocument[]): Record<string, RentalDocument[]> {
-    const grouped: Record<string, RentalDocument[]> = {};
-    for (const doc of documents) {
-        if (!grouped[doc.documentType]) grouped[doc.documentType] = [];
-        grouped[doc.documentType].push(doc);
-    }
-    return grouped;
-}
-
-const DEFAULT_THUMB =
-    '/placeholder-room.svg';
+type TabType = 'overview' | 'media' | 'map';
 
 export function ModerateRentalListPage() {
     const { toast, confirm } = useModeratorFeedback();
     const { user } = useAuth();
-    const [searchParams, setSearchParams] = useSearchParams();
+    const [searchParams] = useSearchParams();
     const highlightId = searchParams.get('highlight');
-    const highlightApplied = useRef(false);
 
     const [items, setItems] = useState<RentalModerationItem[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [keyword, setKeyword] = useState('');
-    const [statusFilter, setStatusFilter] = useState<'all' | ModerationDecision>('all');
-    const [selectedId, setSelectedId] = useState<string>(highlightId ?? '');
+    const [statusFilter, setStatusFilter] = useState<'all' | 'pending_review' | 'approved' | 'rejected'>('all');
+    const [sortOption, setSortOption] = useState('newest');
+    const [dateOption, setDateOption] = useState('all');
+    const [selectedId, setSelectedId] = useState<string>('');
+    const [activeTab, setActiveTab] = useState<TabType>('overview');
+    const [activeImageIdx, setActiveImageIdx] = useState(0);
     const [note, setNote] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const [activeImageIdx, setActiveImageIdx] = useState(0);
+    const [pageSize, setPageSize] = useState('10');
+    const [currentPage, setCurrentPage] = useState(1);
     const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
 
     const loadData = async () => {
         setIsLoading(true);
-        const data = await listRentalModerationItems();
-        setItems(data);
-        setSelectedId((current) => current || data[0]?.rental_id || '');
-        setIsLoading(false);
+        try {
+            const data = await listRentalModerationItems();
+            setItems(data || []);
+            if (data && data.length > 0) {
+                setSelectedId((prev) =>
+                    prev && data.some((i) => i.rental_id === prev)
+                        ? prev
+                        : highlightId || data[0].rental_id
+                );
+            } else {
+                setSelectedId('');
+            }
+        } catch (err) {
+            console.error('Failed to load rentals from database:', err);
+            setItems([]);
+            setSelectedId('');
+        } finally {
+            setIsLoading(false);
+        }
     };
 
     useEffect(() => {
         void loadData();
     }, []);
 
-    // Auto-select highlighted item from queue navigation
-    useEffect(() => {
-        if (highlightId && !highlightApplied.current && items.length > 0) {
-            const exists = items.some((item) => item.rental_id === highlightId);
-            if (exists) {
-                setSelectedId(highlightId);
-                setStatusFilter('all');
-            }
-            highlightApplied.current = true;
-            setSearchParams({}, { replace: true });
-        }
-    }, [items, highlightId, setSearchParams]);
-
+    // Filter items
     const filteredItems = useMemo(() => {
-        const normalized = keyword.trim().toLowerCase();
+        const query = keyword.trim().toLowerCase();
         return items.filter((item) => {
-            const matchesKeyword =
-                normalized.length === 0 ||
-                item.title.toLowerCase().includes(normalized) ||
-                item.address.toLowerCase().includes(normalized) ||
-                item.city.toLowerCase().includes(normalized) ||
-                item.district.toLowerCase().includes(normalized);
-            const matchesStatus = statusFilter === 'all' || item.moderation_status === statusFilter;
-            return matchesKeyword && matchesStatus;
+            const matchesQuery =
+                !query ||
+                item.title.toLowerCase().includes(query) ||
+                item.address.toLowerCase().includes(query) ||
+                item.district.toLowerCase().includes(query) ||
+                item.city.toLowerCase().includes(query) ||
+                (item.user_id && item.user_id.toLowerCase().includes(query));
+
+            const matchesStatus =
+                statusFilter === 'all' || item.moderation_status === statusFilter;
+
+            return matchesQuery && matchesStatus;
         });
     }, [items, keyword, statusFilter]);
 
+    // Keep active selection in sync
     useEffect(() => {
         if (filteredItems.length === 0) {
             setSelectedId('');
@@ -141,41 +130,86 @@ export function ModerateRentalListPage() {
         }
     }, [filteredItems, selectedId]);
 
-    const selectedItem = filteredItems.find((item) => item.rental_id === selectedId) ?? null;
-
-    // Reset active image when selection changes
+    // Reset image index when selection changes
     useEffect(() => {
         setActiveImageIdx(0);
+        setNote('');
     }, [selectedId]);
+
+    const selectedItem = useMemo(() => {
+        return items.find((item) => item.rental_id === selectedId) || null;
+    }, [items, selectedId]);
+
+    const selectedImages = selectedItem?.images || [];
+
+    // Dynamic counts for tabs computed from real database data
+    const counts = useMemo(() => {
+        const total = items.length;
+        const pending = items.filter((i) => i.moderation_status === 'pending_review').length;
+        const approved = items.filter((i) => i.moderation_status === 'approved').length;
+        const rejected = items.filter((i) => i.moderation_status === 'rejected').length;
+        return { total, pending, approved, rejected };
+    }, [items]);
 
     const handleDecision = async (decision: 'approved' | 'rejected') => {
         if (!selectedItem) return;
         const approve = decision === 'approved';
         const wasApproved = selectedItem.moderation_status === 'approved';
+
         const ok = await confirm({
             title: approve
-                ? (selectedItem.moderation_status === 'rejected' ? 'Duyệt lại khu trọ này?' : 'Duyệt khu trọ này?')
-                : (selectedItem.moderation_status === 'approved' ? 'Gỡ duyệt khu trọ này?' : 'Từ chối khu trọ này?'),
+                ? selectedItem.moderation_status === 'rejected'
+                    ? 'Duyệt lại khu trọ này?'
+                    : 'Duyệt khu trọ này?'
+                : selectedItem.moderation_status === 'approved'
+                ? 'Gỡ duyệt khu trọ này?'
+                : 'Từ chối khu trọ này?',
             description: approve
-                ? `"${selectedItem.title}" sẽ được duyệt và hiển thị công khai.`
-                : `"${selectedItem.title}" sẽ bị từ chối và chủ nhà sẽ nhận được thông báo.`,
+                ? `"${selectedItem.title}" sẽ được phê duyệt và hiển thị công khai trên hệ thống.`
+                : `"${selectedItem.title}" sẽ bị từ chối và chủ nhà sẽ nhận được thông báo kiểm duyệt.`,
             confirmLabel: approve
-                ? (selectedItem.moderation_status === 'rejected' ? 'Duyệt lại' : 'Duyệt')
-                : (selectedItem.moderation_status === 'approved' ? 'Gỡ duyệt' : 'Từ chối'),
+                ? selectedItem.moderation_status === 'rejected'
+                    ? 'Duyệt lại'
+                    : 'Duyệt khu trọ'
+                : selectedItem.moderation_status === 'approved'
+                ? 'Gỡ duyệt'
+                : 'Từ chối',
             danger: !approve,
         });
+
         if (!ok) return;
+
         setIsSubmitting(true);
         try {
             await moderateRental({
                 rental_id: selectedItem.rental_id,
                 decision,
                 moderator_id: user?.id || '',
-                note,
+                note: note.trim() || undefined,
             });
+
+            // Optimistic update
+            setItems((prev) =>
+                prev.map((item) =>
+                    item.rental_id === selectedItem.rental_id
+                        ? {
+                              ...item,
+                              moderation_status: decision,
+                              listing_status: approve ? 'AVAILABLE' : 'VIOLATE',
+                          }
+                        : item
+                )
+            );
+
             setNote('');
-            await loadData();
-            toast(approve ? 'Đã duyệt khu trọ' : (wasApproved ? 'Đã gỡ duyệt khu trọ' : 'Đã từ chối khu trọ'), 'success');
+            toast(
+                approve
+                    ? 'Đã duyệt khu trọ thành công'
+                    : wasApproved
+                    ? 'Đã gỡ duyệt khu trọ'
+                    : 'Đã từ chối khu trọ',
+                'success'
+            );
         } catch (err) {
             toast(err instanceof Error ? err.message : 'Thao tác thất bại', 'error');
         } finally {
@@ -183,377 +217,713 @@ export function ModerateRentalListPage() {
         }
     };
 
-    const selectedImages = selectedItem?.images ?? [];
+    // Pagination calculations
+    const pSize = parseInt(pageSize, 10) || 10;
+    const totalPages = Math.max(1, Math.ceil(filteredItems.length / pSize));
+    const paginatedItems = useMemo(() => {
+        const start = (currentPage - 1) * pSize;
+        return filteredItems.slice(start, start + pSize);
+    }, [filteredItems, currentPage, pSize]);
 
     return (
-        <section className="w-full space-y-6.5">
-            <header>
-                <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-[1.375rem]">Duyệt khu trọ</h1>
-                <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
-                    Xem xét và duyệt các khu trọ trước khi công khai.
+        <section className="space-y-4">
+            {/* Page Header */}
+            <div>
+                <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 m-0">
+                    Duyệt khu trọ
+                </h1>
+                <p className="text-xs sm:text-sm text-slate-500 mt-1 m-0">
+                    Kiểm tra và phê duyệt các khu trọ mới hoặc cập nhật từ chủ trọ trước khi hiển thị công khai.
                 </p>
-            </header>
-
-            <div className="-mt-2.5 flex flex-wrap items-center gap-2.5">
-                <input
-                    value={keyword}
-                    onChange={(event) => setKeyword(event.target.value)}
-                    placeholder="Tìm theo tiêu đề, thành phố, quận, địa chỉ…"
-                    className="h-8 w-full rounded-md border border-input bg-card px-2.5 text-sm outline-none focus:border-primary sm:w-80"
-                />
-                <Select
-                    value={statusFilter}
-                    onChange={(event) => setStatusFilter(event.target.value as 'all' | ModerationDecision)}
-                    size="sm"
-                >
-                    <option value="all">Tất cả trạng thái</option>
-                    <option value="pending_review">Chờ duyệt</option>
-                    <option value="approved">Đã duyệt</option>
-                    <option value="rejected">Từ chối</option>
-                </Select>
             </div>
 
-            {isLoading ? (
-                <div className="rounded-lg border border-border bg-card px-4 py-6.5 text-sm text-muted-foreground">
-                    Đang tải danh sách khu trọ…
-                </div>
-            ) : (
-                <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.618fr)]">
-                    {/* ─── Left: Rental list ─── */}
-                    <div className="max-h-[calc(100vh-180px)] overflow-y-auto rounded-lg border border-border bg-card p-1.5">
-                        {filteredItems.length === 0 ? (
-                            <p className="px-2.5 py-4 text-sm text-muted-foreground">Không tìm thấy khu trọ nào.</p>
+            {/* Main 2-column Layout */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                {/* ══════════════════════════════════════════════════════════════
+                    LEFT COLUMN: Rental List Panel (5 cols)
+                   ══════════════════════════════════════════════════════════════ */}
+                <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-100 shadow-2xs overflow-hidden flex flex-col">
+                    {/* Search Bar */}
+                    <div className="p-3.5 border-b border-slate-100 flex items-center gap-2">
+                        <div className="relative flex-1">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+                            <input
+                                type="text"
+                                value={keyword}
+                                onChange={(e) => {
+                                    setKeyword(e.target.value);
+                                    setCurrentPage(1);
+                                }}
+                                placeholder="Tìm theo tiêu đề, thành phố, quận, địa chỉ, chủ trọ..."
+                                className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-slate-50/80 hover:bg-slate-50 focus:bg-white rounded-xl border border-transparent focus:border-[#1F3D99] transition-all outline-none text-slate-800 placeholder:text-slate-400"
+                            />
+                        </div>
+                        <button
+                            type="button"
+                            className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                            aria-label="Lọc nâng cao"
+                        >
+                            <Filter size={17} />
+                        </button>
+                    </div>
+
+                    {/* Status Filter Tabs */}
+                    <div className="px-3.5 pt-3 pb-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                        {[
+                            { key: 'all', label: 'Tất cả', count: counts.total },
+                            { key: 'pending_review', label: 'Chờ duyệt', count: counts.pending },
+                            { key: 'approved', label: 'Đã duyệt', count: counts.approved },
+                            { key: 'rejected', label: 'Từ chối', count: counts.rejected },
+                        ].map((tab) => {
+                            const active = statusFilter === tab.key;
+                            return (
+                                <button
+                                    key={tab.key}
+                                    type="button"
+                                    onClick={() => {
+                                        setStatusFilter(tab.key as any);
+                                        setCurrentPage(1);
+                                    }}
+                                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+                                        active
+                                            ? 'bg-blue-50 text-[#1F3D99] border border-[#1F3D99]/20 shadow-2xs'
+                                            : 'bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-100'
+                                    }`}
+                                >
+                                    {tab.label} ({tab.count})
+                                </button>
+                            );
+                        })}
+                    </div>
+
+                    {/* Sort & Date Filters */}
+                    <div className="px-3.5 pb-3 flex items-center gap-2">
+                        <div className="w-40">
+                            <CustomDropdown
+                                value={sortOption}
+                                onChange={setSortOption}
+                                options={[
+                                    { value: 'newest', label: 'Sắp xếp: Mới nhất' },
+                                    { value: 'oldest', label: 'Sắp xếp: Cũ nhất' },
+                                ]}
+                            />
+                        </div>
+                        <div className="flex-1">
+                            <CustomDropdown
+                                value={dateOption}
+                                onChange={setDateOption}
+                                options={[
+                                    { value: 'all', label: 'Ngày tạo: Tất cả thời gian' },
+                                    { value: 'today', label: 'Ngày tạo: Hôm nay' },
+                                    { value: 'this_week', label: 'Ngày tạo: Tuần này' },
+                                    { value: 'this_month', label: 'Ngày tạo: Tháng này' },
+                                ]}
+                            />
+                        </div>
+                    </div>
+
+                    {/* Rental Cards List */}
+                    <div className="divide-y divide-slate-100 max-h-[640px] overflow-y-auto">
+                        {isLoading ? (
+                            <div className="p-8 text-center text-slate-400 text-xs">Đang tải danh sách khu trọ từ hệ thống...</div>
+                        ) : filteredItems.length === 0 ? (
+                            <div className="py-16 px-4 text-center text-slate-500">
+                                <Home className="w-10 h-10 mx-auto text-slate-300 mb-2" />
+                                <p className="text-sm font-semibold text-slate-700">Không có khu trọ nào</p>
+                                <p className="text-xs text-slate-400 mt-1">Không tìm thấy dữ liệu phù hợp với bộ lọc hiện tại.</p>
+                            </div>
                         ) : (
-                            <ul className="space-y-0.5">
-                                {filteredItems.map((item) => (
-                                    <li key={item.rental_id}>
-                                        <button
-                                            type="button"
-                                            onClick={() => setSelectedId(item.rental_id)}
-                                            className={`w-full rounded-md px-2.5 py-2.5 text-left transition-colors ${selectedId === item.rental_id ? 'bg-primary-soft' : 'hover:bg-background'}`}
-                                        >
-                                            <div className="flex items-center justify-between gap-2">
-                                                <p className="truncate text-sm font-medium text-foreground">{item.title}</p>
+                            paginatedItems.map((item) => {
+                                const isSelected = item.rental_id === selectedId;
+                                const thumb =
+                                    item.images && item.images.length > 0
+                                        ? item.images[0]
+                                        : '/placeholder-room.svg';
+
+                                return (
+                                    <div
+                                        key={item.rental_id}
+                                        onClick={() => setSelectedId(item.rental_id)}
+                                        className={`p-3.5 flex items-start gap-3 cursor-pointer transition-all ${
+                                            isSelected
+                                                ? 'bg-blue-50/70 border-l-4 border-l-[#1F3D99]'
+                                                : 'hover:bg-slate-50/70 border-l-4 border-l-transparent'
+                                        }`}
+                                    >
+                                        <div className="w-16 h-16 rounded-xl overflow-hidden shrink-0 bg-slate-100 border border-slate-100">
+                                            <img
+                                                src={thumb}
+                                                alt={item.title}
+                                                crossOrigin="anonymous"
+                                                className="w-full h-full object-cover"
+                                                onError={(e) => {
+                                                    (e.currentTarget as HTMLImageElement).src = '/placeholder-room.svg';
+                                                }}
+                                            />
+                                        </div>
+
+                                        <div className="min-w-0 flex-1">
+                                            <div className="flex items-start justify-between gap-1.5">
+                                                <h4 className="text-xs sm:text-sm font-bold text-slate-900 truncate leading-snug">
+                                                    {item.title}
+                                                </h4>
                                                 <span
-                                                    className={`flex-none whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${moderationBadgeClass[item.moderation_status]}`}
+                                                    className={`text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${
+                                                        moderationBadgeMap[item.moderation_status]?.className ||
+                                                        'bg-slate-100 text-slate-700'
+                                                    }`}
                                                 >
-                                                    {moderationLabel[item.moderation_status]}
+                                                    {moderationBadgeMap[item.moderation_status]?.label}
                                                 </span>
                                             </div>
-                                            <p className="mt-0.5 truncate text-sm text-muted-foreground">
-                                                {item.address}, {item.district}, {item.city}
-                                            </p>
-                                            <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
-                                                Ngày tạo: {formatDateTime(item.created_at)}
-                                            </p>
-                                        </button>
-                                    </li>
-                                ))}
-                            </ul>
+
+                                            <div className="flex items-center gap-1 text-[11px] text-slate-500 mt-1 truncate">
+                                                <MapPin size={12} className="shrink-0 text-slate-400" />
+                                                <span className="truncate">
+                                                    {item.address || `${item.district}, ${item.city}`}
+                                                </span>
+                                            </div>
+
+                                            <div className="flex items-center gap-3 text-[11px] text-slate-400 mt-1">
+                                                <span className="flex items-center gap-1 truncate text-slate-600 font-medium">
+                                                    <User size={12} className="shrink-0 text-slate-400" />
+                                                    {item.user_id}
+                                                </span>
+                                                <span className="flex items-center gap-1 shrink-0">
+                                                    <Clock size={12} className="shrink-0" />
+                                                    {formatDateTime(item.created_at)}
+                                                </span>
+                                            </div>
+                                        </div>
+
+                                        <ChevronRight size={16} className="text-slate-300 shrink-0 self-center" />
+                                    </div>
+                                );
+                            })
                         )}
                     </div>
 
-                    {/* ─── Right: Detail panel ─── */}
-                    <div className="max-h-[calc(100vh-180px)] overflow-y-auto rounded-lg border border-border bg-card">
-                        {!selectedItem ? (
-                            <p className="px-4 py-6.5 text-sm text-muted-foreground">Chọn một khu trọ để xem chi tiết.</p>
-                        ) : (
-                            <div>
-                                {/* ── Image gallery ── */}
-                                <div className="bg-background">
-                                    {selectedImages.length > 0 ? (
-                                        <div>
-                                            <img
-                                                src={selectedImages[activeImageIdx] || selectedImages[0]}
-                                                alt={selectedItem.title}
-                                                crossOrigin="anonymous"
-                                                className="aspect-[16/10] max-h-72 w-full object-cover"
-                                            />
-                                            {selectedImages.length > 1 && (
-                                                <div className="flex gap-1.5 overflow-x-auto border-b border-border p-2.5">
-                                                    {selectedImages.map((url, i) => (
-                                                        <button
-                                                            key={url}
-                                                            type="button"
-                                                            onClick={() => setActiveImageIdx(i)}
-                                                            className={`h-10 w-[3.25rem] flex-shrink-0 overflow-hidden rounded-md border-2 transition-colors ${i === activeImageIdx ? 'border-primary' : 'border-transparent hover:border-input'}`}
-                                                        >
-                                                            <img
-                                                                src={url}
-                                                                alt={`Ảnh ${i + 1}`}
-                                                                crossOrigin="anonymous"
-                                                                className="h-full w-full object-cover"
-                                                            />
-                                                        </button>
-                                                    ))}
-                                                </div>
-                                            )}
-                                        </div>
-                                    ) : (
-                                        <img
-                                            src={DEFAULT_THUMB}
-                                            alt={selectedItem.title}
-                                            crossOrigin="anonymous"
-                                            className="aspect-[16/10] max-h-72 w-full object-cover"
-                                        />
+                    {/* Pagination Footer */}
+                    <div className="p-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 bg-slate-50/50">
+                        <div className="flex items-center gap-1.5">
+                            <span>Hiển thị</span>
+                            <div className="w-24">
+                                <CustomDropdown
+                                    value={pageSize}
+                                    onChange={(v) => {
+                                        setPageSize(v);
+                                        setCurrentPage(1);
+                                    }}
+                                    options={[
+                                        { value: '5', label: '5 / trang' },
+                                        { value: '10', label: '10 / trang' },
+                                        { value: '20', label: '20 / trang' },
+                                    ]}
+                                />
+                            </div>
+                        </div>
+
+                        <div className="flex items-center gap-1">
+                            <button
+                                type="button"
+                                disabled={currentPage <= 1}
+                                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                                className="w-7 h-7 rounded-lg border border-slate-200 flex items-center justify-center hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                                aria-label="Trang trước"
+                            >
+                                <ChevronLeft size={14} />
+                            </button>
+                            {Array.from({ length: totalPages }, (_, i) => i + 1)
+                                .slice(0, 5)
+                                .map((page) => (
+                                    <button
+                                        key={page}
+                                        type="button"
+                                        onClick={() => setCurrentPage(page)}
+                                        className={`w-7 h-7 rounded-lg text-xs font-semibold transition-colors ${
+                                            currentPage === page
+                                                ? 'bg-[#1F3D99] text-white shadow-2xs'
+                                                : 'border border-slate-200 text-slate-700 hover:bg-slate-100'
+                                        }`}
+                                    >
+                                        {page}
+                                    </button>
+                                ))}
+                            <button
+                                type="button"
+                                disabled={currentPage >= totalPages}
+                                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                                className="w-7 h-7 rounded-lg border border-slate-200 flex items-center justify-center hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                                aria-label="Trang kế tiếp"
+                            >
+                                <ChevronRight size={14} />
+                            </button>
+                        </div>
+
+                        <span className="font-medium text-slate-600">Tổng {filteredItems.length} khu trọ</span>
+                    </div>
+                </div>
+
+                {/* ══════════════════════════════════════════════════════════════
+                    RIGHT COLUMN: Rental Detail & Moderation Action (7 cols)
+                   ══════════════════════════════════════════════════════════════ */}
+                <div className="lg:col-span-7 space-y-4">
+                    {!selectedItem ? (
+                        <div className="bg-white rounded-2xl border border-slate-100 p-12 text-center text-slate-400 shadow-2xs min-h-[450px] flex flex-col items-center justify-center">
+                            <Home className="w-14 h-14 text-slate-200 mb-3" />
+                            <p className="text-sm font-medium text-slate-600">Vui lòng chọn một khu trọ từ danh sách để xem chi tiết</p>
+                        </div>
+                    ) : (
+                        <div className="bg-white rounded-2xl border border-slate-100 shadow-2xs overflow-hidden p-5 space-y-5">
+                            {/* Hero Gallery Section */}
+                            <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+                                {/* Main Image (9 cols) */}
+                                <div className="md:col-span-9 relative rounded-2xl overflow-hidden aspect-[16/10] bg-slate-100 shadow-2xs group">
+                                    <img
+                                        src={selectedImages[activeImageIdx] || selectedImages[0] || '/placeholder-room.svg'}
+                                        alt={selectedItem.title}
+                                        crossOrigin="anonymous"
+                                        className="w-full h-full object-cover"
+                                        onError={(e) => {
+                                            (e.currentTarget as HTMLImageElement).src = '/placeholder-room.svg';
+                                        }}
+                                    />
+                                    {selectedImages.length > 1 && (
+                                        <>
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setActiveImageIdx((prev) =>
+                                                        prev > 0 ? prev - 1 : selectedImages.length - 1
+                                                    )
+                                                }
+                                                className="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 text-slate-700 shadow-md flex items-center justify-center hover:bg-white transition-all cursor-pointer"
+                                                aria-label="Ảnh trước"
+                                            >
+                                                <ChevronLeft size={18} />
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setActiveImageIdx((prev) =>
+                                                        prev < selectedImages.length - 1 ? prev + 1 : 0
+                                                    )
+                                                }
+                                                className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 text-slate-700 shadow-md flex items-center justify-center hover:bg-white transition-all cursor-pointer"
+                                                aria-label="Ảnh kế tiếp"
+                                            >
+                                                <ChevronRight size={18} />
+                                            </button>
+                                        </>
                                     )}
                                 </div>
 
-                                <div className="space-y-6.5 p-5">
-                                    {/* ── Header ── */}
-                                    <header>
-                                        <div className="flex flex-wrap items-center gap-2.5">
-                                            <h2 className="text-lg font-semibold text-foreground">{selectedItem.title}</h2>
-                                            <span
-                                                className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${statusClassName[selectedItem.listing_status] ?? 'bg-muted text-muted-foreground'
+                                {/* Thumbnails Stack + Link Button (3 cols) */}
+                                <div className="md:col-span-3 flex flex-col justify-between gap-2">
+                                    <div className="space-y-2">
+                                        {selectedImages.length > 0 ? (
+                                            selectedImages.slice(0, 2).map((img, idx) => (
+                                                <div
+                                                    key={idx}
+                                                    onClick={() => setActiveImageIdx(idx)}
+                                                    className={`rounded-xl overflow-hidden aspect-[16/10] bg-slate-100 cursor-pointer border-2 transition-all ${
+                                                        activeImageIdx === idx
+                                                            ? 'border-[#1F3D99] shadow-2xs'
+                                                            : 'border-transparent hover:border-slate-300'
                                                     }`}
+                                                >
+                                                    <img
+                                                        src={img}
+                                                        alt="Thumbnail"
+                                                        crossOrigin="anonymous"
+                                                        className="w-full h-full object-cover"
+                                                        onError={(e) => {
+                                                            (e.currentTarget as HTMLImageElement).src = '/placeholder-room.svg';
+                                                        }}
+                                                    />
+                                                </div>
+                                            ))
+                                        ) : (
+                                            <div className="rounded-xl overflow-hidden aspect-[16/10] bg-slate-100 flex items-center justify-center text-slate-400 text-xs">
+                                                Không có ảnh phụ
+                                            </div>
+                                        )}
+
+                                        {selectedImages.length > 2 && (
+                                            <div
+                                                onClick={() => setActiveTab('media')}
+                                                className="relative rounded-xl overflow-hidden aspect-[16/10] bg-slate-800 cursor-pointer group"
                                             >
-                                                {statusLabel[selectedItem.listing_status] ?? selectedItem.listing_status}
-                                            </span>
+                                                <img
+                                                    src={selectedImages[2]}
+                                                    alt="More"
+                                                    crossOrigin="anonymous"
+                                                    className="w-full h-full object-cover opacity-50 group-hover:opacity-40 transition-opacity"
+                                                    onError={(e) => {
+                                                        (e.currentTarget as HTMLImageElement).src = '/placeholder-room.svg';
+                                                    }}
+                                                />
+                                                <div className="absolute inset-0 flex items-center justify-center text-white font-bold text-sm tracking-wide">
+                                                    + {selectedImages.length - 2} ảnh
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    <a
+                                        href={`/rentals/${selectedItem.rental_id}`}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="w-full flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 transition-colors shadow-2xs"
+                                    >
+                                        Xem trên trang chủ <ExternalLink size={13} />
+                                    </a>
+                                </div>
+                            </div>
+
+                            {/* Rental Title & Status Badge */}
+                            <div>
+                                <div className="flex flex-wrap items-center gap-2.5">
+                                    <h2 className="text-lg sm:text-xl font-bold text-slate-900 m-0">
+                                        {selectedItem.title}
+                                    </h2>
+                                    <span
+                                        className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${
+                                            statusBadgeMap[selectedItem.listing_status]?.className ||
+                                            'bg-slate-100 text-slate-700'
+                                        }`}
+                                    >
+                                        {statusBadgeMap[selectedItem.listing_status]?.label || selectedItem.listing_status}
+                                    </span>
+                                </div>
+                                <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-1.5">
+                                    <MapPin size={14} className="shrink-0 text-slate-400" />
+                                    <span>
+                                        {selectedItem.address
+                                            ? `${selectedItem.address}, ${selectedItem.district}, ${selectedItem.city}`
+                                            : `${selectedItem.district}, ${selectedItem.city}`}
+                                    </span>
+                                </div>
+                            </div>
+
+                            {/* Detail Tabs Navigation (Removed history tab) */}
+                            <div className="border-b border-slate-100 flex items-center gap-6">
+                                {[
+                                    { id: 'overview', label: 'Thông tin chung' },
+                                    { id: 'media', label: 'Ảnh & Tiện ích' },
+                                    { id: 'map', label: 'Vị trí trên bản đồ' },
+                                ].map((tab) => {
+                                    const isActive = activeTab === tab.id;
+                                    return (
+                                        <button
+                                            key={tab.id}
+                                            type="button"
+                                            onClick={() => setActiveTab(tab.id as any)}
+                                            className={`pb-2.5 text-xs sm:text-sm font-semibold transition-all relative cursor-pointer ${
+                                                isActive
+                                                    ? 'text-[#1F3D99]'
+                                                    : 'text-slate-500 hover:text-slate-800'
+                                            }`}
+                                        >
+                                            {tab.label}
+                                            {isActive && (
+                                                <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#1F3D99] rounded-full" />
+                                            )}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+
+                            {/* Tab Content: Thông tin chung */}
+                            {activeTab === 'overview' && (
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    {/* Card 1: Mô tả */}
+                                    <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-xs">
+                                        <div className="flex items-center gap-2 mb-2.5">
+                                            <div className="w-6 h-6 rounded-lg bg-blue-50 text-[#1F3D99] flex items-center justify-center">
+                                                <FileText size={14} />
+                                            </div>
+                                            <h3 className="font-semibold text-xs sm:text-sm text-slate-800 m-0">
+                                                Mô tả
+                                            </h3>
                                         </div>
-                                        <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
-                                            <MapPin className="mr-1 inline h-3.5 w-3.5 align-[-2px]" />
-                                            {selectedItem.address}, {selectedItem.district}, {selectedItem.city}
+                                        <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-line m-0">
+                                            {selectedItem.description || 'Chủ trọ chưa cập nhật mô tả chi tiết cho khu trọ này.'}
                                         </p>
-                                    </header>
+                                    </div>
 
-                                    {/* ── Description ── */}
-                                    {selectedItem.description && (
-                                        <section>
-                                            <h3 className="mb-2 text-sm font-medium text-muted-foreground">Mô tả</h3>
-                                            <p className="whitespace-pre-line text-sm leading-relaxed text-foreground">
-                                                {selectedItem.description}
-                                            </p>
-                                        </section>
-                                    )}
-
-                                    {/* ── Rental info grid ── */}
-                                    <section>
-                                        <h3 className="mb-2 text-sm font-medium text-muted-foreground">Thông tin khu trọ</h3>
-                                        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border text-sm">
-                                            <div className="bg-card px-3 py-2.5">
-                                                <dt className="text-xs text-muted-foreground">Mã khu trọ</dt>
-                                                <dd className="mt-0.5 break-all font-mono text-xs text-foreground">
+                                    {/* Card 2: Thông tin khu trọ */}
+                                    <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-xs">
+                                        <div className="flex items-center gap-2 mb-2.5">
+                                            <div className="w-6 h-6 rounded-lg bg-blue-50 text-[#1F3D99] flex items-center justify-center">
+                                                <Home size={14} />
+                                            </div>
+                                            <h3 className="font-semibold text-xs sm:text-sm text-slate-800 m-0">
+                                                Thông tin khu trọ
+                                            </h3>
+                                        </div>
+                                        <div className="divide-y divide-slate-100 text-xs">
+                                            <div className="py-2 flex items-center justify-between">
+                                                <span className="text-slate-500">Mã khu trọ</span>
+                                                <span className="font-mono text-slate-800 text-[11px] truncate max-w-[200px]">
                                                     {selectedItem.rental_id}
-                                                </dd>
+                                                </span>
                                             </div>
-                                            <div className="bg-card px-3 py-2.5">
-                                                <dt className="text-xs text-muted-foreground">Ngày tạo</dt>
-                                                <dd className="mt-0.5 font-medium text-foreground tabular-nums">
+                                            <div className="py-2 flex items-center justify-between">
+                                                <span className="text-slate-500">Ngày tạo</span>
+                                                <span className="text-slate-800 font-medium">
                                                     {formatDateTime(selectedItem.created_at)}
-                                                </dd>
+                                                </span>
                                             </div>
-                                            <div className="bg-card px-3 py-2.5">
-                                                <dt className="text-xs text-muted-foreground">Số phòng</dt>
-                                                <dd className="mt-0.5 font-medium text-foreground tabular-nums">
-                                                    {selectedItem.rooms_count ?? 0}
-                                                </dd>
+                                            <div className="py-2 flex items-center justify-between">
+                                                <span className="text-slate-500">Số phòng</span>
+                                                <span className="text-slate-800 font-medium">
+                                                    {selectedItem.rooms_count ?? 1}
+                                                </span>
                                             </div>
-                                            <div className="bg-card px-3 py-2.5">
-                                                <dt className="text-xs text-muted-foreground">Số ảnh</dt>
-                                                <dd className="mt-0.5 font-medium text-foreground tabular-nums">
+                                            <div className="py-2 flex items-center justify-between">
+                                                <span className="text-slate-500">Số ảnh</span>
+                                                <span className="text-slate-800 font-medium">
                                                     {selectedImages.length}
-                                                </dd>
+                                                </span>
                                             </div>
-                                        </dl>
-                                    </section>
+                                        </div>
+                                    </div>
 
-                                    {/* ── Owner info ── */}
-                                    <section>
-                                        <h3 className="mb-2 text-sm font-medium text-muted-foreground">Thông tin chủ trọ</h3>
-                                        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border text-sm">
-                                            <div className="bg-card px-3 py-2.5">
-                                                <dt className="text-xs text-muted-foreground">Họ tên</dt>
-                                                <dd className="mt-0.5 font-medium text-foreground tabular-nums">
+                                    {/* Card 3: Thông tin chủ trọ */}
+                                    <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-xs">
+                                        <div className="flex items-center gap-2 mb-2.5">
+                                            <div className="w-6 h-6 rounded-lg bg-blue-50 text-[#1F3D99] flex items-center justify-center">
+                                                <User size={14} />
+                                            </div>
+                                            <h3 className="font-semibold text-xs sm:text-sm text-slate-800 m-0">
+                                                Thông tin chủ trọ
+                                            </h3>
+                                        </div>
+                                        <div className="divide-y divide-slate-100 text-xs">
+                                            <div className="py-2 flex items-center justify-between">
+                                                <span className="text-slate-500">Họ tên</span>
+                                                <span className="text-slate-800 font-medium">
                                                     {selectedItem.user_id}
-                                                </dd>
+                                                </span>
                                             </div>
-                                            {selectedItem.owner_email && (
-                                                <div className="bg-card px-3 py-2.5">
-                                                    <dt className="text-xs text-muted-foreground">Email</dt>
-                                                    <dd className="mt-0.5 break-all font-medium text-foreground">
-                                                        {selectedItem.owner_email}
-                                                    </dd>
-                                                </div>
-                                            )}
-                                            {selectedItem.owner_phone && (
-                                                <div className="bg-card px-3 py-2.5">
-                                                    <dt className="text-xs text-muted-foreground">Số điện thoại</dt>
-                                                    <dd className="mt-0.5 font-medium text-foreground tabular-nums">
-                                                        {selectedItem.owner_phone}
-                                                    </dd>
-                                                </div>
-                                            )}
-                                        </dl>
-                                    </section>
+                                            <div className="py-2 flex items-center justify-between">
+                                                <span className="text-slate-500">Email</span>
+                                                <span className="text-slate-800 font-medium">
+                                                    {selectedItem.owner_email || '—'}
+                                                </span>
+                                            </div>
+                                            <div className="py-2 flex items-center justify-between">
+                                                <span className="text-slate-500">Số điện thoại</span>
+                                                <span className="text-slate-800 font-medium">
+                                                    {selectedItem.owner_phone || '—'}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
 
-                                    {/* ── Verification documents ── */}
-                                    {selectedItem.documents && selectedItem.documents.length > 0 && (
-                                        <section>
-                                            <div>
-                                                <h3 className="text-sm font-medium text-muted-foreground">Giấy tờ xác minh</h3>
-                                                <p className="mb-2.5 text-xs text-muted-foreground">
-                                                    Chủ trọ cung cấp để xác minh quyền sở hữu hợp pháp.
-                                                </p>
-                                                <div className="grid gap-2.5 md:grid-cols-2">
-                                                    {Object.entries(groupDocumentsByType(selectedItem.documents)).map(
-                                                        ([type, docs]) => (
-                                                            <div
-                                                                key={type}
-                                                                className="rounded-lg border border-border bg-card p-3"
-                                                            >
-                                                                <div className="flex items-center justify-between mb-2">
-                                                                    <p className="text-sm font-medium text-foreground">
-                                                                        {DOCUMENT_TYPE_LABELS[type] ?? type}
-                                                                    </p>
-                                                                    <span className="text-xs text-muted-foreground">
-                                                                        {docs.length} ảnh
-                                                                    </span>
-                                                                </div>
-                                                                <div className="flex flex-wrap gap-2">
-                                                                    {docs.map((doc) => (
-                                                                        <div key={doc.id} className="w-20">
-                                                                            <button
-                                                                                type="button"
-                                                                                onClick={() =>
-                                                                                    setLightboxUrl(doc.imageUrl)
-                                                                                }
-                                                                                className="block h-[3.75rem] w-20 overflow-hidden rounded-md border border-border transition-colors hover:border-input"
-                                                                            >
-                                                                                <img
-                                                                                    src={doc.imageUrl}
-                                                                                    alt={
-                                                                                        DOCUMENT_TYPE_LABELS[
-                                                                                        doc.documentType
-                                                                                        ] ?? doc.documentType
-                                                                                    }
-                                                                                    crossOrigin="anonymous"
-                                                                                    className="h-full w-full object-cover"
-                                                                                />
-                                                                            </button>
-                                                                            <span
-                                                                                className={`mt-1 inline-block whitespace-nowrap rounded-full px-1.5 py-0.5 text-xs font-medium ${DOCUMENT_STATUS_LABELS[doc.status]?.className ?? 'bg-muted text-muted-foreground'}`}
-                                                                            >
-                                                                                {DOCUMENT_STATUS_LABELS[doc.status]
-                                                                                    ?.label ?? doc.status}
-                                                                            </span>
-                                                                        </div>
-                                                                    ))}
-                                                                </div>
-                                                                {docs.some((d) => d.note) && (
-                                                                    <div className="mt-2 space-y-1">
-                                                                        {docs
-                                                                            .filter((d) => d.note)
-                                                                            .map((d) => (
-                                                                                <p
-                                                                                    key={d.id}
-                                                                                    className="text-xs text-muted-foreground"
-                                                                                >
-                                                                                    Ghi chú: {d.note}
-                                                                                </p>
-                                                                            ))}
-                                                                    </div>
-                                                                )}
+                                    {/* Card 4: Giấy tờ xác minh */}
+                                    <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-xs">
+                                        <div className="flex items-center gap-2 mb-2.5">
+                                            <div className="w-6 h-6 rounded-lg bg-blue-50 text-[#1F3D99] flex items-center justify-center">
+                                                <ShieldCheck size={14} />
+                                            </div>
+                                            <h3 className="font-semibold text-xs sm:text-sm text-slate-800 m-0">
+                                                Giấy tờ xác minh
+                                            </h3>
+                                        </div>
+                                        {selectedItem.documents && selectedItem.documents.length > 0 ? (
+                                            <div className="space-y-2 mt-2">
+                                                {selectedItem.documents.map((doc, idx) => (
+                                                    <div
+                                                        key={doc.id || idx}
+                                                        onClick={() => setLightboxUrl(doc.imageUrl)}
+                                                        className="p-2.5 rounded-xl border border-slate-100 hover:border-slate-200 bg-slate-50/50 flex items-center justify-between cursor-pointer transition-colors"
+                                                    >
+                                                        <div className="flex items-center gap-2 min-w-0">
+                                                            <FileText size={16} className="text-[#1F3D99] shrink-0" />
+                                                            <div className="min-w-0">
+                                                                <p className="text-xs font-semibold text-slate-800 truncate m-0">
+                                                                    {doc.documentType}
+                                                                </p>
+                                                                <p className="text-[11px] text-slate-400 m-0 truncate">
+                                                                    Trạng thái: {doc.status}
+                                                                </p>
                                                             </div>
-                                                        )
-                                                    )}
-                                                </div>
+                                                        </div>
+                                                        <span className="text-[11px] text-[#1F3D99] font-medium shrink-0">
+                                                            Xem ảnh
+                                                        </span>
+                                                    </div>
+                                                ))}
                                             </div>
-                                        </section>
-                                    )}
-
-                                    {(!selectedItem.documents || selectedItem.documents.length === 0) && (
-                                        <section>
-                                            <div>
-                                                <h3 className="mb-2 text-sm font-medium text-muted-foreground">Giấy tờ xác minh</h3>
-                                                <p className="rounded-lg border border-dashed border-border px-3 py-2.5 text-sm text-muted-foreground">
+                                        ) : (
+                                            <div className="py-8 text-center text-slate-400">
+                                                <FileText className="w-8 h-8 mx-auto text-slate-300 mb-1.5" />
+                                                <p className="text-xs text-slate-500 m-0">
                                                     Chủ trọ chưa cung cấp giấy tờ xác minh cho khu trọ này.
                                                 </p>
                                             </div>
-                                        </section>
+                                        )}
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Tab Content: Ảnh & Tiện ích */}
+                            {activeTab === 'media' && (
+                                <div className="space-y-4">
+                                    <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-xs">
+                                        <h3 className="font-semibold text-sm text-slate-800 mb-3">
+                                            Tất cả hình ảnh khu trọ ({selectedImages.length})
+                                        </h3>
+                                        {selectedImages.length > 0 ? (
+                                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                                                {selectedImages.map((img, idx) => (
+                                                    <div
+                                                        key={idx}
+                                                        onClick={() => {
+                                                            setActiveImageIdx(idx);
+                                                            setLightboxUrl(img);
+                                                        }}
+                                                        className="rounded-xl overflow-hidden aspect-[4/3] bg-slate-100 cursor-pointer border hover:border-[#1F3D99] transition-all group"
+                                                    >
+                                                        <img
+                                                            src={img}
+                                                            alt={`Ảnh ${idx + 1}`}
+                                                            crossOrigin="anonymous"
+                                                            className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                                                            onError={(e) => {
+                                                                (e.currentTarget as HTMLImageElement).src = '/placeholder-room.svg';
+                                                            }}
+                                                        />
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        ) : (
+                                            <p className="text-xs text-slate-500">Chưa có hình ảnh nào được tải lên.</p>
+                                        )}
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Tab Content: Vị trí trên bản đồ */}
+                            {activeTab === 'map' && (
+                                <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-xs">
+                                    <h3 className="font-semibold text-sm text-slate-800 mb-2">Vị trí thực tế</h3>
+                                    <p className="text-xs text-slate-500 mb-3">
+                                        Địa chỉ: {selectedItem.address}, {selectedItem.district}, {selectedItem.city}
+                                    </p>
+                                    <div className="w-full h-64 rounded-xl overflow-hidden bg-slate-100 border border-slate-200">
+                                        <iframe
+                                            title="Bản đồ vị trí"
+                                            width="100%"
+                                            height="100%"
+                                            frameBorder="0"
+                                            src={`https://maps.google.com/maps?q=${encodeURIComponent(
+                                                `${selectedItem.address}, ${selectedItem.city}`
+                                            )}&output=embed`}
+                                        />
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* ─── Bottom Box: Quyết định kiểm duyệt ─── */}
+                            <div className="bg-slate-50/70 rounded-2xl border border-slate-100 p-4.5 mt-4 flex flex-col md:flex-row items-center justify-between gap-4">
+                                <div className="min-w-0 flex-1">
+                                    <div className="flex items-center gap-2">
+                                        <span className="font-bold text-sm text-slate-900">
+                                            Quyết định kiểm duyệt
+                                        </span>
+                                        <span
+                                            className={`px-2 py-0.5 rounded-full text-xs font-medium ${
+                                                moderationBadgeMap[selectedItem.moderation_status]?.className
+                                            }`}
+                                        >
+                                            {moderationBadgeMap[selectedItem.moderation_status]?.label}
+                                        </span>
+                                    </div>
+                                    <p className="text-xs text-slate-500 mt-1 m-0">
+                                        {selectedItem.moderation_status === 'approved'
+                                            ? 'Khu trọ này đã được phê duyệt và đang hiển thị công khai trên hệ thống.'
+                                            : selectedItem.moderation_status === 'rejected'
+                                            ? 'Khu trọ này đã bị từ chối và đang ẩn khỏi hệ thống.'
+                                            : 'Kiểm tra thông tin và hình ảnh trước khi công khai khu trọ.'}
+                                    </p>
+                                </div>
+
+                                <div className="w-full md:w-auto flex flex-col sm:flex-row items-center gap-2.5">
+                                    {selectedItem.moderation_status !== 'approved' && (
+                                        <input
+                                            type="text"
+                                            value={note}
+                                            onChange={(e) => setNote(e.target.value)}
+                                            placeholder="Ghi chú (không bắt buộc)..."
+                                            className="w-full sm:w-56 px-3 py-2 text-xs bg-white rounded-xl border border-slate-200 focus:border-[#1F3D99] outline-none text-slate-800 placeholder:text-slate-400"
+                                        />
                                     )}
 
-                                    {/* ── Moderation status ── */}
-                                    <section>
-                                        <h3 className="mb-2 text-sm font-medium text-muted-foreground">Trạng thái duyệt</h3>
-                                        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border text-sm">
-                                            <div className="bg-card px-3 py-2.5">
-                                                <dt className="text-xs text-muted-foreground">Trạng thái hiện tại</dt>
-                                                <dd className="mt-0.5">
-                                                    <span
-                                                        className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${moderationBadgeClass[selectedItem.moderation_status]}`}
-                                                    >
-                                                        {moderationLabel[selectedItem.moderation_status]}
-                                                    </span>
-                                                </dd>
-                                            </div>
-                                            <div className="bg-card px-3 py-2.5">
-                                                <dt className="text-xs text-muted-foreground">Duyệt lần cuối</dt>
-                                                <dd className="mt-0.5 font-medium text-foreground tabular-nums">
-                                                    {formatDateTime(selectedItem.last_moderated_at)}
-                                                </dd>
-                                            </div>
-                                        </dl>
-                                    </section>
-
-                                    {/* ── Last moderation note ── */}
-                                    {selectedItem.last_note && (
-                                        <div className="rounded-lg border border-border bg-background px-3 py-2.5">
-                                            <p className="text-xs text-muted-foreground">Ghi chú duyệt trước</p>
-                                            <p className="mt-1 text-sm text-foreground">{selectedItem.last_note}</p>
-                                        </div>
-                                    )}
-
-                                    {/* ── Moderator action ── */}
-                                    <section className="border-t border-border pt-4">
-                                        <h3 className="mb-2.5 text-sm font-medium text-muted-foreground">Quyết định</h3>
-
-                                        <div className="space-y-2.5">
-                                            <div>
-                                                <label className="mb-1.5 block text-sm text-foreground">
-                                                    Ghi chú
-                                                </label>
-                                                <textarea
-                                                    value={note}
-                                                    onChange={(event) => setNote(event.target.value)}
-                                                    rows={3}
-                                                    placeholder="Lý do duyệt hoặc từ chối (không bắt buộc)"
-                                                    className="w-full rounded-md border border-input bg-card px-2.5 py-1.5 text-sm outline-none focus:border-primary"
-                                                />
-                                            </div>
-
-                                            <div className="flex gap-2.5">
-                                                {selectedItem.moderation_status !== 'approved' && (
-                                                    <button
-                                                        type="button"
-                                                        disabled={isSubmitting}
-                                                        onClick={() => handleDecision('approved')}
-                                                        className="h-10 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-50"
-                                                    >
-                                                        {selectedItem.moderation_status === 'rejected' ? 'Duyệt lại' : 'Duyệt khu trọ'}
-                                                    </button>
-                                                )}
-                                                {selectedItem.moderation_status !== 'rejected' && (
-                                                    <button
-                                                        type="button"
-                                                        disabled={isSubmitting}
-                                                        onClick={() => handleDecision('rejected')}
-                                                        className="h-10 rounded-md border border-input bg-card px-4 text-sm font-medium text-red-700 transition-colors hover:bg-red-50 disabled:opacity-50"
-                                                    >
-                                                        {selectedItem.moderation_status === 'approved' ? 'Gỡ duyệt' : 'Từ chối'}
-                                                    </button>
-                                                )}
-                                            </div>
-                                        </div>
-                                    </section>
+                                    <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+                                        {selectedItem.moderation_status === 'approved' ? (
+                                            <>
+                                                <div className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-semibold border border-emerald-200">
+                                                    <Check size={14} />
+                                                    <span>Đã được duyệt</span>
+                                                </div>
+                                                <button
+                                                    type="button"
+                                                    disabled={isSubmitting}
+                                                    onClick={() => handleDecision('rejected')}
+                                                    className="px-4 py-2 rounded-xl text-xs font-semibold border border-rose-200 text-rose-600 hover:bg-rose-50 transition-colors disabled:opacity-50 cursor-pointer"
+                                                >
+                                                    ✕ Gỡ duyệt
+                                                </button>
+                                            </>
+                                        ) : selectedItem.moderation_status === 'rejected' ? (
+                                            <>
+                                                <div className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-50 text-rose-700 text-xs font-semibold border border-rose-200">
+                                                    <X size={14} />
+                                                    <span>Đã bị từ chối</span>
+                                                </div>
+                                                <button
+                                                    type="button"
+                                                    disabled={isSubmitting}
+                                                    onClick={() => handleDecision('approved')}
+                                                    className="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-[#1F3D99] hover:bg-[#18317a] transition-all shadow-xs disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
+                                                >
+                                                    <Check size={14} />
+                                                    <span>Duyệt lại</span>
+                                                </button>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <button
+                                                    type="button"
+                                                    disabled={isSubmitting}
+                                                    onClick={() => handleDecision('rejected')}
+                                                    className="px-4 py-2 rounded-xl text-xs font-semibold border border-rose-200 text-rose-600 hover:bg-rose-50 transition-colors disabled:opacity-50 cursor-pointer"
+                                                >
+                                                    ✕ Từ chối
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    disabled={isSubmitting}
+                                                    onClick={() => handleDecision('approved')}
+                                                    className="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-[#1F3D99] hover:bg-[#18317a] transition-all shadow-xs disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
+                                                >
+                                                    <Check size={14} />
+                                                    <span>Duyệt khu trọ</span>
+                                                </button>
+                                            </>
+                                        )}
+                                    </div>
                                 </div>
                             </div>
-                        )}
-                    </div>
+                        </div>
+                    )}
                 </div>
-            )}
+            </div>
 
-            {/* ── Lightbox overlay ── */}
+            {/* Lightbox Modal */}
             {lightboxUrl && (
                 <div
                     className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
@@ -562,17 +932,20 @@ export function ModerateRentalListPage() {
                     <div className="relative max-h-[90vh] max-w-[90vw]" onClick={(e) => e.stopPropagation()}>
                         <img
                             src={lightboxUrl}
-                            alt="Xem giấy tờ"
+                            alt="Phóng to ảnh"
                             crossOrigin="anonymous"
-                            className="max-h-[85vh] max-w-full rounded-lg object-contain"
+                            className="max-h-[85vh] max-w-full rounded-2xl object-contain shadow-2xl"
+                            onError={(e) => {
+                                (e.currentTarget as HTMLImageElement).src = '/placeholder-room.svg';
+                            }}
                         />
                         <button
                             type="button"
                             onClick={() => setLightboxUrl(null)}
                             aria-label="Đóng"
-                            className="absolute -right-3 -top-3 flex h-8 w-8 items-center justify-center rounded-full bg-card text-foreground shadow-xl transition-colors hover:bg-muted"
+                            className="absolute -right-3 -top-3 flex h-8 w-8 items-center justify-center rounded-full bg-white text-slate-800 shadow-xl hover:bg-slate-100 transition-colors cursor-pointer"
                         >
-                            <X className="h-4 w-4" />
+                            <X size={16} />
                         </button>
                     </div>
                 </div>

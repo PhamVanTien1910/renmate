@@ -40,5 +40,23 @@ namespace RentMate.Infrastructure.Repositories
                 .Include(r => r.Owner)
                 .FirstOrDefaultAsync(r => r.Id == rentalId);
         }
+        public Task<List<Rental>> GetByOwnerAsync(Guid ownerId)
+        {
+            return _dbSet
+                .AsNoTracking()
+                .Include(r => r.Location)
+                .Include(r => r.Images)
+                .Include(r => r.Rooms)
+                    .ThenInclude(rm => rm.Images)
+                .Include(r => r.Rooms)
+                    .ThenInclude(rm => rm.Amenities)
+                        .ThenInclude(ra => ra.Amenity)
+                .Include(r => r.Rooms)
+                    .ThenInclude(rm => rm.Feedbacks)
+                        .ThenInclude(f => f.User)
+                .Where(r => r.OwnerId == ownerId)
+                .OrderByDescending(r => r.CreatedAt)
+                .ToListAsync();
+        }
     }
 }

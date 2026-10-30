@@ -2,11 +2,13 @@ import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowUpDown, RotateCcw, Loader2 } from 'lucide-react';
+import { message } from 'antd';
 import type { Room, SortOption } from '../types';
 import { SORT_OPTIONS } from '../constants';
 import { sortRooms } from '../utils';
 import { SearchResultCard } from './SearchResultCard';
 import { useFavorites } from '@/app/context/useFavorites';
+import { useAuth } from '@/app/context/useAuth';
 import { Select } from '@/app/components/Select';
 
 interface SearchResultsProps {
@@ -20,12 +22,19 @@ interface SearchResultsProps {
 export function SearchResults({ results, isSearching, hasSearched, searchError = null, onReset }: SearchResultsProps) {
     const navigate = useNavigate();
     const { t } = useTranslation();
+    const { user, accessToken } = useAuth();
     const [sortBy, setSortBy] = useState<SortOption>('relevant');
     const { isFavorite, addFavorite, removeFavorite } = useFavorites();
 
     const sortedResults = useMemo(() => sortRooms(results, sortBy), [results, sortBy]);
 
     const toggleFavorite = (roomId: string) => {
+        if (!user || !accessToken) {
+            message.warning('Vui lòng đăng nhập để lưu tin yêu thích');
+            navigate('/login');
+            return;
+        }
+
         const room = results.find((r) => r.id === roomId);
         if (!room) return;
 

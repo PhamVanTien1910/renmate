@@ -41,7 +41,12 @@ namespace RentMate.Application.Services.Wallets
             var (wallet, _) = await GetOrCreateWalletAsync(userId);
             await _unitOfWork.SaveChangesAsync();
 
-            return ApiResponse<WalletSummaryDto>.Ok(wallet.ToWalletSummaryDto());
+            var summary = wallet.ToWalletSummaryDto();
+            var txs = await _transactionRepository.ToListAsync(new WalletTransactionByWalletSpecification(wallet.Id));
+            summary.TotalDeposited = txs.Where(t => t.TransactionType == TransactionTypeEnum.DEPOSIT && t.Status == TransactionStatusEnum.SUCCESS).Sum(t => t.Amount);
+            summary.TotalWithdrawn = Math.Abs(txs.Where(t => t.TransactionType == TransactionTypeEnum.WITHDRAW && (t.Status == TransactionStatusEnum.SUCCESS || t.Status == TransactionStatusEnum.PENDING)).Sum(t => t.Amount));
+
+            return ApiResponse<WalletSummaryDto>.Ok(summary);
         }
 
         public async Task<ApiResponse<List<WalletTransactionDto>>> GetWalletTransactionsAsync(int page, int limit, string? type)

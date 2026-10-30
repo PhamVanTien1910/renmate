@@ -1,7 +1,29 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { MapPin, Camera, SlidersHorizontal, List, LayoutGrid, Search, X } from 'lucide-react';
+import {
+    MapPin,
+    Camera,
+    SlidersHorizontal,
+    List,
+    LayoutGrid,
+    Search,
+    X,
+    Car,
+    Sun,
+    Wifi,
+    Armchair,
+    Waves,
+    WashingMachine,
+    Box,
+    Clock,
+    ShieldCheck,
+    Sparkles,
+    AirVent,
+    CheckCircle2,
+    ArrowRight,
+    MoreHorizontal,
+} from 'lucide-react';
 import { Header, Footer } from '@/app/features/home/components';
 import { RoomFavoriteButton } from '@/app/components/RoomFavoriteButton';
 import { ImageWithFallback } from '@/app/components/ImageWithFallback';
@@ -13,30 +35,39 @@ import './RoomsPage.css';
 
 const PAGE_SIZE = 10;
 
-const SORT_OPTIONS: { value: PublicRoomsSort; labelKey: string }[] = [
-    { value: 'newest', labelKey: 'rooms.sortNewest' },
-    { value: 'recommended', labelKey: 'rooms.sortRecommended' },
-    { value: 'price_asc', labelKey: 'rooms.sortPriceAsc' },
-    { value: 'price_desc', labelKey: 'rooms.sortPriceDesc' },
+const SORT_OPTIONS: { value: PublicRoomsSort; label: string }[] = [
+    { value: 'newest', label: 'Mới đăng' },
+    { value: 'recommended', label: 'Xem nhiều' },
+    { value: 'price_asc', label: 'Giá thấp → cao' },
+    { value: 'price_desc', label: 'Giá cao → thấp' },
 ];
 
-type PricePreset = { id: string; min?: number; max?: number; labelKey: string };
+type PricePreset = { id: string; min?: number; max?: number; label: string };
 type ViewMode = 'list' | 'grid';
 
 const PRICE_PRESETS: PricePreset[] = [
-    { id: 'any', labelKey: 'rooms.priceAny' },
-    { id: 'lt3m', max: 3_000_000, labelKey: 'rooms.priceUnder3m' },
-    { id: '3_7m', min: 3_000_000, max: 7_000_000, labelKey: 'rooms.price3to7m' },
-    { id: '7_15m', min: 7_000_000, max: 15_000_000, labelKey: 'rooms.price7to15m' },
-    { id: 'gt15m', min: 15_000_000, labelKey: 'rooms.priceOver15m' },
+    { id: 'any', label: 'Mọi mức giá' },
+    { id: 'lt3m', max: 3_000_000, label: 'Dưới 3 triệu' },
+    { id: '3_7m', min: 3_000_000, max: 7_000_000, label: '3 – 7 triệu' },
+    { id: '7_15m', min: 7_000_000, max: 15_000_000, label: '7 – 15 triệu' },
+    { id: 'gt15m', min: 15_000_000, label: 'Trên 15 triệu' },
 ];
 
-function formatPrice(price: number, tPerMillion: string, tPerDong: string): string {
+const DEFAULT_ROOM_TABS = [
+    { value: '', label: 'Tất cả' },
+    { value: 'private', label: 'Phòng riêng' },
+    { value: 'shared', label: 'Phòng ghép' },
+    { value: 'studio', label: 'Studio' },
+    { value: 'apartment', label: 'Căn hộ' },
+];
+
+function formatPrice(price: number): string {
+    if (!price || isNaN(price)) return 'Liên hệ';
     if (price >= 1_000_000) {
         const millions = price / 1_000_000;
-        return `${Number.isInteger(millions) ? millions : millions.toFixed(1)} ${tPerMillion}`;
+        return `${Number.isInteger(millions) ? millions : millions.toFixed(1)} triệu/tháng`;
     }
-    return `${price.toLocaleString('vi-VN')} ${tPerDong}`;
+    return `${price.toLocaleString('vi-VN')} đ/tháng`;
 }
 
 function parseSortParam(raw: string | null): PublicRoomsSort {
@@ -65,13 +96,48 @@ function presetForRange(min?: number, max?: number): PricePreset | null {
 function timeAgoLabel(dateStr: string, t: (k: string, o?: Record<string, number>) => string): string {
     const diff = Date.now() - new Date(dateStr).getTime();
     const mins = Math.floor(diff / 60000);
-    if (mins < 1) return t('rooms.timeJustNow');
-    if (mins < 60) return t('rooms.timeMinutesAgo', { count: mins });
+    if (mins < 1) return 'Vừa xong';
+    if (mins < 60) return `${mins} phút trước`;
     const hours = Math.floor(mins / 60);
-    if (hours < 24) return t('rooms.timeHoursAgo', { count: hours });
+    if (hours < 24) return `${hours} giờ trước`;
     const days = Math.floor(hours / 24);
-    if (days < 7) return t('rooms.timeDaysAgo', { count: days });
-    return new Date(dateStr).toLocaleDateString();
+    if (days < 7) return `${days} ngày trước`;
+    return new Date(dateStr).toLocaleDateString('vi-VN');
+}
+
+function getAmenityIcon(name: string) {
+    const lower = name.toLowerCase();
+    if (lower.includes('xe') || lower.includes('đỗ') || lower.includes('bãi') || lower.includes('tầng trệt')) {
+        return <Car size={13} className="shrink-0 text-slate-600" />;
+    }
+    if (lower.includes('ban công') || lower.includes('view') || lower.includes('sân') || lower.includes('cửa sổ')) {
+        return <Sun size={13} className="shrink-0 text-slate-600" />;
+    }
+    if (lower.includes('wifi') || lower.includes('mạng') || lower.includes('internet')) {
+        return <Wifi size={13} className="shrink-0 text-slate-600" />;
+    }
+    if (lower.includes('nội thất') || lower.includes('giường') || lower.includes('nệm') || lower.includes('ghế')) {
+        return <Armchair size={13} className="shrink-0 text-slate-600" />;
+    }
+    if (lower.includes('biển') || lower.includes('hồ') || lower.includes('sông')) {
+        return <Waves size={13} className="shrink-0 text-slate-600" />;
+    }
+    if (lower.includes('giặt') || lower.includes('máy giặt')) {
+        return <WashingMachine size={13} className="shrink-0 text-slate-600" />;
+    }
+    if (lower.includes('điều hòa') || lower.includes('máy lạnh') || lower.includes('quạt')) {
+        return <AirVent size={13} className="shrink-0 text-slate-600" />;
+    }
+    if (lower.includes('tủ') || lower.includes('đồ') || lower.includes('kệ')) {
+        return <Box size={13} className="shrink-0 text-slate-600" />;
+    }
+    if (lower.includes('giờ') || lower.includes('tự do') || lower.includes('24')) {
+        return <Clock size={13} className="shrink-0 text-slate-600" />;
+    }
+    if (lower.includes('an ninh') || lower.includes('bảo vệ') || lower.includes('camera')) {
+        return <ShieldCheck size={13} className="shrink-0 text-slate-600" />;
+    }
+    return <Sparkles size={13} className="shrink-0 text-slate-600" />;
 }
 
 export function RoomsPage() {
@@ -114,24 +180,30 @@ export function RoomsPage() {
         setPriceApplyError('');
     }
 
+    // Always ensure the 5 standard tabs: Tất cả, Phòng riêng, Phòng ghép, Studio, Căn hộ
     const typeTabs = useMemo(() => {
-        return [{ value: '', label: t('rooms.typeAll') }, ...roomTypeOptions];
-    }, [roomTypeOptions, t]);
+        if (!roomTypeOptions || roomTypeOptions.length === 0) {
+            return DEFAULT_ROOM_TABS;
+        }
+        const hasAll = roomTypeOptions.some((o) => o.value === '');
+        const list = hasAll ? roomTypeOptions : [{ value: '', label: 'Tất cả' }, ...roomTypeOptions];
+        return list;
+    }, [roomTypeOptions]);
 
     const priceDropdownOptions: DropdownOption[] = useMemo(() => [
         ...PRICE_PRESETS.map((p) => ({
             value: p.id,
-            label: p.id === 'any' ? t('rooms.priceAny') || 'Mọi mức giá' : t(p.labelKey),
+            label: p.label,
         })),
-        { value: 'custom', label: t('rooms.customPrice') || 'Tự nhập giá...' },
-    ], [t]);
+        { value: 'custom', label: 'Tự nhập giá...' },
+    ], []);
 
     const sortDropdownOptions: DropdownOption<PublicRoomsSort>[] = useMemo(() =>
         SORT_OPTIONS.map((opt) => ({
             value: opt.value,
-            label: t(opt.labelKey),
+            label: opt.label,
         })),
-    [t]);
+    []);
 
     useEffect(() => {
         setLoading(true);
@@ -211,7 +283,7 @@ export function RoomsPage() {
         const min = rawMin ? Number(rawMin) : undefined;
         const max = rawMax ? Number(rawMax) : undefined;
         if (min != null && max != null && min > max) {
-            setPriceApplyError('invalid');
+            setPriceApplyError('Giá tối thiểu không được lớn hơn giá tối đa.');
             return;
         }
         updateParams({
@@ -256,8 +328,6 @@ export function RoomsPage() {
     const activePreset = presetForRange(minPriceFromUrl, maxPriceFromUrl);
     const hasCustomPrice =
         (minPriceFromUrl != null || maxPriceFromUrl != null) && activePreset == null;
-    const activeTypeLabel =
-        typeTabs.find((tab) => tab.value === roomTypeFromUrl)?.label || t('rooms.typeAll');
     const hasActiveFilters =
         !!queryFromUrl ||
         !!roomTypeFromUrl ||
@@ -269,18 +339,19 @@ export function RoomsPage() {
         <div className="rooms-page">
             <Header onLogin={() => navigate('/login')} onRegister={() => navigate('/register')} />
 
-            <main className="max-w-7xl mx-auto px-4 sm:px-6.5">
+            <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+                {/* Page Title */}
                 <div className="rooms-title">
-                    <h1>{t('rooms.title')}</h1>
-                    <p>{t('rooms.subtitle')}</p>
+                    <h1>Tìm phòng trọ</h1>
+                    <p>Lọc theo loại phòng và giá; dùng tìm kiếm nâng cao khi cần khu vực, tiện nghi.</p>
                 </div>
 
-                {/* Compact Unified Search & Filter Card */}
+                {/* Search & Filter Card */}
                 <div className="rooms-filter-card">
-                    {/* Row 1: Search input bar */}
+                    {/* Row 1: Search Input */}
                     <form onSubmit={handleSearchSubmit} className="rooms-search-bar">
                         <div className="rooms-search-input-wrap">
-                            <Search className="w-4 h-4 text-muted-foreground shrink-0 mr-2" />
+                            <Search className="w-4 h-4 text-slate-400 shrink-0 mr-3" />
                             <input
                                 type="text"
                                 value={draftQuery}
@@ -292,10 +363,10 @@ export function RoomsPage() {
                                 <button
                                     type="button"
                                     onClick={handleClearQuery}
-                                    className="p-1 text-muted-foreground hover:text-foreground cursor-pointer"
+                                    className="p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
                                     title="Xóa từ khóa"
                                 >
-                                    <X className="w-3.5 h-3.5" />
+                                    <X className="w-4 h-4" />
                                 </button>
                             )}
                         </div>
@@ -304,24 +375,30 @@ export function RoomsPage() {
                         </button>
                     </form>
 
-                    {/* Row 2: Category pills + Price + Sort + Advanced Link */}
+                    {/* Row 2: Category Tabs & Controls */}
                     <div className="rooms-filter-row-compact">
+                        {/* Category Tabs */}
                         <div className="rooms-category-bar">
-                            {typeTabs.map((tab) => (
-                                <button
-                                    key={tab.value || 'all'}
-                                    type="button"
-                                    className={`rooms-cat-btn ${roomTypeFromUrl === tab.value ? 'active' : ''}`}
-                                    onClick={() => handleTypeChange(tab.value)}
-                                >
-                                    {tab.label}
-                                </button>
-                            ))}
+                            {typeTabs.map((tab) => {
+                                const isActive = (roomTypeFromUrl === tab.value) || (!roomTypeFromUrl && tab.value === '');
+                                return (
+                                    <button
+                                        key={tab.value || 'all'}
+                                        type="button"
+                                        className={`rooms-cat-btn ${isActive ? 'active' : ''}`}
+                                        onClick={() => handleTypeChange(tab.value)}
+                                    >
+                                        {tab.label}
+                                    </button>
+                                );
+                            })}
                         </div>
 
+                        {/* Controls: Price, Sort, Advanced */}
                         <div className="rooms-filter-controls">
                             {/* Price Selector */}
                             <CustomDropdown
+                                className="rooms-dropdown"
                                 value={
                                     hasCustomPrice
                                         ? 'custom'
@@ -341,6 +418,7 @@ export function RoomsPage() {
 
                             {/* Sort Selector */}
                             <CustomDropdown<PublicRoomsSort>
+                                className="rooms-dropdown"
                                 value={sortFromUrl}
                                 options={sortDropdownOptions}
                                 onChange={(val) => handleSortChange(val as PublicRoomsSort)}
@@ -354,14 +432,19 @@ export function RoomsPage() {
                                 onClick={() => navigate('/search')}
                                 title="Bộ lọc nâng cao"
                             >
-                                <SlidersHorizontal size={13} aria-hidden />
-                                <span className="hidden sm:inline">{t('rooms.advancedSearch')}</span>
+                                <SlidersHorizontal size={14} className="text-primary" aria-hidden />
+                                <span>Tìm kiếm nâng cao (khu vực, tiện nghi...)</span>
                             </button>
 
-                            {/* Reset Button */}
+                            {/* Reset Filters */}
                             {hasActiveFilters && (
-                                <button type="button" className="rooms-reset-filters" onClick={handleResetAllFilters}>
-                                    {t('rooms.resetAllFilters')}
+                                <button
+                                    type="button"
+                                    className="rooms-reset-filters"
+                                    onClick={handleResetAllFilters}
+                                    title="Đặt lại tất cả bộ lọc"
+                                >
+                                    Đặt lại
                                 </button>
                             )}
                         </div>
@@ -370,83 +453,74 @@ export function RoomsPage() {
                     {/* Inline Custom Price Row */}
                     {(showCustomPrice || hasCustomPrice) && (
                         <div className="rooms-custom-price-strip">
-                            <span className="rooms-custom-price-label">{t('rooms.customPrice')}:</span>
+                            <span className="rooms-custom-price-label">Khoảng giá tùy chọn:</span>
                             <div className="rooms-custom-price-inputs">
                                 <input
                                     type="text"
                                     inputMode="numeric"
                                     className="rooms-price-input"
-                                    placeholder={t('rooms.minPriceShort')}
+                                    placeholder="Từ (VNĐ)"
                                     value={draftMinPrice}
                                     onChange={(e) => setDraftMinPrice(e.target.value)}
-                                    aria-label={t('rooms.minPriceShort')}
                                 />
                                 <span className="rooms-price-input-sep">–</span>
                                 <input
                                     type="text"
                                     inputMode="numeric"
                                     className="rooms-price-input"
-                                    placeholder={t('rooms.maxPriceShort')}
+                                    placeholder="Đến (VNĐ)"
                                     value={draftMaxPrice}
                                     onChange={(e) => setDraftMaxPrice(e.target.value)}
-                                    aria-label={t('rooms.maxPriceShort')}
                                 />
                                 <button type="button" className="rooms-price-action-primary" onClick={handleApplyCustomPrice}>
-                                    {t('rooms.applyPrice')}
+                                    Áp dụng
                                 </button>
                                 <button type="button" className="rooms-price-action-secondary" onClick={handleClearPrice}>
-                                    {t('rooms.clearPrice')}
+                                    Xóa giá
                                 </button>
                             </div>
                             {priceApplyError && (
                                 <span className="rooms-price-error" role="alert">
-                                    {t('rooms.priceInvalidRange')}
+                                    {priceApplyError}
                                 </span>
                             )}
                         </div>
                     )}
                 </div>
 
-                {/* Stats row & view toggle */}
+                {/* Stats Row & View Toggle */}
                 <div className="rooms-stats">
-                    <span>
-                        {loading
-                            ? 'Đang tải danh sách...'
-                            : roomTypeFromUrl || queryFromUrl
-                                ? t('rooms.showingFiltered', {
-                                    total: pagination.total,
-                                    type: activeTypeLabel,
-                                })
-                                : t('rooms.showing', { total: pagination.total })}
+                    <span className="rooms-count-text">
+                        {loading ? 'Đang tải danh sách...' : `Hiện có ${pagination.total} phòng`}
                     </span>
                     <div className="rooms-stats-actions">
-                        <span>{t('rooms.page', { page: pagination.page, total: pagination.pages || 1 })}</span>
+                        <span className="rooms-page-indicator">
+                            Trang {pagination.page}/{pagination.pages || 1}
+                        </span>
                         <div className="rooms-view-toggle" role="group" aria-label="Kiểu hiển thị phòng">
                             <button
                                 type="button"
                                 className={`rooms-view-btn ${viewMode === 'list' ? 'active' : ''}`}
                                 onClick={() => setViewMode('list')}
                                 aria-label="Hiển thị dạng danh sách"
-                                aria-pressed={viewMode === 'list'}
                                 title="Dạng danh sách"
                             >
-                                <List size={16} aria-hidden />
+                                <List size={16} />
                             </button>
                             <button
                                 type="button"
                                 className={`rooms-view-btn ${viewMode === 'grid' ? 'active' : ''}`}
                                 onClick={() => setViewMode('grid')}
                                 aria-label="Hiển thị dạng lưới"
-                                aria-pressed={viewMode === 'grid'}
                                 title="Dạng lưới"
                             >
-                                <LayoutGrid size={16} aria-hidden />
+                                <LayoutGrid size={16} />
                             </button>
                         </div>
                     </div>
                 </div>
 
-                {/* Results list / grid */}
+                {/* Results List / Grid */}
                 <div className={`rooms-results rooms-results--${viewMode}`}>
                     {loading ? (
                         [...Array(6)].map((_, i) => (
@@ -462,13 +536,13 @@ export function RoomsPage() {
                         ))
                     ) : rooms.length === 0 ? (
                         <div className="rooms-empty">
-                            <p className="text-muted-foreground text-sm mb-0">{t('rooms.empty')}</p>
+                            <p className="text-slate-500 text-sm mb-1">Không tìm thấy phòng trọ nào phù hợp</p>
                             <button
                                 type="button"
-                                className="mt-2 text-xs font-medium text-primary hover:underline cursor-pointer"
-                                onClick={() => handleResetAllFilters()}
+                                className="text-xs font-medium text-primary hover:underline cursor-pointer"
+                                onClick={handleResetAllFilters}
                             >
-                                {t('rooms.viewAll')}
+                                Xem tất cả phòng
                             </button>
                         </div>
                     ) : (
@@ -476,10 +550,11 @@ export function RoomsPage() {
                             const images = room.images || [];
                             const loc = room.rental?.location;
                             const address = loc ? [loc.district, loc.city].filter(Boolean).join(', ') : '';
-                            const name = room.roomName || room.title || t('rooms.title');
+                            const name = room.roomName || room.title || 'Phòng cho thuê';
                             const desc = room.description || '';
                             const amenities = room.amenities || [];
                             const created = room.createdAt;
+                            const isRented = room.status === 'rented';
 
                             return (
                                 <div
@@ -490,80 +565,124 @@ export function RoomsPage() {
                                     tabIndex={0}
                                     onKeyDown={(e) => e.key === 'Enter' && handleRoomClick(room.id)}
                                 >
+                                    {/* Left Cover Image */}
                                     <div className="room-card-cover">
                                         <ImageWithFallback
                                             src={images[0]}
                                             alt={name}
                                             className="room-cover-img"
                                         />
-                                        {images.length > 1 && (
-                                            <div className="img-count">
-                                                <Camera size={12} />
-                                                <span>{images.length}</span>
-                                            </div>
-                                        )}
+
+                                        {/* Image Count Badge */}
+                                        <div className="img-count">
+                                            <Camera size={13} />
+                                            <span>{images.length > 0 ? `${images.length} ảnh` : '1 ảnh'}</span>
+                                        </div>
+
+                                        {/* Favorite Button */}
                                         <div
                                             className="room-card-fav-corner"
                                             onClick={(e) => e.stopPropagation()}
                                         >
                                             <RoomFavoriteButton
                                                 favoritePayload={mapPublicRoomToFavorite(room, name, address)}
-                                                className="room-card-fav-btn"
+                                                className="room-fav-btn-custom"
                                             />
                                         </div>
                                     </div>
 
+                                    {/* Right Content */}
                                     <div className="room-card-body">
                                         <div className="room-card-main">
-                                            <h3 className="room-card-title">{name}</h3>
+                                            {/* Row 1: Title + Status Badge + More button */}
+                                            <div className="room-card-header-row">
+                                                <div className="room-card-title-group">
+                                                    <h3 className="room-card-title">{name}</h3>
+                                                    <span className={`room-card-badge ${isRented ? 'rented' : 'available'}`}>
+                                                        {isRented ? 'Đã thuê' : 'Còn phòng'}
+                                                    </span>
+                                                </div>
+                                                <button
+                                                    type="button"
+                                                    className="room-card-more-btn"
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        handleRoomClick(room.id);
+                                                    }}
+                                                    title="Tùy chọn"
+                                                    aria-label="Tùy chọn"
+                                                >
+                                                    <MoreHorizontal size={16} />
+                                                </button>
+                                            </div>
 
+                                            {/* Row 2: Price - Area - Location */}
                                             <div className="room-card-meta">
                                                 <span className="room-card-price">
-                                                    {formatPrice(room.price, t('listing.pricePerMillion'), t('listing.pricePerDong'))}
+                                                    {formatPrice(room.price)}
                                                 </span>
-                                                {room.sizeM2 && <span className="room-card-area">{room.sizeM2} m²</span>}
+                                                {room.sizeM2 && (
+                                                    <span className="room-card-area">{room.sizeM2} m²</span>
+                                                )}
                                                 {address && (
                                                     <span className="room-card-location">
-                                                        <MapPin size={13} />
+                                                        <MapPin size={13} className="shrink-0 text-slate-400" />
                                                         <span className="truncate">{address}</span>
                                                     </span>
                                                 )}
                                             </div>
 
+                                            {/* Row 3: Amenity Chips */}
                                             {amenities.length > 0 && (
                                                 <div className="room-card-amenities">
                                                     {amenities.slice(0, 3).map((a) => (
                                                         <span key={a.id} className="room-card-amenity">
-                                                            {a.name}
+                                                            {getAmenityIcon(a.name)}
+                                                            <span>{a.name}</span>
                                                         </span>
                                                     ))}
                                                     {amenities.length > 3 && (
-                                                        <span className="room-card-amenity">+{amenities.length - 3}</span>
+                                                        <span className="room-card-amenity room-card-amenity--more">
+                                                            +{amenities.length - 3}
+                                                        </span>
                                                     )}
                                                 </div>
                                             )}
 
+                                            {/* Row 4: Description */}
                                             {desc && <p className="room-card-desc">{desc}</p>}
                                         </div>
 
+                                        {/* Row 5: Owner Footer & View Button */}
                                         <div className="room-card-owner">
                                             <div className="room-card-owner-info">
                                                 <div className="room-card-owner-avatar">
-                                                    {(room.rental?.title || '?')[0]}
+                                                    {(room.rental?.title || 'N')[0]}
                                                 </div>
                                                 <div className="room-card-owner-text">
                                                     <div className="room-card-owner-name">
-                                                        {room.rental?.title || t('rooms.landlordFallback')}
+                                                        <span className="truncate max-w-[280px]">
+                                                            {room.rental?.title || 'Chủ trọ uy tín'}
+                                                        </span>
+                                                        <CheckCircle2 size={14} className="text-emerald-500 fill-emerald-100 shrink-0" />
                                                     </div>
                                                     <div className="room-card-owner-date">
-                                                        {created ? timeAgoLabel(created, t) : ''}
+                                                        {created ? timeAgoLabel(created, t) : 'Mới đăng'}
                                                     </div>
                                                 </div>
                                             </div>
 
-                                            <span className="room-card-view-btn">
-                                                Xem phòng
-                                            </span>
+                                            <button
+                                                type="button"
+                                                className="room-card-view-btn"
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    handleRoomClick(room.id);
+                                                }}
+                                            >
+                                                <span>Xem phòng</span>
+                                                <ArrowRight size={14} />
+                                            </button>
                                         </div>
                                     </div>
                                 </div>

@@ -20,6 +20,7 @@ export interface ManagedRoomPostItem {
     moderation_status?: import('@/app/features/moderator/shared/types').ModerationDecision;
     thumbnail_url?: string;
     images?: string[];
+    amenityIds?: string[];
     amenities?: Array<{ id: string; name: string }>;
     created_at: string;
 }
@@ -39,7 +40,7 @@ export interface CreateManagedRoomPostInput {
 
 export const ROOM_POST_STATUS_OPTIONS: Array<{ value: RoomStatus; label: string }> = [
     { value: 'PENDING', label: 'Chờ duyệt' },
-    { value: 'AVAILABLE', label: 'Còn phòng' },
-    { value: 'RENTED', label: 'Đã cho thuê' },
+    { value: 'AVAILABLE', label: 'Còn trống' },
+    { value: 'RENTED', label: 'Đã có người thuê' },
     { value: 'MAINTENANCE', label: 'Bảo trì' },
 ];

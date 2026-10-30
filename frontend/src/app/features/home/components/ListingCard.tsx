@@ -1,7 +1,10 @@
 import { EnvironmentOutlined, StarFilled, HeartOutlined, HeartFilled, CheckCircleFilled } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
+import { message } from 'antd';
 import { ImageWithFallback } from '@/app/components/ImageWithFallback';
 import { useFavorites } from '@/app/context/useFavorites';
+import { useAuth } from '@/app/context/useAuth';
 
 interface Listing {
     id: string;
@@ -21,11 +24,18 @@ interface ListingCardProps {
 
 export function ListingCard({ listing, onClick }: ListingCardProps) {
     const { t } = useTranslation();
+    const navigate = useNavigate();
+    const { user, accessToken } = useAuth();
     const { isFavorite, addFavorite, removeFavorite } = useFavorites();
     const favorited = isFavorite(listing.id);
 
     const handleFavoriteClick = (e: React.MouseEvent) => {
         e.stopPropagation();
+        if (!user || !accessToken) {
+            message.warning('Vui lòng đăng nhập để lưu tin yêu thích');
+            navigate('/login');
+            return;
+        }
         if (favorited) {
             removeFavorite(listing.id);
         } else {
@@ -68,10 +78,14 @@ export function ListingCard({ listing, onClick }: ListingCardProps) {
                     <button
                         type="button"
                         onClick={handleFavoriteClick}
-                        className="w-8 h-8 rounded-full bg-card hover:bg-muted flex items-center justify-center transition-colors pointer-events-auto touch-manipulation focus:outline-none focus:ring-2 focus:ring-primary"
+                        className="w-8 h-8 rounded-full bg-white/90 dark:bg-card/90 hover:bg-white dark:hover:bg-card border border-border/40 shadow-xs flex items-center justify-center transition-transform active:scale-90 pointer-events-auto touch-manipulation focus:outline-none focus:ring-2 focus:ring-primary/40 cursor-pointer"
+                        title={favorited ? t('listing.unfavorite') : t('listing.favorite')}
                         aria-label={favorited ? t('listing.unfavorite') : t('listing.favorite')}
                     >
-                        <HeartIcon className={favorited ? 'text-red-500 text-base' : 'text-muted-foreground hover:text-red-500 text-base transition-colors'} />
+                        <HeartIcon
+                            style={{ color: favorited ? '#ef4444' : undefined }}
+                            className={`text-base transition-colors ${favorited ? '!text-red-500 text-red-500' : 'text-muted-foreground hover:text-red-500'}`}
+                        />
                     </button>
                 </div>
             </div>

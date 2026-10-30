@@ -226,10 +226,7 @@ export function ReviewModal({
                         </div>
                     </div>
 
-                    {/* Info */}
-                    <div className="bg-muted rounded-md p-2.5 text-sm text-muted-foreground">
-                        Đánh giá sẽ được phê duyệt bởi RentMate.
-                    </div>
+                    
 
                     {/* Actions */}
                     <div className="flex gap-2">

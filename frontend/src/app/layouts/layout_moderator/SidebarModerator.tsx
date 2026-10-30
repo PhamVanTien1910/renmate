@@ -1,15 +1,16 @@
-﻿import { Link } from 'react-router-dom';
-import { NavLink } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Menu } from 'antd';
+import type { MenuProps } from 'antd';
 import {
-    LayoutDashboard,
-    Building2,
-    DoorOpen,
-    Flag,
-    MessageSquareText,
-    PanelLeftClose,
-    PanelLeftOpen,
-} from 'lucide-react';
-import { cn } from '@/lib/utils';
+    HomeOutlined,
+    ApartmentOutlined,
+    AppstoreOutlined,
+    FlagOutlined,
+    SafetyCertificateOutlined,
+    MenuFoldOutlined,
+    MenuUnfoldOutlined,
+} from '@ant-design/icons';
+import { useAuth } from '@/app/context/useAuth';
 
 type SidebarProps = {
     open: boolean;
@@ -18,16 +19,8 @@ type SidebarProps = {
     collapsedWidth?: number;
 };
 
-const defaultSidebarWidth = 232;
-const defaultCollapsedWidth = 56;
-
-const items = [
-    { label: 'Tổng quan', path: '/moderator', Icon: LayoutDashboard },
-    { label: 'Duyệt khu trọ', path: '/moderator/rentals', Icon: Building2 },
-    { label: 'Duyệt phòng', path: '/moderator/room-posts', Icon: DoorOpen },
-    { label: 'Báo cáo vi phạm', path: '/moderator/reports', Icon: Flag },
-    { label: 'Đánh giá', path: '/moderator/reviews', Icon: MessageSquareText },
-] as const;
+const defaultSidebarWidth = 240;
+const defaultCollapsedWidth = 64;
 
 export default function SidebarModerator({
     open,
@@ -35,26 +28,112 @@ export default function SidebarModerator({
     sidebarWidth = defaultSidebarWidth,
     collapsedWidth = defaultCollapsedWidth,
 }: SidebarProps) {
+    const navigate = useNavigate();
+    const location = useLocation();
+    const { user } = useAuth();
+
+    const selectedKey = location.pathname.startsWith('/moderator/rentals')
+        ? '/moderator/rentals'
+        : location.pathname.startsWith('/moderator/room-posts')
+        ? '/moderator/room-posts'
+        : location.pathname.startsWith('/moderator/reports')
+        ? '/moderator/reports'
+        : '/moderator';
+
+    const menuItems: Required<MenuProps>['items'] = [
+        {
+            key: '/moderator',
+            icon: <HomeOutlined />,
+            label: 'Tổng quan',
+        },
+        {
+            key: '/moderator/rentals',
+            icon: <ApartmentOutlined />,
+            label: 'Duyệt khu trọ',
+        },
+        {
+            key: '/moderator/room-posts',
+            icon: <AppstoreOutlined />,
+            label: 'Duyệt phòng',
+        },
+        {
+            key: '/moderator/reports',
+            icon: <FlagOutlined />,
+            label: 'Báo cáo vi phạm',
+        },
+    ];
+
+    if (user?.role === 'ADMIN') {
+        menuItems.push({
+            key: '/admin',
+            icon: <SafetyCertificateOutlined />,
+            label: 'Trang quản trị',
+        });
+    }
+
     return (
-        <aside data-ui
-            className="fixed inset-y-0 left-0 z-50 flex flex-col overflow-hidden border-r border-border bg-card"
+        <aside
+            data-ui
+            className="fixed inset-y-0 left-0 z-50 flex flex-col overflow-hidden border-r border-slate-100 bg-white"
             style={{
                 width: open ? sidebarWidth : collapsedWidth,
                 transition: 'width 220ms ease',
             }}
         >
+            <style>{`
+                .moderator-modern-sidebar.ant-menu {
+                    background: transparent !important;
+                    border-inline-end: none !important;
+                    padding: 8px 8px !important;
+                }
+                .moderator-modern-sidebar .ant-menu-item {
+                    height: 42px !important;
+                    line-height: 42px !important;
+                    border-radius: 12px !important;
+                    margin: 3px 0 !important;
+                    width: 100% !important;
+                    color: #475569 !important;
+                    font-weight: 500 !important;
+                    font-size: 13.5px !important;
+                    transition: all 0.15s ease !important;
+                    display: flex !important;
+                    align-items: center !important;
+                }
+                .moderator-modern-sidebar .ant-menu-item:hover {
+                    background-color: #F8FAFC !important;
+                    color: #0F172A !important;
+                }
+                .moderator-modern-sidebar .ant-menu-item-selected {
+                    background-color: #EBF2FF !important;
+                    color: #1F3D99 !important;
+                    font-weight: 600 !important;
+                }
+                .moderator-modern-sidebar .ant-menu-item-selected .anticon {
+                    color: #1F3D99 !important;
+                }
+                .moderator-modern-sidebar .ant-menu-item .anticon {
+                    font-size: 16px !important;
+                    color: #64748B !important;
+                    transition: color 0.15s ease !important;
+                }
+                .moderator-modern-sidebar .ant-menu-item-selected .ant-menu-title-content {
+                    color: #1F3D99 !important;
+                }
+            `}</style>
+
+            {/* Header: Logo + Badge */}
             <Link
                 to="/moderator"
-                className="flex h-14 shrink-0 items-center overflow-hidden border-b border-border px-4 transition-colors no-underline"
+                className="flex h-14 shrink-0 items-center overflow-hidden border-b border-slate-100 px-4 transition-colors no-underline"
             >
                 {open ? (
                     <div className="flex items-center gap-2 min-w-0">
                         <img
                             src="/rentmate-logo-full.png"
                             alt="RentMate"
-                            className="h-8 w-auto object-contain shrink-0"
+                            className="h-7 w-auto object-contain shrink-0"
                         />
-                        <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-muted text-muted-foreground shrink-0">
+                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-50 text-[#1F3D99] border border-blue-100 shrink-0 uppercase tracking-wider whitespace-nowrap">
                             Kiểm duyệt
                         </span>
                     </div>
@@ -69,50 +148,34 @@ export default function SidebarModerator({
                 )}
             </Link>
 
+            {/* Navigation Menu */}
             <nav className="flex min-h-0 flex-1 flex-col">
-                <ul className="flex-1 space-y-0.5 overflow-y-auto p-2">
-                    {items.map((item) => (
-                        <li key={item.path}>
-                            <NavLink
-                                to={item.path}
-                                end={item.path === '/moderator'}
-                                title={open ? undefined : item.label}
-                                className={({ isActive }) =>
-                                    cn(
-                                        'flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm transition-colors',
-                                        isActive
-                                            ? 'bg-primary-soft font-medium text-foreground'
-                                            : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-                                    )
-                                }
-                            >
-                                <item.Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} />
-                                <span
-                                    className={cn(
-                                        'truncate whitespace-nowrap transition-opacity',
-                                        open ? 'opacity-100' : 'pointer-events-none opacity-0'
-                                    )}
-                                >
-                                    {item.label}
-                                </span>
-                            </NavLink>
-                        </li>
-                    ))}
-                </ul>
+                <div className="flex-1 overflow-y-auto">
+                    <Menu
+                        theme="light"
+                        mode="inline"
+                        inlineCollapsed={!open}
+                        className="moderator-modern-sidebar"
+                        selectedKeys={[selectedKey]}
+                        items={menuItems}
+                        onClick={(e: { key: string }) => navigate(e.key)}
+                    />
+                </div>
 
-                <div className="border-t border-border p-2">
+                {/* Bottom Toggle Button */}
+                <div className="border-t border-slate-100 p-2 mt-auto">
                     <button
                         type="button"
                         onClick={onToggle}
-                        className="flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                        className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-sm text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-900 cursor-pointer"
                         aria-label={open ? 'Thu gọn' : 'Mở rộng'}
                     >
                         {open ? (
-                            <PanelLeftClose className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                            <MenuFoldOutlined className="text-base shrink-0" />
                         ) : (
-                            <PanelLeftOpen className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                            <MenuUnfoldOutlined className="text-base mx-auto shrink-0" />
                         )}
-                        <span className={cn('whitespace-nowrap', open ? '' : 'sr-only')}>Thu gọn</span>
+                        {open && <span className="whitespace-nowrap text-xs font-medium">Thu gọn</span>}
                     </button>
                 </div>
             </nav>

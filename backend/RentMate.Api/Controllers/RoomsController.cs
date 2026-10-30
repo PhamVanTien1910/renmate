@@ -133,14 +133,17 @@ namespace RentMate.Api.Controllers
         [HttpGet("{id:guid}")]
         public async Task<IActionResult> GetRoomById(Guid id)
         {
-            // First check landlord service for room details (if landlord view)
+            var result = await _roomQueryService.GetRoomByIdAsync(id);
+            if (result.Success)
+            {
+                return Ok(result);
+            }
+
             var landlordRoom = await _landlordService.GetRoomPostDetailAsync(id);
             if (landlordRoom.Success)
             {
                 return Ok(landlordRoom);
             }
-
-            var result = await _roomQueryService.GetRoomByIdAsync(id);
             if (!result.Success)
             {
                 return NotFound(result);

@@ -111,7 +111,7 @@ export function PayOSResultPage() {
                         </Link>
                     )}
                     <Link
-                        to="/profile"
+                        to="/profile?tab=bookings"
                         className="inline-flex items-center justify-center rounded-md bg-primary h-10 px-4 text-sm text-primary-foreground font-medium hover:bg-primary-hover transition-colors"
                     >
                         Xem đặt cọc của tôi

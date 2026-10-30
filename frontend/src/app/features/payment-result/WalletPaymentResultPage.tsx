@@ -5,10 +5,10 @@ import { verifyWalletDepositRequest } from '@/lib/api';
 
 function normalizeStatus(searchParams: URLSearchParams, routeIsCancel: boolean): 'success' | 'cancel' | 'pending' {
     if (routeIsCancel) return 'cancel';
-    const code = (searchParams.get('code') || '').toUpperCase();
-    const status = (searchParams.get('status') || '').toUpperCase();
+    const code = (searchParams.get('code') || searchParams.get('vnp_ResponseCode') || '').toUpperCase();
+    const status = (searchParams.get('status') || searchParams.get('vnp_TransactionStatus') || '').toUpperCase();
     if (code === '00' || status === 'PAID' || status === 'SUCCESS') return 'success';
-    if (status === 'CANCELLED') return 'cancel';
+    if (status === 'CANCELLED' || code === '24') return 'cancel';
     return 'pending';
 }
 
@@ -20,6 +20,10 @@ export function WalletPaymentResultPage({ isCancel = false }: WalletPaymentResul
     const [searchParams] = useSearchParams();
     const initialState = normalizeStatus(searchParams, isCancel);
     const orderCode = searchParams.get('orderCode') || '';
+    const amount = searchParams.get('amount') || searchParams.get('vnp_Amount') || '';
+    const formattedAmount = amount
+        ? Number(amount.length > 8 ? Number(amount) / 100 : amount).toLocaleString('vi-VN') + ' đ'
+        : null;
 
     const [verifying, setVerifying] = useState(initialState === 'success' && !!orderCode);
     const [state, setState] = useState<'success' | 'cancel' | 'pending'>(initialState);
@@ -77,6 +81,11 @@ export function WalletPaymentResultPage({ isCancel = false }: WalletPaymentResul
             <section className="w-full max-w-xl rounded-lg border border-border bg-card p-6.5 text-center">
                 <div className="flex justify-center mb-2.5">{icon}</div>
                 <h1 className="text-2xl font-semibold text-foreground mb-2.5">{title}</h1>
+                {state === 'success' && formattedAmount && (
+                    <p className="text-2xl font-bold text-emerald-600 mb-2">
+                        +{formattedAmount}
+                    </p>
+                )}
                 <p className="text-base text-muted-foreground mb-6.5">{description}</p>
 
                 {!verifying && (

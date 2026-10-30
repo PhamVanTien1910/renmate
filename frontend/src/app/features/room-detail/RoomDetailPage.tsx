@@ -18,14 +18,28 @@ function RoomDetailShell({ children }: { children: ReactNode }) {
 }
 
 function mapApiToRoomDetailData(api: Record<string, unknown>): RoomDetailData {
-  const rental = (api.rental as { title?: string; location?: { address?: string; district?: string; city?: string }; owner?: { id?: string; fullName?: string; phone?: string; avatarUrl?: string } }) || {};
+  const rental = (api.rental as { title?: string; location?: { address?: string; district?: string; city?: string; latitude?: number; longitude?: number }; owner?: { id?: string; fullName?: string; phone?: string; avatarUrl?: string } }) || {};
   const loc = rental.location;
-  const address = loc ? [loc.address, loc.district, loc.city].filter(Boolean).join(', ') : '';
+  const address = loc ? [loc.address, loc.district, loc.city].filter(Boolean).join(', ') : String(api.address ?? '');
+  const latitude = typeof api.latitude === 'number' ? api.latitude : loc?.latitude;
+  const longitude = typeof api.longitude === 'number' ? api.longitude : loc?.longitude;
+  const landlordObj = (api.landlord as { id?: string; fullName?: string; phone?: string; email?: string; avatarUrl?: string }) || {};
   const owner = rental.owner || {};
   const images = (api.images as string[]) || [];
-  const amenities = Array.isArray(api.amenities)
-    ? (api.amenities as { name?: string }[]).map((a) => (a && typeof a === 'object' && 'name' in a ? String(a.name) : '')).filter(Boolean)
+
+  const rawAmenities = Array.isArray(api.amenities)
+    ? api.amenities
+    : Array.isArray(api.amenityList)
+    ? api.amenityList
     : [];
+
+  const amenities = rawAmenities
+    .map((a: unknown) => {
+      if (typeof a === 'string') return a;
+      if (a && typeof a === 'object' && 'name' in a) return String((a as { name?: string }).name);
+      return '';
+    })
+    .filter(Boolean);
 
   const rawStatus = String(api.status ?? '').toUpperCase();
   const isNearlyAvailable = Boolean(api.isNearlyAvailable);
@@ -40,24 +54,32 @@ function mapApiToRoomDetailData(api: Record<string, unknown>): RoomDetailData {
   return {
     id: String(api.id ?? ''),
     title: String(api.roomName ?? api.title ?? 'Phòng'),
-
     description: String(api.description ?? ''),
     price: Number(api.price ?? 0),
     area: Number(api.sizeM2 ?? api.area ?? 0),
     max_occupants: Number(api.maxPeople ?? api.max_occupants ?? 1),
+    roomType: String(api.roomType ?? ''),
     status,
     availableFrom: (api.availableFrom as string | null) ?? null,
     daysUntilAvailable: (api.daysUntilAvailable as number | null) ?? null,
     address,
+    latitude,
+    longitude,
     images: images.length > 0 ? images : ['/placeholder-room.svg'],
     amenities,
-    rentalName: String(rental.title ?? 'Nhà trọ'),
+    rentalName: String(rental.title ?? api.rentalTitle ?? 'Nhà trọ'),
+    averageRating: typeof api.averageRating === 'number' ? api.averageRating : (typeof api.rating === 'number' ? api.rating : undefined),
+    totalReviews: typeof api.totalReviews === 'number' ? api.totalReviews : (typeof api.reviewCount === 'number' ? api.reviewCount : undefined),
     landlord: {
-      id: String(owner.id ?? ''),
-      name: String(owner.fullName ?? 'Chủ nhà'),
-      phone: String(owner.phone ?? ''),
-      email: '',
-      avatar: String(owner.avatarUrl ?? ''),
+      id: String(landlordObj.id ?? owner.id ?? ''),
+      name: String(landlordObj.fullName ?? owner.fullName ?? 'Chủ nhà'),
+      phone: String(landlordObj.phone ?? owner.phone ?? ''),
+      email: String(landlordObj.email ?? ''),
+      avatar: String(landlordObj.avatarUrl ?? owner.avatarUrl ?? ''),
+      totalRooms: Number(landlordObj.totalRooms ?? owner.totalRooms ?? 0),
+      experienceYears: Number(landlordObj.experienceYears ?? owner.experienceYears ?? 0),
+      averageRating: typeof (landlordObj.averageRating ?? owner.averageRating) === 'number' ? Number(landlordObj.averageRating ?? owner.averageRating) : undefined,
+      totalReviews: typeof (landlordObj.totalReviews ?? owner.totalReviews) === 'number' ? Number(landlordObj.totalReviews ?? owner.totalReviews) : undefined,
     },
   };
 }

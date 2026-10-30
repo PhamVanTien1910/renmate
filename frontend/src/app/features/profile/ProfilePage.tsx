@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Header } from '@/app/features/home/components';
 import {
@@ -305,7 +305,16 @@ export function ProfilePage() {
     const navigate = useNavigate();
     const { user, refreshUser } = useAuth();
     const { t } = useTranslation();
-    const [tab, setTab] = useState<Tab>('profile');
+    const [searchParams, setSearchParams] = useSearchParams();
+    const initialTab = (searchParams.get('tab') as Tab) || 'profile';
+    const [tab, setTab] = useState<Tab>(['profile', 'lifestyle', 'preference', 'bookings'].includes(initialTab) ? initialTab : 'profile');
+
+    useEffect(() => {
+        const queryTab = searchParams.get('tab') as Tab;
+        if (queryTab && ['profile', 'lifestyle', 'preference', 'bookings'].includes(queryTab) && queryTab !== tab) {
+            setTab(queryTab);
+        }
+    }, [searchParams]);
 
     const [profileForm, setProfileForm] = useState({ fullName: '', phone: '', avatarUrl: '', gender: '' });
     const [profileSaving, setProfileSaving] = useState(false);
@@ -333,7 +342,7 @@ export function ProfilePage() {
     const [preferenceError, setPreferenceError] = useState<string | null>(null);
     const [preferenceSuccess, setPreferenceSuccess] = useState(false);
 
-    const isTenant = user?.role === 'TENANT';
+    const isTenant = !user?.role || user.role.toUpperCase() === 'TENANT';
     const canUpgradeVip = user != null && (user.role === 'TENANT' || user.role === 'LANDLORD') && user.isVip !== true;
 
     // Bookings & payments state
@@ -530,7 +539,7 @@ export function ProfilePage() {
         { id: 'profile', label: 'Thông tin cá nhân', icon: User },
         { id: 'lifestyle', label: 'Lối sống & Thói quen', icon: Heart },
         { id: 'preference', label: 'Tiêu chí tìm phòng', icon: Sliders },
-        ...(isTenant ? [{ id: 'bookings' as Tab, label: 'Lịch sử thuê phòng', icon: CreditCard }] : []),
+        ...(isTenant ? [{ id: 'bookings' as Tab, label: 'Đặt cọc & Lịch sử thuê', icon: CreditCard }] : []),
     ];
 
     return (
@@ -629,7 +638,10 @@ export function ProfilePage() {
                         <button
                             key={t.id}
                             type="button"
-                            onClick={() => setTab(t.id)}
+                            onClick={() => {
+                                setTab(t.id);
+                                setSearchParams({ tab: t.id });
+                            }}
                             className={`flex items-center gap-2 h-10 px-4 text-xs font-medium border-b-2 transition-colors shrink-0 ${tab === t.id
                                 ? 'border-primary text-foreground font-semibold'
                                 : 'border-transparent text-muted-foreground hover:text-foreground'
@@ -1322,8 +1334,8 @@ export function ProfilePage() {
 type TFunc = (key: string, opts?: Record<string, unknown>) => string;
 
 const PREORDER_STATUS_CONFIG: Record<string, { label: string; icon: typeof CheckCircle2; color: string; bg: string }> = {
-    PENDING: { label: 'Chờ xác nhận', icon: Clock3, color: 'text-amber-800', bg: 'bg-amber-50' },
-    CONFIRMED: { label: 'Đã xác nhận', icon: CheckCircle2, color: 'text-emerald-800', bg: 'bg-emerald-50' },
+    PENDING: { label: 'Chờ chủ trọ duyệt', icon: Clock3, color: 'text-amber-800', bg: 'bg-amber-50' },
+    CONFIRMED: { label: 'Chủ trọ đã duyệt', icon: CheckCircle2, color: 'text-emerald-800', bg: 'bg-emerald-50' },
     CANCELLED: { label: 'Đã hủy', icon: XCircle, color: 'text-rose-800', bg: 'bg-rose-50' },
     EXPIRED: { label: 'Hết hạn', icon: AlertCircle, color: 'text-muted-foreground', bg: 'bg-muted' },
 };

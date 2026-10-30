@@ -1,26 +1,22 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, RotateCcw } from 'lucide-react';
 import type { RoomStatus } from '@/lib/models/room.model';
 import { getManagedRentalById } from '@/app/features/rentalManagement/shared/rental-storage';
-import { getRoomPostById, deleteRoomPost, getRoomTenants, type RoomTenant, type RoomPreorder } from '../shared/room-post-storage';
-import { CreateContractModal } from '../CreateContractModal';
+import {
+    getRoomPostById,
+    updateRoomPost,
+    deleteRoomPost,
+    getRoomTenants,
+    type RoomPreorder,
+} from '../shared/room-post-storage';
 import {
     ROOM_POST_STATUS_OPTIONS,
     type ManagedRoomPostItem,
 } from '../shared/types';
+import { showToast } from '@/app/components/Toast';
 
-const roomStatusClassName: Record<RoomStatus, string> = {
-    PENDING: 'bg-amber-50 text-amber-800',
-    AVAILABLE: 'bg-emerald-50 text-emerald-800',
-    RENTED: 'bg-muted text-muted-foreground',
-    MAINTENANCE: 'bg-orange-50 text-orange-800',
-};
-
-const EMPTY_TENANT_DATA: { rentals: RoomTenant[]; preorders: RoomPreorder[] } = {
-    rentals: [],
-    preorders: [],
-};
+const EMPTY_PREORDERS: RoomPreorder[] = [];
 const ROOM_POST_DETAIL_CACHE_PREFIX = 'RentMate:room-post-detail:v1:';
 
 function formatCurrency(value: number) {
@@ -28,7 +24,7 @@ function formatCurrency(value: number) {
 }
 
 function formatDateTime(dateString: string) {
-    return new Date(dateString).toLocaleString('en-GB', {
+    return new Date(dateString).toLocaleString('vi-VN', {
         day: '2-digit',
         month: '2-digit',
         year: 'numeric',
@@ -41,6 +37,39 @@ function getStatusLabel(status: RoomStatus) {
     return ROOM_POST_STATUS_OPTIONS.find((option) => option.value === status)?.label ?? status;
 }
 
+export function RoomStatusBadge({ status }: { status: RoomStatus }) {
+    if (status === 'AVAILABLE') {
+        return (
+            <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200/80">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+                Còn trống
+            </span>
+        );
+    }
+    if (status === 'RENTED') {
+        return (
+            <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200/80">
+                <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
+                Đã có người thuê
+            </span>
+        );
+    }
+    if (status === 'PENDING') {
+        return (
+            <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200/80">
+                <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                Chờ duyệt
+            </span>
+        );
+    }
+    return (
+        <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium bg-orange-50 text-orange-800 border border-orange-200/80">
+            <span className="h-1.5 w-1.5 rounded-full bg-orange-500" />
+            Bảo trì
+        </span>
+    );
+}
+
 export function ViewRoomPostDetailPage() {
     const navigate = useNavigate();
     const { rentalId = '', roomPostId = '' } = useParams();
@@ -50,27 +79,28 @@ export function ViewRoomPostDetailPage() {
     const [selectedImageIndex, setSelectedImageIndex] = useState(0);
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
-    const [currentTab, setCurrentTab] = useState<'details' | 'tenants'>('details');
-    const [showCreateContract, setShowCreateContract] = useState(false);
-    const [tenantData, setTenantData] = useState<{ rentals: RoomTenant[]; preorders: RoomPreorder[] }>(EMPTY_TENANT_DATA);
-    const [isLoadingTenants, setIsLoadingTenants] = useState(false);
-    const [hasLoadedTenants, setHasLoadedTenants] = useState(false);
+    const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+    const [currentTab, setCurrentTab] = useState<'details' | 'preorders'>('details');
+    const [preorders, setPreorders] = useState<RoomPreorder[]>(EMPTY_PREORDERS);
+    const [isLoadingPreorders, setIsLoadingPreorders] = useState(false);
+    const [hasLoadedPreorders, setHasLoadedPreorders] = useState(false);
     const detailCacheKey = `${ROOM_POST_DETAIL_CACHE_PREFIX}${roomPostId}`;
 
-    const loadTenants = useCallback(async () => {
-        if (!roomPostId) return null;
-        if (hasLoadedTenants || isLoadingTenants) return tenantData;
+    const loadPreorders = useCallback(async () => {
+        if (!roomPostId) return [];
+        if (hasLoadedPreorders || isLoadingPreorders) return preorders;
 
-        setIsLoadingTenants(true);
+        setIsLoadingPreorders(true);
         try {
             const data = await getRoomTenants(roomPostId);
-            setTenantData(data);
-            setHasLoadedTenants(true);
-            return data;
+            const list = data?.preorders || [];
+            setPreorders(list);
+            setHasLoadedPreorders(true);
+            return list;
         } finally {
-            setIsLoadingTenants(false);
+            setIsLoadingPreorders(false);
         }
-    }, [hasLoadedTenants, isLoadingTenants, roomPostId, tenantData]);
+    }, [hasLoadedPreorders, isLoadingPreorders, preorders, roomPostId]);
 
     useEffect(() => {
         let active = true;
@@ -96,8 +126,8 @@ export function ViewRoomPostDetailPage() {
                 setIsLoading(true);
                 setRentalTitle('');
             }
-            setTenantData(EMPTY_TENANT_DATA);
-            setHasLoadedTenants(false);
+            setPreorders(EMPTY_PREORDERS);
+            setHasLoadedPreorders(false);
 
             try {
                 const post = await getRoomPostById(rentalId, roomPostId);
@@ -134,36 +164,41 @@ export function ViewRoomPostDetailPage() {
         };
     }, [detailCacheKey, rentalId, roomPostId]);
 
-    // Load tenants when tab changes to 'tenants'
+    // Load preorders when tab changes to 'preorders'
     useEffect(() => {
-        if (currentTab === 'tenants' && roomPostId && !hasLoadedTenants) {
-            void loadTenants();
+        if (currentTab === 'preorders' && roomPostId && !hasLoadedPreorders) {
+            void loadPreorders();
         }
-    }, [currentTab, roomPostId, hasLoadedTenants, loadTenants]);
+    }, [currentTab, roomPostId, hasLoadedPreorders, loadPreorders]);
 
     const rentalLabel = useMemo(() => rentalTitle || rentalId, [rentalId, rentalTitle]);
-    const activeTenantCount = tenantData.rentals.length;
-    const maxOccupants = Math.max(1, Number(roomPost?.max_occupants || 1));
-    const isRoomAtCapacity = hasLoadedTenants && activeTenantCount >= maxOccupants;
 
-    const refetchRoomAndTenants = useCallback(async () => {
-        if (!rentalId || !roomPostId) return;
-        const [post, tenants] = await Promise.all([
-            getRoomPostById(rentalId, roomPostId),
-            getRoomTenants(roomPostId),
-        ]);
-        setRoomPost(post);
-        setTenantData(tenants);
-        setHasLoadedTenants(true);
+    const handleToggleStatus = async (newStatus: 'AVAILABLE' | 'RENTED') => {
+        if (!roomPostId || isUpdatingStatus) return;
+        setIsUpdatingStatus(true);
+        try {
+            const updated = await updateRoomPost(roomPostId, { status: newStatus });
+            if (updated) {
+                setRoomPost((prev) => (prev ? { ...prev, status: newStatus } : null));
+                sessionStorage.setItem(
+                    detailCacheKey,
+                    JSON.stringify({
+                        roomPost: { ...(roomPost as ManagedRoomPostItem), status: newStatus },
+                        rentalTitle,
+                        updatedAt: Date.now(),
+                    })
+                );
 
-        void getManagedRentalById(rentalId)
-            .then((rental) => {
-                setRentalTitle(rental?.title ?? '');
-            })
-            .catch(() => {
-                // Ignore title lookup failures because room detail data is already available.
-            });
-    }, [rentalId, roomPostId]);
+                showToast('Đã cập nhật trạng thái phòng', 'success');
+            } else {
+                showToast('Cập nhật trạng thái thất bại', 'error');
+            }
+        } catch {
+            showToast('Lỗi hệ thống', 'error');
+        } finally {
+            setIsUpdatingStatus(false);
+        }
+    };
 
     const getImageArray = () => {
         if (!roomPost) return [];
@@ -179,7 +214,7 @@ export function ViewRoomPostDetailPage() {
     if (isLoading) {
         return (
             <section className="w-full rounded-lg border border-border bg-card p-5">
-                <p className="text-sm text-muted-foreground">Loading room post detail...</p>
+                <p className="text-sm text-muted-foreground">Đang tải thông tin phòng...</p>
             </section>
         );
     }
@@ -187,16 +222,16 @@ export function ViewRoomPostDetailPage() {
     if (!roomPost || !rentalId) {
         return (
             <section className="w-full rounded-lg border border-dashed border-border bg-card p-6.5 text-center">
-                <h1 className="text-lg font-semibold text-foreground">Room post not found</h1>
+                <h1 className="text-lg font-semibold text-foreground">Không tìm thấy phòng</h1>
                 <p className="mt-1 text-sm text-muted-foreground">
-                    The room post does not exist in this rental.
+                    Phòng này không tồn tại hoặc đã bị xóa.
                 </p>
                 <button
                     type="button"
                     onClick={() => navigate('/rental-management/rentals')}
-                    className="mt-4 inline-flex h-8 items-center gap-1.5 rounded-md border border-input bg-card px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+                    className="mt-4 inline-flex h-8 items-center gap-1.5 rounded-md border border-input bg-card px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted cursor-pointer"
                 >
-                    Back to rental list
+                    Quay lại danh sách khu trọ
                 </button>
             </section>
         );
@@ -217,34 +252,34 @@ export function ViewRoomPostDetailPage() {
                 <button
                     type="button"
                     onClick={() => navigate(`/rental-management/rentals/${rentalId}/room-posts`)}
-                    className="inline-flex items-center gap-1.5 text-sm font-medium text-primary transition-colors hover:text-primary-hover"
+                    className="inline-flex items-center gap-1.5 text-sm font-medium text-primary transition-colors hover:text-primary-hover cursor-pointer"
                 >
                     <ArrowLeft className="h-4 w-4" />
                     Quay lại danh sách phòng
                 </button>
-                <div className="flex gap-2">
-                    {(roomPost.status === 'AVAILABLE' || roomPost.status === 'RENTED') && (
+                <div className="flex flex-wrap items-center gap-2">
+                    {roomPost.status === 'AVAILABLE' && (
                         <button
                             type="button"
-                            onClick={async () => {
-                                let latestTenantCount = activeTenantCount;
-                                if (!hasLoadedTenants) {
-                                    const latestData = await loadTenants();
-                                    latestTenantCount = latestData?.rentals.length ?? 0;
-                                }
-
-                                if (latestTenantCount < maxOccupants) {
-                                    setShowCreateContract(true);
-                                }
-                            }}
-                            disabled={isLoadingTenants || isRoomAtCapacity}
-                            className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
+                            onClick={() => handleToggleStatus('RENTED')}
+                            disabled={isUpdatingStatus}
+                            className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary hover:bg-primary-hover text-primary-foreground px-3 text-xs sm:text-sm font-medium transition-all active:scale-[0.98] cursor-pointer shadow-xs disabled:opacity-60"
+                            title="Đánh dấu phòng này đã có người thuê (tạm ẩn khỏi tìm kiếm công khai)"
                         >
-                            {isLoadingTenants
-                                ? 'Đang kiểm tra chỗ trống...'
-                                : isRoomAtCapacity
-                                    ? `Đã đủ người (${activeTenantCount}/${maxOccupants})`
-                                    : 'Thêm người ở'}
+                            <CheckCircle2 className="h-4 w-4 text-primary-foreground" />
+                            {isUpdatingStatus ? 'Đang lưu...' : 'Đã cho thuê'}
+                        </button>
+                    )}
+                    {roomPost.status === 'RENTED' && (
+                        <button
+                            type="button"
+                            onClick={() => handleToggleStatus('AVAILABLE')}
+                            disabled={isUpdatingStatus}
+                            className="inline-flex h-8 items-center gap-1.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white px-3 text-xs sm:text-sm font-medium transition-all active:scale-[0.98] cursor-pointer shadow-xs disabled:opacity-60"
+                            title="Đánh dấu phòng này còn trống"
+                        >
+                            <RotateCcw className="h-4 w-4 text-white" />
+                            {isUpdatingStatus ? 'Đang lưu...' : 'Đánh dấu còn trống'}
                         </button>
                     )}
                     {roomPost.status === 'PENDING' ? (
@@ -255,7 +290,7 @@ export function ViewRoomPostDetailPage() {
                         <button
                             type="button"
                             onClick={() => navigate(`/rental-management/rentals/${rentalId}/room-posts/${roomPostId}/edit`)}
-                            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-input bg-card px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+                            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-input bg-card px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted cursor-pointer"
                         >
                             Sửa
                         </button>
@@ -263,7 +298,7 @@ export function ViewRoomPostDetailPage() {
                     <button
                         type="button"
                         onClick={() => setShowDeleteConfirm(true)}
-                        className="inline-flex h-8 items-center rounded-md border border-input bg-card px-3 text-sm font-medium text-destructive transition-colors hover:bg-red-50"
+                        className="inline-flex h-8 items-center rounded-md border border-input bg-card px-3 text-sm font-medium text-destructive transition-colors hover:bg-red-50 cursor-pointer"
                     >
                         Xóa
                     </button>
@@ -284,7 +319,7 @@ export function ViewRoomPostDetailPage() {
                                 type="button"
                                 onClick={() => setShowDeleteConfirm(false)}
                                 disabled={isDeleting}
-                                className="inline-flex h-8 items-center gap-1.5 rounded-md border border-input bg-card px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-60"
+                                className="inline-flex h-8 items-center gap-1.5 rounded-md border border-input bg-card px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-60 cursor-pointer"
                             >
                                 Hủy
                             </button>
@@ -297,29 +332,18 @@ export function ViewRoomPostDetailPage() {
                                     if (success) {
                                         navigate(`/rental-management/rentals/${rentalId}/room-posts`);
                                     } else {
-                                        alert('Xóa phòng thất bại');
+                                        showToast('Xóa phòng thất bại', 'error');
                                         setShowDeleteConfirm(false);
                                     }
                                 }}
                                 disabled={isDeleting}
-                                className="inline-flex h-8 items-center rounded-md bg-destructive px-3 text-sm font-medium text-destructive-foreground transition-colors hover:bg-red-800 disabled:opacity-60"
+                                className="inline-flex h-8 items-center rounded-md bg-destructive px-3 text-sm font-medium text-destructive-foreground transition-colors hover:bg-red-800 disabled:opacity-60 cursor-pointer"
                             >
                                 {isDeleting ? 'Đang xóa...' : 'Xóa'}
                             </button>
                         </div>
                     </div>
                 </div>
-            )}
-
-            {showCreateContract && (
-                <CreateContractModal
-                    isOpen={showCreateContract}
-                    onClose={() => setShowCreateContract(false)}
-                    roomId={roomPostId}
-                    roomTitle={roomPost.title || roomPost.room_post_id}
-                    listedPrice={roomPost.price}
-                    onSuccess={refetchRoomAndTenants}
-                />
             )}
 
             <article className="overflow-hidden rounded-lg border border-border bg-card">
@@ -342,7 +366,7 @@ export function ViewRoomPostDetailPage() {
                                 <button
                                     key={index}
                                     onClick={() => setSelectedImageIndex(index)}
-                                    className={`h-16 w-16 shrink-0 overflow-hidden rounded-md border-2 transition-colors ${selectedImageIndex === index
+                                    className={`h-16 w-16 shrink-0 overflow-hidden rounded-md border-2 transition-colors cursor-pointer ${selectedImageIndex === index
                                         ? 'border-primary'
                                         : 'border-transparent hover:border-input'
                                         }`}
@@ -366,17 +390,13 @@ export function ViewRoomPostDetailPage() {
                     <header>
                         <div className="flex flex-wrap items-center gap-2.5">
                             <h2 className="text-lg font-semibold text-foreground">{roomPost.title}</h2>
-                            <span
-                                className={`rounded-full px-2 py-0.5 text-xs font-medium ${roomStatusClassName[roomPost.status]}`}
-                            >
-                                {getStatusLabel(roomPost.status)}
-                            </span>
+                            <RoomStatusBadge status={roomPost.status} />
                         </div>
                     </header>
 
                     {roomPost.description ? (
                         <section>
-                            <h3 className="mb-1 text-sm font-semibold text-foreground">Description</h3>
+                            <h3 className="mb-1 text-sm font-semibold text-foreground">Mô tả phòng</h3>
                             <p className="whitespace-pre-line text-sm text-foreground">
                                 {roomPost.description}
                             </p>
@@ -388,7 +408,7 @@ export function ViewRoomPostDetailPage() {
                         <div className="flex gap-6.5">
                             <button
                                 onClick={() => setCurrentTab('details')}
-                                className={`-mb-px border-b-2 px-1 pb-2.5 text-sm transition-colors ${currentTab === 'details'
+                                className={`-mb-px border-b-2 px-1 pb-2.5 text-sm transition-colors cursor-pointer ${currentTab === 'details'
                                     ? 'border-primary font-medium text-foreground'
                                     : 'border-transparent text-muted-foreground hover:text-foreground'
                                     }`}
@@ -396,13 +416,13 @@ export function ViewRoomPostDetailPage() {
                                 Chi tiết phòng
                             </button>
                             <button
-                                onClick={() => setCurrentTab('tenants')}
-                                className={`-mb-px border-b-2 px-1 pb-2.5 text-sm transition-colors ${currentTab === 'tenants'
+                                onClick={() => setCurrentTab('preorders')}
+                                className={`-mb-px border-b-2 px-1 pb-2.5 text-sm transition-colors cursor-pointer ${currentTab === 'preorders'
                                     ? 'border-primary font-medium text-foreground'
                                     : 'border-transparent text-muted-foreground hover:text-foreground'
                                     }`}
                             >
-                                Người thuê ({activeTenantCount})
+                                Đơn đặt cọc ({preorders.length})
                             </button>
                         </div>
                     </div>
@@ -413,34 +433,36 @@ export function ViewRoomPostDetailPage() {
                             <h3 className="sr-only">Room Post Information</h3>
                             <dl className="grid gap-x-6.5 gap-y-2.5 text-sm sm:grid-cols-2">
                                 <div className="border-b border-border pb-2.5">
-                                    <dt className="text-xs text-muted-foreground">Room post ID</dt>
+                                    <dt className="text-xs text-muted-foreground">Mã phòng</dt>
                                     <dd className="font-mono text-xs text-foreground">{roomPost.room_post_id}</dd>
                                 </div>
                                 <div className="border-b border-border pb-2.5">
-                                    <dt className="text-xs text-muted-foreground">Rental ID</dt>
-                                    <dd className="font-mono text-xs text-foreground">{roomPost.rental_id}</dd>
+                                    <dt className="text-xs text-muted-foreground">Trạng thái hiện tại</dt>
+                                    <dd className="pt-0.5">
+                                        <RoomStatusBadge status={roomPost.status} />
+                                    </dd>
                                 </div>
                                 <div className="border-b border-border pb-2.5">
-                                    <dt className="text-xs text-muted-foreground">Price</dt>
+                                    <dt className="text-xs text-muted-foreground">Giá thuê</dt>
                                     <dd className="font-semibold tabular-nums text-price">
                                         {formatCurrency(roomPost.price)}
                                     </dd>
                                 </div>
                                 <div className="border-b border-border pb-2.5">
-                                    <dt className="text-xs text-muted-foreground">Area</dt>
+                                    <dt className="text-xs text-muted-foreground">Diện tích</dt>
                                     <dd className="tabular-nums text-foreground">{roomPost.area} m²</dd>
                                 </div>
                                 <div className="border-b border-border pb-2.5">
-                                    <dt className="text-xs text-muted-foreground">Max occupants</dt>
-                                    <dd className="tabular-nums text-foreground">{roomPost.max_occupants}</dd>
+                                    <dt className="text-xs text-muted-foreground">Số người ở tối đa</dt>
+                                    <dd className="tabular-nums text-foreground">{roomPost.max_occupants} người</dd>
                                 </div>
                                 <div className="border-b border-border pb-2.5">
-                                    <dt className="text-xs text-muted-foreground">Images</dt>
-                                    <dd className="tabular-nums text-foreground">{imageArray.length} photo(s)</dd>
+                                    <dt className="text-xs text-muted-foreground">Số lượng ảnh</dt>
+                                    <dd className="tabular-nums text-foreground">{imageArray.length} ảnh</dd>
                                 </div>
                                 {roomPost.amenities && roomPost.amenities.length > 0 && (
                                     <div className="sm:col-span-2 border-b border-border pb-2.5">
-                                        <dt className="text-xs text-muted-foreground">Amenities</dt>
+                                        <dt className="text-xs text-muted-foreground">Tiện ích</dt>
                                         <dd className="mt-1 flex flex-wrap gap-1.5">
                                             {roomPost.amenities.map((amenity) => (
                                                 <span
@@ -454,7 +476,7 @@ export function ViewRoomPostDetailPage() {
                                     </div>
                                 )}
                                 <div className="border-b border-border pb-2.5">
-                                    <dt className="text-xs text-muted-foreground">Created at</dt>
+                                    <dt className="text-xs text-muted-foreground">Ngày tạo</dt>
                                     <dd className="tabular-nums text-foreground">
                                         {formatDateTime(roomPost.created_at)}
                                     </dd>
@@ -463,80 +485,42 @@ export function ViewRoomPostDetailPage() {
                         </section>
                     )}
 
-                    {/* Tenants Tab */}
-                    {currentTab === 'tenants' && (
+                    {/* Preorders Tab */}
+                    {currentTab === 'preorders' && (
                         <section>
-                            {isLoadingTenants ? (
+                            {isLoadingPreorders ? (
                                 <div className="py-6.5 text-center text-sm text-muted-foreground">
                                     <p>Đang tải dữ liệu...</p>
                                 </div>
-                            ) : tenantData.rentals.length === 0 && tenantData.preorders.length === 0 ? (
+                            ) : preorders.length === 0 ? (
                                 <div className="py-6.5 text-center text-sm text-muted-foreground">
-                                    <p>Chưa có ai thuê phòng này</p>
+                                    <p>Chưa có đơn đặt cọc nào cho phòng này</p>
                                 </div>
                             ) : (
-                                <div className="space-y-6.5">
-                                    {/* Current Rentals */}
-                                    {tenantData.rentals.length > 0 && (
-                                        <div>
-                                            <h4 className="mb-2.5 text-sm font-semibold text-foreground">Người đang/đã thuê ({tenantData.rentals.length})</h4>
-                                            <div className="divide-y divide-border rounded-md border border-border">
-                                                {tenantData.rentals.map((rental) => (
-                                                    <div key={rental.id} className="flex gap-4 p-4">
-                                                        <div className="flex-1">
-                                                            <h5 className="text-sm font-medium text-foreground">{rental.tenant.fullName}</h5>
-                                                            <p className="text-sm text-muted-foreground">{rental.tenant.email}</p>
-                                                            <p className="text-sm text-muted-foreground">{rental.tenant.phone}</p>
-                                                            <div className="mt-1 flex gap-4 text-sm tabular-nums text-muted-foreground">
-                                                                <span>Từ: {new Date(rental.startDate).toLocaleDateString('vi-VN')}</span>
-                                                                <span>Đến: {rental.endDate ? new Date(rental.endDate).toLocaleDateString('vi-VN') : 'Chưa xác định'}</span>
-                                                            </div>
-                                                            <div className="mt-1.5 flex flex-wrap gap-2">
-                                                                <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums text-foreground">
-                                                                    Giá: {formatCurrency(rental.actualPrice)}
-                                                                </span>
-                                                                <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${rental.status === 'ACTIVE'
-                                                                    ? 'bg-emerald-50 text-emerald-800'
-                                                                    : 'bg-muted text-muted-foreground'
-                                                                    }`}>
-                                                                    {rental.status === 'ACTIVE' ? 'Đang thuê' : 'Đã kết thúc'}
-                                                                </span>
-                                                            </div>
-                                                        </div>
+                                <div className="space-y-4">
+                                    <h4 className="text-sm font-semibold text-foreground">Danh sách đơn đặt cọc ({preorders.length})</h4>
+                                    <div className="divide-y divide-border rounded-md border border-border">
+                                        {preorders.map((preorder) => (
+                                            <div key={preorder.id} className="flex gap-4 p-4">
+                                                <div className="flex-1">
+                                                    <h5 className="text-sm font-medium text-foreground">{preorder.user.fullName}</h5>
+                                                    <p className="text-sm text-muted-foreground">{preorder.user.email}</p>
+                                                    {preorder.user.phone && <p className="text-sm text-muted-foreground">{preorder.user.phone}</p>}
+                                                    <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                                                        <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums text-foreground">
+                                                            Tiền cọc: {formatCurrency(preorder.depositAmount)}
+                                                        </span>
+                                                        <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${preorder.paymentStatus === 'PAID'
+                                                            ? 'bg-emerald-50 text-emerald-800'
+                                                            : 'bg-amber-50 text-amber-800'
+                                                            }`}>
+                                                            {preorder.paymentStatus === 'PAID' ? 'Đã thanh toán cọc' : 'Chưa thanh toán'}
+                                                        </span>
                                                     </div>
-                                                ))}
+                                                </div>
                                             </div>
-                                        </div>
-                                    )}
-
-                                    {/* Pending Preorders */}
-                                    {tenantData.preorders.length > 0 && (
-                                        <div>
-                                            <h4 className="mb-2.5 text-sm font-semibold text-foreground">Đơn đặt cọc ({tenantData.preorders.length})</h4>
-                                            <div className="divide-y divide-border rounded-md border border-border">
-                                                {tenantData.preorders.map((preorder) => (
-                                                    <div key={preorder.id} className="flex gap-4 p-4">
-                                                        <div className="flex-1">
-                                                            <h5 className="text-sm font-medium text-foreground">{preorder.user.fullName}</h5>
-                                                            <p className="text-sm text-muted-foreground">{preorder.user.email}</p>
-                                                            <p className="text-sm text-muted-foreground">{preorder.user.phone}</p>
-                                                            <div className="mt-1.5 flex flex-wrap gap-2">
-                                                                <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums text-foreground">
-                                                                    Cọc: {formatCurrency(preorder.depositAmount)}
-                                                                </span>
-                                                                <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${preorder.paymentStatus === 'PAID'
-                                                                    ? 'bg-emerald-50 text-emerald-800'
-                                                                    : 'bg-amber-50 text-amber-800'
-                                                                    }`}>
-                                                                    {preorder.paymentStatus === 'PAID' ? 'Đã thanh toán' : 'Chưa thanh toán'}
-                                                                </span>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    )}
+                                        ))}
+                                    </div>
                                 </div>
                             )}
                         </section>

@@ -37,6 +37,8 @@ export interface SelectProps {
     invalid?: boolean;
     // Search box inside the menu. Defaults to on when the list is long.
     searchable?: boolean;
+    prefix?: ReactNode;
+    textSize?: 'xs' | 'sm';
 }
 
 interface ParsedOption {
@@ -96,6 +98,8 @@ export function Select({
     'aria-label': ariaLabel,
     invalid = false,
     searchable,
+    prefix,
+    textSize,
 }: SelectProps) {
     const options = useMemo(() => parseOptions(children), [children]);
     const currentValue = value === null || value === undefined ? '' : String(value);
@@ -260,6 +264,7 @@ export function Select({
 
     const wide = /\bw-full\b|\bflex-1\b|\bw-\[/.test(className);
     const placeholderShown = !selected || selected.value === '';
+    const fontClass = textSize === 'xs' || (size === 'sm' && textSize !== 'sm') ? 'text-xs' : 'text-sm';
 
     return (
         <div className={`relative ${wide ? 'block' : 'inline-block min-w-[8rem]'} ${className}`}>
@@ -276,10 +281,11 @@ export function Select({
                 disabled={disabled}
                 onClick={() => setOpen((prev) => !prev)}
                 onKeyDown={onKeyDown}
-                className={`flex w-full items-center justify-between gap-2 rounded-md border bg-card px-2.5 text-left text-sm outline-none transition-colors disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground ${SIZE_CLASS[size]} ${
+                className={`flex w-full items-center justify-between gap-2 rounded-md border bg-card px-2.5 text-left ${fontClass} outline-none transition-colors disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground ${SIZE_CLASS[size]} ${
                     invalid ? 'border-red-300' : open ? 'border-primary ring-2 ring-primary/10' : 'border-input hover:border-zinc-400'
                 } focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/10 ${placeholderShown ? 'text-muted-foreground' : 'text-foreground'}`}
             >
+                {prefix && <span className="shrink-0 text-muted-foreground flex items-center">{prefix}</span>}
                 <span className="min-w-0 flex-1 truncate">{shown ? shown.label : '\u00A0'}</span>
                 <ChevronDown
                     className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? 'rotate-180' : ''}`}
@@ -315,8 +321,8 @@ export function Select({
                                         setHighlight(0);
                                     }}
                                     onKeyDown={onKeyDown}
-                                    placeholder="Tìm..."
-                                    aria-label="Tìm trong danh sách"
+                                    placeholder="T�m..."
+                                    aria-label="T�m trong danh s�ch"
                                     className="h-9 w-full border-0 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
                                 />
                             </div>
@@ -329,7 +335,7 @@ export function Select({
                             className="m-0 list-none overflow-y-auto p-1"
                         >
                             {visible.length === 0 ? (
-                                <li className="px-2.5 py-3 text-center text-sm text-muted-foreground">Không có kết quả</li>
+                                <li className="px-2.5 py-3 text-center text-sm text-muted-foreground">Kh�ng c� k?t qu?</li>
                             ) : (
                                 visible.map((option, index) => {
                                     const isSelected = option.value === currentValue;
@@ -343,7 +349,7 @@ export function Select({
                                             aria-disabled={option.disabled || undefined}
                                             onMouseEnter={() => setHighlight(index)}
                                             onClick={() => choose(option)}
-                                            className={`flex cursor-pointer items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-sm ${
+                                            className={`flex cursor-pointer items-center justify-between gap-2 rounded-md px-2.5 py-1.5 ${fontClass} ${
                                                 option.disabled
                                                     ? 'cursor-not-allowed text-muted-foreground opacity-60'
                                                     : isSelected

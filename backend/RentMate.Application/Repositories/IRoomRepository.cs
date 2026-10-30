@@ -9,5 +9,6 @@ namespace RentMate.Application.Repositories
         Task<PaginatedResult<Room>> GetPagedWithDetailsAsync(Specification<Room> spec, Func<IQueryable<Room>, IOrderedQueryable<Room>> orderBy, int page, int limit);
         Task<Room?> GetDetailAsync(Guid roomId);
         Task<List<Room>> GetWithLocationAndImagesAsync(int take);
+        Task<int> CountByOwnerAsync(Guid ownerId);
     }
 }

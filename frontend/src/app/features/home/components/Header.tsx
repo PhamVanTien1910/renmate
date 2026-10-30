@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { LoginOutlined, HeartOutlined, LogoutOutlined, UserOutlined, MenuOutlined, MessageOutlined, WalletOutlined, EnvironmentOutlined, TeamOutlined, CheckOutlined } from '@ant-design/icons';
+import { LoginOutlined, HeartOutlined, LogoutOutlined, UserOutlined, MenuOutlined, MessageOutlined, WalletOutlined, EnvironmentOutlined, TeamOutlined, CheckOutlined, FileTextOutlined } from '@ant-design/icons';
 import { Globe, MessageSquare, Bell } from 'lucide-react';
 import { Button, Avatar, Dropdown, Drawer, Modal, Spin } from 'antd';
 import type { MenuProps } from 'antd';
@@ -260,6 +260,12 @@ export function Header({ onLogin, onRegister }: HeaderProps) {
             ),
             onClick: () => navigate('/favorites'),
         },
+        {
+            key: 'bookings',
+            icon: <FileTextOutlined />,
+            label: <span className="font-medium text-sm">Phòng đã cọc & thuê</span>,
+            onClick: () => navigate('/profile?tab=bookings'),
+        },
         ...(showConsumerWallet ? [{
             key: 'wallet',
             icon: <WalletOutlined />,
@@ -273,7 +279,7 @@ export function Header({ onLogin, onRegister }: HeaderProps) {
             key: 'logout',
             icon: <LogoutOutlined />,
             danger: true,
-            label: <span className="font-medium text-sm">{t('nav.logout') || 'ÄÄƒng xuáº¥t'}</span>,
+            label: <span className="font-medium text-sm">{t('nav.logout') || 'Đăng xuất'}</span>,
             onClick: () => signOut(),
         },
     ];

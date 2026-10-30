@@ -7,6 +7,7 @@ import { FavoritesProvider } from './context/FavoritesProvider';
 import { ChatBoxProvider } from './context/ChatBoxContext';
 import { LanguageProvider } from './context/LanguageContext';
 import { FloatingChatBox } from './components/FloatingChatBox';
+import { ToastContainer } from './components/Toast';
 import { AppRouter } from '@/lib/routers';
 import { RentMateTheme } from '@/lib/antd-theme';
 
@@ -23,6 +24,7 @@ export function AppWithLocale() {
                             <ChatBoxProvider>
                                 <AppRouter />
                                 <FloatingChatBox />
+                                <ToastContainer />
                             </ChatBoxProvider>
                         </FavoritesProvider>
                     </AuthProvider>

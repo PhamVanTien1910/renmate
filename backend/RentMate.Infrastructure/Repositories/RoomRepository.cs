@@ -35,6 +35,7 @@ namespace RentMate.Infrastructure.Repositories
                 .Include(r => r.Rental)
                     .ThenInclude(ren => ren.Owner)
                 .Include(r => r.Images)
+                .Include(r => r.Feedbacks)
                 .Include(r => r.Amenities)
                     .ThenInclude(ra => ra.Amenity)
                 .FirstOrDefaultAsync(r => r.Id == roomId);
@@ -49,6 +50,10 @@ namespace RentMate.Infrastructure.Repositories
                 .Include(r => r.Images)
                 .Take(take)
                 .ToListAsync();
+        }
+        public Task<int> CountByOwnerAsync(Guid ownerId)
+        {
+            return _dbSet.CountAsync(r => r.Rental.OwnerId == ownerId);
         }
     }
 }

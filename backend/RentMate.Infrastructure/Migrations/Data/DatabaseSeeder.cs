@@ -29,6 +29,8 @@ namespace RentMate.Infrastructure.Migrations.Data
         {
             if (!force && await context.Users.AnyAsync())
             {
+                await EnsureLandlordWalletTransactionsAsync(context);
+                await EnsureVipPackagesAsync(context);
                 return;
             }
 
@@ -52,16 +54,16 @@ namespace RentMate.Infrastructure.Migrations.Data
             var tenant = new User
             {
                 Id = DemoTenantId,
-                Email = "tenant.danang@rentmate.vn",
+                Email = "duynguyen@gmail.com",
                 PasswordHash = passwordHash,
-                FullName = "Nguyễn Văn Thuê Phòng (Đà Nẵng)",
+                FullName = "Nguyễn Văn Duy",
                 Phone = "0905123456",
                 Role = UserRoleEnum.TENANT,
                 Status = UserStatusEnum.ACTIVE,
                 Gender = "MALE",
                 BirthYear = 2001,
                 IsVip = true,
-                AvatarUrl = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80",
+                AvatarUrl = null,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             };
@@ -69,16 +71,16 @@ namespace RentMate.Infrastructure.Migrations.Data
             var landlord1 = new User
             {
                 Id = DemoLandlordId,
-                Email = "chunha.danang@rentmate.vn",
+                Email = "cuongngocdoan@gmail.com",
                 PasswordHash = passwordHash,
-                FullName = "Trần Văn Chủ Nhà (Hải Châu - Sơn Trà)",
+                FullName = "Đoàn Ngọc Cường",
                 Phone = "0905888999",
                 Role = UserRoleEnum.LANDLORD,
                 Status = UserStatusEnum.ACTIVE,
                 Gender = "MALE",
                 BirthYear = 1982,
                 IsVip = true,
-                AvatarUrl = "https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=300&q=80",
+                AvatarUrl = null,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             };
@@ -88,14 +90,14 @@ namespace RentMate.Infrastructure.Migrations.Data
                 Id = DemoLandlord2Id,
                 Email = "bich.ngoc.landlord@danang.vn",
                 PasswordHash = passwordHash,
-                FullName = "Nguyễn Thị Bích Ngọc (Ngũ Hành Sơn - Cẩm Lệ)",
+                FullName = "Nguyễn Thị Bích Ngọc",
                 Phone = "0905777666",
                 Role = UserRoleEnum.LANDLORD,
                 Status = UserStatusEnum.ACTIVE,
                 Gender = "FEMALE",
                 BirthYear = 1986,
                 IsVip = true,
-                AvatarUrl = "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=300&q=80",
+                AvatarUrl = null,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             };
@@ -103,16 +105,16 @@ namespace RentMate.Infrastructure.Migrations.Data
             var admin = new User
             {
                 Id = DemoAdminId,
-                Email = "admin.danang@rentmate.vn",
+                Email = "tienpham@gmail.com",
                 PasswordHash = passwordHash,
-                FullName = "Quản Trị Viên Đà Nẵng",
+                FullName = "Phạm Văn Tiến",
                 Phone = "0905000001",
                 Role = UserRoleEnum.ADMIN,
                 Status = UserStatusEnum.ACTIVE,
                 Gender = "MALE",
                 BirthYear = 1990,
                 IsVip = true,
-                AvatarUrl = "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=300&q=80",
+                AvatarUrl = null,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             };
@@ -122,13 +124,13 @@ namespace RentMate.Infrastructure.Migrations.Data
                 Id = DemoRoommate1Id,
                 Email = "le.thi.mai@danang.vn",
                 PasswordHash = passwordHash,
-                FullName = "Lê Thị Mai (SV ĐH Kinh Tế Đà Nẵng)",
+                FullName = "Lê Thị Mai",
                 Phone = "0905333444",
                 Role = UserRoleEnum.TENANT,
                 Status = UserStatusEnum.ACTIVE,
                 Gender = "FEMALE",
                 BirthYear = 2003,
-                AvatarUrl = "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=300&q=80",
+                AvatarUrl = null,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             };
@@ -138,13 +140,13 @@ namespace RentMate.Infrastructure.Migrations.Data
                 Id = DemoRoommate2Id,
                 Email = "hoang.nam.fpt@danang.vn",
                 PasswordHash = passwordHash,
-                FullName = "Hoàng Nam (Dev FPT Software Đà Nẵng)",
+                FullName = "Hoàng Nam",
                 Phone = "0905555666",
                 Role = UserRoleEnum.TENANT,
                 Status = UserStatusEnum.ACTIVE,
                 Gender = "MALE",
                 BirthYear = 2000,
-                AvatarUrl = "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80",
+                AvatarUrl = null,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             };
@@ -154,13 +156,13 @@ namespace RentMate.Infrastructure.Migrations.Data
                 Id = DemoRoommate3Id,
                 Email = "nhat.huy.dut@danang.vn",
                 PasswordHash = passwordHash,
-                FullName = "Nguyễn Nhật Huy (SV ĐH Bách Khoa Đà Nẵng)",
+                FullName = "Nguyễn Nhật Huy",
                 Phone = "0905777888",
                 Role = UserRoleEnum.TENANT,
                 Status = UserStatusEnum.ACTIVE,
                 Gender = "MALE",
                 BirthYear = 2002,
-                AvatarUrl = "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=300&q=80",
+                AvatarUrl = null,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             };
@@ -170,13 +172,13 @@ namespace RentMate.Infrastructure.Migrations.Data
                 Id = DemoRoommate4Id,
                 Email = "thu.thao.ufl@danang.vn",
                 PasswordHash = passwordHash,
-                FullName = "Trần Thu Thảo (SV ĐH Ngoại Ngữ Đà Nẵng)",
+                FullName = "Trần Thu Thảo",
                 Phone = "0905222111",
                 Role = UserRoleEnum.TENANT,
                 Status = UserStatusEnum.ACTIVE,
                 Gender = "FEMALE",
                 BirthYear = 2004,
-                AvatarUrl = "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=crop&w=300&q=80",
+                AvatarUrl = null,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             };
@@ -186,13 +188,13 @@ namespace RentMate.Infrastructure.Migrations.Data
                 Id = DemoRoommate5Id,
                 Email = "minh.tri.due@danang.vn",
                 PasswordHash = passwordHash,
-                FullName = "Đặng Minh Trí (UI/UX Designer Freelancer Đà Nẵng)",
+                FullName = "Đặng Minh Trí",
                 Phone = "0905666777",
                 Role = UserRoleEnum.TENANT,
                 Status = UserStatusEnum.ACTIVE,
                 Gender = "MALE",
                 BirthYear = 1999,
-                AvatarUrl = "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=300&q=80",
+                AvatarUrl = null,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             };
@@ -202,14 +204,14 @@ namespace RentMate.Infrastructure.Migrations.Data
                 Id = DemoSimpleUserId,
                 Email = "user@RentMate.vn",
                 PasswordHash = passwordHash,
-                FullName = "Nguyễn Văn Thuê (User Demo)",
+                FullName = "Trần Đình Trọng",
                 Phone = "0905111222",
                 Role = UserRoleEnum.TENANT,
                 Status = UserStatusEnum.ACTIVE,
                 Gender = "MALE",
                 BirthYear = 2001,
                 IsVip = true,
-                AvatarUrl = "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=300&q=80",
+                AvatarUrl = null,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             };
@@ -219,14 +221,14 @@ namespace RentMate.Infrastructure.Migrations.Data
                 Id = DemoSimpleAdminId,
                 Email = "admin@RentMate.vn",
                 PasswordHash = passwordHash,
-                FullName = "Tổng Quản Trị Viên (Admin Demo)",
+                FullName = "Nguyễn Hữu Thắng",
                 Phone = "0905999888",
                 Role = UserRoleEnum.ADMIN,
                 Status = UserStatusEnum.ACTIVE,
                 Gender = "MALE",
                 BirthYear = 1990,
                 IsVip = true,
-                AvatarUrl = "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=300&q=80",
+                AvatarUrl = null,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             };
@@ -236,14 +238,14 @@ namespace RentMate.Infrastructure.Migrations.Data
                 Id = DemoSimpleLandlordId,
                 Email = "landlord@RentMate.vn",
                 PasswordHash = passwordHash,
-                FullName = "Trần Thị Chủ Trọ (Landlord Demo)",
+                FullName = "Trần Thị Ánh Tuyết",
                 Phone = "0905333777",
                 Role = UserRoleEnum.LANDLORD,
                 Status = UserStatusEnum.ACTIVE,
                 Gender = "FEMALE",
                 BirthYear = 1985,
                 IsVip = true,
-                AvatarUrl = "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=300&q=80",
+                AvatarUrl = null,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             };
@@ -290,7 +292,67 @@ namespace RentMate.Infrastructure.Migrations.Data
                     Amount = 1425000m,
                     Status = TransactionStatusEnum.SUCCESS,
                     Description = "Nhận tiền đặt cọc phòng 601 Sông Hàn (đã trừ 5% phí nền tảng)",
-                    CreatedAt = DateTime.UtcNow.AddDays(-10)
+                    CreatedAt = DateTime.UtcNow.AddHours(-8)
+                },
+                new WalletTransaction
+                {
+                    Id = Guid.NewGuid(),
+                    WalletId = landlord1Wallet.Id,
+                    TransactionType = TransactionTypeEnum.DEPOSIT,
+                    Amount = 5000000m,
+                    Status = TransactionStatusEnum.SUCCESS,
+                    Description = "Nạp tiền vào ví qua cổng thanh toán VNPay",
+                    CreatedAt = DateTime.UtcNow.AddDays(-2)
+                },
+                new WalletTransaction
+                {
+                    Id = Guid.NewGuid(),
+                    WalletId = landlord1Wallet.Id,
+                    TransactionType = TransactionTypeEnum.WITHDRAW,
+                    Amount = 2000000m,
+                    Status = TransactionStatusEnum.SUCCESS,
+                    Description = "Rút tiền về tài khoản ngân hàng",
+                    CreatedAt = DateTime.UtcNow.AddDays(-5)
+                },
+                new WalletTransaction
+                {
+                    Id = Guid.NewGuid(),
+                    WalletId = landlord1Wallet.Id,
+                    TransactionType = TransactionTypeEnum.PAYMENT,
+                    Amount = 99000m,
+                    Status = TransactionStatusEnum.SUCCESS,
+                    Description = "Thanh toán phí VIP tháng 10/2026",
+                    CreatedAt = DateTime.UtcNow.AddDays(-19)
+                },
+                new WalletTransaction
+                {
+                    Id = Guid.NewGuid(),
+                    WalletId = landlord1Wallet.Id,
+                    TransactionType = TransactionTypeEnum.REFUND,
+                    Amount = 3000000m,
+                    Status = TransactionStatusEnum.SUCCESS,
+                    Description = "Hoàn tiền đặt cọc phòng 302",
+                    CreatedAt = DateTime.UtcNow.AddDays(-22)
+                },
+                new WalletTransaction
+                {
+                    Id = Guid.NewGuid(),
+                    WalletId = landlord1Wallet.Id,
+                    TransactionType = TransactionTypeEnum.DEPOSIT,
+                    Amount = 45000000m,
+                    Status = TransactionStatusEnum.SUCCESS,
+                    Description = "Nạp tiền vào ví qua cổng thanh toán VNPay",
+                    CreatedAt = DateTime.UtcNow.AddDays(-30)
+                },
+                new WalletTransaction
+                {
+                    Id = Guid.NewGuid(),
+                    WalletId = landlord1Wallet.Id,
+                    TransactionType = TransactionTypeEnum.WITHDRAW,
+                    Amount = 13000000m,
+                    Status = TransactionStatusEnum.SUCCESS,
+                    Description = "Rút tiền về tài khoản ngân hàng",
+                    CreatedAt = DateTime.UtcNow.AddDays(-35)
                 }
             );
 
@@ -729,7 +791,7 @@ namespace RentMate.Infrastructure.Migrations.Data
                 new RoomImage { Id = Guid.NewGuid(), RoomId = room1.Id, ImageUrl = "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80", IsPrimary = false, CreatedAt = DateTime.UtcNow },
                 new RoomImage { Id = Guid.NewGuid(), RoomId = room2.Id, ImageUrl = "https://images.unsplash.com/photo-1598928506311-c55ded91a20c?auto=format&fit=crop&w=800&q=80", IsPrimary = true, CreatedAt = DateTime.UtcNow },
                 new RoomImage { Id = Guid.NewGuid(), RoomId = room3.Id, ImageUrl = "https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=800&q=80", IsPrimary = true, CreatedAt = DateTime.UtcNow },
-                new RoomImage { Id = Guid.NewGuid(), RoomId = room4.Id, ImageUrl = "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=800&q=80", IsPrimary = true, CreatedAt = DateTime.UtcNow },
+                new RoomImage { Id = Guid.NewGuid(), RoomId = room10.Id, ImageUrl = "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=800&q=80", IsPrimary = true, CreatedAt = DateTime.UtcNow },
                 new RoomImage { Id = Guid.NewGuid(), RoomId = room5.Id, ImageUrl = "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=800&q=80", IsPrimary = true, CreatedAt = DateTime.UtcNow },
                 new RoomImage { Id = Guid.NewGuid(), RoomId = room6.Id, ImageUrl = "https://images.unsplash.com/photo-1505691938895-1758d7feb511?auto=format&fit=crop&w=800&q=80", IsPrimary = true, CreatedAt = DateTime.UtcNow },
                 new RoomImage { Id = Guid.NewGuid(), RoomId = room7.Id, ImageUrl = "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=800&q=80", IsPrimary = true, CreatedAt = DateTime.UtcNow },
@@ -792,9 +854,13 @@ namespace RentMate.Infrastructure.Migrations.Data
                 new RoomAmenity { RoomId = room9.Id, AmenityId = elevator.Id },
 
                 new RoomAmenity { RoomId = room10.Id, AmenityId = wifi.Id },
+                new RoomAmenity { RoomId = room10.Id, AmenityId = ac.Id },
                 new RoomAmenity { RoomId = room10.Id, AmenityId = heater.Id },
                 new RoomAmenity { RoomId = room10.Id, AmenityId = parking.Id },
-                new RoomAmenity { RoomId = room10.Id, AmenityId = balcony.Id }
+                new RoomAmenity { RoomId = room10.Id, AmenityId = balcony.Id },
+                new RoomAmenity { RoomId = room10.Id, AmenityId = security.Id },
+                new RoomAmenity { RoomId = room10.Id, AmenityId = washer.Id },
+                new RoomAmenity { RoomId = room10.Id, AmenityId = fridge.Id }
             );
 
             // ==================== 7. FAVORITE ROOM FOR TENANT ====================
@@ -924,13 +990,74 @@ namespace RentMate.Infrastructure.Migrations.Data
                 UpdatedAt = DateTime.UtcNow
             };
 
-            await context.UserPreferences.AddAsync(tenantPreference);
+            var prefRoommate1 = new UserPreference
+            {
+                Id = Guid.NewGuid(),
+                UserId = DemoRoommate1Id,
+                BudgetMin = 1500000m,
+                BudgetMax = 2500000m,
+                PreferredGender = "FEMALE",
+                RoomType = RoomTypeEnum.SHARED,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+            var prefRoommate2 = new UserPreference
+            {
+                Id = Guid.NewGuid(),
+                UserId = DemoRoommate2Id,
+                BudgetMin = 2500000m,
+                BudgetMax = 4500000m,
+                PreferredGender = "MALE",
+                RoomType = RoomTypeEnum.SHARED,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+            var prefRoommate3 = new UserPreference
+            {
+                Id = Guid.NewGuid(),
+                UserId = DemoRoommate3Id,
+                BudgetMin = 1500000m,
+                BudgetMax = 3000000m,
+                PreferredGender = "MALE",
+                RoomType = RoomTypeEnum.SHARED,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+            var prefRoommate4 = new UserPreference
+            {
+                Id = Guid.NewGuid(),
+                UserId = DemoRoommate4Id,
+                BudgetMin = 1800000m,
+                BudgetMax = 3200000m,
+                PreferredGender = "FEMALE",
+                RoomType = RoomTypeEnum.SHARED,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+            var prefRoommate5 = new UserPreference
+            {
+                Id = Guid.NewGuid(),
+                UserId = DemoRoommate5Id,
+                BudgetMin = 3000000m,
+                BudgetMax = 5000000m,
+                PreferredGender = "MALE",
+                RoomType = RoomTypeEnum.SHARED,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+
+            await context.UserPreferences.AddRangeAsync(tenantPreference, prefRoommate1, prefRoommate2, prefRoommate3, prefRoommate4, prefRoommate5);
 
             // Preference Districts (Đà Nẵng)
             await context.UserPreferenceDistricts.AddRangeAsync(
                 new UserPreferenceDistrict { Id = Guid.NewGuid(), PreferenceId = tenantPreference.Id, City = "Đà Nẵng", District = "Hải Châu" },
                 new UserPreferenceDistrict { Id = Guid.NewGuid(), PreferenceId = tenantPreference.Id, City = "Đà Nẵng", District = "Ngũ Hành Sơn" },
-                new UserPreferenceDistrict { Id = Guid.NewGuid(), PreferenceId = tenantPreference.Id, City = "Đà Nẵng", District = "Sơn Trà" }
+                new UserPreferenceDistrict { Id = Guid.NewGuid(), PreferenceId = tenantPreference.Id, City = "Đà Nẵng", District = "Sơn Trà" },
+                new UserPreferenceDistrict { Id = Guid.NewGuid(), PreferenceId = prefRoommate1.Id, City = "Đà Nẵng", District = "Ngũ Hành Sơn" },
+                new UserPreferenceDistrict { Id = Guid.NewGuid(), PreferenceId = prefRoommate2.Id, City = "Đà Nẵng", District = "Sơn Trà" },
+                new UserPreferenceDistrict { Id = Guid.NewGuid(), PreferenceId = prefRoommate3.Id, City = "Đà Nẵng", District = "Hải Châu" },
+                new UserPreferenceDistrict { Id = Guid.NewGuid(), PreferenceId = prefRoommate4.Id, City = "Đà Nẵng", District = "Cẩm Lệ" },
+                new UserPreferenceDistrict { Id = Guid.NewGuid(), PreferenceId = prefRoommate5.Id, City = "Đà Nẵng", District = "Hải Châu" }
             );
 
             // ==================== 10. INTERESTS & LANGUAGES ====================
@@ -996,10 +1123,107 @@ namespace RentMate.Infrastructure.Migrations.Data
                 UpdatedAt = DateTime.UtcNow.AddMonths(-2)
             };
 
-            await context.RoomRentalPeriods.AddAsync(pastPeriod);
+            var pastPeriod2 = new RoomRentalPeriod
+            {
+                Id = Guid.NewGuid(),
+                RoomId = room3.Id,
+                UserId = DemoRoommate3Id,
+                StartDate = DateTime.UtcNow.AddMonths(-5),
+                EndDate = DateTime.UtcNow.AddMonths(-1),
+                ActualPrice = 3200000m,
+                Deposit = 3200000m,
+                Status = RentalPeriodStatusEnum.COMPLETED,
+                CreatedAt = DateTime.UtcNow.AddMonths(-5),
+                UpdatedAt = DateTime.UtcNow.AddMonths(-1)
+            };
+
+            await context.RoomRentalPeriods.AddRangeAsync(pastPeriod, pastPeriod2);
+
+            // Preorders (yêu cầu đặt cọc) cho chủ trọ Đoàn Ngọc Cường
+            var preorder1 = new Preorder
+            {
+                Id = Guid.NewGuid(),
+                UserId = DemoRoommate4Id,        // Trần Thu Thảo
+                RoomId = room2.Id,               // Phòng 302 Ban Công Hải Châu (rental1 - Đoàn Ngọc Cường)
+                DepositAmount = 3800000m,
+                Status = PreorderStatusEnum.PENDING,
+                PaymentStatus = PreorderPaymentEnum.PAID,
+                CommissionRateBps = 500,
+                PlatformFeeAmount = 190000m,
+                LandlordPayoutAmount = 3610000m,
+                CreatedAt = DateTime.UtcNow.AddDays(-3),
+                UpdatedAt = DateTime.UtcNow.AddDays(-3)
+            };
+
+            var preorder2 = new Preorder
+            {
+                Id = Guid.NewGuid(),
+                UserId = DemoRoommate3Id,        // Nguyễn Nhật Huy
+                RoomId = room5.Id,               // Studio Ocean View 401 Võ Văn Kiệt (rental3 - Đoàn Ngọc Cường)
+                DepositAmount = 5200000m,
+                Status = PreorderStatusEnum.PENDING,
+                PaymentStatus = PreorderPaymentEnum.UNPAID,
+                CommissionRateBps = 500,
+                PlatformFeeAmount = 0m,
+                LandlordPayoutAmount = 0m,
+                CreatedAt = DateTime.UtcNow.AddDays(-1),
+                UpdatedAt = DateTime.UtcNow.AddDays(-1)
+            };
+
+            await context.Preorders.AddRangeAsync(preorder1, preorder2);
 
             // ==================== 13. FEEDBACK ON ROOM 1 ====================
             await context.Feedbacks.AddRangeAsync(
+                new Feedback
+                {
+                    Id = Guid.NewGuid(),
+                    RentalPeriodId = null,
+                    RoomId = room10.Id,
+                    UserId = DemoTenantId,
+                    Rating = 5,
+                    Comment = "Phòng cực kỳ sạch đẹp và yên tĩnh, mở cửa ban công ngập tràn ánh nắng và cây xanh. Chủ nhà hỗ trợ nhiệt tình chu đáo!",
+                    CleanlinessRating = 5,
+                    LocationRating = 5,
+                    ValueRating = 5,
+                    LandlordRating = 5,
+                    LandlordReply = "Cảm ơn bạn đã tin tưởng thuê phòng và đánh giá tốt. Chúc bạn công việc và học tập luôn thuận lợi!",
+                    RepliedAt = DateTime.UtcNow.AddDays(-6),
+                    Status = ReviewStatusEnum.APPROVED,
+                    CreatedAt = DateTime.UtcNow.AddDays(-7),
+                    UpdatedAt = DateTime.UtcNow.AddDays(-7)
+                },
+                new Feedback
+                {
+                    Id = Guid.NewGuid(),
+                    RentalPeriodId = null,
+                    RoomId = room10.Id,
+                    UserId = DemoRoommate1Id,
+                    Rating = 5,
+                    Comment = "Vị trí thuận tiện đi lại, gần chợ và các trường đại học ở Cẩm Lệ. An ninh khu trọ rất đảm bảo, có camera và khóa vân tay yên tâm.",
+                    CleanlinessRating = 5,
+                    LocationRating = 5,
+                    ValueRating = 5,
+                    LandlordRating = 5,
+                    Status = ReviewStatusEnum.APPROVED,
+                    CreatedAt = DateTime.UtcNow.AddDays(-14),
+                    UpdatedAt = DateTime.UtcNow.AddDays(-14)
+                },
+                new Feedback
+                {
+                    Id = Guid.NewGuid(),
+                    RentalPeriodId = null,
+                    RoomId = room10.Id,
+                    UserId = DemoRoommate2Id,
+                    Rating = 4,
+                    Comment = "Giá cả 2.4 triệu hợp lý so với chất lượng dịch vụ ở khu vực Cẩm Lệ. Nước nóng và wifi tốc độ cao dùng rất mượt.",
+                    CleanlinessRating = 4,
+                    LocationRating = 4,
+                    ValueRating = 5,
+                    LandlordRating = 4,
+                    Status = ReviewStatusEnum.APPROVED,
+                    CreatedAt = DateTime.UtcNow.AddDays(-20),
+                    UpdatedAt = DateTime.UtcNow.AddDays(-20)
+                },
                 new Feedback
                 {
                     Id = Guid.NewGuid(),
@@ -1019,6 +1243,7 @@ namespace RentMate.Infrastructure.Migrations.Data
                 new Feedback
                 {
                     Id = Guid.NewGuid(),
+                    RentalPeriodId = pastPeriod2.Id,
                     RoomId = room3.Id,
                     UserId = DemoRoommate3Id,
                     Rating = 5,
@@ -1088,7 +1313,7 @@ namespace RentMate.Infrastructure.Migrations.Data
                     Id = Guid.NewGuid(),
                     UserId = DemoTenantId,
                     Title = "Lời mời ghép phòng tương thích cao (95%)",
-                    Body = "Hoàng Nam (Dev FPT Software Đà Nẵng) vừa gửi lời mời kết nối ghép phòng với bạn tại khu vực Ngũ Hành Sơn.",
+                    Body = "Hoàng Nam vừa gửi lời mời kết nối ghép phòng với bạn tại khu vực Ngũ Hành Sơn.",
                     Type = "ROOMMATE_REQUEST",
                     Status = "UNREAD",
                     CreatedAt = DateTime.UtcNow.AddHours(-3)
@@ -1099,8 +1324,9 @@ namespace RentMate.Infrastructure.Migrations.Data
             var vipDong = new VipPackage { Id = Guid.NewGuid(), Name = "VIP Đồng", TargetRole = UserRoleEnum.TENANT, Price = 49000m, DurationDays = 30, Description = "Huy hiệu thành viên VIP, Ưu tiên hiển thị hồ sơ tìm phòng tại Đà Nẵng", IsActive = true, CreatedAt = DateTime.UtcNow };
             var vipBac = new VipPackage { Id = Guid.NewGuid(), Name = "VIP Bạc", TargetRole = UserRoleEnum.TENANT, Price = 99000m, DurationDays = 60, Description = "Huy hiệu VIP Bạc, Gợi ý bạn cùng phòng thông minh, Thông báo phòng ven biển mới tức thì", IsActive = true, CreatedAt = DateTime.UtcNow };
             var vipVang = new VipPackage { Id = Guid.NewGuid(), Name = "VIP Vàng", TargetRole = UserRoleEnum.LANDLORD, Price = 199000m, DurationDays = 30, Description = "Ghim tin đăng lên đầu trang Đà Nẵng, Tiếp cận gấp 5 lần người thuê phòng", IsActive = true, CreatedAt = DateTime.UtcNow };
+            var vipBachKim = new VipPackage { Id = Guid.NewGuid(), Name = "VIP Bạch Kim", TargetRole = UserRoleEnum.LANDLORD, Price = 499000m, DurationDays = 30, Description = "Đăng không giới hạn khu trọ & phòng, Tin đăng hiển thị đầu trang liên tục, Hỗ trợ gắn nhãn nổi bật, Báo cáo chuyên sâu & phân tích xu hướng, Hỗ trợ 24/7, Tư vấn tối ưu doanh thu", IsActive = true, CreatedAt = DateTime.UtcNow };
 
-            await context.VipPackages.AddRangeAsync(vipDong, vipBac, vipVang);
+            await context.VipPackages.AddRangeAsync(vipDong, vipBac, vipVang, vipBachKim);
 
             await context.UserVipPurchases.AddAsync(new UserVipPurchase
             {
@@ -1180,6 +1406,123 @@ namespace RentMate.Infrastructure.Migrations.Data
             await context.BlogPosts.AddRangeAsync(blog1, blog2, blog3);
 
             await context.SaveChangesAsync();
+        }
+
+        private static async Task EnsureLandlordWalletTransactionsAsync(DataContext context)
+        {
+            // Clear avatar urls so system renders initials by name
+            await context.Database.ExecuteSqlRawAsync("UPDATE users SET avatar_url = NULL WHERE avatar_url IS NOT NULL;");
+
+            var wallet = await context.Wallets.FirstOrDefaultAsync(w => w.UserId == DemoLandlordId);
+            if (wallet == null) return;
+
+            var existingCount = await context.WalletTransactions.CountAsync(t => t.WalletId == wallet.Id);
+            if (existingCount < 5)
+            {
+                var oldTxs = await context.WalletTransactions.Where(t => t.WalletId == wallet.Id).ToListAsync();
+                context.WalletTransactions.RemoveRange(oldTxs);
+
+                var txs = new List<WalletTransaction>
+                {
+                    new WalletTransaction
+                    {
+                        Id = Guid.NewGuid(),
+                        WalletId = wallet.Id,
+                        TransactionType = TransactionTypeEnum.PREORDER,
+                        Amount = 1425000m,
+                        Status = TransactionStatusEnum.SUCCESS,
+                        Description = "Nhận tiền đặt cọc phòng 601 Sông Hàn (đã trừ 5% phí nền tảng)",
+                        CreatedAt = DateTime.SpecifyKind(DateTime.Parse("2026-10-20 12:48:30"), DateTimeKind.Utc)
+                    },
+                    new WalletTransaction
+                    {
+                        Id = Guid.NewGuid(),
+                        WalletId = wallet.Id,
+                        TransactionType = TransactionTypeEnum.DEPOSIT,
+                        Amount = 5000000m,
+                        Status = TransactionStatusEnum.SUCCESS,
+                        Description = "Nạp tiền vào ví qua cổng thanh toán VNPay",
+                        CreatedAt = DateTime.SpecifyKind(DateTime.Parse("2026-10-18 15:20:12"), DateTimeKind.Utc)
+                    },
+                    new WalletTransaction
+                    {
+                        Id = Guid.NewGuid(),
+                        WalletId = wallet.Id,
+                        TransactionType = TransactionTypeEnum.WITHDRAW,
+                        Amount = 2000000m,
+                        Status = TransactionStatusEnum.SUCCESS,
+                        Description = "Rút tiền về tài khoản ngân hàng",
+                        CreatedAt = DateTime.SpecifyKind(DateTime.Parse("2026-10-15 09:15:45"), DateTimeKind.Utc)
+                    },
+                    new WalletTransaction
+                    {
+                        Id = Guid.NewGuid(),
+                        WalletId = wallet.Id,
+                        TransactionType = TransactionTypeEnum.PAYMENT,
+                        Amount = 99000m,
+                        Status = TransactionStatusEnum.SUCCESS,
+                        Description = "Thanh toán phí VIP tháng 10/2026",
+                        CreatedAt = DateTime.SpecifyKind(DateTime.Parse("2026-10-01 08:00:00"), DateTimeKind.Utc)
+                    },
+                    new WalletTransaction
+                    {
+                        Id = Guid.NewGuid(),
+                        WalletId = wallet.Id,
+                        TransactionType = TransactionTypeEnum.REFUND,
+                        Amount = 3000000m,
+                        Status = TransactionStatusEnum.SUCCESS,
+                        Description = "Hoàn tiền đặt cọc phòng 302",
+                        CreatedAt = DateTime.SpecifyKind(DateTime.Parse("2026-09-28 14:30:21"), DateTimeKind.Utc)
+                    },
+                    new WalletTransaction
+                    {
+                        Id = Guid.NewGuid(),
+                        WalletId = wallet.Id,
+                        TransactionType = TransactionTypeEnum.DEPOSIT,
+                        Amount = 45000000m,
+                        Status = TransactionStatusEnum.SUCCESS,
+                        Description = "Nạp tiền vào ví qua cổng thanh toán VNPay",
+                        CreatedAt = DateTime.SpecifyKind(DateTime.Parse("2026-09-01 09:00:00"), DateTimeKind.Utc)
+                    },
+                    new WalletTransaction
+                    {
+                        Id = Guid.NewGuid(),
+                        WalletId = wallet.Id,
+                        TransactionType = TransactionTypeEnum.WITHDRAW,
+                        Amount = 13000000m,
+                        Status = TransactionStatusEnum.SUCCESS,
+                        Description = "Rút tiền về tài khoản ngân hàng",
+                        CreatedAt = DateTime.SpecifyKind(DateTime.Parse("2026-09-10 10:00:00"), DateTimeKind.Utc)
+                    }
+                };
+
+                wallet.Balance = 35000000m;
+                wallet.UpdatedAt = DateTime.UtcNow;
+                context.Wallets.Update(wallet);
+
+                await context.WalletTransactions.AddRangeAsync(txs);
+                await context.SaveChangesAsync();
+            }
+        }
+
+        private static async Task EnsureVipPackagesAsync(DataContext context)
+        {
+            if (!await context.VipPackages.AnyAsync(p => p.Name == "VIP Bạch Kim"))
+            {
+                var vipBachKim = new VipPackage
+                {
+                    Id = Guid.NewGuid(),
+                    Name = "VIP Bạch Kim",
+                    TargetRole = UserRoleEnum.LANDLORD,
+                    Price = 499000m,
+                    DurationDays = 30,
+                    Description = "Đăng không giới hạn khu trọ & phòng, Tin đăng hiển thị đầu trang liên tục, Hỗ trợ gắn nhãn nổi bật, Báo cáo chuyên sâu & phân tích xu hướng, Hỗ trợ 24/7, Tư vấn tối ưu doanh thu",
+                    IsActive = true,
+                    CreatedAt = DateTime.UtcNow
+                };
+                await context.VipPackages.AddAsync(vipBachKim);
+                await context.SaveChangesAsync();
+            }
         }
     }
 }

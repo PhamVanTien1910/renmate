@@ -1,24 +1,20 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { CheckCircle2, RotateCcw } from 'lucide-react';
 import type { RoomStatus } from '@/lib/models/room.model';
 import type { RentalStatus } from '@/lib/models/rental.model';
 import { getManagedRentalById } from '@/app/features/rentalManagement/shared/rental-storage';
-import { getRoomWishers, listRoomPostsByRentalId, type RoomWisher } from '../shared/room-post-storage';
+import { getRoomWishers, listRoomPostsByRentalId, updateRoomPost, type RoomWisher } from '../shared/room-post-storage';
 import {
     RENTAL_CREATE_ROOM_BLOCKED_REASON,
     ROOM_POST_STATUS_OPTIONS,
     type ManagedRoomPostItem,
 } from '../shared/types';
 import { Select } from '@/app/components/Select';
+import { showToast } from '@/app/components/Toast';
+import { RoomStatusBadge } from '../ViewRoomPostDetail/ViewRoomPostDetailPage';
 
 const ROOM_POST_LIST_CACHE_PREFIX = 'RentMate:room-post-list:v1:';
-
-const roomStatusClassName: Record<RoomStatus, string> = {
-    PENDING: 'bg-amber-50 text-amber-800',
-    AVAILABLE: 'bg-emerald-50 text-emerald-800',
-    RENTED: 'bg-muted text-muted-foreground',
-    MAINTENANCE: 'bg-orange-50 text-orange-800',
-};
 
 function formatCurrency(value: number) {
     return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value);
@@ -34,10 +30,6 @@ function formatDateTime(dateString: string) {
     });
 }
 
-function getStatusLabel(status: RoomStatus) {
-    return ROOM_POST_STATUS_OPTIONS.find((option) => option.value === status)?.label ?? status;
-}
-
 export function ViewListRoomPostPage() {
     const navigate = useNavigate();
     const { rentalId = '' } = useParams();
@@ -50,6 +42,7 @@ export function ViewListRoomPostPage() {
     const [openedWishersRoomId, setOpenedWishersRoomId] = useState<string | null>(null);
     const [wishersByRoom, setWishersByRoom] = useState<Record<string, RoomWisher[]>>({});
     const [loadingWishersRoomId, setLoadingWishersRoomId] = useState<string | null>(null);
+    const [updatingStatusRoomId, setUpdatingStatusRoomId] = useState<string | null>(null);
     const listCacheKey = `${ROOM_POST_LIST_CACHE_PREFIX}${rentalId}`;
 
     useEffect(() => {
@@ -74,23 +67,22 @@ export function ViewListRoomPostPage() {
             // Ignore cache parse errors and continue with network fetch.
         }
 
-        const postsRef = { current: [] as ManagedRoomPostItem[] };
-
         const loadWithRef = async () => {
             if (!hasCache) {
                 setIsLoading(true);
+                setRentalTitle('');
             }
+
+            const postsRef = { current: [] as ManagedRoomPostItem[] };
 
             try {
                 const posts = await listRoomPostsByRentalId(rentalId);
                 if (!active) return;
-
                 postsRef.current = posts;
                 setRoomPosts(posts);
-                const previousTitle = hasCache ? rentalTitle : '';
                 sessionStorage.setItem(
                     listCacheKey,
-                    JSON.stringify({ rentalTitle: previousTitle, roomPosts: posts, updatedAt: Date.now() })
+                    JSON.stringify({ rentalTitle: hasCache ? rentalTitle : '', roomPosts: posts, updatedAt: Date.now() })
                 );
             } finally {
                 if (active && !hasCache) {
@@ -136,6 +128,42 @@ export function ViewListRoomPostPage() {
         });
     }, [keyword, roomPosts, statusFilter]);
 
+    const handleToggleStatus = async (post: ManagedRoomPostItem, newStatus: RoomStatus) => {
+        if (updatingStatusRoomId) return;
+        setUpdatingStatusRoomId(post.room_post_id);
+        try {
+            const updated = await updateRoomPost(post.room_post_id, { status: newStatus });
+            if (updated) {
+                setRoomPosts((prev) =>
+                    prev.map((p) => (p.room_post_id === post.room_post_id ? { ...p, status: newStatus } : p))
+                );
+                // Also update cache
+                const cachedRaw = sessionStorage.getItem(listCacheKey);
+                if (cachedRaw) {
+                    try {
+                        const parsed = JSON.parse(cachedRaw);
+                        if (Array.isArray(parsed.roomPosts)) {
+                            parsed.roomPosts = parsed.roomPosts.map((p: ManagedRoomPostItem) =>
+                                p.room_post_id === post.room_post_id ? { ...p, status: newStatus } : p
+                            );
+                            sessionStorage.setItem(listCacheKey, JSON.stringify(parsed));
+                        }
+                    } catch {
+                        // ignore
+                    }
+                }
+
+                showToast('Đã cập nhật trạng thái phòng', 'success');
+            } else {
+                showToast('Cập nhật thất bại', 'error');
+            }
+        } catch {
+            showToast('Lỗi kết nối', 'error');
+        } finally {
+            setUpdatingStatusRoomId(null);
+        }
+    };
+
     const toggleWishers = async (roomId: string) => {
         if (openedWishersRoomId === roomId) {
             setOpenedWishersRoomId(null);
@@ -154,9 +182,9 @@ export function ViewListRoomPostPage() {
     const createBlockedReason = rentalStatus ? RENTAL_CREATE_ROOM_BLOCKED_REASON[rentalStatus] : undefined;
 
     const outlineBtn =
-        'inline-flex h-8 items-center rounded-md border border-input bg-card px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted';
+        'inline-flex h-8 items-center rounded-lg border border-input bg-card px-3 text-xs sm:text-sm font-medium text-foreground transition-colors hover:bg-muted cursor-pointer shadow-2xs';
     const inputClass =
-        'h-8 rounded-md border border-input bg-card px-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/10';
+        'h-8 rounded-lg border border-input bg-card px-2.5 text-xs outline-none focus:border-primary focus:ring-2 focus:ring-primary/10';
 
     if (!rentalId) {
         return (
@@ -195,7 +223,7 @@ export function ViewListRoomPostPage() {
                         disabled={!!createBlockedReason}
                         title={createBlockedReason}
                         onClick={() => navigate(`/rental-management/rentals/${rentalId}/room-posts/create`)}
-                        className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+                        className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                     >
                         Thêm phòng
                     </button>
@@ -264,36 +292,32 @@ export function ViewListRoomPostPage() {
                                 />
 
                                 <div className="flex min-w-0 flex-col gap-1.5">
-                                    <div className="flex flex-wrap items-center gap-2.5">
-                                        <h2 className="text-base font-semibold text-foreground">{post.title}</h2>
-                                        <span
-                                            className={`rounded-full px-2 py-0.5 text-xs font-medium ${roomStatusClassName[post.status]}`}
-                                        >
-                                            {getStatusLabel(post.status)}
-                                        </span>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <h2 className="text-[15px] font-semibold text-foreground">{post.title}</h2>
+                                        <RoomStatusBadge status={post.status} />
                                     </div>
 
                                     {post.description ? (
-                                        <p className="line-clamp-2 text-sm text-muted-foreground">{post.description}</p>
+                                        <p className="line-clamp-2 text-sm text-muted-foreground leading-relaxed">{post.description}</p>
                                     ) : null}
 
-                                    <dl className="flex flex-wrap gap-x-6.5 gap-y-1.5 text-sm">
+                                    <dl className="flex flex-wrap items-baseline gap-x-6 gap-y-1.5 text-xs sm:text-sm">
                                         <div>
                                             <dt className="text-xs text-muted-foreground">Giá thuê</dt>
-                                            <dd className="font-semibold tabular-nums text-price">{formatCurrency(post.price)}</dd>
+                                            <dd className="font-semibold tabular-nums text-price text-sm">{formatCurrency(post.price)}</dd>
                                         </div>
                                         <div>
                                             <dt className="text-xs text-muted-foreground">Diện tích</dt>
-                                            <dd className="tabular-nums text-foreground">{post.area} m²</dd>
+                                            <dd className="tabular-nums text-foreground text-xs sm:text-sm">{post.area} m²</dd>
                                         </div>
                                         <div>
                                             <dt className="text-xs text-muted-foreground">Số người tối đa</dt>
-                                            <dd className="tabular-nums text-foreground">{post.max_occupants}</dd>
+                                            <dd className="tabular-nums text-foreground text-xs sm:text-sm">{post.max_occupants}</dd>
                                         </div>
                                         {post.amenities && post.amenities.length > 0 && (
                                             <div>
                                                 <dt className="text-xs text-muted-foreground">Tiện nghi</dt>
-                                                <dd className="text-foreground">
+                                                <dd className="text-foreground text-xs sm:text-sm">
                                                     {post.amenities.slice(0, 3).map((amenity) => amenity.name).join(', ')}
                                                     {post.amenities.length > 3 && (
                                                         <span className="text-muted-foreground">
@@ -309,7 +333,31 @@ export function ViewListRoomPostPage() {
                                         <span className="text-xs tabular-nums text-muted-foreground">
                                             Ngày tạo: {formatDateTime(post.created_at)}
                                         </span>
-                                        <div className="flex items-center gap-2">
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            {post.status === 'AVAILABLE' && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleToggleStatus(post, 'RENTED')}
+                                                    disabled={updatingStatusRoomId === post.room_post_id}
+                                                    className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary hover:bg-primary-hover text-primary-foreground px-3 text-xs sm:text-sm font-medium transition-all active:scale-[0.98] cursor-pointer shadow-xs disabled:opacity-60"
+                                                    title="Đánh dấu phòng này đã có người thuê (sẽ tạm ẩn khỏi danh sách tìm kiếm)"
+                                                >
+                                                    <CheckCircle2 className="h-3.5 w-3.5 text-primary-foreground" />
+                                                    {updatingStatusRoomId === post.room_post_id ? 'Đang lưu...' : 'Đã cho thuê'}
+                                                </button>
+                                            )}
+                                            {post.status === 'RENTED' && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleToggleStatus(post, 'AVAILABLE')}
+                                                    disabled={updatingStatusRoomId === post.room_post_id}
+                                                    className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-3 text-xs sm:text-sm font-medium transition-all active:scale-[0.98] cursor-pointer shadow-xs disabled:opacity-60"
+                                                    title="Đánh dấu phòng này còn trống"
+                                                >
+                                                    <RotateCcw className="h-3.5 w-3.5 text-white" />
+                                                    {updatingStatusRoomId === post.room_post_id ? 'Đang lưu...' : 'Đánh dấu còn trống'}
+                                                </button>
+                                            )}
                                             <button
                                                 type="button"
                                                 onClick={() => toggleWishers(post.room_post_id)}

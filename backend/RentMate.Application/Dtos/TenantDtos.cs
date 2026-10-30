@@ -88,6 +88,8 @@ namespace RentMate.Application.Dtos
 
     public class RoomDetailDto : PublicRoomItemDto
     {
+        public double AverageRating { get; set; }
+        public int TotalReviews { get; set; }
         public LandlordBriefDto? Landlord { get; set; }
         public List<AmenityItemDto> AmenityList { get; set; } = new();
 
@@ -102,7 +104,11 @@ namespace RentMate.Application.Dtos
                 fullName = Landlord.FullName,
                 phone = Landlord.Phone,
                 avatarUrl = Landlord.AvatarUrl,
-                isVip = Landlord.IsVip
+                isVip = Landlord.IsVip,
+                totalRooms = Landlord.TotalRooms,
+                experienceYears = Landlord.ExperienceYears,
+                averageRating = Landlord.AverageRating,
+                totalReviews = Landlord.TotalReviews
             } : null
         };
     }
@@ -115,6 +121,10 @@ namespace RentMate.Application.Dtos
         public string? Email { get; set; }
         public string? AvatarUrl { get; set; }
         public bool IsVip { get; set; }
+        public int TotalRooms { get; set; }
+        public int ExperienceYears { get; set; }
+        public double AverageRating { get; set; }
+        public int TotalReviews { get; set; }
     }
 
     public class AmenityItemDto
@@ -324,6 +334,7 @@ namespace RentMate.Application.Dtos
         public string? BuyerName { get; set; }
         public string? BuyerEmail { get; set; }
         public string? BuyerPhone { get; set; }
+        public string? PaymentMethod { get; set; } = "VNPAY";
     }
 
     public class PreorderResultDto
@@ -458,6 +469,8 @@ namespace RentMate.Application.Dtos
         public Guid UserId { get; set; }
         public decimal Balance { get; set; }
         public string Currency { get; set; } = "VND";
+        public decimal TotalDeposited { get; set; }
+        public decimal TotalWithdrawn { get; set; }
         public DateTime CreatedAt { get; set; }
     }
 

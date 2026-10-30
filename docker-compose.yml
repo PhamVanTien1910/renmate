@@ -29,7 +29,8 @@ services:
       - rentmate
 
   minio:
-    image: quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z
+    image: minio/minio:RELEASE.2025-09-07T16-13-09Z
+    pull_policy: if_not_present
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:

@@ -1,39 +1,31 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Plus, Search, LayoutGrid, FileText, ChevronLeft, ChevronRight, CheckCircle2, X } from 'lucide-react';
-import type { RentalStatus } from '@/lib/models/rental.model';
+import {
+    Plus,
+    Search,
+    LayoutGrid,
+    FileText,
+    ChevronLeft,
+    ChevronRight,
+    CheckCircle2,
+    X,
+    MapPin,
+    Building2,
+    Home,
+    Users,
+    DoorOpen,
+    Banknote,
+    Calendar,
+    Camera,
+    MoreHorizontal,
+    ArrowUpDown,
+} from 'lucide-react';
 import { getMyRentalsRequest } from '@/lib/api';
-import { RENTAL_STATUS_OPTIONS } from '../shared/types';
 import { Select } from '@/app/components/Select';
-
-const statusClassName: Record<string, string> = {
-    AVAILABLE: 'bg-emerald-50 text-emerald-800',
-    UNAVAILABLE: 'bg-muted text-muted-foreground',
-    HIDDEN: 'bg-muted text-muted-foreground',
-    VIOLATE: 'bg-red-50 text-red-800',
-    PENDING: 'bg-amber-50 text-amber-800',
-    SUSPEND: 'bg-red-50 text-red-800',
-};
 
 const ITEMS_PER_PAGE = 5;
 const RENTAL_LIST_CACHE_KEY = 'RentMate:rental-list-cache:v1';
-
-function formatDateTime(dateString: string) {
-    return new Date(dateString).toLocaleString('vi-VN', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-    });
-}
-
-function getStatusLabel(status: string) {
-    return RENTAL_STATUS_OPTIONS.find((option) => option.value === status)?.label ?? status;
-}
-
-const DEFAULT_THUMB =
-    '/placeholder-room.svg';
+const DEFAULT_THUMB = '/placeholder-room.svg';
 
 interface RentalListItem {
     id: string;
@@ -41,9 +33,34 @@ interface RentalListItem {
     description: string | null;
     status: string;
     createdAt: string;
+    updatedAt?: string | null;
+    totalRooms?: number;
+    rentedRooms?: number;
+    availableRooms?: number;
+    minPrice?: number;
+    maxPrice?: number;
+    propertyType?: string | null;
     location: { id: string; address: string; district: string | null; city: string | null } | null;
     images: string[];
     imageCount: number;
+}
+
+function formatDate(dateString?: string | null) {
+    if (!dateString) return 'Chưa cập nhật';
+    const d = new Date(dateString);
+    if (isNaN(d.getTime())) return 'Chưa cập nhật';
+    return `${d.getDate().toString().padStart(2, '0')}/${(d.getMonth() + 1).toString().padStart(2, '0')}/${d.getFullYear()}`;
+}
+
+function formatPrice(val: number) {
+    return new Intl.NumberFormat('vi-VN').format(val) + 'đ';
+}
+
+function formatPriceRange(min?: number, max?: number) {
+    if (!min && !max) return 'Thỏa thuận';
+    if (min && (!max || min === max)) return `${formatPrice(min)}/tháng`;
+    if (!min && max) return `Đến ${formatPrice(max)}`;
+    return `${formatPrice(min!)} - ${formatPrice(max!)}`;
 }
 
 export function ViewListRentalPage() {
@@ -53,19 +70,20 @@ export function ViewListRentalPage() {
         () => Boolean((location.state as { justCreated?: boolean } | null)?.justCreated)
     );
 
-    // Clear the navigation state so the notice does not reappear after a refresh.
     useEffect(() => {
         if ((location.state as { justCreated?: boolean } | null)?.justCreated) {
             navigate(location.pathname, { replace: true, state: null });
         }
     }, [location.pathname, location.state, navigate]);
+
     const [rentals, setRentals] = useState<RentalListItem[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [loadError, setLoadError] = useState<string | null>(null);
     const [keyword, setKeyword] = useState('');
-    const [statusFilter, setStatusFilter] = useState<'all' | RentalStatus>('all');
+    const [statusFilter, setStatusFilter] = useState<string>('all');
+    const [sortBy, setSortBy] = useState<string>('newest');
     const [currentPage, setCurrentPage] = useState(1);
-    const [pageInput, setPageInput] = useState('1');
+    const [openMenuId, setOpenMenuId] = useState<string | null>(null);
 
     useEffect(() => {
         let active = true;
@@ -93,9 +111,8 @@ export function ViewListRentalPage() {
             try {
                 const result = await getMyRentalsRequest({ limit: 100 });
                 if (!active) return;
-                setRentals(result.data);
+                setRentals(result.data as RentalListItem[]);
                 setCurrentPage(1);
-                setPageInput('1');
                 sessionStorage.setItem(
                     RENTAL_LIST_CACHE_KEY,
                     JSON.stringify({ rentals: result.data, updatedAt: Date.now() })
@@ -117,69 +134,130 @@ export function ViewListRentalPage() {
 
     const filteredRentals = useMemo(() => {
         const normalizedKeyword = keyword.trim().toLowerCase();
-        return rentals.filter((item) => {
+        const filtered = rentals.filter((item) => {
             const matchesKeyword =
                 normalizedKeyword.length === 0 ||
                 item.title.toLowerCase().includes(normalizedKeyword) ||
                 (item.location?.address && item.location.address.toLowerCase().includes(normalizedKeyword)) ||
                 (item.location?.city && item.location.city.toLowerCase().includes(normalizedKeyword)) ||
                 (item.location?.district && item.location.district.toLowerCase().includes(normalizedKeyword));
-            const matchesStatus = statusFilter === 'all' || item.status === statusFilter;
+
+            let matchesStatus = true;
+            const available = item.availableRooms ?? 0;
+            if (statusFilter === 'all') {
+                matchesStatus = true;
+            } else if (statusFilter === 'available') {
+                matchesStatus = available > 0;
+            } else if (statusFilter === 'full') {
+                matchesStatus = available <= 0 && (item.totalRooms ?? 0) > 0;
+            } else if (statusFilter === 'PENDING') {
+                matchesStatus = item.status === 'PENDING';
+            } else {
+                matchesStatus = item.status === statusFilter;
+            }
             return matchesKeyword && matchesStatus;
         });
-    }, [keyword, rentals, statusFilter]);
 
-    // Reset to page 1 when filters change
+        return filtered.sort((a, b) => {
+            if (sortBy === 'newest') {
+                return new Date(b.updatedAt || b.createdAt).getTime() - new Date(a.updatedAt || a.createdAt).getTime();
+            }
+            if (sortBy === 'oldest') {
+                return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+            }
+            if (sortBy === 'rooms_desc') {
+                return (b.totalRooms ?? 0) - (a.totalRooms ?? 0);
+            }
+            if (sortBy === 'rooms_asc') {
+                return (a.totalRooms ?? 0) - (b.totalRooms ?? 0);
+            }
+            if (sortBy === 'price_asc') {
+                return (a.minPrice ?? 0) - (b.minPrice ?? 0);
+            }
+            if (sortBy === 'price_desc') {
+                return (b.maxPrice ?? 0) - (a.maxPrice ?? 0);
+            }
+            return 0;
+        });
+    }, [rentals, keyword, statusFilter, sortBy]);
+
     useEffect(() => {
         setCurrentPage(1);
-        setPageInput('1');
-    }, [keyword, statusFilter]);
+    }, [keyword, statusFilter, sortBy]);
 
-    const handlePageInputChange = (value: string) => {
-        setPageInput(value);
-    };
-
-    const handleGoToPage = () => {
-        const pageNum = parseInt(pageInput, 10);
-        if (isNaN(pageNum) || pageNum < 1 || pageNum > totalPages) {
-            setPageInput(String(currentPage));
-            return;
-        }
-        setCurrentPage(pageNum);
-    };
-
-    const handlePreviousPage = () => {
-        const newPage = Math.max(1, currentPage - 1);
-        setCurrentPage(newPage);
-        setPageInput(String(newPage));
-    };
-
-    const handleNextPage = () => {
-        const newPage = Math.min(totalPages, currentPage + 1);
-        setCurrentPage(newPage);
-        setPageInput(String(newPage));
-    };
-
-    const totalPages = Math.ceil(filteredRentals.length / ITEMS_PER_PAGE);
+    const totalPages = Math.max(1, Math.ceil(filteredRentals.length / ITEMS_PER_PAGE));
     const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
     const paginatedRentals = filteredRentals.slice(startIndex, startIndex + ITEMS_PER_PAGE);
 
-    const outlineBtn =
-        'inline-flex h-8 items-center gap-1.5 rounded-md border border-input bg-card px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:text-muted-foreground';
+    const handlePreviousPage = () => {
+        setCurrentPage((prev) => Math.max(1, prev - 1));
+    };
+
+    const handleNextPage = () => {
+        setCurrentPage((prev) => Math.min(totalPages, prev + 1));
+    };
+
+    const renderStatusBadge = (item: RentalListItem) => {
+        if (item.status === 'PENDING') {
+            return (
+                <span className="rounded-full bg-amber-50 border border-amber-200/80 px-2.5 py-0.5 text-xs font-medium text-amber-700">
+                    Chờ duyệt
+                </span>
+            );
+        }
+        if (item.status === 'VIOLATE') {
+            return (
+                <span className="rounded-full bg-red-50 border border-red-200/80 px-2.5 py-0.5 text-xs font-medium text-red-700">
+                    Từ chối
+                </span>
+            );
+        }
+        if (item.status === 'SUSPEND') {
+            return (
+                <span className="rounded-full bg-red-50 border border-red-200/80 px-2.5 py-0.5 text-xs font-medium text-red-700">
+                    Tạm khóa
+                </span>
+            );
+        }
+
+        const total = item.totalRooms ?? 0;
+        const available = item.availableRooms ?? 0;
+
+        if (total === 0) {
+            return (
+                <span className="rounded-full bg-slate-100 border border-slate-200 px-2.5 py-0.5 text-xs font-medium text-slate-600">
+                    Chưa có phòng
+                </span>
+            );
+        }
+        if (available <= 0) {
+            return (
+                <span className="rounded-full bg-slate-100 border border-slate-200 px-2.5 py-0.5 text-xs font-medium text-slate-600">
+                    Đã hết phòng
+                </span>
+            );
+        }
+        return (
+            <span className="rounded-full bg-emerald-50 border border-emerald-200/80 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
+                Còn trống
+            </span>
+        );
+    };
 
     return (
-        <section className="w-full space-y-6.5">
-            <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <section className="w-full space-y-5" onClick={() => openMenuId && setOpenMenuId(null)}>
+            {/* Header */}
+            <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <h1 className="text-2xl font-semibold text-foreground">Khu trọ của tôi</h1>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                        Mỗi khu trọ gồm nhiều phòng. Thêm khu trọ trước, rồi thêm phòng vào bên trong.
+                    <h1 className="text-2xl font-bold text-slate-900">Khu trọ của tôi</h1>
+                    <p className="mt-1 text-xs text-slate-500">
+                        Quản lý danh sách các khu trọ và phòng cho thuê của bạn
                     </p>
                 </div>
                 <button
                     type="button"
                     onClick={() => navigate('/rental-management/rentals/create')}
-                    className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover"
+                    className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-xs transition-colors hover:bg-primary-hover"
                 >
                     <Plus className="h-4 w-4" />
                     Thêm khu trọ
@@ -187,10 +265,10 @@ export function ViewListRentalPage() {
             </header>
 
             {showCreatedNotice && (
-                <div role="status" className="flex items-start gap-2.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-800">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+                <div role="status" className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-800">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
                     <p className="flex-1">
-                        <span className="font-medium">Đã gửi khu trọ để duyệt.</span> Admin duyệt xong, bạn sẽ thêm được phòng vào khu trọ này.
+                        <span className="font-semibold">Đã gửi khu trọ để duyệt.</span> Admin duyệt xong, bạn sẽ thêm được phòng vào khu trọ này.
                     </p>
                     <button type="button" onClick={() => setShowCreatedNotice(false)} aria-label="Đóng" className="rounded p-0.5 transition-colors hover:bg-black/5">
                         <X className="h-4 w-4" />
@@ -198,161 +276,302 @@ export function ViewListRentalPage() {
                 </div>
             )}
 
-            <div className="space-y-4">
-                <div className="flex flex-col gap-2.5 sm:flex-row">
-                    <div className="relative flex-1">
-                        <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                        <input
-                            value={keyword}
-                            onChange={(e) => setKeyword(e.target.value)}
-                            placeholder="Tìm theo tên, địa chỉ, quận, thành phố..."
-                            className="h-8 w-full rounded-md border border-input bg-card pl-8 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/10"
-                        />
-                    </div>
+            {/* Filter toolbar */}
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                <div className="relative flex-1">
+                    <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                    <input
+                        value={keyword}
+                        onChange={(e) => setKeyword(e.target.value)}
+                        placeholder="Tìm theo tên, địa chỉ, quận, thành phố..."
+                        className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-xs text-slate-800 placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/10 shadow-xs"
+                    />
+                </div>
+                <div className="flex items-center gap-2.5">
                     <Select
                         value={statusFilter}
-                        onChange={(e) => setStatusFilter(e.target.value as 'all' | RentalStatus)}
-                        size="sm" className="sm:w-52"
+                        onChange={(e) => setStatusFilter(e.target.value)}
+                        size="md"
+                        textSize="xs"
+                        className="w-40"
                     >
                         <option value="all">Tất cả trạng thái</option>
-                        {RENTAL_STATUS_OPTIONS.map((option) => (
-                            <option key={option.value} value={option.value}>
-                                {option.label}
-                            </option>
-                        ))}
+                        <option value="available">Còn trống</option>
+                        <option value="full">Đã hết phòng</option>
+                        <option value="PENDING">Chờ duyệt</option>
+                        <option value="VIOLATE">Từ chối</option>
+                    </Select>
+
+                    <Select
+                        value={sortBy}
+                        onChange={(e) => setSortBy(e.target.value)}
+                        size="md"
+                        textSize="xs"
+                        className="w-32"
+                        prefix={<ArrowUpDown className="h-3 w-3 text-slate-500" />}
+                    >
+                        <option value="newest">Mới nhất</option>
+                        <option value="oldest">Cũ nhất</option>
+                        <option value="rooms_desc">Nhiều phòng nhất</option>
+                        <option value="rooms_asc">Ít phòng nhất</option>
+                        <option value="price_asc">Giá thấp nhất</option>
+                        <option value="price_desc">Giá cao nhất</option>
                     </Select>
                 </div>
+            </div>
 
-                {isLoading ? (
-                    <div className="rounded-lg border border-border bg-card p-6.5 text-center text-sm text-muted-foreground">
-                        Đang tải danh sách...
-                    </div>
-                ) : loadError ? (
-                    <div className="rounded-lg border border-border bg-card p-6.5 text-center text-sm">
-                        <p className="font-medium text-red-800">Lỗi khi tải danh sách</p>
-                        <p className="mt-1 text-muted-foreground">{loadError}</p>
-                    </div>
-                ) : filteredRentals.length === 0 ? (
-                    <div className="rounded-lg border border-dashed border-border bg-card p-6.5 text-center">
-                        <p className="text-sm text-muted-foreground">
-                            Bạn chưa có khu trọ nào. Thêm khu trọ đầu tiên để bắt đầu cho thuê phòng.
-                        </p>
-                        <button
-                            type="button"
-                            onClick={() => navigate('/rental-management/rentals/create')}
-                            className={`mt-4 ${outlineBtn}`}
-                        >
-                            <Plus className="h-4 w-4" />
-                            Thêm khu trọ
-                        </button>
-                    </div>
-                ) : (
-                    <>
-                        <div className="divide-y divide-border rounded-lg border border-border bg-card">
-                            {paginatedRentals.map((item) => (
-                                <article key={item.id} className="grid gap-4 p-4 sm:grid-cols-[160px_1fr]">
+            {/* List or States */}
+            {isLoading ? (
+                <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-xs text-slate-500 shadow-xs">
+                    Đang tải danh sách khu trọ...
+                </div>
+            ) : loadError ? (
+                <div className="rounded-2xl border border-red-200 bg-red-50/50 p-8 text-center text-xs">
+                    <p className="font-semibold text-red-800">Lỗi khi tải danh sách</p>
+                    <p className="mt-1 text-slate-500">{loadError}</p>
+                </div>
+            ) : filteredRentals.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-10 text-center">
+                    <p className="text-xs text-slate-500">
+                        {keyword || statusFilter !== 'all'
+                            ? 'Không tìm thấy khu trọ nào phù hợp với bộ lọc.'
+                            : 'Bạn chưa có khu trọ nào. Thêm khu trọ đầu tiên để bắt đầu cho thuê phòng.'}
+                    </p>
+                    <button
+                        type="button"
+                        onClick={() => navigate('/rental-management/rentals/create')}
+                        className="mt-4 inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50"
+                    >
+                        <Plus className="h-4 w-4" />
+                        Thêm khu trọ
+                    </button>
+                </div>
+            ) : (
+                <div className="space-y-4">
+                    {paginatedRentals.map((item) => {
+                        const totalRooms = item.totalRooms ?? 0;
+                        const rentedRooms = item.rentedRooms ?? 0;
+                        const availableRooms = item.availableRooms ?? 0;
+
+                        return (
+                            <article
+                                key={item.id}
+                                className="group rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-xs transition-shadow hover:shadow-md flex flex-col md:flex-row gap-5 items-stretch relative"
+                            >
+                                {/* Left: Thumbnail */}
+                                <div className="relative w-full md:w-[210px] h-[155px] md:h-auto rounded-xl overflow-hidden shrink-0 bg-slate-100 border border-slate-100">
                                     <img
                                         src={item.images?.[0] ?? DEFAULT_THUMB}
                                         alt={item.title}
                                         crossOrigin="anonymous"
-                                        className="aspect-[4/3] w-full rounded-md border border-border object-cover"
+                                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                                     />
-                                    <div className="flex min-w-0 flex-col gap-1.5">
-                                        <div className="flex flex-wrap items-center gap-2.5">
-                                            <h2 className="text-base font-semibold text-foreground">{item.title}</h2>
-                                            <span
-                                                className={`rounded-full px-2 py-0.5 text-xs font-medium ${statusClassName[item.status] ?? 'bg-muted text-muted-foreground'}`}
+                                    <div className="absolute bottom-2 left-2 flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/60 backdrop-blur-xs text-white text-[11px] font-medium">
+                                        <Camera className="h-3 w-3" />
+                                        <span>{item.imageCount ?? item.images?.length ?? 1} ảnh</span>
+                                    </div>
+                                </div>
+
+                                {/* Middle: Info */}
+                                <div className="flex-1 min-w-0 flex flex-col justify-between gap-2.5">
+                                    <div>
+                                        <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                                            <h2
+                                                onClick={() => navigate(`/rental-management/rentals/${item.id}`)}
+                                                className="text-base font-bold text-slate-900 hover:text-primary transition-colors cursor-pointer truncate max-w-full"
+                                                title={item.title}
                                             >
-                                                {getStatusLabel(item.status)}
+                                                {item.title}
+                                            </h2>
+                                            {renderStatusBadge(item)}
+                                        </div>
+
+                                        <div className="flex items-center gap-1.5 text-xs text-slate-500 mb-2">
+                                            <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                                            <span className="truncate">
+                                                {[item.location?.address, item.location?.district, item.location?.city].filter(Boolean).join(', ') || 'Chưa cập nhật địa chỉ'}
                                             </span>
                                         </div>
-                                        {item.location && (
-                                            <p className="text-sm text-muted-foreground">
-                                                {[item.location.address, item.location.district, item.location.city].filter(Boolean).join(', ')}
+
+                                        {item.description ? (
+                                            <p className="line-clamp-2 text-xs text-slate-600 leading-relaxed">
+                                                {item.description}
+                                            </p>
+                                        ) : null}
+
+                                        {item.status === 'PENDING' && (
+                                            <p className="mt-1 text-xs text-amber-700">
+                                                Đang chờ admin duyệt. Duyệt xong bạn mới thêm được phòng.
                                             </p>
                                         )}
-                                        {item.description ? (
-                                            <p className="line-clamp-2 text-sm text-muted-foreground">{item.description}</p>
-                                        ) : null}
-                                        {item.status === 'PENDING' && (
-                                            <p className="text-sm text-amber-800">Đang chờ admin duyệt. Duyệt xong bạn mới thêm được phòng.</p>
-                                        )}
                                         {item.status === 'VIOLATE' && (
-                                            <p className="text-sm text-red-800">Khu trọ bị từ chối duyệt nên chưa thể thêm phòng.</p>
+                                            <p className="mt-1 text-xs text-red-700">
+                                                Khu trọ bị từ chối duyệt nên chưa thể thêm phòng.
+                                            </p>
                                         )}
-                                        <p className="text-xs tabular-nums text-muted-foreground">
-                                            {item.imageCount ?? item.images?.length ?? 0} ảnh · Tạo lúc {formatDateTime(item.createdAt)}
-                                        </p>
-                                        <div className="mt-1 flex flex-wrap items-center gap-2">
-                                            <button
-                                                type="button"
-                                                onClick={() => navigate(`/rental-management/rentals/${item.id}`)}
-                                                className={outlineBtn}
+                                    </div>
+
+                                    {/* Badges row */}
+                                    <div className="flex flex-wrap items-center gap-2 pt-2">
+                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-50 text-slate-600 border border-slate-200/80 text-[11px] font-normal">
+                                            <Building2 className="h-3.5 w-3.5 text-slate-400" />
+                                            {item.propertyType || '1 tòa'}
+                                        </span>
+                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-50 text-slate-600 border border-slate-200/80 text-[11px] font-normal">
+                                            <Home className="h-3.5 w-3.5 text-slate-400" />
+                                            {totalRooms} phòng
+                                        </span>
+                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-50 text-slate-600 border border-slate-200/80 text-[11px] font-normal">
+                                            <Banknote className="h-3.5 w-3.5 text-slate-400" />
+                                            {formatPriceRange(item.minPrice, item.maxPrice)}
+                                        </span>
+                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-50 text-slate-600 border border-slate-200/80 text-[11px] font-normal">
+                                            <Calendar className="h-3.5 w-3.5 text-slate-400" />
+                                            Cập nhật {formatDate(item.updatedAt || item.createdAt)}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                {/* Right: Stats & Actions */}
+                                <div className="w-full md:w-[280px] shrink-0 flex flex-col justify-between border-t md:border-t-0 md:border-l border-slate-100 pt-3 md:pt-0 md:pl-5">
+                                    {/* Top right dots menu */}
+                                    <div className="flex justify-end relative">
+                                        <button
+                                            type="button"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                setOpenMenuId(openMenuId === item.id ? null : item.id);
+                                            }}
+                                            className="p-1 rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+                                            aria-label="Tùy chọn"
+                                        >
+                                            <MoreHorizontal className="h-4 w-4" />
+                                        </button>
+
+                                        {openMenuId === item.id && (
+                                            <div
+                                                onClick={(e) => e.stopPropagation()}
+                                                className="absolute right-0 top-7 z-20 w-36 rounded-xl border border-slate-200 bg-white py-1 shadow-lg text-xs"
                                             >
-                                                <FileText className="h-4 w-4" />
-                                                Chi tiết
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => navigate(`/rental-management/rentals/${item.id}/room-posts`)}
-                                                className={outlineBtn}
-                                            >
-                                                <LayoutGrid className="h-4 w-4" />
-                                                Quản lý phòng
-                                            </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setOpenMenuId(null);
+                                                        navigate(`/rental-management/rentals/${item.id}`);
+                                                    }}
+                                                    className="w-full text-left px-3 py-1.5 hover:bg-slate-50 text-slate-700"
+                                                >
+                                                    Xem chi tiết
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setOpenMenuId(null);
+                                                        navigate(`/rental-management/rentals/${item.id}/room-posts`);
+                                                    }}
+                                                    className="w-full text-left px-3 py-1.5 hover:bg-slate-50 text-slate-700"
+                                                >
+                                                    Quản lý phòng
+                                                </button>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* Stats 3 rows */}
+                                    <div className="space-y-2.5 my-auto py-2">
+                                        <div className="flex items-center gap-3">
+                                            <Home className="h-4 w-4 text-primary shrink-0" />
+                                            <div>
+                                                <div className="text-sm font-bold text-slate-800 leading-none">{totalRooms}</div>
+                                                <div className="text-[11px] text-slate-500 mt-0.5">Tổng phòng</div>
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center gap-3">
+                                            <Users className="h-4 w-4 text-primary shrink-0" />
+                                            <div>
+                                                <div className="text-sm font-bold text-slate-800 leading-none">{rentedRooms}</div>
+                                                <div className="text-[11px] text-slate-500 mt-0.5">Đang cho thuê</div>
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center gap-3">
+                                            <DoorOpen className="h-4 w-4 text-primary shrink-0" />
+                                            <div>
+                                                <div className="text-sm font-bold text-slate-800 leading-none">{availableRooms}</div>
+                                                <div className="text-[11px] text-slate-500 mt-0.5">Phòng trống</div>
+                                            </div>
                                         </div>
                                     </div>
-                                </article>
-                            ))}
-                        </div>
 
-                        {/* Pagination Controls */}
-                        {totalPages > 1 && (
-                            <div className="flex flex-wrap items-center justify-between gap-2.5">
-                                <p className="text-sm tabular-nums text-muted-foreground">
-                                    Tổng cộng {filteredRentals.length} khu trọ
-                                </p>
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <button
-                                        onClick={handlePreviousPage}
-                                        disabled={currentPage === 1}
-                                        className={outlineBtn}
-                                        type="button"
-                                    >
-                                        <ChevronLeft className="h-4 w-4" />
-                                        Trước
-                                    </button>
-                                    <input
-                                        type="number"
-                                        min="1"
-                                        max={totalPages}
-                                        value={pageInput}
-                                        onChange={(e) => handlePageInputChange(e.target.value)}
-                                        onKeyDown={(e) => {
-                                            if (e.key === 'Enter') handleGoToPage();
-                                        }}
-                                        className="h-8 w-14 rounded-md border border-input bg-card px-2 text-center text-sm tabular-nums text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/10"
-                                        placeholder="1"
-                                    />
-                                    <span className="text-sm tabular-nums text-muted-foreground">/ {totalPages}</span>
-                                    <button onClick={handleGoToPage} className={outlineBtn} type="button">
-                                        Đi
-                                    </button>
-                                    <button
-                                        onClick={handleNextPage}
-                                        disabled={currentPage === totalPages}
-                                        className={outlineBtn}
-                                        type="button"
-                                    >
-                                        Tiếp
-                                        <ChevronRight className="h-4 w-4" />
-                                    </button>
+                                    {/* Actions */}
+                                    <div className="flex items-center gap-2 pt-2">
+                                        <button
+                                            type="button"
+                                            onClick={() => navigate(`/rental-management/rentals/${item.id}`)}
+                                            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50 transition-colors whitespace-nowrap"
+                                        >
+                                            <FileText className="h-3.5 w-3.5 text-slate-500 shrink-0" />
+                                            <span>Chi tiết</span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => navigate(`/rental-management/rentals/${item.id}/room-posts`)}
+                                            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border border-primary/25 bg-primary-soft px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/15 transition-colors whitespace-nowrap"
+                                        >
+                                            <LayoutGrid className="h-3.5 w-3.5 text-primary shrink-0" />
+                                            <span>Quản lý phòng</span>
+                                        </button>
+                                    </div>
                                 </div>
-                            </div>
-                        )}
-                    </>
-                )}
-            </div>
+                            </article>
+                        );
+                    })}
+
+                    {/* Pagination */}
+                    <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-3">
+                        <p className="text-xs text-slate-500">
+                            Hiển thị {filteredRentals.length > 0 ? startIndex + 1 : 0} -{' '}
+                            {Math.min(startIndex + ITEMS_PER_PAGE, filteredRentals.length)} của {filteredRentals.length} khu trọ
+                        </p>
+
+                        <div className="flex items-center gap-1.5">
+                            <button
+                                type="button"
+                                onClick={handlePreviousPage}
+                                disabled={currentPage <= 1}
+                                className="h-8 w-8 rounded-lg border border-slate-200 bg-white flex items-center justify-center text-slate-600 hover:bg-slate-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed shadow-xs"
+                                aria-label="Trang trước"
+                            >
+                                <ChevronLeft className="h-4 w-4" />
+                            </button>
+
+                            {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
+                                <button
+                                    key={pageNum}
+                                    type="button"
+                                    onClick={() => setCurrentPage(pageNum)}
+                                    className={`h-8 w-8 rounded-lg text-xs font-semibold flex items-center justify-center transition-colors ${
+                                        currentPage === pageNum
+                                            ? 'bg-primary text-primary-foreground shadow-xs'
+                                            : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 shadow-xs'
+                                    }`}
+                                >
+                                    {pageNum}
+                                </button>
+                            ))}
+
+                            <button
+                                type="button"
+                                onClick={handleNextPage}
+                                disabled={currentPage >= totalPages}
+                                className="h-8 w-8 rounded-lg border border-slate-200 bg-white flex items-center justify-center text-slate-600 hover:bg-slate-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed shadow-xs"
+                                aria-label="Trang sau"
+                            >
+                                <ChevronRight className="h-4 w-4" />
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </section>
     );
 }

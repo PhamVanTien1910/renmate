@@ -7,6 +7,6 @@ namespace RentMate.Application.Services.Rentals
     {
         Task<ApiResponse<List<PublicRentalDto>>> GetRentalsAsync(RentalFilterDto filter);
         Task<ApiResponse<PublicRentalDto>> GetRentalByIdAsync(Guid rentalId);
-        Task<ApiResponse<LandlordBriefDto>> GetLandlordProfileAsync(Guid userId);
+        Task<ApiResponse<object>> GetLandlordProfileAsync(Guid userId);
     }
 }
