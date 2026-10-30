@@ -18,7 +18,7 @@ export interface AuthContextValue {
     user: AuthUser | null;
     session: unknown;
     accessToken: string | null;
-    /** True when we know auth state: no token (guest) or /auth/me has already responded. Prevents firing /favorites and /recommend with an unverified token. */
+    // True once auth state is known (guest, or /auth/me answered); gates calls needing a verified token.
     authVerified: boolean;
     isLoading: boolean;
     refreshUser: () => Promise<void>;

@@ -4,7 +4,7 @@ using DotnetBoilerplate.Domain.Enums;
 
 namespace DotnetBoilerplate.Application.Mapper
 {
-    /// <summary>Entity → DTO mappings shared by the tenant-facing services.</summary>
+    // Entity → DTO mappings shared by the tenant-facing services.
     public static class TenantDtoMapper
     {
         public const string DefaultCity = "Đà Nẵng";

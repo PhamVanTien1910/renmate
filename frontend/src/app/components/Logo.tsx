@@ -6,9 +6,7 @@ export interface LogoProps {
     size?: 'sm' | 'md' | 'lg' | 'xl';
 }
 
-/**
- * RentMate Official App Icon (Square Badge)
- */
+// RentMate Official App Icon (Square Badge)
 export function LogoIcon({ size = 36, className = '' }: { size?: number; className?: string }) {
     return (
         <img
@@ -24,10 +22,7 @@ export function LogoIcon({ size = 36, className = '' }: { size?: number; classNa
     );
 }
 
-/**
- * RentMate Official Brand Logo
- * High-res official brandmark with stylized custom typography.
- */
+// RentMate Official Brand Logo High-res official brandmark with stylized custom typography.
 export function Logo({ className = '', showText = true, size = 'md' }: LogoProps) {
     const sizeConfig = {
         sm: {

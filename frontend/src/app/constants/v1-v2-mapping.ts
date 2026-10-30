@@ -1,7 +1,4 @@
-/**
- * Fetch old address data from v1 API
- * v1 has 63 provinces with old district names (quận/huyện)
- */
+// Fetch old address data from v1 API v1 has 63 provinces with old district names (quận/huyện)
 
 export interface OldAddressInfo {
     v1Province: string; // "Thành phố Hà Nội"
@@ -30,11 +27,7 @@ function normalizeName(value: string): string {
         .replace(/[\u0300-\u036f]/g, '');
 }
 
-/**
- * Find old address (v1) by matching ward name
- * v2 ward names usually match v1 ward names
- * We search v1 districts to find which one contains this ward
- */
+// Find the old (v1) address by ward name; v2 ward names usually match v1.
 export async function findOldAddress(
     v2Ward: string,
     v2Province: string

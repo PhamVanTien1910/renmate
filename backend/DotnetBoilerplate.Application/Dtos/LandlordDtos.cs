@@ -4,9 +4,7 @@ using System.Text.Json.Serialization;
 
 namespace DotnetBoilerplate.Application.Dtos
 {
-    // ==========================================
-    // RENTAL DTOS
-    // ==========================================
+    // ==================== RENTAL DTOS ====================
 
     public class CreateRentalDto
     {
@@ -95,9 +93,7 @@ namespace DotnetBoilerplate.Application.Dtos
         public DateTime UploadedAt { get; set; }
     }
 
-    // ==========================================
-    // ROOM DTOS
-    // ==========================================
+    // ==================== ROOM DTOS ====================
 
     public class CreateRoomPostDto
     {
@@ -189,9 +185,7 @@ namespace DotnetBoilerplate.Application.Dtos
         public string? Icon { get; set; }
     }
 
-    // ==========================================
-    // PREORDERS / REQUESTS DTOS
-    // ==========================================
+    // ==================== PREORDERS / REQUESTS DTOS ====================
 
     public class LandlordRentalRequestDto
     {
@@ -232,9 +226,7 @@ namespace DotnetBoilerplate.Application.Dtos
         public string Title { get; set; } = string.Empty;
     }
 
-    // ==========================================
-    // REVIEWS DTOS
-    // ==========================================
+    // ==================== REVIEWS DTOS ====================
 
     public class LandlordReviewItemDto
     {
@@ -272,9 +264,7 @@ namespace DotnetBoilerplate.Application.Dtos
         public string Content { get; set; } = string.Empty;
     }
 
-    // ==========================================
-    // DASHBOARD & STATS DTOS
-    // ==========================================
+    // ==================== DASHBOARD & STATS DTOS ====================
 
     public class LandlordDashboardStatsDto
     {

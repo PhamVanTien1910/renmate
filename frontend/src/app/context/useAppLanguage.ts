@@ -1,7 +1,4 @@
-/**
- * Separate hook file — keeps LanguageContext.tsx component-only so Vite
- * React SWC Fast Refresh works without the "incompatible export" warning.
- */
+// Hook kept separate so LanguageContext.tsx stays component-only (Fast Refresh).
 import { useContext } from 'react';
 import { LanguageContext, type LanguageContextValue, type AppLanguage } from './language-context-ref';
 

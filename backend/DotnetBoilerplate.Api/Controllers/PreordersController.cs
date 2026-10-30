@@ -21,9 +21,7 @@ namespace DotnetBoilerplate.Api.Controllers
             _landlordService = landlordService;
         }
 
-        // ==========================================
-        // LANDLORD PREORDER REQUESTS
-        // ==========================================
+        // ==================== LANDLORD PREORDER REQUESTS ====================
 
         [HttpGet("landlord")]
         public async Task<IActionResult> GetLandlordRequests(
@@ -54,9 +52,7 @@ namespace DotnetBoilerplate.Api.Controllers
             return Ok(result);
         }
 
-        // ==========================================
-        // TENANT PREORDERS
-        // ==========================================
+        // ==================== TENANT PREORDERS ====================
 
         [HttpPost("deposit/pay")]
         public async Task<IActionResult> CreateDepositPayment([FromBody] CreatePreorderDepositDto dto)

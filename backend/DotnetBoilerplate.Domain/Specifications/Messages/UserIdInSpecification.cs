@@ -3,7 +3,7 @@ using System.Linq.Expressions;
 
 namespace DotnetBoilerplate.Domain.Specifications.Messages
 {
-    /// <summary>Users whose ID is in the given set.</summary>
+    // Users whose ID is in the given set.
     public class UserIdInSpecification : Specification<User>
     {
         private readonly List<Guid> _ids;

@@ -3,7 +3,7 @@ using System.Linq.Expressions;
 
 namespace DotnetBoilerplate.Domain.Specifications.Messages
 {
-    /// <summary>Messages exchanged between two users, in either direction.</summary>
+    // Messages exchanged between two users, in either direction.
     public class MessageBetweenUsersSpecification : Specification<Message>
     {
         private readonly Guid _userA;

@@ -2,7 +2,7 @@ using DotnetBoilerplate.Application.Dtos;
 
 namespace DotnetBoilerplate.Application.Services.AdminManagement
 {
-    /// <summary>Dashboard aggregates: platform stats, rental stats, moderator KPIs.</summary>
+    // Dashboard aggregates: platform stats, rental stats, moderator KPIs.
     public interface IAdminStatsService
     {
         Task<ApiResponse<AdminStatsDto>> GetAdminStatsAsync();

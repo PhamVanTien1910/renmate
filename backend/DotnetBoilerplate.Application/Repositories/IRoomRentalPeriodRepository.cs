@@ -5,7 +5,7 @@ namespace DotnetBoilerplate.Application.Repositories
 {
     public interface IRoomRentalPeriodRepository : IBaseRepository<RoomRentalPeriod>
     {
-        /// <summary>Latest start date first, with room, images, rental, location and owner loaded.</summary>
+        // Latest start date first, with room, images, rental, location and owner loaded.
         Task<List<RoomRentalPeriod>> GetWithRoomDetailsAsync(Specification<RoomRentalPeriod> spec);
     }
 }

@@ -21,7 +21,7 @@ namespace DotnetBoilerplate.Application.Services.Roommates
 
         public async Task<ApiResponse<object>> CreateRoommateRatingAsync(RoommateRatingDto dto)
         {
-            var userId = _currentUserService.GetEffectiveUserId();
+            var userId = _currentUserService.UserId;
             var rating = new RoommateRating
             {
                 Id = Guid.NewGuid(),
@@ -40,7 +40,7 @@ namespace DotnetBoilerplate.Application.Services.Roommates
 
         public async Task<ApiResponse<object>> CheckRoommateRatingAsync(Guid targetId, Guid rentalPeriodId)
         {
-            var userId = _currentUserService.GetEffectiveUserId();
+            var userId = _currentUserService.UserId;
             var exists = await _ratingRepository.ExistsAsync(new RoommateRatingByReviewerSpecification(userId, targetId, rentalPeriodId));
 
             return ApiResponse<object>.Ok(new { hasRated = exists });

@@ -3,7 +3,7 @@ using System.Linq.Expressions;
 
 namespace DotnetBoilerplate.Domain.Specifications.Users
 {
-    /// <summary>Matches full name, email or phone.</summary>
+    // Matches full name, email or phone.
     public class UserKeywordSpecification : Specification<User>
     {
         private readonly string _keyword;

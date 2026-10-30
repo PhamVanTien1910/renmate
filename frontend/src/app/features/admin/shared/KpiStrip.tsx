@@ -10,7 +10,7 @@ const COLS: Record<number, string> = {
     6: 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6',
 };
 
-/** One container split by hairlines: label (12-13px grey) over value (20-24px, tabular). No icons, no colour. */
+// One container split by hairlines: label (12-13px grey) over value (20-24px, tabular). No icons, no colour.
 export function KpiStrip({ items, className = '' }: { items: Kpi[]; className?: string }) {
     return (
         <div

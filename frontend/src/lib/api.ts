@@ -5,10 +5,7 @@ export { getApiBaseUrl } from '@/lib/api-config';
 
 const RentMate_TOKEN_KEY = 'RentMate_token';
 
-/**
- * Get current auth token for backend (Supabase OAuth or email/password JWT).
- * Prefer localStorage (backend JWT) first so email/password users are not blocked by Supabase.
- */
+// Auth token: backend JWT from localStorage first, then the Supabase session.
 export async function getAccessToken(): Promise<string | null> {
     const stored = localStorage.getItem(RentMate_TOKEN_KEY);
     if (stored) return stored;
@@ -40,9 +37,7 @@ export function clearStoredAuth(): void {
 }
 
 
-/**
- * POST /auth/login – email/password login. Returns token and user.
- */
+// POST /auth/login – email/password login. Returns token and user.
 export async function loginWithEmail(
     email: string,
     password: string
@@ -92,9 +87,7 @@ export async function logoutAllSessionsRequest(): Promise<void> {
     });
 }
 
-/**
- * GET /auth/suggest-password – get a suggested strong password.
- */
+// GET /auth/suggest-password – get a suggested strong password.
 export async function suggestPasswordRequest(): Promise<{ suggestedPassword: string }> {
     const res = await fetch(getApiUrl('/auth/suggest-password'));
     const data = await res.json();
@@ -102,9 +95,7 @@ export async function suggestPasswordRequest(): Promise<{ suggestedPassword: str
     return { suggestedPassword: data.suggestedPassword };
 }
 
-/**
- * POST /auth/forgot-password – request password reset email.
- */
+// POST /auth/forgot-password – request password reset email.
 export async function forgotPasswordRequest(email: string): Promise<{ success: boolean; message: string }> {
     const res = await fetch(getApiUrl('/auth/forgot-password'), {
         method: 'POST',
@@ -116,9 +107,7 @@ export async function forgotPasswordRequest(email: string): Promise<{ success: b
     return { success: data.success, message: data.message };
 }
 
-/**
- * POST /auth/reset-password – set new password with token.
- */
+// POST /auth/reset-password – set new password with token.
 export async function resetPasswordRequest(
     token: string,
     newPassword: string,
@@ -134,9 +123,7 @@ export async function resetPasswordRequest(
     return { success: data.success, message: data.message };
 }
 
-/**
- * POST /auth/register – email/password registration. Returns the new user.
- */
+// POST /auth/register – email/password registration. Returns the new user.
 export async function registerRequest(payload: {
     fullName: string;
     email: string;
@@ -159,9 +146,7 @@ export async function registerRequest(payload: {
     return data;
 }
 
-/**
- * POST /auth/register-oauth – complete signup after Google OAuth
- */
+// POST /auth/register-oauth – complete signup after Google OAuth
 export async function registerOAuthRequest(payload: {
     email: string;
     fullName: string;
@@ -178,9 +163,7 @@ export async function registerOAuthRequest(payload: {
     return data;
 }
 
-/**
- * PATCH /auth/change-password – change current user's password.
- */
+// PATCH /auth/change-password – change current user's password.
 export async function changePasswordRequest(body: {
     currentPassword: string;
     newPassword: string;
@@ -199,9 +182,7 @@ export async function changePasswordRequest(body: {
     return data;
 }
 
-/**
- * PATCH /auth/profile
- */
+// PATCH /auth/profile
 export async function updateProfileRequest(updates: { fullName?: string; phone?: string; avatarUrl?: string; gender?: string | null }) {
     const res = await authFetch('/auth/profile', {
         method: 'PATCH',
@@ -212,7 +193,7 @@ export async function updateProfileRequest(updates: { fullName?: string; phone?:
     return data;
 }
 
-/** Lifestyle profile – matches backend/DB (LifestyleProfile) */
+// Lifestyle profile – matches backend/DB (LifestyleProfile)
 export interface LifestyleProfileResponse {
     id?: string;
     smoking?: boolean;
@@ -238,7 +219,7 @@ export interface LifestyleProfileResponse {
     deal_breakers?: string | null;
 }
 
-/** User preference – matches backend/DB (UserPreference). Roommate matching uses profile gender (same gender). */
+// User preference – matches backend/DB (UserPreference). Roommate matching uses profile gender (same gender).
 export interface UserPreferenceResponse {
     id?: string;
     budget_min?: number | null;
@@ -336,14 +317,10 @@ export async function upsertPreferenceRequest(body: {
     return data;
 }
 
-/** Options for authFetch; pass `token` to use a specific token (e.g. from auth state). */
+// Options for authFetch; pass `token` to use a specific token (e.g. from auth state).
 export type AuthFetchOptions = RequestInit & { token?: string | null };
 
-/**
- * Fetch from the backend with Authorization: Bearer <access_token>.
- * Use for any protected API route.
- * If no token is available (and none passed), returns a 401 Response without hitting the server.
- */
+// fetch with the Bearer token; returns a local 401 when there is no token.
 export async function authFetch(
     path: string,
     options: AuthFetchOptions = {}
@@ -408,10 +385,7 @@ export async function authFetch(
     return response;
 }
 
-/**
- * GET /favorites – list current user's favorite rooms (auth required).
- * Pass token when available from auth context to avoid 401 from stale getAccessToken().
- */
+// GET /favorites (auth). Pass the context token to avoid a stale getAccessToken().
 export async function getMyFavoritesRequest(options?: { token?: string | null }): Promise<{
     success: boolean;
     data: Array<{
@@ -433,9 +407,7 @@ export async function getMyFavoritesRequest(options?: { token?: string | null })
     return data;
 }
 
-/**
- * GET /favorites/ids – list favorite room IDs only (auth required).
- */
+// GET /favorites/ids – list favorite room IDs only (auth required).
 export async function getFavoriteIdsRequest(): Promise<{ success: boolean; data: string[] }> {
     const res = await authFetch('/favorites/ids');
     const data = await res.json().catch(() => ({}));
@@ -443,9 +415,7 @@ export async function getFavoriteIdsRequest(): Promise<{ success: boolean; data:
     return data;
 }
 
-/**
- * POST /favorites/:roomId – add room to favorites (auth required).
- */
+// POST /favorites/:roomId – add room to favorites (auth required).
 export async function addFavoriteRequest(roomId: string, options?: { token?: string | null }): Promise<{ success: boolean; data: { roomId: string } }> {
     const res = await authFetch(`/favorites/${encodeURIComponent(roomId)}`, { method: 'POST', token: options?.token });
     const data = await res.json().catch(() => ({}));
@@ -453,9 +423,7 @@ export async function addFavoriteRequest(roomId: string, options?: { token?: str
     return data;
 }
 
-/**
- * DELETE /favorites/:roomId – remove room from favorites (auth required).
- */
+// DELETE /favorites/:roomId – remove room from favorites (auth required).
 export async function removeFavoriteRequest(roomId: string, options?: { token?: string | null }): Promise<{ success: boolean; data: { roomId: string } }> {
     const res = await authFetch(`/favorites/${encodeURIComponent(roomId)}`, { method: 'DELETE', token: options?.token });
     const data = await res.json().catch(() => ({}));
@@ -463,7 +431,7 @@ export async function removeFavoriteRequest(roomId: string, options?: { token?: 
     return data;
 }
 
-/** Wallet balance and PayOS top-up / withdraw (authenticated users). */
+// Wallet balance and PayOS top-up / withdraw (authenticated users).
 export interface WalletSummary {
     id: string;
     userId: string;
@@ -565,7 +533,7 @@ export async function verifyWalletDepositRequest(orderCode: string): Promise<{
     return data;
 }
 
-/** Preorder / đặt cọc phòng (PayOS) */
+// Preorder / đặt cọc phòng (PayOS)
 export interface MyPreorderItem {
     id: string;
     userId: string;
@@ -746,12 +714,12 @@ export async function getMyPreordersRequest(params?: {
     return data;
 }
 
-/** Lịch sử thuê phòng (my-bookings) */
+// Lịch sử thuê phòng (my-bookings)
 export interface MyBookingItem {
     id: string;
     rentalPeriodId: string;
     roomId: string;
-    /** Chủ nhà — mở chat trực tiếp */
+    // Chủ nhà — mở chat trực tiếp
     landlordId?: string;
     roomName: string;
     propertyName: string;
@@ -781,7 +749,7 @@ export async function getMyBookingsRequest(): Promise<{
     return data;
 }
 
-/** Tenant: lấy userId chủ nhà để mở chat từ kỳ thuê (deep link ?booking=) */
+// Tenant: lấy userId chủ nhà để mở chat từ kỳ thuê (deep link ?booking=)
 export async function getLandlordPeerForRentalPeriodRequest(rentalPeriodId: string): Promise<{
     success: boolean;
     data: { landlordId: string };
@@ -794,7 +762,7 @@ export async function getLandlordPeerForRentalPeriodRequest(rentalPeriodId: stri
     return data;
 }
 
-/** Gửi đánh giá phòng */
+// Gửi đánh giá phòng
 export async function createFeedbackRequest(body: {
     rentalPeriodId?: string;
     roomId: string;
@@ -824,7 +792,7 @@ export async function createFeedbackRequest(body: {
     return data;
 }
 
-/** Lấy feedback theo rental period */
+// Lấy feedback theo rental period
 export async function getFeedbackByRentalPeriodRequest(rentalPeriodId: string): Promise<{
     success: boolean;
     data: {
@@ -846,7 +814,7 @@ export async function getFeedbackByRentalPeriodRequest(rentalPeriodId: string): 
     return data;
 }
 
-/** Roommate matching – same gender + lifestyle score */
+// Roommate matching – same gender (when set) + weighted lifestyle score
 
 export interface RoommateSuggestionItem {
     user: { id: string; fullName: string; avatarUrl: string | null; gender: string | null };
@@ -867,11 +835,9 @@ export interface RoommateSuggestionItem {
     } | null;
     preference: { preferred_districts: string[]; room_type: string | null; budget_min: number | null; budget_max: number | null; preferredLocation: string | null } | null;
     matchScore: number;
-    cfScore: number;
-    experienceScore: number;
-    wouldLiveAgainRate: number | null;
     isSameGender: boolean;
     matchStatus: 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'BLOCKED' | null;
+    matchHighlights: string[];
 }
 
 export type LifestyleWeights = {
@@ -999,7 +965,7 @@ export async function getRoommateProfileRequest(userId: string): Promise<{
     return data;
 }
 
-/** "Có thể bạn quan tâm" — People You May Know (based on room interaction areas) */
+// "Có thể bạn quan tâm" — People You May Know (based on room interaction areas)
 export interface PymkReason {
     type: 'same_area_search' | 'random_suggestion';
     area?: string;
@@ -1044,7 +1010,7 @@ export async function getPeopleYouMayKnowRequest(): Promise<{
     return data;
 }
 
-/** Danh sách phòng đang thuê (để mời roommate) */
+// Danh sách phòng đang thuê (để mời roommate)
 export interface MyActiveRoomItem {
     rentalPeriodId: string;
     roomId: string;
@@ -1106,7 +1072,7 @@ export async function checkRoommateRatingRequest(
     return data;
 }
 
-/** AI Roommate Search (VIP only) */
+// AI Roommate Search (VIP only)
 export interface RoommateSearchResultItem {
     user: { id: string; fullName: string; avatarUrl: string | null; gender: string | null };
     lifestyle: {
@@ -1146,7 +1112,7 @@ export async function searchRoommatesRequest(
     return data;
 }
 
-/** Top searchers by area (based on actual behavior) */
+// Top searchers by area (based on actual behavior)
 
 export interface AreaSearcherActivity {
     views: number;
@@ -1194,7 +1160,7 @@ export async function getTopSearchersByAreaRequest(
     return data;
 }
 
-/** Chat / messages */
+// Chat / messages
 
 
 export interface ConversationItem {
@@ -1257,9 +1223,7 @@ export async function sendMessageRequest(
     return data;
 }
 
-/**
- * POST /upload/image – upload image file to Cloudinary via backend. Returns Cloudinary URL.
- */
+// POST /upload/image – upload image file to Cloudinary via backend. Returns Cloudinary URL.
 export async function uploadImageRequest(file: File): Promise<{ url: string }> {
     const token = await getAccessToken();
     if (!token) throw new Error('Cần đăng nhập để tải ảnh lên');
@@ -1278,9 +1242,7 @@ export async function uploadImageRequest(file: File): Promise<{ url: string }> {
     return { url: data.url };
 }
 
-/**
- * POST /upload/rental-image – upload rental image to Supabase Storage via backend.
- */
+// POST /upload/rental-image – upload rental image to Supabase Storage via backend.
 export async function uploadRentalImage(file: File): Promise<{ url: string }> {
     const token = await getAccessToken();
     if (!token) throw new Error('Cần đăng nhập để tải ảnh lên');
@@ -1299,9 +1261,7 @@ export async function uploadRentalImage(file: File): Promise<{ url: string }> {
     return { url: data.url };
 }
 
-/**
- * POST /rentals – create a new rental (khu trọ) with files and image URLs.
- */
+// POST /rentals – create a new rental (khu trọ) with files and image URLs.
 export async function createRentalRequest(body: {
     title: string;
     description?: string;
@@ -1350,9 +1310,7 @@ export async function createRentalRequest(body: {
     return data;
 }
 
-/**
- * GET /rentals/my-rentals – fetch current landlord's rentals.
- */
+// GET /rentals/my-rentals – fetch current landlord's rentals.
 export async function getMyRentalsRequest(query?: {
     page?: number;
     limit?: number;
@@ -1404,9 +1362,7 @@ export async function getRentalByIdRequest(rentalId: string): Promise<{
     return data;
 }
 
-/**
- * GET /rentals/:rentalId/landlord-documents – fetch landlord's own specific documents.
- */
+// GET /rentals/:rentalId/landlord-documents – fetch landlord's own specific documents.
 export async function getLandlordRentalDocumentsRequest(rentalId: string): Promise<{
     success: boolean;
     data: {
@@ -1427,9 +1383,7 @@ export async function getLandlordRentalDocumentsRequest(rentalId: string): Promi
 }
 
 
-/**
- * GET /rentals/moderation – moderator fetches all rentals for review.
- */
+// GET /rentals/moderation – moderator fetches all rentals for review.
 export async function getRentalsForModeration(query?: {
     page?: number;
     limit?: number;
@@ -1469,9 +1423,7 @@ export async function getRentalsForModeration(query?: {
     return data;
 }
 
-/**
- * PATCH /rentals/:rentalId/status – moderator approve/reject rental.
- */
+// PATCH /rentals/:rentalId/status – moderator approve/reject rental.
 export async function updateRentalStatusRequest(
     rentalId: string,
     status: string
@@ -1485,9 +1437,7 @@ export async function updateRentalStatusRequest(
     return data;
 }
 
-/**
- * GET /rentals/rejection-info – landlord fetches rejection info for a target.
- */
+// GET /rentals/rejection-info – landlord fetches rejection info for a target.
 export async function getRejectionInfoRequest(
     targetType: 'RENTAL' | 'ROOM',
     targetId: string
@@ -1509,9 +1459,7 @@ export async function getRejectionInfoRequest(
     return data;
 }
 
-/**
- * PUT /rentals/:rentalId – landlord update their rental.
- */
+// PUT /rentals/:rentalId – landlord update their rental.
 export async function updateRentalRequest(
     rentalId: string,
     payload: {
@@ -1560,9 +1508,7 @@ export async function updateRentalRequest(
     return data;
 }
 
-/**
- * DELETE /rentals/:rentalId – landlord delete their rental.
- */
+// DELETE /rentals/:rentalId – landlord delete their rental.
 export async function deleteRentalRequest(
     rentalId: string
 ): Promise<{ success: boolean; message: string; data: { id: string; title: string } }> {
@@ -1574,9 +1520,7 @@ export async function deleteRentalRequest(
     return data;
 }
 
-/**
- * GET /public/rentals – list AVAILABLE rentals (no auth). For home & browse.
- */
+// GET /public/rentals – list AVAILABLE rentals (no auth). For home & browse.
 export interface PublicRental {
     id: string;
     title: string;
@@ -1611,9 +1555,7 @@ export interface PublicSiteConfig {
     updatedAt: string | null;
 }
 
-/**
- * GET /public/room-types – distinct room types from available rentals. No auth.
- */
+// GET /public/room-types – distinct room types from available rentals. No auth.
 export async function getPublicRoomTypesRequest(): Promise<{
     success: boolean;
     data: Array<{ value: string; label: string }>;
@@ -1701,9 +1643,7 @@ export interface PublicRoomItem {
     thumbnail_url?: string | null;
 }
 
-/**
- * GET /rooms – list rooms (public, no auth).
- */
+// GET /rooms – list rooms (public, no auth).
 export type PublicRoomsSort = 'newest' | 'recommended' | 'price_asc' | 'price_desc';
 
 export async function getPublicRoomsRequest(params?: {
@@ -1985,9 +1925,7 @@ export async function deleteBlogPostRequest(postId: string): Promise<{ success: 
     return json;
 }
 
-/**
- * GET /public/rentals/:id – rental detail (no auth).
- */
+// GET /public/rentals/:id – rental detail (no auth).
 export async function getPublicRentalByIdRequest(rentalId: string): Promise<{
     success: boolean;
     data: {
@@ -2097,9 +2035,7 @@ export async function getRoomByIdRequest(roomId: string): Promise<{
     };
 }
 
-/**
- * GET /rooms/:roomId/search-roommate – room detail with tracking.
- */
+// GET /rooms/:roomId/search-roommate – room detail with tracking.
 export async function getRoomByIdForSearchRoomateRequest(roomId: string): Promise<{
     success: boolean;
     data: Record<string, unknown>;
@@ -2199,9 +2135,7 @@ export async function getRoomReviewsRequest(
     }
 }
 
-/**
- * POST /tenant-reviews – landlord creates a tenant review
- */
+// POST /tenant-reviews – landlord creates a tenant review
 export async function createTenantReviewRequest(body: {
     rentalPeriodId: string;
     rating: number;
@@ -2223,9 +2157,7 @@ export async function createTenantReviewRequest(body: {
     return data;
 }
 
-/**
- * GET /tenant-reviews/by-rental-period/:rentalPeriodId – get tenant review for a rental period
- */
+// GET /tenant-reviews/by-rental-period/:rentalPeriodId – get tenant review for a rental period
 export async function getTenantReviewByRentalPeriodRequest(rentalPeriodId: string): Promise<{
     success: boolean;
     data: {
@@ -2246,9 +2178,7 @@ export async function getTenantReviewByRentalPeriodRequest(rentalPeriodId: strin
     return data;
 }
 
-/**
- * GET /tenant-reviews/tenant/:tenantId – get all reviews for a tenant (internal, for landlords only)
- */
+// GET /tenant-reviews/tenant/:tenantId – get all reviews for a tenant (internal, for landlords only)
 export async function getTenantReviewsRequest(tenantId: string): Promise<{
     success: boolean;
     data: unknown[];
@@ -2266,9 +2196,7 @@ export async function getTenantReviewsRequest(tenantId: string): Promise<{
     return data;
 }
 
-/**
- * POST /tenant-reviews/:reviewId/reply – landlord replies to a tenant review
- */
+// POST /tenant-reviews/:reviewId/reply – landlord replies to a tenant review
 export async function replyToTenantReviewRequest(reviewId: string, content: string): Promise<{
     success: boolean;
     data: unknown;
@@ -2282,9 +2210,7 @@ export async function replyToTenantReviewRequest(reviewId: string, content: stri
     return data;
 }
 
-/**
- * GET /tenant-reviews/moderation/pending – get pending tenant reviews for moderation
- */
+// GET /tenant-reviews/moderation/pending – get pending tenant reviews for moderation
 export async function getPendingTenantReviewsRequest(page = 1, limit = 10): Promise<{
     success: boolean;
     data: unknown[];
@@ -2302,9 +2228,7 @@ export async function getPendingTenantReviewsRequest(page = 1, limit = 10): Prom
     return data;
 }
 
-/**
- * PATCH /tenant-reviews/:reviewId/status/:action – moderator updates review status
- */
+// PATCH /tenant-reviews/:reviewId/status/:action – moderator updates review status
 export async function updateTenantReviewStatusRequest(
     reviewId: string,
     action: 'approve' | 'reject' | 'hide',
@@ -2325,9 +2249,7 @@ export async function updateTenantReviewStatusRequest(
     return data;
 }
 
-/**
- * GET /auth/me – current user from backend (verifies token end-to-end).
- */
+// GET /auth/me – current user from backend (verifies token end-to-end).
 export async function fetchAuthMe(): Promise<{
     success: boolean;
     user?: {
@@ -2351,7 +2273,7 @@ export async function fetchAuthMe(): Promise<{
     return data;
 }
 
-/** Params for smart search (guest + tenant + VIP). */
+// Params for smart search (guest + tenant + VIP).
 export interface SmartSearchParams {
     q?: string;
     city?: string;
@@ -2369,7 +2291,7 @@ export interface SmartSearchParams {
     lng?: number;
 }
 
-/** Room-level search result (recommendation system). */
+// Room-level search result (recommendation system).
 export interface SmartSearchRoomItem {
     id: string;
     rentalId: string;
@@ -2388,7 +2310,7 @@ export interface SmartSearchRoomItem {
     availableFrom?: string | null;
     daysUntilAvailable?: number | null;
     otherRoomsInRental: Array<{ id: string; roomName: string | null; price: number; area: number | null; roomType: string; image: string }>;
-    /** DB room status (e.g. AVAILABLE). */
+    // DB room status (e.g. AVAILABLE).
     roomStatus?: string;
 }
 
@@ -2398,10 +2320,7 @@ export interface ApiErrorWithCode extends Error {
     featureName?: string;
 }
 
-/**
- * GET /public/search – room-based recommendation search.
- * Pass token via options for user-preference scoring. Rooms sorted by match score.
- */
+// GET /public/search – recommendation search sorted by match score (token enables preference scoring).
 export async function smartSearchRequest(
     params?: SmartSearchParams,
     options?: { token?: string | null }
@@ -2525,9 +2444,7 @@ export async function advancedSearchRequest(
     return json;
 }
 
-/**
- * GET /search/nearby – find rooms near user's location (auth required).
- */
+// GET /search/nearby – find rooms near user's location (auth required).
 export async function nearbySearchRequest(
     params: { lat: number; lng: number; radius?: number; page?: number; limit?: number },
     options?: { token?: string | null }
@@ -2551,10 +2468,7 @@ export async function nearbySearchRequest(
     return json;
 }
 
-/**
- * GET /search/recommend – recommend rentals by user profile (tenant/VIP, auth required).
- * Pass token when available from auth context.
- */
+// GET /search/recommend – recommend rentals by user profile (tenant/VIP, auth required).
 export async function getRecommendRequest(options?: { token?: string | null }): Promise<{
     success: boolean;
     data: Array<{
@@ -2587,9 +2501,7 @@ export async function getRecommendRequest(options?: { token?: string | null }): 
     };
 }
 
-/**
- * POST /search/transcribe – Whisper (OpenAI). Auth required; same pipeline as search page.
- */
+// POST /search/transcribe – Whisper (OpenAI). Auth required; same pipeline as search page.
 export async function transcribeSearchVoiceRequest(
     audioBlob: Blob,
     options?: { token?: string | null; filename?: string; signal?: AbortSignal }
@@ -2610,10 +2522,7 @@ export async function transcribeSearchVoiceRequest(
     return typeof json.text === 'string' ? json.text : '';
 }
 
-/**
- * POST /interactions – record user–room interaction for behavior learning (auth required).
- * Call when user views a room (view), favorites (favorite), contacts landlord (contact_landlord), or shares (share).
- */
+// POST /interactions – record view/favorite/contact/share for recommendations (auth).
 export async function recordInteractionRequest(
     roomId: string,
     interactionType: 'view' | 'favorite' | 'contact_landlord' | 'share' = 'view'
@@ -2627,19 +2536,13 @@ export async function recordInteractionRequest(
     return data;
 }
 
-/**
- * Fire-and-forget: record a room view for ranking/popularity. Call when opening room detail.
- * Does not throw; safe to call without await.
- */
+// Fire-and-forget room view for popularity ranking; never throws.
 export function recordRoomView(roomId: string): void {
     if (!roomId) return;
     recordInteractionRequest(roomId, 'view').catch(() => { });
 }
 
-/**
- * GET /search/by-text – text-to-image search (auth required).
- * Describe the room in text (e.g. "phòng có cửa sổ lớn") and get visually similar rooms.
- */
+// GET /search/by-text – find rooms from a text description (auth).
 export async function searchByTextRequest(
     q: string
 ): Promise<{
@@ -2661,15 +2564,12 @@ export async function searchByTextRequest(
     return json;
 }
 
-/**
- * POST /search/by-image – image search (VIP only). Auth required.
- * Uses OpenAI Vision + CLIP embeddings for visual room similarity matching.
- */
+// POST /search/by-image – image search (VIP only).
 export async function searchByImageRequest(
     imageFile: File,
     options?: {
         token?: string | null;
-        /** Optional text hint blended with image embedding (CLIP multimodal: 70% image + 30% text). */
+        // Optional text hint blended with image embedding (CLIP multimodal: 70% image + 30% text).
         text_hint?: string;
         q?: string;
         city?: string;
@@ -2731,9 +2631,7 @@ export async function searchByImageRequest(
     return json;
 }
 
-/**
- * GET /public/landlord/:userId – public landlord profile.
- */
+// GET /public/landlord/:userId – public landlord profile.
 export interface LandlordProfileResponse {
     success: boolean;
     data: {
@@ -2919,9 +2817,7 @@ export interface ReportItem {
     moderator?: { id: string; fullName: string } | null;
 }
 
-/**
- * POST /reports – submit a violation report (role TENANT only on the server).
- */
+// POST /reports – submit a violation report (role TENANT only on the server).
 export async function createReportRequest(body: {
     targetType: 'USER' | 'ROOM' | 'BOOKING' | 'REVIEW';
     targetId: string;
@@ -2937,9 +2833,7 @@ export async function createReportRequest(body: {
     return data;
 }
 
-/**
- * GET /reports – list reports (moderator/admin).
- */
+// GET /reports – list reports (moderator/admin).
 export async function getReportsRequest(params?: {
     status?: string;
     page?: number;
@@ -2960,9 +2854,7 @@ export async function getReportsRequest(params?: {
     return data;
 }
 
-/**
- * PATCH /reports/:id – handle/resolve a report (moderator/admin).
- */
+// PATCH /reports/:id – handle/resolve a report (moderator/admin).
 export async function handleReportRequest(
     reportId: string,
     body: { status: Exclude<ReportStatusEnum, 'PENDING'>; moderatorNote?: string }
@@ -2976,7 +2868,7 @@ export async function handleReportRequest(
     return data;
 }
 
-/** Landlord Dashboard */
+// Landlord Dashboard
 
 export interface LandlordDashboardStats {
     rentals: {
@@ -3085,7 +2977,7 @@ export async function getTopSearchedRoomsRequest(limit: number = 5): Promise<{
     if (!res.ok) throw new Error(data?.message || 'Lỗi tải phòng được tìm kiếm');
     return data;
 }
-/** Notifications */
+// Notifications
 
 export interface NotificationItem {
     id: string;
@@ -3151,9 +3043,7 @@ export async function markAllNotificationsReadRequest(): Promise<{
 
 // ==================== Additional Backend API Integrations ====================
 
-/**
- * GET /favorites/room/:roomId/wishers - list users who favorited the room
- */
+// GET /favorites/room/:roomId/wishers - list users who favorited the room
 export interface RoomWisherItem {
     id: string;
     fullName: string;
@@ -3171,9 +3061,7 @@ export async function getRoomWishersRequest(roomId: string): Promise<{ success: 
     return json;
 }
 
-/**
- * GET /rooms/:roomId/tenants - get list of active tenants in room
- */
+// GET /rooms/:roomId/tenants - get list of active tenants in room
 export interface RoomTenantItem {
     id: string;
     fullName: string;
@@ -3195,9 +3083,7 @@ export async function getRoomTenantsRequest(roomId: string): Promise<{ success: 
     return json;
 }
 
-/**
- * GET /rooms/search-tenants - landlord searches tenants to create contract
- */
+// GET /rooms/search-tenants - landlord searches tenants to create contract
 export interface SearchedTenantItem {
     id: string;
     fullName: string;
@@ -3213,9 +3099,7 @@ export async function searchTenantsRequest(query: string): Promise<{ success: bo
     return json;
 }
 
-/**
- * POST /rooms/:roomId/contracts - landlord creates lease contract with tenant
- */
+// POST /rooms/:roomId/contracts - landlord creates lease contract with tenant
 export interface CreateRoomContractDto {
     tenantId: string;
     startDate: string;
@@ -3237,9 +3121,7 @@ export async function createRoomContractRequest(
     return json;
 }
 
-/**
- * GET /tenant-reviews/completed-rentals - tenant gets rental periods eligible for review
- */
+// GET /tenant-reviews/completed-rentals - tenant gets rental periods eligible for review
 export interface CompletedRentalPeriodItem {
     rentalPeriodId: string;
     roomId: string;
@@ -3259,9 +3141,7 @@ export async function getCompletedRentalsForReviewRequest(): Promise<{ success: 
     return json;
 }
 
-/**
- * GET /lifestyle/options - get available lifestyle options
- */
+// GET /lifestyle/options - get available lifestyle options
 export interface LifestyleOptionsData {
     sleep_schedules: string[];
     cleanliness_levels: string[];
@@ -3277,9 +3157,7 @@ export async function getLifestyleOptionsRequest(): Promise<{ success: boolean; 
     return { success: true, data: json };
 }
 
-/**
- * POST /vnpay/create-payment-url - create VNPay checkout URL
- */
+// POST /vnpay/create-payment-url - create VNPay checkout URL
 export interface VNPayPaymentRequest {
     amount: number;
     orderInfo: string;

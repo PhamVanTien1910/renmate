@@ -5,7 +5,7 @@ namespace DotnetBoilerplate.Application.Dtos
 {
     // ==================== Users ====================
 
-    /// <summary>Row of GET /admin/users (admin-api.ts `User`).</summary>
+    // Row of GET /admin/users (admin-api.ts `User`).
     public class AdminUserItemDto
     {
         public Guid Id { get; set; }
@@ -19,7 +19,7 @@ namespace DotnetBoilerplate.Application.Dtos
         public DateTime CreatedAt { get; set; }
     }
 
-    /// <summary>GET /admin/users/{id} (admin-api.ts `UserDetail`).</summary>
+    // GET /admin/users/{id} (admin-api.ts `UserDetail`).
     public class AdminUserDetailDto : AdminUserItemDto
     {
         [JsonPropertyName("updated_at")]
@@ -112,7 +112,7 @@ namespace DotnetBoilerplate.Application.Dtos
 
     // ==================== Stats ====================
 
-    /// <summary>GET /admin/stats (admin-api.ts `AdminStats`).</summary>
+    // GET /admin/stats (admin-api.ts `AdminStats`).
     public class AdminStatsDto
     {
         public AdminUserStatsBlockDto Users { get; set; } = new();
@@ -155,7 +155,7 @@ namespace DotnetBoilerplate.Application.Dtos
         public decimal TotalBalance { get; set; }
     }
 
-    /// <summary>GET /rentals/stats (admin-api.ts `RentalStats`).</summary>
+    // GET /rentals/stats (admin-api.ts `RentalStats`).
     public class AdminRentalStatsDto
     {
         public int Total { get; set; }
@@ -175,7 +175,7 @@ namespace DotnetBoilerplate.Application.Dtos
 
     // ==================== Moderator KPIs ====================
 
-    /// <summary>GET /admin/moderators/kpis (admin-api.ts `ModeratorKpiData`).</summary>
+    // GET /admin/moderators/kpis (admin-api.ts `ModeratorKpiData`).
     public class AdminModeratorKpiDataDto
     {
         public AdminKpiRangeDto Range { get; set; } = new();
@@ -195,7 +195,7 @@ namespace DotnetBoilerplate.Application.Dtos
         public string Email { get; set; } = null!;
         public string Status { get; set; } = null!;
         public AdminModeratorKpiQueueDto Queue { get; set; } = new();
-        /// <summary>Extra: number of ModeratorLog entries the moderator wrote in the range.</summary>
+        // Extra: number of ModeratorLog entries the moderator wrote in the range.
         public int ActionsInRange { get; set; }
     }
 
@@ -209,7 +209,7 @@ namespace DotnetBoilerplate.Application.Dtos
 
     // ==================== System settings ====================
 
-    /// <summary>GET/PATCH /admin/settings (admin-api.ts `SystemSettingsData`).</summary>
+    // GET/PATCH /admin/settings (admin-api.ts `SystemSettingsData`).
     public class SystemSettingsDataDto
     {
         public SystemSettingsValuesDto Settings { get; set; } = new();
@@ -285,13 +285,13 @@ namespace DotnetBoilerplate.Application.Dtos
 
     public class SystemSettingMetaDto
     {
-        /// <summary>"db" when stored in system_settings, "default" otherwise.</summary>
+        // "db" when stored in system_settings, "default" otherwise.
         public string Source { get; set; } = "default";
         public DateTime? UpdatedAt { get; set; }
         public Guid? UpdatedBy { get; set; }
     }
 
-    /// <summary>PATCH /admin/settings body: { settings: { "&lt;key&gt;": { ... } } } — partial, only known keys accepted.</summary>
+    // PATCH /admin/settings body: { settings: { "<key>": { ... } } } — partial, only known keys accepted.
     public class UpdateSystemSettingsDto
     {
         public Dictionary<string, JsonElement>? Settings { get; set; }
@@ -299,7 +299,7 @@ namespace DotnetBoilerplate.Application.Dtos
 
     // ==================== Citizen card verifications ====================
 
-    /// <summary>admin-api.ts `CitizenCardVerificationItem`.</summary>
+    // admin-api.ts `CitizenCardVerificationItem`.
     public class CitizenCardVerificationItemDto
     {
         public Guid Id { get; set; }

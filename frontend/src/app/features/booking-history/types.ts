@@ -6,7 +6,7 @@ export interface Booking {
     id: string;
     rentalPeriodId?: string;
     roomId?: string;
-    /** Chủ nhà từ API my-bookings */
+    // Chủ nhà từ API my-bookings
     landlordId?: string;
     propertyId?: string;
     roomName?: string;

@@ -5,9 +5,9 @@ import type { PublicRental } from '@/lib/api';
 const SLIDE_INTERVAL_MS = 5000;
 
 interface HeroSlideshowProps {
-    /** Rental images for background slides (from API). If empty, one placeholder slide. */
+    // Rental images for background slides (from API). If empty, one placeholder slide.
     rentals: PublicRental[];
-    /** Search form or any content to overlay in the center */
+    // Search form or any content to overlay in the center
     children: React.ReactNode;
     customImageUrl?: string;
     ctaText?: string;

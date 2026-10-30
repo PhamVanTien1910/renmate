@@ -2,7 +2,7 @@ using DotnetBoilerplate.Application.Dtos;
 
 namespace DotnetBoilerplate.Application.Services.Preorders
 {
-    /// <summary>Tenant side of the preorder (deposit) flow. Landlord side lives in ILandlordService.</summary>
+    // Tenant side of the preorder (deposit) flow. Landlord side lives in ILandlordService.
     public interface ITenantPreorderService
     {
         Task<ApiResponse<PreorderResultDto>> CreatePreorderDepositAsync(CreatePreorderDepositDto dto);

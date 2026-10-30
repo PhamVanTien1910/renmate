@@ -161,10 +161,7 @@ namespace DotnetBoilerplate.Application.Services.Vip
                 items, summary, PaginationUtil.ToMeta(page, limit, result.Total));
         }
 
-        /// <summary>
-        /// Refunds a paid VIP order to the buyer's wallet (REFUND transaction) and optionally revokes
-        /// the VIP time that purchase granted.
-        /// </summary>
+        // Refunds a VIP order to the buyer's wallet and optionally revokes the VIP time it granted.
         public async Task<ApiResponse<AdminVipPurchaseDto>> RefundPurchaseAsync(Guid orderId, RefundVipPurchaseDto dto)
         {
             var adminId = EnsureAdmin();

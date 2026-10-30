@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace DotnetBoilerplate.Application.Dtos
 {
-    /// <summary>ApiResponse with an extra top-level "summary" block (read by admin list pages).</summary>
+    // ApiResponse with an extra top-level "summary" block (read by admin list pages).
     public class ApiResponseWithSummary<T, TSummary> : ApiResponse<T>
     {
         public TSummary? Summary { get; set; }
@@ -22,7 +22,7 @@ namespace DotnetBoilerplate.Application.Dtos
 
     // ==================== Repository aggregates ====================
 
-    /// <summary>Grouped count/sum row (Type = transaction type or payment purpose).</summary>
+    // Grouped count/sum row (Type = transaction type or payment purpose).
     public class FinanceAggregateRow
     {
         public string Type { get; set; } = "";
@@ -63,7 +63,7 @@ namespace DotnetBoilerplate.Application.Dtos
     public class BatchWithdrawalDto
     {
         public List<Guid>? TransactionIds { get; set; }
-        /// <summary>Alias of TransactionIds.</summary>
+        // Alias of TransactionIds.
         public List<Guid>? Ids { get; set; }
         public string? Reason { get; set; }
 
@@ -418,9 +418,9 @@ namespace DotnetBoilerplate.Application.Dtos
     public class PendingOrderItemDto
     {
         public Guid Id { get; set; }
-        /// <summary>PAYMENT_ORDER | WALLET_TRANSACTION</summary>
+        // PAYMENT_ORDER | WALLET_TRANSACTION
         public string Source { get; set; } = "";
-        /// <summary>PREORDER_DEPOSIT | WALLET_TOPUP | VIP_PURCHASE | WITHDRAWAL</summary>
+        // PREORDER_DEPOSIT | WALLET_TOPUP | VIP_PURCHASE | WITHDRAWAL
         public string Purpose { get; set; } = "";
         public string Status { get; set; } = "PENDING";
         public decimal Amount { get; set; }
@@ -535,7 +535,7 @@ namespace DotnetBoilerplate.Application.Dtos
     {
         public int BatchSize { get; set; }
         public ReconciliationRunSummaryDto Summary { get; set; } = new();
-        /// <summary>Fixed count per action (e.g. PREORDER_EXPIRED, PAYMENT_ORDER_EXPIRED, PREORDER_FEE_RECORDED).</summary>
+        // Fixed count per action (e.g. PREORDER_EXPIRED, PAYMENT_ORDER_EXPIRED, PREORDER_FEE_RECORDED).
         public Dictionary<string, int> Actions { get; set; } = new();
     }
 }

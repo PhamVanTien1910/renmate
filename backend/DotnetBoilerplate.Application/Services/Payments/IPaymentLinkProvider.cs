@@ -2,7 +2,7 @@ using DotnetBoilerplate.Application.Dtos;
 
 namespace DotnetBoilerplate.Application.Services.Payments
 {
-    /// <summary>Creates checkout links for the payment gateway (PayOS).</summary>
+    // Creates checkout links for the payment gateway (PayOS).
     public interface IPaymentLinkProvider
     {
         PaymentLinkDataDto CreatePreorderPayment(Guid preorderId, bool includeQrCode = true);

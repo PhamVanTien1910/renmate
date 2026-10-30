@@ -9,8 +9,7 @@ import i18n from '@/i18n';
 import { getCached, translateBatch } from '@/lib/translate-api';
 import { LanguageContext, type AppLanguage } from './language-context-ref';
 
-// ── Persistent on-screen text registry ───────────────────────────────────────
-// Always contains EVERY text currently rendered by <T> components.
+// Every text currently rendered by a <T> component
 const textRegistry = new Set<string>();
 
 // Pending queue for auto-batch after language is already 'en' (new content loads)

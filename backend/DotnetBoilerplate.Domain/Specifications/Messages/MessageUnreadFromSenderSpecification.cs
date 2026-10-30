@@ -3,7 +3,7 @@ using System.Linq.Expressions;
 
 namespace DotnetBoilerplate.Domain.Specifications.Messages
 {
-    /// <summary>Messages from a sender to a receiver that the receiver has not read yet.</summary>
+    // Messages from a sender to a receiver that the receiver has not read yet.
     public class MessageUnreadFromSenderSpecification : Specification<Message>
     {
         private readonly Guid _senderId;

@@ -3,7 +3,7 @@ using System.Linq.Expressions;
 
 namespace DotnetBoilerplate.Domain.Specifications.Roommates
 {
-    /// <summary>Interests of any of the given users.</summary>
+    // Interests of any of the given users.
     public class UserInterestByUsersSpecification : Specification<UserInterest>
     {
         private readonly List<Guid> _userIds;

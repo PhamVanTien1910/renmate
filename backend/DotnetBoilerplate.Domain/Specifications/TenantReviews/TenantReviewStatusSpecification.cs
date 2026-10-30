@@ -4,7 +4,7 @@ using System.Linq.Expressions;
 
 namespace DotnetBoilerplate.Domain.Specifications.TenantReviews
 {
-    /// <summary>Tenant reviews in a given moderation status.</summary>
+    // Tenant reviews in a given moderation status.
     public class TenantReviewStatusSpecification : Specification<TenantReview>
     {
         private readonly ReviewStatusEnum _status;

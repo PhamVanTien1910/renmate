@@ -35,11 +35,11 @@ import { Select } from '@/app/components/Select';
 interface SearchByTextProps {
     onSearch: (criteria: SearchCriteria) => void;
     isSearching: boolean;
-    /** Guest: only name, description, location, price, type. Tenant/VIP: full (area, amenities). */
+    // Guest: only name, description, location, price, type. Tenant/VIP: full (area, amenities).
     basicOnly?: boolean;
-    /** Voice search: callback with transcribed text to fill q. */
+    // Voice search: callback with transcribed text to fill q.
     onVoiceResult?: (text: string) => void;
-    /** Called when "use my location" toggle changes. Used to show/hide nearby search block. */
+    // Called when "use my location" toggle changes. Used to show/hide nearby search block.
     onUseMyLocationChange?: (enabled: boolean) => void;
 }
 

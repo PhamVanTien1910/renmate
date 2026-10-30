@@ -2,19 +2,19 @@ using DotnetBoilerplate.Application.Dtos;
 
 namespace DotnetBoilerplate.Application.Services.Contracts
 {
-    /// <summary>Landlord-side management of who rents / wants a room.</summary>
+    // Landlord-side management of who rents / wants a room.
     public interface IRoomTenancyService
     {
-        /// <summary>POST /rooms/{roomId}/contracts – landlord adds a tenant (ACTIVE rental period).</summary>
+        // POST /rooms/{roomId}/contracts – landlord adds a tenant (ACTIVE rental period).
         Task<ApiResponse<RoomContractCreatedDto>> CreateContractAsync(Guid roomId, CreateRoomContractDto dto);
 
-        /// <summary>GET /rooms/{roomId}/tenants – rental periods and preorders of an owned room.</summary>
+        // GET /rooms/{roomId}/tenants – rental periods and preorders of an owned room.
         Task<ApiResponse<RoomTenantsDto>> GetRoomTenantsAsync(Guid roomId);
 
-        /// <summary>GET /rooms/search-tenants?q= – find TENANT accounts by name, email or phone.</summary>
+        // GET /rooms/search-tenants?q= – find TENANT accounts by name, email or phone.
         Task<ApiResponse<List<TenantSearchResultDto>>> SearchTenantsAsync(string? q);
 
-        /// <summary>GET /favorites/room/{roomId}/wishers – users who favorited an owned room.</summary>
+        // GET /favorites/room/{roomId}/wishers – users who favorited an owned room.
         Task<ApiResponse<List<RoomWisherDto>>> GetRoomWishersAsync(Guid roomId);
     }
 }

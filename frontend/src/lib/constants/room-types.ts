@@ -1,7 +1,4 @@
-/**
- * Shared room type definitions.
- * Single source of truth for FE room type options and labels.
- */
+// Shared room type definitions. Single source of truth for FE room type options and labels.
 
 export const ROOM_TYPE_OPTIONS = [
     { value: '', label: 'Loại phòng' },

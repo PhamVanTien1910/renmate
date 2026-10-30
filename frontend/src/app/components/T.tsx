@@ -1,17 +1,4 @@
-/**
- * <T> — Translate dynamic content (database strings) to the active app language.
- *
- * Usage:
- *   <T>{room.roomName}</T>
- *   <T className="text-sm">{room.description}</T>
- *
- * Behaviour:
- * - Registers its text in the global textRegistry on mount (always, regardless of language).
- * - Deregisters on unmount so stale texts don't accumulate.
- * - When language = 'vi': renders original text with zero overhead.
- * - When language = 'en': returns the cached translation instantly, or the
- *   original while the auto-batch fetch is in flight.
- */
+// <T> translates DB text to the active language (cached; shows the original while loading).
 import { useEffect, type ElementType } from 'react';
 import { useAppLanguage } from '@/app/context/useAppLanguage';
 

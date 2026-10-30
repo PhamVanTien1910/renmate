@@ -24,9 +24,7 @@ function loadSessionCache() {
         if (raw) {
             const entries: [string, string][] = JSON.parse(raw);
             for (const [k, v] of entries) {
-                // Skip "pass-through" translations where value equals the source text.
-                // These are artefacts of earlier failed translation runs.
-                // Key format: "vi-en:sourceText" or "en-vi:sourceText"
+                // Drop cached entries equal to their source (left by failed runs). Key: "vi-en:text"
                 const colonIdx = k.indexOf(':', 3);
                 if (colonIdx !== -1) {
                     const sourceText = k.slice(colonIdx + 1);
@@ -71,11 +69,7 @@ export function clearTranslationCache() {
     try { sessionStorage.removeItem(SESSION_KEY); } catch { /* ignore */ }
 }
 
-/**
- * Translate an array of strings via the backend /translate endpoint.
- * Already-cached items are resolved locally without a network call.
- * Returns the translated array in the same order as the input.
- */
+// Translates strings via /translate, serving cached ones locally; keeps input order.
 export async function translateBatch(
     texts: string[],
     from: string,
@@ -136,9 +130,7 @@ export async function translateBatch(
     return results;
 }
 
-/**
- * Translate an object's specific string fields in place (returns a new object).
- */
+// Translate an object's specific string fields in place (returns a new object).
 export async function translateObjectFields<T extends Record<string, unknown>>(
     obj: T,
     fields: (keyof T)[],

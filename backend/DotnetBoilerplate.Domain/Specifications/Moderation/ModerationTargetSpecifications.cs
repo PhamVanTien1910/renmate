@@ -21,7 +21,7 @@ namespace DotnetBoilerplate.Domain.Specifications.Moderation
         }
     }
 
-    /// <summary>Rooms that passed moderation (neither PENDING nor rejected/MAINTENANCE).</summary>
+    // Rooms that passed moderation (neither PENDING nor rejected/MAINTENANCE).
     public class ModerationRoomApprovedSpecification : Specification<Room>
     {
         public override Expression<Func<Room, bool>> ToExpression()

@@ -11,9 +11,9 @@ namespace DotnetBoilerplate.Application.Repositories
     public interface IUserRepository : IBaseRepository<User>
     {
         Task<List<User>> GetWithLifestyleAsync(Specification<User> spec, int take);
-        /// <summary>First matching user with lifestyle & preference loaded.</summary>
+        // First matching user with lifestyle & preference loaded.
         Task<User?> GetFirstWithProfileAsync(Specification<User>? spec = null);
-        /// <summary>User with wallet, rentals (+rooms), lifestyle, preference (+districts) and preorders loaded — admin detail view.</summary>
+        // User with wallet, rentals, lifestyle, preference and preorders (admin detail view).
         Task<User?> GetAdminDetailAsync(Guid userId);
     }
 }

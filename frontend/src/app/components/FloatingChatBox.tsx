@@ -508,7 +508,7 @@ export function FloatingChatBox() {
                     {/* Content View */}
                     <div className="flex-1 flex flex-col min-h-0 bg-background">
                         {activeTab === 'ai' ? (
-                            /* ── AI Assistant Mode ─────────────────────────── */
+                            // ── AI Assistant Mode ───────────────────────────
                             <div className="flex-1 flex flex-col min-h-0">
                                 {/* Message Stream */}
                                 <div className="flex-1 overflow-y-auto px-3 py-3 space-y-3">
@@ -652,10 +652,10 @@ export function FloatingChatBox() {
                                 </form>
                             </div>
                         ) : (
-                            /* ── Peer Conversations Mode ──────────────────── */
+                            // ── Peer Conversations Mode ────────────────────
                             <div className="flex-1 flex flex-col min-h-0">
                                 {!selectedPeerId ? (
-                                    /* Conversation List */
+                                    // Conversation List
                                     <div className="flex-1 overflow-y-auto p-1.5">
                                         {loadingConvs ? (
                                             <div className="p-6 flex justify-center">
@@ -712,7 +712,7 @@ export function FloatingChatBox() {
                                         )}
                                     </div>
                                 ) : (
-                                    /* Active Peer Thread */
+                                    // Active Peer Thread
                                     <div className="flex-1 flex flex-col min-h-0">
                                         <header data-ui className="flex items-center gap-2 px-3 py-2 border-b border-border bg-card shrink-0">
                                             <button

@@ -7,7 +7,7 @@ type SearchTabValue = 'text' | 'image';
 interface SearchTabsProps {
     defaultTab?: SearchTabValue;
     onTabChange?: (tab: SearchTabValue) => void;
-    /** Show "Tìm bằng hình ảnh" tab (tenant/VIP only). */
+    // Show "Tìm bằng hình ảnh" tab (tenant/VIP only).
     showImageTab?: boolean;
     children: (activeTab: SearchTabValue) => React.ReactNode;
 }

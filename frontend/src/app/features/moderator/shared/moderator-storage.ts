@@ -400,7 +400,7 @@ export async function moderateReviewStatus(
     if (!res.ok) throw new Error(json?.message || 'Xử lý đánh giá thất bại');
 }
 
-/** @deprecated Use moderateReviewStatus for new flow */
+// @deprecated Use moderateReviewStatus for new flow
 export async function moderateReview(input: ModerateReviewInput) {
     let status: 'APPROVED' | 'REJECTED';
     if (input.action === 'approve') status = 'APPROVED';

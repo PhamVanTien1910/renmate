@@ -3,7 +3,7 @@ using System.Linq.Expressions;
 
 namespace DotnetBoilerplate.Domain.Specifications.Roommates
 {
-    /// <summary>Favorites on any of the given rooms.</summary>
+    // Favorites on any of the given rooms.
     public class FavoriteRoomByRoomsSpecification : Specification<FavoriteRoom>
     {
         private readonly List<Guid> _roomIds;

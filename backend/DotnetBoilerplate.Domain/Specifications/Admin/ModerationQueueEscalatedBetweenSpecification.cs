@@ -4,7 +4,7 @@ using System.Linq.Expressions;
 
 namespace DotnetBoilerplate.Domain.Specifications.Admin
 {
-    /// <summary>Escalated items whose assignment (or creation) falls in the range — the entity has no escalatedAt column.</summary>
+    // Escalated items whose assignment (or creation) falls in the range — the entity has no escalatedAt column.
     public class ModerationQueueEscalatedBetweenSpecification : Specification<ModerationQueue>
     {
         private readonly DateTime _from;

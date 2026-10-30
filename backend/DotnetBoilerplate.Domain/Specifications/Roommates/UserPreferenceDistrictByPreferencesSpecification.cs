@@ -3,7 +3,7 @@ using System.Linq.Expressions;
 
 namespace DotnetBoilerplate.Domain.Specifications.Roommates
 {
-    /// <summary>Preferred districts of any of the given preferences.</summary>
+    // Preferred districts of any of the given preferences.
     public class UserPreferenceDistrictByPreferencesSpecification : Specification<UserPreferenceDistrict>
     {
         private readonly List<Guid> _preferenceIds;

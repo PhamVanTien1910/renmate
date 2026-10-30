@@ -1,7 +1,4 @@
-/**
- * Builds search URL query string from filters.
- * Single responsibility: URL construction logic.
- */
+// Builds search URL query string from filters. Single responsibility: URL construction logic.
 
 export interface SearchFilters {
     city?: string;
@@ -14,7 +11,7 @@ export interface SearchFilters {
     maxArea?: number;
 }
 
-/** Parses price range string (e.g. "3-5", "8+", "0-3000000") to min/max values in VND. */
+// Parses price range string (e.g. "3-5", "8+", "0-3000000") to min/max values in VND.
 function parsePriceRange(priceRange: string): { min: number; max?: number } | null {
     if (!priceRange?.trim()) return null;
     const [minStr, maxStr] = priceRange.split('-').map((s) => s?.trim());
@@ -30,10 +27,7 @@ function parsePriceRange(priceRange: string): { min: number; max?: number } | nu
     return { min: minVal, max: maxVal };
 }
 
-/**
- * Builds URLSearchParams from search query and filters.
- * @returns Search params string (without leading '?')
- */
+// Builds URLSearchParams from search query and filters.
 export function buildSearchParams(query: string, filters: SearchFilters): string {
     const params = new URLSearchParams();
 
@@ -62,7 +56,7 @@ export function buildSearchParams(query: string, filters: SearchFilters): string
     return params.toString();
 }
 
-/** Builds full search URL path (e.g. /search?q=...&city=...) */
+// Builds full search URL path (e.g. /search?q=...&city=...)
 export function buildSearchUrl(query: string, filters: SearchFilters): string {
     const qs = buildSearchParams(query, filters);
     return `/search${qs ? `?${qs}` : ''}`;

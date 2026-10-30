@@ -24,21 +24,21 @@ export interface Room {
     availableFrom?: string | null;
     daysUntilAvailable?: number | null;
     rentalId?: string;
-    /** Match score 0–100 from recommendation system. Higher = better fit. */
+    // Match score 0–100 from recommendation system. Higher = better fit.
     matchScore?: number;
-    /** Raw CLIP visual similarity 0–100. Only present on image search results. */
+    // Raw CLIP visual similarity 0–100. Only present on image search results.
     clipSimilarity?: number;
-    /** Other rooms in the same rental (for "also in this rental"). */
+    // Other rooms in the same rental (for "also in this rental").
     otherRoomsInRental?: OtherRoomInRental[];
-    /** Distance in km from user's location (only when lat/lng provided). */
+    // Distance in km from user's location (only when lat/lng provided).
     distanceKm?: number;
-    /** Nearby POI categories (only when Google Maps is enabled). */
+    // Nearby POI categories (only when Google Maps is enabled).
     nearbyPOIs?: Record<string, NearbyPOICategory>;
 }
 
 export interface SearchCriteria {
     q?: string;
-    /** @deprecated Prefer city + district + address */
+    // @deprecated Prefer city + district + address
     location?: string;
     city?: string;
     district?: string;

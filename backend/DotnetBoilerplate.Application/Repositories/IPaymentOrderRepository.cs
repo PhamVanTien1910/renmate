@@ -7,13 +7,13 @@ namespace DotnetBoilerplate.Application.Repositories
 {
     public interface IPaymentOrderRepository : IBaseRepository<PaymentOrder>
     {
-        /// <summary>Newest first, with buyer loaded.</summary>
+        // Newest first, with buyer loaded.
         Task<PaginatedResult<PaymentOrder>> GetPagedWithUserAsync(Specification<PaymentOrder>? spec, int page, int limit);
 
-        /// <summary>With buyer loaded, newest first, capped at <paramref name="take"/>.</summary>
+        // With buyer loaded, newest first, capped at take.
         Task<List<PaymentOrder>> ListWithUserAsync(Specification<PaymentOrder>? spec, int take);
 
-        /// <summary>Count and amount sum grouped by purpose and status (Type = PaymentPurposeEnum name).</summary>
+        // Count and amount sum grouped by purpose and status (Type = PaymentPurposeEnum name).
         Task<List<FinanceAggregateRow>> GetAggregatesAsync(Specification<PaymentOrder>? spec = null);
     }
 }

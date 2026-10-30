@@ -1,7 +1,7 @@
 import type { RoomStatus } from '@/lib/models/room.model';
 import type { RentalStatus } from '@/lib/models/rental.model';
 
-/** Why a rental cannot take new rooms yet; statuses not listed here are allowed. */
+// Why a rental cannot take new rooms yet; statuses not listed here are allowed.
 export const RENTAL_CREATE_ROOM_BLOCKED_REASON: Partial<Record<RentalStatus, string>> = {
     PENDING: 'Khu trọ đang chờ admin duyệt. Bạn có thể tạo phòng sau khi được duyệt.',
     VIOLATE: 'Khu trọ đã bị từ chối duyệt nên không thể tạo phòng.',

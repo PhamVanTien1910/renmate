@@ -4,7 +4,7 @@ using System.Linq.Expressions;
 
 namespace DotnetBoilerplate.Domain.Specifications.Moderation
 {
-    /// <summary>Matches every row; used as the seed when composing optional filters.</summary>
+    // Matches every row; used as the seed when composing optional filters.
     public class MatchAllSpecification<T> : Specification<T>
     {
         public override Expression<Func<T, bool>> ToExpression()
@@ -28,7 +28,7 @@ namespace DotnetBoilerplate.Domain.Specifications.Moderation
         }
     }
 
-    /// <summary>Queue items still waiting to be handled (OPEN or IN_PROGRESS).</summary>
+    // Queue items still waiting to be handled (OPEN or IN_PROGRESS).
     public class QueueActiveSpecification : Specification<ModerationQueue>
     {
         public override Expression<Func<ModerationQueue, bool>> ToExpression()

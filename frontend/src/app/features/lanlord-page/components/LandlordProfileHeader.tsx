@@ -211,7 +211,7 @@ export function LandlordProfileHeader({ landlordId, user, stats }: LandlordProfi
                 className="[&_.ant-modal-header]:!mb-0 [&_.ant-modal-body]:!pt-4"
             >
                 {reportStep === 1 ? (
-                    /* Step 1: Pick violation reason */
+                    // Step 1: Pick violation reason
                     <div className="space-y-1.5">
                         <p className="text-sm font-medium text-foreground mb-2.5">
                             Người bán này có vấn đề gì
@@ -228,7 +228,7 @@ export function LandlordProfileHeader({ landlordId, user, stats }: LandlordProfi
                         ))}
                     </div>
                 ) : (
-                    /* Step 2: Description form */
+                    // Step 2: Description form
                     <div className="space-y-4">
                         {/* Selected reason badge */}
                         <div className="flex items-center gap-2">

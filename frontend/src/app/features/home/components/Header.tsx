@@ -28,7 +28,7 @@ interface HeaderProps {
 
 const langLabels: Record<SupportedLng, string> = { en: 'English', vi: 'Tiếng Việt' };
 
-/** Format relative time in Vietnamese */
+// Format relative time in Vietnamese
 function timeAgo(dateStr: string): string {
     const diff = Date.now() - new Date(dateStr).getTime();
     const mins = Math.floor(diff / 60000);
@@ -41,7 +41,7 @@ function timeAgo(dateStr: string): string {
     return new Date(dateStr).toLocaleDateString('vi-VN');
 }
 
-/** Parsed room data for modal */
+// Parsed room data for modal
 interface RoomPreview {
     id: string;
     name: string;

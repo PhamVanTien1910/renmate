@@ -2,7 +2,7 @@ using DotnetBoilerplate.Application.Dtos;
 
 namespace DotnetBoilerplate.Application.Services.AdminManagement
 {
-    /// <summary>Admin user management: list/filter, detail, role and status changes.</summary>
+    // Admin user management: list/filter, detail, role and status changes.
     public interface IAdminUserManagementService
     {
         Task<ApiResponse<List<AdminUserItemDto>>> GetUsersAsync(int page, int limit, string? role, string? status, string? search);

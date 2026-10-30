@@ -12,12 +12,7 @@ using Microsoft.AspNetCore.Http;
 
 namespace DotnetBoilerplate.Application.Services.Search
 {
-    /// <summary>
-    /// The backend has no CLIP / vision or speech-to-text provider configured, so:
-    /// - image search runs the regular room search with the submitted filters and ranks the
-    ///   candidates by how well they match the optional text hint (and distance when lat/lng is sent);
-    /// - voice transcription returns 503.
-    /// </summary>
+    // No vision/speech provider: image search ranks normal search results by the text hint; voice returns 503.
     public class RoomSearchService : IRoomSearchService
     {
         private const long MaxImageBytes = 5 * 1024 * 1024;

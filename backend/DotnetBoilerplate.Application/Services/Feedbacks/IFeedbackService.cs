@@ -2,7 +2,7 @@ using DotnetBoilerplate.Application.Dtos;
 
 namespace DotnetBoilerplate.Application.Services.Feedbacks
 {
-    /// <summary>Tenant side of room feedback. Landlord replies live in ILandlordService.</summary>
+    // Tenant side of room feedback. Landlord replies live in ILandlordService.
     public interface IFeedbackService
     {
         Task<ApiResponse<object>> CreateFeedbackAsync(FeedbackCreateDto dto);

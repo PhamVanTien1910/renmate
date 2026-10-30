@@ -3,7 +3,7 @@ using System.Linq.Expressions;
 
 namespace DotnetBoilerplate.Domain.Specifications.Rooms
 {
-    /// <summary>Matches title, room name, description or address.</summary>
+    // Matches title, room name, description or address.
     public class RoomKeywordSpecification : Specification<Room>
     {
         private readonly string _keyword;

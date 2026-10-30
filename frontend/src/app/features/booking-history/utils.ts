@@ -1,6 +1,6 @@
 import type { Booking, BookingStatus, ReportData } from './types';
 
-/** Payload for POST /reports from a rental booking context. */
+// Payload for POST /reports from a rental booking context.
 export function buildBookingReportPayload(
     booking: Pick<Booking, 'roomId' | 'id' | 'rentalPeriodId'>,
     data: ReportData

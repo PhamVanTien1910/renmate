@@ -7,7 +7,7 @@ namespace DotnetBoilerplate.Application.Services.Moderation
         // Room posts
         Task<ApiResponse<List<ModeratorRoomItemDto>>> GetRoomsForModerationAsync(string? status);
         Task<ApiResponse<ModerateRoomResultDto>> ModerateRoomPostAsync(Guid roomId, ModerateRoomPostRequestDto dto);
-        /// <summary>PUT /rooms/{id}/moderate – same action, returns the room in ManagedRoomPostItem shape.</summary>
+        // PUT /rooms/{id}/moderate – same action, returns the room in ManagedRoomPostItem shape.
         Task<ApiResponse<ModeratorRoomItemDto>> ModerateRoomAsync(Guid roomId, ModerateRoomPostRequestDto dto);
 
         // Rentals

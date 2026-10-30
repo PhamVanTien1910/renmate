@@ -4,7 +4,7 @@ using System.Linq.Expressions;
 
 namespace DotnetBoilerplate.Domain.Specifications.Feedbacks
 {
-    /// <summary>Approved feedback, plus the viewer's own feedback in any status.</summary>
+    // Approved feedback, plus the viewer's own feedback in any status.
     public class FeedbackVisibleToUserSpecification : Specification<Feedback>
     {
         private readonly Guid _viewerId;

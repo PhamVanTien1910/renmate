@@ -3,7 +3,7 @@ using System.Linq.Expressions;
 
 namespace DotnetBoilerplate.Domain.Specifications.Rooms
 {
-    /// <summary>Room offers every one of the given amenities (by name).</summary>
+    // Room offers every one of the given amenities (by name).
     public class RoomHasAmenitiesSpecification : Specification<Room>
     {
         private readonly List<string> _amenityNames;

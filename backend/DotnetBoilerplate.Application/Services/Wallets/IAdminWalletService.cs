@@ -2,7 +2,7 @@ using DotnetBoilerplate.Application.Dtos;
 
 namespace DotnetBoilerplate.Application.Services.Wallets
 {
-    /// <summary>Admin wallet overview and withdrawal approval queue (role ADMIN).</summary>
+    // Admin wallet overview and withdrawal approval queue (role ADMIN).
     public interface IAdminWalletService
     {
         Task<ApiResponse<List<AdminWalletItemDto>>> GetWalletsAsync(int page, int limit, string? search, decimal? minBalance, decimal? maxBalance);

@@ -3,7 +3,7 @@ using System.Linq.Expressions;
 
 namespace DotnetBoilerplate.Domain.Specifications.Messages
 {
-    /// <summary>Messages created strictly before a cursor timestamp.</summary>
+    // Messages created strictly before a cursor timestamp.
     public class MessageCreatedBeforeSpecification : Specification<Message>
     {
         private readonly DateTime _before;

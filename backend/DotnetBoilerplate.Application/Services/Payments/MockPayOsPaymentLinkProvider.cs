@@ -3,10 +3,7 @@ using DotnetBoilerplate.Application.Services.Payments;
 
 namespace DotnetBoilerplate.Application.Services.Payments
 {
-    /// <summary>
-    /// Mock PayOS link provider for demo & development: returns links that land directly on the
-    /// frontend's success page. Swap for a real PayOS implementation via DI.
-    /// </summary>
+    // Mock PayOS: links go straight to the frontend success page. Swap in a real provider via DI.
     public class MockPayOsPaymentLinkProvider : IPaymentLinkProvider
     {
         private const string Provider = "PAYOS";

@@ -2,7 +2,7 @@ using DotnetBoilerplate.Application.Dtos;
 
 namespace DotnetBoilerplate.Application.Services.Vip
 {
-    /// <summary>Admin management of VIP packages and VIP purchases/refunds (role ADMIN).</summary>
+    // Admin management of VIP packages and VIP purchases/refunds (role ADMIN).
     public interface IAdminVipService
     {
         Task<ApiResponse<List<VipPackageDto>>> GetPackagesAsync(int page, int limit, string? status, string? targetRole, string? search);

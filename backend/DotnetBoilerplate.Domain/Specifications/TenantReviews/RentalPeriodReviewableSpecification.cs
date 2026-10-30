@@ -4,7 +4,7 @@ using System.Linq.Expressions;
 
 namespace DotnetBoilerplate.Domain.Specifications.TenantReviews
 {
-    /// <summary>Rental periods a landlord may review the tenant for (anything not cancelled).</summary>
+    // Rental periods a landlord may review the tenant for (anything not cancelled).
     public class RentalPeriodReviewableSpecification : Specification<RoomRentalPeriod>
     {
         public override Expression<Func<RoomRentalPeriod, bool>> ToExpression()

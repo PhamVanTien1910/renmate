@@ -3,7 +3,7 @@ using System.Linq.Expressions;
 
 namespace DotnetBoilerplate.Domain.Specifications.Roommates
 {
-    /// <summary>Match in either direction between two users.</summary>
+    // Match in either direction between two users.
     public class RoommateMatchBetweenUsersSpecification : Specification<RoommateMatch>
     {
         private readonly Guid _userA;

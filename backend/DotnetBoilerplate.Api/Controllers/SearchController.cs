@@ -6,9 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace DotnetBoilerplate.Api.Controllers
 {
-    /// <summary>
-    /// Image / voice search. GET /search/recommend, /search/advanced and /search/nearby are served by RoomsController.
-    /// </summary>
+    // Image / voice search; /search/recommend, /advanced and /nearby live in RoomsController.
     [ApiController]
     [Route("search")]
     [Route("api/search")]

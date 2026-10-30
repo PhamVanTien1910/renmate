@@ -2,7 +2,7 @@ using DotnetBoilerplate.Application.Dtos;
 
 namespace DotnetBoilerplate.Application.Services.Rentals
 {
-    /// <summary>Public (tenant-facing) rental browsing.</summary>
+    // Public (tenant-facing) rental browsing.
     public interface IRentalQueryService
     {
         Task<ApiResponse<List<PublicRentalDto>>> GetRentalsAsync(RentalFilterDto filter);

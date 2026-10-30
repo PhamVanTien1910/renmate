@@ -47,7 +47,7 @@ namespace DotnetBoilerplate.Application.Dtos
         public ChatPeerDto Peer { get; set; } = null!;
         public List<ChatMessageDto> Messages { get; set; } = new();
         public bool HasMore { get; set; }
-        /// <summary>created_at of the oldest returned message; pass as `before` to load older ones.</summary>
+        // created_at of the oldest returned message; pass as `before` to load older ones.
         public string? NextCursor { get; set; }
     }
 
@@ -95,7 +95,7 @@ namespace DotnetBoilerplate.Application.Dtos
         public string? RoomName { get; set; }
     }
 
-    /// <summary>camelCase fields (used by the UI) plus snake_case aliases from tenant-review.model.ts.</summary>
+    // camelCase fields (used by the UI) plus snake_case aliases from tenant-review.model.ts.
     public class TenantReviewDto
     {
         public Guid Id { get; set; }
@@ -108,7 +108,7 @@ namespace DotnetBoilerplate.Application.Dtos
         public int? CommunicationRating { get; set; }
         public string? Comment { get; set; }
         public string? TenantReply { get; set; }
-        /// <summary>Alias of tenantReply — the shared review card renders the reply under this name.</summary>
+        // Alias of tenantReply — the shared review card renders the reply under this name.
         public string? LandlordReply => TenantReply;
         public DateTime? RepliedAt { get; set; }
         public string Status { get; set; } = null!;
@@ -153,7 +153,7 @@ namespace DotnetBoilerplate.Application.Dtos
         public double AvgCommunication { get; set; }
     }
 
-    /// <summary>{ success, message, data, stats } for GET /tenant-reviews/tenant/{tenantId}.</summary>
+    // { success, message, data, stats } for GET /tenant-reviews/tenant/{tenantId}.
     public class TenantReviewListResponse : ApiResponse<List<TenantReviewDto>>
     {
         public TenantReviewStatsDto Stats { get; set; } = new();
@@ -166,17 +166,17 @@ namespace DotnetBoilerplate.Application.Dtos
         public string RoomName { get; set; } = null!;
     }
 
-    /// <summary>Row of the landlord's TenantReviewDashboard.</summary>
+    // Row of the landlord's TenantReviewDashboard.
     public class CompletedRentalItemDto
     {
-        /// <summary>Review ID when the tenant was already reviewed, otherwise the rental period ID.</summary>
+        // Review ID when the tenant was already reviewed, otherwise the rental period ID.
         public Guid Id { get; set; }
         [JsonPropertyName("rental_period_id")]
         public Guid RentalPeriodId { get; set; }
         public TenantReviewUserDto Tenant { get; set; } = null!;
         public CompletedRentalRoomDto Room { get; set; } = null!;
         public DateTime StartDate { get; set; }
-        /// <summary>Contract end date, or now for a period that is still running.</summary>
+        // Contract end date, or now for a period that is still running.
         public DateTime EndDate { get; set; }
         public string RentalStatus { get; set; } = null!;
         public bool HasReview { get; set; }
@@ -258,7 +258,19 @@ namespace DotnetBoilerplate.Application.Dtos
         public AreaSearcherActivityDto ActivityInArea { get; set; } = new();
     }
 
-    /// <summary>{ success, message, data, area, totalRoomsInArea } for GET /roommate/top-searchers-by-area.</summary>
+    // One card on the roommate page (GET /roommate/suggestions).
+    public class RoommateSuggestionItemDto
+    {
+        public RoommateSearchUserDto User { get; set; } = null!;
+        public RoommateSearchLifestyleDto? Lifestyle { get; set; }
+        public RoommateSearchPreferenceDto? Preference { get; set; }
+        public decimal MatchScore { get; set; }
+        public bool IsSameGender { get; set; }
+        public string? MatchStatus { get; set; }
+        public List<string> MatchHighlights { get; set; } = new();
+    }
+
+    // { success, message, data, area, totalRoomsInArea } for GET /roommate/top-searchers-by-area.
     public class AreaSearchersResponse : ApiResponse<List<AreaSearcherItemDto>>
     {
         public string Area { get; set; } = "";

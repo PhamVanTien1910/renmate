@@ -79,7 +79,7 @@ function Field({
     );
 }
 
-/** An input joined to a unit label, so the figure always reads with its unit. */
+// An input joined to a unit label, so the figure always reads with its unit.
 function UnitInput({
     unit,
     invalid,

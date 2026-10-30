@@ -10,7 +10,7 @@ function cacheKey(opts: { district?: string; city?: string; limit?: number }) {
     return `limit=${opts.limit ?? 20}&district=${opts.district ?? ''}&city=${opts.city ?? ''}`;
 }
 
-/** Get distinct locations (district, city) from rentals */
+// Get distinct locations (district, city) from rentals
 export function getDistinctLocations(rentals: PublicRental[]): { district: string; city: string }[] {
     const set = new Set<string>();
     const out: { district: string; city: string }[] = [];
@@ -28,7 +28,7 @@ export function getDistinctLocations(rentals: PublicRental[]): { district: strin
     return out;
 }
 
-/** Pick 3 locations. If user in Hanoi, use first 3; otherwise spread evenly across the list. */
+// Pick 3 locations. If user in Hanoi, use first 3; otherwise spread evenly across the list.
 export function pickThreeLocations(
     locations: { district: string; city: string }[],
     userInHanoi: boolean

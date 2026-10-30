@@ -6,7 +6,7 @@ namespace DotnetBoilerplate.Application.Repositories
 {
     public interface ICitizenCardVerificationRepository : IBaseRepository<CitizenCardVerification>
     {
-        /// <summary>Newest submissions first, owner (User) loaded.</summary>
+        // Newest submissions first, owner (User) loaded.
         Task<PaginatedResult<CitizenCardVerification>> GetPagedWithUserAsync(Specification<CitizenCardVerification>? spec, int page, int limit);
         Task<CitizenCardVerification?> GetFirstWithUserAsync(Specification<CitizenCardVerification> spec);
     }

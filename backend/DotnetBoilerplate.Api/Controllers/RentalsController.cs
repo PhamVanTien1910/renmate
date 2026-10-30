@@ -37,9 +37,7 @@ namespace DotnetBoilerplate.Api.Controllers
             return Ok(result);
         }
 
-        // ==========================================
-        // LANDLORD RENTALS MANAGEMENT
-        // ==========================================
+        // ==================== LANDLORD RENTALS MANAGEMENT ====================
 
         [HttpPost]
         [Consumes("multipart/form-data", "application/json")]
@@ -156,9 +154,7 @@ namespace DotnetBoilerplate.Api.Controllers
             return Ok(result);
         }
 
-        // ==========================================
-        // PUBLIC / TENANT RENTALS ENDPOINTS
-        // ==========================================
+        // ==================== PUBLIC / TENANT RENTALS ENDPOINTS ====================
 
         [HttpGet]
         [HttpGet("/public/rentals")]

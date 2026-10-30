@@ -3,7 +3,7 @@ using System.Linq.Expressions;
 
 namespace DotnetBoilerplate.Domain.Specifications.Rentals
 {
-    /// <summary>Matches title or address.</summary>
+    // Matches title or address.
     public class RentalKeywordSpecification : Specification<Rental>
     {
         private readonly string _keyword;

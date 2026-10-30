@@ -3,7 +3,7 @@ using System.Linq.Expressions;
 
 namespace DotnetBoilerplate.Domain.Specifications.Feedbacks
 {
-    /// <summary>Feedback tied to any of the given rental periods or rooms.</summary>
+    // Feedback tied to any of the given rental periods or rooms.
     public class FeedbackForBookingsSpecification : Specification<Feedback>
     {
         private readonly List<Guid> _rentalPeriodIds;

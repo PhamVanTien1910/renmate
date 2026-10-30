@@ -16,9 +16,7 @@ namespace DotnetBoilerplate.Api.Controllers
             _moderationService = moderationService;
         }
 
-        // ==========================================
-        // 1. ROOM POSTS
-        // ==========================================
+        // ==================== 1. ROOM POSTS ====================
 
         [HttpGet("rooms")]
         public async Task<IActionResult> GetRoomsForModeration([FromQuery] string? status = null)
@@ -34,7 +32,7 @@ namespace DotnetBoilerplate.Api.Controllers
             return Ok(result);
         }
 
-        /// <summary>Room-management variant used by room-post-storage.ts (returns the room post).</summary>
+        // Room-management variant used by room-post-storage.ts (returns the room post).
         [HttpPut("/rooms/{roomPostId:guid}/moderate")]
         [HttpPut("/api/rooms/{roomPostId:guid}/moderate")]
         public async Task<IActionResult> ModerateRoom(Guid roomPostId, [FromBody] ModerateRoomPostRequestDto request)
@@ -43,9 +41,7 @@ namespace DotnetBoilerplate.Api.Controllers
             return Ok(result);
         }
 
-        // ==========================================
-        // 2. RENTALS
-        // ==========================================
+        // ==================== 2. RENTALS ====================
 
         [HttpGet("rentals/moderation")]
         public async Task<IActionResult> GetRentalsForModeration()
@@ -62,9 +58,7 @@ namespace DotnetBoilerplate.Api.Controllers
             return Ok(result);
         }
 
-        // ==========================================
-        // 3. OVERVIEW
-        // ==========================================
+        // ==================== 3. OVERVIEW ====================
 
         [HttpGet("overview")]
         public async Task<IActionResult> GetOverview()
@@ -73,9 +67,7 @@ namespace DotnetBoilerplate.Api.Controllers
             return Ok(result);
         }
 
-        // ==========================================
-        // 4. REPORTS
-        // ==========================================
+        // ==================== 4. REPORTS ====================
 
         [HttpGet("reports")]
         [HttpGet("/reports")]
@@ -99,9 +91,7 @@ namespace DotnetBoilerplate.Api.Controllers
             return Ok(result);
         }
 
-        // ==========================================
-        // 5. REVIEWS (FEEDBACK)
-        // ==========================================
+        // ==================== 5. REVIEWS (FEEDBACK) ====================
 
         [HttpGet("reviews")]
         public async Task<IActionResult> GetReviews(
@@ -131,9 +121,7 @@ namespace DotnetBoilerplate.Api.Controllers
             return Ok(result);
         }
 
-        // ==========================================
-        // 6. MODERATION QUEUE
-        // ==========================================
+        // ==================== 6. MODERATION QUEUE ====================
 
         [HttpGet("queue")]
         public async Task<IActionResult> GetQueue(
@@ -183,9 +171,7 @@ namespace DotnetBoilerplate.Api.Controllers
             return Ok(result);
         }
 
-        // ==========================================
-        // 7. LOGS / KPI / MODERATORS
-        // ==========================================
+        // ==================== 7. LOGS / KPI / MODERATORS ====================
 
         [HttpGet("logs")]
         public async Task<IActionResult> GetLogs(
@@ -213,9 +199,7 @@ namespace DotnetBoilerplate.Api.Controllers
             return Ok(result);
         }
 
-        // ==========================================
-        // 8. USERS (TENANT / LANDLORD)
-        // ==========================================
+        // ==================== 8. USERS (TENANT / LANDLORD) ====================
 
         [HttpGet("users")]
         public async Task<IActionResult> GetUsers(
