@@ -6,7 +6,7 @@ import {
     getConversationsRequest,
     getThreadRequest,
     sendMessageRequest,
-    smartSearchRequest,
+    sendAiChatRequest,
     type ConversationItem,
     type ChatMessage,
 } from '@/lib/api';
@@ -349,54 +349,30 @@ export function FloatingChatBox() {
         setAiLoading(true);
 
         try {
-            // Check user intent
-            const isDepositAdvice = /cọc|hợp đồng|lừa đảo|thủ tục|pháp lý/i.test(query);
-            const isRoommateAdvice = /ở ghép|roommate|bạn cùng phòng/i.test(query);
-            const isGeneralAdvice = /kinh nghiệm|lưu ý|hướng dẫn|mẹo/i.test(query);
-            const isLookingForRoom = !isDepositAdvice && !isRoommateAdvice && !isGeneralAdvice && /phòng|trọ|nhà|thuê|giá|triệu|gần|quận|huyện|đà nẵng|hồ chí minh|hà nội/i.test(query);
+            // Chuẩn bị lịch sử hội thoại (loại trừ lời chào mặc định và lỗi, tối đa 6 câu gần nhất)
+            const historyPayload = aiMessages
+                .filter((m) => m.id !== 'welcome' && !m.id.startsWith('ai-err'))
+                .slice(-6)
+                .map((m) => ({ role: m.role, content: m.content }));
 
-            let recommendedRooms: AiRecommendedRoom[] = [];
-            if (isLookingForRoom) {
-                const searchRes = await smartSearchRequest({ q: query, limit: 3 }).catch(() => null);
-                if (searchRes?.data && searchRes.data.length > 0) {
-                    recommendedRooms = searchRes.data.slice(0, 3).map((r) => {
-                        const loc = r.location;
-                        const locationStr = [loc?.district, loc?.city].filter(Boolean).join(', ') || '';
-                        return {
-                            id: r.id,
-                            title: r.title || r.roomName || 'Phòng trọ',
-                            price: r.price ?? 0,
-                            location: locationStr,
-                            image: r.images?.[0] || '',
-                            sizeM2: r.area,
-                        };
-                    });
-                }
-            }
+            const res = await sendAiChatRequest({
+                message: query,
+                history: historyPayload,
+            });
 
-            let replyText = '';
-            if (isDepositAdvice) {
-                replyText = `Khi đặt cọc và ký hợp đồng thuê phòng, bạn cần lưu ý:
-1. Luôn xem phòng và kiểm tra cơ sở vật chất trực tiếp trước khi cọc tiền.
-2. Xác minh danh tính chủ nhà (CCCD, giấy tờ sở hữu nhà hoặc hợp đồng ủy quyền hợp pháp).
-3. Hợp đồng cần ghi rõ mức giá, tiền cọc, chi phí dịch vụ (điện, nước, internet), điều kiện hoàn cọc và thời hạn báo trước khi trả phòng.`;
-            } else if (isRoommateAdvice) {
-                replyText = `Kinh nghiệm tìm bạn ở ghép hòa hợp:
-1. Thống nhất rõ từ đầu về ngân sách, giờ giấc sinh hoạt, việc nấu nướng và dẫn bạn bè về phòng.
-2. Phân chia rõ ràng trách nhiệm dọn dẹp và đóng tiền nhà đúng hạn.
-3. Bạn có thể sử dụng chuyên mục "Tìm người ở ghép" trên RentMate để xem thông tin phong cách sống tương thích.`;
-            } else if (recommendedRooms.length > 0) {
-                replyText = `Mình đã tìm thấy một số phòng trọ phù hợp với tìm kiếm của bạn. Bạn có thể bấm vào phòng để xem chi tiết nhé:`;
-            } else if (isLookingForRoom) {
-                replyText = `Hiện tại mình chưa tìm thấy phòng trọ khớp chính xác với tiêu chí "${query}". Bạn có thể thử điều chỉnh mức giá rộng hơn hoặc tìm theo quận lân cận trên thanh tìm kiếm nhé!`;
-            } else {
-                replyText = `Chào bạn! Mình có thể hỗ trợ bạn tìm phòng theo mức giá, quận huyện, trường đại học hoặc tư vấn về hợp đồng và tìm bạn ở ghép. Hãy nhắn cho mình nhu cầu của bạn nhé!`;
-            }
+            const recommendedRooms: AiRecommendedRoom[] = (res.recommended_rooms || []).map((r) => ({
+                id: r.id,
+                title: r.title,
+                price: r.price,
+                location: [r.district, r.city].filter(Boolean).join(', ') || r.address || '',
+                image: r.image_url || '',
+                sizeM2: r.size_m2,
+            }));
 
             const aiMsg: AiMessage = {
                 id: `ai-${Date.now()}`,
                 role: 'assistant',
-                content: replyText,
+                content: res.reply,
                 timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
                 rooms: recommendedRooms.length > 0 ? recommendedRooms : undefined,
             };
@@ -408,7 +384,7 @@ export function FloatingChatBox() {
                 {
                     id: `ai-err-${Date.now()}`,
                     role: 'assistant',
-                    content: 'Hệ thống đang bận một chút, bạn thử gửi lại câu hỏi hoặc tìm kiếm trực tiếp trên thanh tìm kiếm nhé!',
+                    content: 'Hệ thống AI đang khởi động hoặc xử lý dữ liệu, bạn vui lòng thử lại sau vài giây nhé!',
                     timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
                 },
             ]);
