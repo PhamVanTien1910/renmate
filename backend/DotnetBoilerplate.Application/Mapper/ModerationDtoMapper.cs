@@ -5,7 +5,7 @@ using DotnetBoilerplate.Domain.Enums;
 
 namespace DotnetBoilerplate.Application.Mapper
 {
-    /// <summary>Entity → DTO mappings used by the moderation service.</summary>
+    // Entity → DTO mappings used by the moderation service.
     public static class ModerationDtoMapper
     {
         public static ModerationUserBriefDto ToModerationUserBriefDto(this User user)
@@ -20,7 +20,7 @@ namespace DotnetBoilerplate.Application.Mapper
             };
         }
 
-        /// <summary>Moderation state shown in the moderator UI for a room post.</summary>
+        // Moderation state shown in the moderator UI for a room post.
         public static string ToRoomModerationStatus(this RoomStatusEnum status)
         {
             return status switch

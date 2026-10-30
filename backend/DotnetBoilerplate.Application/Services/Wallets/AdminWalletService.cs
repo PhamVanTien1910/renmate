@@ -15,9 +15,9 @@ namespace DotnetBoilerplate.Application.Services.Wallets
 {
     public class AdminWalletService : IAdminWalletService
     {
-        /// <summary>Withdrawals waiting longer than this are flagged overdue.</summary>
+        // Withdrawals waiting longer than this are flagged overdue.
         public const int WithdrawalSlaHours = 12;
-        /// <summary>Withdrawals at or above this amount get HIGH priority.</summary>
+        // Withdrawals at or above this amount get HIGH priority.
         public const decimal PriorityAmountThreshold = 3_000_000m;
         private const int MaxBatchSize = 100;
 

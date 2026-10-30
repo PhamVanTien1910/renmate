@@ -1,6 +1,6 @@
 namespace DotnetBoilerplate.Application.Services.Finance
 {
-    /// <summary>Date helpers for finance filters (the database stores UTC timestamps).</summary>
+    // Date helpers for finance filters (the database stores UTC timestamps).
     public static class FinanceTime
     {
         public const int DefaultRangeDays = 30;
@@ -16,7 +16,7 @@ namespace DotnetBoilerplate.Application.Services.Finance
             };
         }
 
-        /// <summary>Exclusive upper bound: a date-only value ("2026-10-21") covers that whole day.</summary>
+        // Exclusive upper bound: a date-only value ("2026-10-21") covers that whole day.
         public static DateTime? ToExclusiveEnd(DateTime? value)
         {
             var utc = ToUtc(value);
@@ -24,7 +24,7 @@ namespace DotnetBoilerplate.Application.Services.Finance
             return utc.Value.TimeOfDay == TimeSpan.Zero ? utc.Value.AddDays(1) : utc.Value;
         }
 
-        /// <summary>[from, to) in UTC; defaults to the last 30 days.</summary>
+        // [from, to) in UTC; defaults to the last 30 days.
         public static (DateTime From, DateTime To) ResolveRange(DateTime? from, DateTime? to)
         {
             var end = ToExclusiveEnd(to) ?? DateTime.UtcNow;

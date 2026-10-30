@@ -8,13 +8,8 @@ using System.Text;
 
 namespace DotnetBoilerplate.Application.Services.Auth
 {
-    /// <summary>
-    /// Stateless password-reset token (no reset-token table exists): a short-lived JWT.
-    /// - Signed with a key derived from JwtSettings:Secret (HMAC(secret, purpose)), so it is NOT accepted
-    ///   by the JwtBearer access-token validation and an access token is not accepted here.
-    /// - Carries a fingerprint of the user's current PasswordHash, so it stops working once the
-    ///   password has been changed (single use).
-    /// </summary>
+    // Stateless reset token: a short-lived JWT signed with a key derived from JwtSettings:Secret, so it can't be
+    // swapped with an access token. It embeds a password-hash fingerprint, so it stops working once used.
     public static class PasswordResetToken
     {
         public static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(15);
@@ -47,7 +42,7 @@ namespace DotnetBoilerplate.Application.Services.Auth
             return (Handler.WriteToken(Handler.CreateToken(descriptor)), expiresAt);
         }
 
-        /// <summary>User id from a valid, unexpired token; null otherwise. Check the fingerprint with <see cref="MatchesPassword"/>.</summary>
+        // User id from a valid, unexpired token; null otherwise. Check the fingerprint with MatchesPassword.
         public static (Guid UserId, string Fingerprint)? Read(string token, IConfiguration configuration)
         {
             if (string.IsNullOrWhiteSpace(token)) return null;

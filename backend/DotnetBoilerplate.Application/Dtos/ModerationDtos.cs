@@ -5,14 +5,14 @@ namespace DotnetBoilerplate.Application.Dtos
 {
     // ==================== Requests ====================
 
-    /// <summary>Body of PUT /moderator/rooms/{id}/moderate and PUT /rooms/{id}/moderate.</summary>
+    // Body of PUT /moderator/rooms/{id}/moderate and PUT /rooms/{id}/moderate.
     public class ModerateRoomPostRequestDto
     {
         public string? Decision { get; set; } = "approved"; // "approved" | "rejected"
         public string? Note { get; set; }
     }
 
-    /// <summary>Body of PATCH|PUT /moderator/rentals/{id}/status.</summary>
+    // Body of PATCH|PUT /moderator/rentals/{id}/status.
     public class ModerateRentalStatusRequestDto
     {
         public string? Status { get; set; }
@@ -20,29 +20,29 @@ namespace DotnetBoilerplate.Application.Dtos
         public string? Note { get; set; }
     }
 
-    /// <summary>Body of PATCH /moderator/reports/{id} and PATCH /reports/{id}.</summary>
+    // Body of PATCH /moderator/reports/{id} and PATCH /reports/{id}.
     public class HandleReportRequestDto
     {
         public string? Status { get; set; }
-        /// <summary>warning | remove_content | restrict_content | suspend_user | dismiss_report</summary>
+        // warning | remove_content | restrict_content | suspend_user | dismiss_report
         public string? ActionTaken { get; set; }
         public string? ModeratorNote { get; set; }
     }
 
-    /// <summary>Body of PATCH /moderator/reviews/{id}.</summary>
+    // Body of PATCH /moderator/reviews/{id}.
     public class ModerateReviewRequestDto
     {
         public string? Status { get; set; }
         public string? ModeratorNote { get; set; }
     }
 
-    /// <summary>Body of PATCH /moderator/queue/{id}/assign.</summary>
+    // Body of PATCH /moderator/queue/{id}/assign.
     public class AssignQueueItemRequestDto
     {
         public Guid? AssignTo { get; set; }
     }
 
-    /// <summary>Body of PATCH /moderator/users/{id}/status.</summary>
+    // Body of PATCH /moderator/users/{id}/status.
     public class ModeratorUpdateUserStatusRequestDto
     {
         public string? Status { get; set; }

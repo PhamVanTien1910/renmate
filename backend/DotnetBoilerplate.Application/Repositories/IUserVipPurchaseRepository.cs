@@ -5,7 +5,7 @@ namespace DotnetBoilerplate.Application.Repositories
 {
     public interface IUserVipPurchaseRepository : IBaseRepository<UserVipPurchase>
     {
-        /// <summary>Newest first, with package loaded.</summary>
+        // Newest first, with package loaded.
         Task<List<UserVipPurchase>> ListWithPackageAsync(Specification<UserVipPurchase> spec, int take);
     }
 }

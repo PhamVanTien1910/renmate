@@ -91,7 +91,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const [session, setSession] = useState<unknown>(null);
     const [accessToken, setAccessToken] = useState<string | null>(initialStoredAuth.accessToken);
     const [isLoading, setIsLoading] = useState(initialStoredAuth.isLoading);
-    // Only true when we have no token (guest) or after /auth/me has responded; prevents parallel 401s from /favorites and /search/recommend.
+    // True for guests or once /auth/me answered; avoids parallel 401s from token-gated calls
     const [authVerified, setAuthVerified] = useState<boolean>(() => !initialStoredAuth.accessToken);
 
     const setUserFromBackend = useCallback((data: { user: { id: string; email: string | null; full_name: string | null; avatar_url: string | null; role?: string; phone?: string | null; gender?: string | null; isVip?: boolean; vip_expires_at?: string | null } }) => {
@@ -133,10 +133,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         setSession(session);
         const supaUser = mapSupabaseUser(supaSession.user);
-        // Preserve extended profile fields (gender, phone, role, isVip) from localStorage
-        // until /auth/me responds with the authoritative data. Without this, a brief
-        // window exists where supaUser (which lacks these fields) overwrites the stored user,
-        // causing gender/role to flicker on every page load.
+        // Keep stored gender/phone/role/isVip until /auth/me answers, so they don't flicker on load
         const storedUser = readStoredUser();
         if (storedUser && supaUser && storedUser.id === supaUser.id) {
             setUser({ ...storedUser, ...supaUser });
@@ -187,9 +184,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                     return;
                 }
                 if (res.status === 401) {
-                    // If we have our own backend JWT in localStorage, this is an
-                    // email/password session and 401 means the token is really invalid/expired.
-                    // In that case, log the user out.
+                    // Backend JWT present → email/password session really expired: log out
                     const hasBackendToken = !!localStorage.getItem('RentMate_token');
                     if (hasBackendToken) {
                         supabase.auth.signOut();
@@ -198,10 +193,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                         setSession(null);
                         setAccessToken(null);
                     }
-                    // For pure Supabase (Google) sessions with no backend JWT,
-                    // a 401 can be due to temporary Supabase issues. Do NOT
-                    // force logout; just mark auth as verified and let the UI
-                    // handle missing data gracefully.
+                    // Google-only session: a 401 may be a transient Supabase issue, so don't log out
                     verifiedRef.current = false;
                     return;
                 }
@@ -296,7 +288,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         try {
             await logoutCurrentSessionRequest();
         } catch {
-            /* ignore */
+            // ignore
         }
         await supabase.auth.signOut();
         clearStoredAuth();

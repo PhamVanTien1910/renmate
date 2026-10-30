@@ -3,7 +3,7 @@ using DotnetBoilerplate.Domain.Entities;
 
 namespace DotnetBoilerplate.Application.Mapper
 {
-    /// <summary>Entity → DTO mappings for the admin core endpoints (users, verifications, rental status).</summary>
+    // Entity → DTO mappings for the admin core endpoints (users, verifications, rental status).
     public static class AdminCoreDtoMapper
     {
         private const int RecentPreorderLimit = 10;

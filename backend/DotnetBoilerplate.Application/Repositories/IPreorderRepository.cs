@@ -7,10 +7,10 @@ namespace DotnetBoilerplate.Application.Repositories
 {
     public interface IPreorderRepository : IBaseRepository<Preorder>
     {
-        /// <summary>Newest first, with room and rental loaded.</summary>
+        // Newest first, with room and rental loaded.
         Task<PaginatedResult<Preorder>> GetPagedWithRoomAsync(Specification<Preorder> spec, int page, int limit);
 
-        /// <summary>Count and deposit sum of matching preorders.</summary>
+        // Count and deposit sum of matching preorders.
         Task<CountAmountDto> GetDepositTotalsAsync(Specification<Preorder>? spec = null);
     }
 }

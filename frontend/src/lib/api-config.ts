@@ -1,4 +1,4 @@
-/** Centralized API base URL for all backend requests */
+// Centralized API base URL for all backend requests
 export const getApiBaseUrl = (): string =>
     (import.meta.env.VITE_API_URL as string) || 'http://localhost:5283';
 

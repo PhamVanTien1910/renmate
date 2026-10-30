@@ -51,7 +51,7 @@ namespace DotnetBoilerplate.Domain.Specifications.Finance
         }
     }
 
-    /// <summary>Created in [from, to) — either bound optional; bounds must be UTC.</summary>
+    // Created in [from, to) — either bound optional; bounds must be UTC.
     public class PaymentOrderCreatedRangeSpecification : Specification<PaymentOrder>
     {
         private readonly DateTime? _from;
@@ -114,7 +114,7 @@ namespace DotnetBoilerplate.Domain.Specifications.Finance
         }
     }
 
-    /// <summary>Order code, buyer name, email or phone contains the keyword.</summary>
+    // Order code, buyer name, email or phone contains the keyword.
     public class PaymentOrderSearchSpecification : Specification<PaymentOrder>
     {
         private readonly string _keyword;
@@ -173,7 +173,7 @@ namespace DotnetBoilerplate.Domain.Specifications.Finance
 
     // ==================== Preorders ====================
 
-    /// <summary>Created in [from, to) — either bound optional; bounds must be UTC.</summary>
+    // Created in [from, to) — either bound optional; bounds must be UTC.
     public class PreorderCreatedRangeSpecification : Specification<Preorder>
     {
         private readonly DateTime? _from;
@@ -206,7 +206,7 @@ namespace DotnetBoilerplate.Domain.Specifications.Finance
         }
     }
 
-    /// <summary>Still waiting for payment: PENDING + UNPAID.</summary>
+    // Still waiting for payment: PENDING + UNPAID.
     public class PreorderAwaitingPaymentSpecification : Specification<Preorder>
     {
         public override Expression<Func<Preorder, bool>> ToExpression()
@@ -215,7 +215,7 @@ namespace DotnetBoilerplate.Domain.Specifications.Finance
         }
     }
 
-    /// <summary>Cancelled/expired but the deposit was paid and is still neither refunded nor marked non-refundable.</summary>
+    // Cancelled/expired but the deposit was paid and is still neither refunded nor marked non-refundable.
     public class PreorderClosedPaidNotRefundedSpecification : Specification<Preorder>
     {
         public override Expression<Func<Preorder, bool>> ToExpression()
@@ -227,7 +227,7 @@ namespace DotnetBoilerplate.Domain.Specifications.Finance
         }
     }
 
-    /// <summary>Confirmed and paid deposits — the ones the platform earns a commission on.</summary>
+    // Confirmed and paid deposits — the ones the platform earns a commission on.
     public class PreorderConfirmedPaidSpecification : Specification<Preorder>
     {
         public override Expression<Func<Preorder, bool>> ToExpression()

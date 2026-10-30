@@ -1,9 +1,6 @@
 import type { ThemeConfig } from 'antd';
 
-/**
- * RentMate design tokens for antd — mirrors index.css (golden-ratio scale, one accent, no resting shadows).
- * Type 12 · 14 · 18 · 22 · 26 (φ / √φ steps), controls 24 · 32 · 40 (sm · default · lg).
- */
+// Antd tokens mirroring index.css (type 12/14/18/22/26, controls 24/32/40).
 export const RentMateTheme: ThemeConfig = {
   token: {
     colorPrimary: '#1F3D99',

@@ -1,6 +1,4 @@
-/**
- * Helper to convert Supabase Storage paths to public URLs
- */
+// Helper to convert Supabase Storage paths to public URLs
 export function getSupabasePublicUrl(path: string): string {
     if (!path) return '';
     
@@ -9,9 +7,7 @@ export function getSupabasePublicUrl(path: string): string {
         return path;
     }
     
-    // Convert Supabase path to public URL
-    // bucket: rental-documents, path: temp/images/123_photo.jpg
-    // URL: https://[project].supabase.co/storage/v1/object/public/rental-documents/temp/images/123_photo.jpg
+    // Storage path → <supabase>/storage/v1/object/public/<bucket>/<path>
     const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
     if (!supabaseUrl) {
         return path;
@@ -23,18 +19,14 @@ export function getSupabasePublicUrl(path: string): string {
     return publicUrl;
 }
 
-/**
- * Check if a path is a document (PDF) - should not be displayed as image
- */
+// Check if a path is a document (PDF) - should not be displayed as image
 export function isDocumentPath(imagePath: string): boolean {
     if (!imagePath) return false;
     // Check if path contains '/documents/' or ends with .pdf
     return imagePath.includes('/documents/') || imagePath.toLowerCase().endsWith('.pdf');
 }
 
-/**
- * Filter out document paths from image array
- */
+// Filter out document paths from image array
 export function filterOutDocuments(images: string[]): string[] {
     return (images || []).filter(img => !isDocumentPath(img));
 }

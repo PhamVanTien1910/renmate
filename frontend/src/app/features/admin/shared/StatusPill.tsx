@@ -1,9 +1,6 @@
 import type { ReactNode } from 'react';
 
-/**
- * Pale status pill (tint + dark ink of the same hue). Accepts the antd-style tone names used
- * across the admin pages so existing status maps keep working.
- */
+// Pale status pill; accepts the antd tone names used by the admin pages.
 const TONES: Record<string, string> = {
     success: 'bg-emerald-50 text-emerald-800',
     green: 'bg-emerald-50 text-emerald-800',

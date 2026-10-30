@@ -15,7 +15,7 @@ import { PayOSResultPage, WalletPaymentResultPage } from '@/app/features/payment
 import { VipPlansPage, VipManagementPage } from '@/app/features/vip';
 import { BlogListPage, BlogDetailPage } from '@/app/features/blog';
 
-/* Lazy-loaded chunks – admin/moderator/rental-mgmt only loaded when visited */
+// Lazy-loaded chunks – admin/moderator/rental-mgmt only loaded when visited
 const BookingHistoryPage = lazy(() => import('@/app/features/booking-history').then((m) => ({ default: m.BookingHistoryPage })));
 const FavoritesPage = lazy(() => import('@/app/features/favorites').then((m) => ({ default: m.default })));
 const LayoutRentalManagements = lazy(() => import('@/app/layouts/layout_rentalManagements/Layout_rentalManagements').then((m) => ({ default: m.default })));

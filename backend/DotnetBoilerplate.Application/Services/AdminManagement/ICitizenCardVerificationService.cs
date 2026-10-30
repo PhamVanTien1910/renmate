@@ -2,7 +2,7 @@ using DotnetBoilerplate.Application.Dtos;
 
 namespace DotnetBoilerplate.Application.Services.AdminManagement
 {
-    /// <summary>Staff review of citizen card (CCCD) verifications.</summary>
+    // Staff review of citizen card (CCCD) verifications.
     public interface ICitizenCardVerificationService
     {
         Task<ApiResponse<List<CitizenCardVerificationItemDto>>> GetVerificationsAsync(int page, int limit, string? status, string? search);

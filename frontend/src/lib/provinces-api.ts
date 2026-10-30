@@ -1,8 +1,5 @@
-/**
- * Vietnam Provinces Open API – https://provinces.open-api.vn/
- * - v2: After merger 07/2025 (34 provinces). New address = Tỉnh/TP → Phường/Xã (wards).
- * - v1: Old address (63 provinces, quận/huyện) – kept for legacy mapping only.
- */
+// provinces.open-api.vn – v2: 34 provinces after the 07/2025 merger (province → ward).
+// v1: old 63 provinces with districts, kept only to map old addresses.
 
 const V1_BASE = 'https://provinces.open-api.vn/api/v1';
 const V2_BASE = 'https://provinces.open-api.vn/api/v2';
@@ -15,7 +12,7 @@ export interface ProvinceItem {
     phone_code?: number;
 }
 
-/** Phường / Xã (ward) – second level in new address (v2). */
+// Phường / Xã (ward) – second level in new address (v2).
 export interface WardItem {
     name: string;
     code: number;
@@ -24,7 +21,7 @@ export interface WardItem {
     short_codename?: string;
 }
 
-/** @deprecated Old address used quận/huyện. New address uses phường/xã (WardItem). */
+// @deprecated Old address used quận/huyện. New address uses phường/xã (WardItem).
 export interface DistrictItem {
     name: string;
     code: number;
@@ -33,7 +30,7 @@ export interface DistrictItem {
     province_code?: number;
 }
 
-/** v2: 34 provinces (after merger). */
+// v2: 34 provinces (after merger).
 export async function fetchProvincesV2(): Promise<ProvinceItem[]> {
     const res = await fetch(`${V2_BASE}/?depth=1`, { cache: 'default' });
     if (!res.ok) throw new Error('Failed to load provinces');
@@ -41,7 +38,7 @@ export async function fetchProvincesV2(): Promise<ProvinceItem[]> {
     return Array.isArray(data) ? data : [];
 }
 
-/** v2 depth=2: 34 provinces with wards (phường/xã). Use for new address second level. */
+// v2 depth=2: 34 provinces with wards (phường/xã). Use for new address second level.
 export async function fetchProvincesWithWardsV2(): Promise<
     Array<{ name: string; code: number; wards: WardItem[] }>
 > {
@@ -56,7 +53,7 @@ export async function fetchProvincesWithWardsV2(): Promise<
     }));
 }
 
-/** v1: 63 provinces with districts (quận/huyện). Legacy only. */
+// v1: 63 provinces with districts (quận/huyện). Legacy only.
 export async function fetchProvincesWithDistrictsV1(): Promise<
     Array<{ name: string; code: number; districts: DistrictItem[] }>
 > {
@@ -77,14 +74,14 @@ const cache = {
     v1ProvincesWithDistricts: null as Array<{ name: string; code: number; districts: DistrictItem[] }> | null,
 };
 
-/** Get 34 provinces (v2, post-merger). Cached. */
+// Get 34 provinces (v2, post-merger). Cached.
 export async function getProvincesV2(): Promise<ProvinceItem[]> {
     if (cache.v2Provinces) return cache.v2Provinces;
     cache.v2Provinces = await fetchProvincesV2();
     return cache.v2Provinces;
 }
 
-/** Get 34 provinces with wards (phường/xã). Cached. New address second level. */
+// Get 34 provinces with wards (phường/xã). Cached. New address second level.
 export async function getProvincesWithWardsV2(): Promise<
     Array<{ name: string; code: number; wards: WardItem[] }>
 > {
@@ -93,7 +90,7 @@ export async function getProvincesWithWardsV2(): Promise<
     return cache.v2ProvincesWithWards;
 }
 
-/** Wards (phường/xã) for a given province. New address. */
+// Wards (phường/xã) for a given province. New address.
 export async function getWardsForProvince(provinceName: string): Promise<WardItem[]> {
     const list = await getProvincesWithWardsV2();
     const normalized = provinceName.trim();
@@ -103,7 +100,7 @@ export async function getWardsForProvince(provinceName: string): Promise<WardIte
     return found ? found.wards : [];
 }
 
-/** @deprecated Use getWardsForProvince for new address (phường/xã). */
+// @deprecated Use getWardsForProvince for new address (phường/xã).
 export async function getDistrictsForProvince(provinceName: string): Promise<DistrictItem[]> {
     if (!cache.v1ProvincesWithDistricts) cache.v1ProvincesWithDistricts = await fetchProvincesWithDistrictsV1();
     const list = cache.v1ProvincesWithDistricts;

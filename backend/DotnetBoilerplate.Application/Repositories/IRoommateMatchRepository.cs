@@ -5,7 +5,7 @@ namespace DotnetBoilerplate.Application.Repositories
 {
     public interface IRoommateMatchRepository : IBaseRepository<RoommateMatch>
     {
-        /// <summary>Newest first, with requester and target loaded.</summary>
+        // Newest first, with requester and target loaded.
         Task<List<RoommateMatch>> GetWithUsersAsync(Specification<RoommateMatch> spec);
     }
 }

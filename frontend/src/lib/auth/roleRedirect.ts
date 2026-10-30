@@ -1,7 +1,4 @@
-/**
- * Role-based redirect configuration.
- * Open/Closed: add new roles by extending the map, no switch edits.
- */
+// Role-based redirect configuration. Open/Closed: add new roles by extending the map, no switch edits.
 
 const ROLE_REDIRECTS: Record<string, string> = {
     ADMIN: '/admin',

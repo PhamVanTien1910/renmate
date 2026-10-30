@@ -34,7 +34,7 @@ namespace DotnetBoilerplate.Domain.Specifications.Reports
         }
     }
 
-    /// <summary>Reports that have already been handled (status other than PENDING).</summary>
+    // Reports that have already been handled (status other than PENDING).
     public class ReportHandledSpecification : Specification<Report>
     {
         public override Expression<Func<Report, bool>> ToExpression()

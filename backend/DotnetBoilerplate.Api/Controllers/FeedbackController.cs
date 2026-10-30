@@ -23,9 +23,7 @@ namespace DotnetBoilerplate.Api.Controllers
             _landlordService = landlordService;
         }
 
-        // ==========================================
-        // LANDLORD REVIEWS ENDPOINTS
-        // ==========================================
+        // ==================== LANDLORD REVIEWS ENDPOINTS ====================
 
         [HttpGet("landlord/reviews")]
         public async Task<IActionResult> GetLandlordReviews(
@@ -46,9 +44,7 @@ namespace DotnetBoilerplate.Api.Controllers
             return Ok(result);
         }
 
-        // ==========================================
-        // TENANT FEEDBACK ENDPOINTS
-        // ==========================================
+        // ==================== TENANT FEEDBACK ENDPOINTS ====================
 
         [HttpPost]
         public async Task<IActionResult> CreateFeedback([FromBody] FeedbackCreateDto? dto)

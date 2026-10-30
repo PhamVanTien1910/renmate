@@ -16,10 +16,7 @@ import {
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Search } from 'lucide-react';
 
-/**
- * A styled replacement for the native select element. It takes the same option children and
- * the same onChange(event.target.value) shape, so a native select can be swapped in place.
- */
+// Styled drop-in replacement for native <select> (same children and onChange).
 
 export type SelectChangeEvent = {
     target: { value: string };
@@ -31,14 +28,14 @@ export interface SelectProps {
     onChange?: (event: SelectChangeEvent) => void;
     children: ReactNode;
     disabled?: boolean;
-    /** Height of the trigger: sm 32px (toolbars), md 36px (forms), lg 40px (search bars). */
+    // Height of the trigger: sm 32px (toolbars), md 36px (forms), lg 40px (search bars).
     size?: 'sm' | 'md' | 'lg';
-    /** Sizing/spacing classes for the wrapper (width, margin). Visual styling is owned by the component. */
+    // Sizing/spacing classes for the wrapper (width, margin). Visual styling is owned by the component.
     className?: string;
     id?: string;
     'aria-label'?: string;
     invalid?: boolean;
-    /** Search box inside the menu. Defaults to on when the list is long. */
+    // Search box inside the menu. Defaults to on when the list is long.
     searchable?: boolean;
 }
 

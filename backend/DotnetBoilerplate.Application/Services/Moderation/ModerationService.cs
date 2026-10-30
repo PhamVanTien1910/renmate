@@ -76,9 +76,7 @@ namespace DotnetBoilerplate.Application.Services.Moderation
             _favoriteRoomRepository = favoriteRoomRepository;
         }
 
-        // ==========================================
-        // 1. ROOM POSTS
-        // ==========================================
+        // ==================== 1. ROOM POSTS ====================
 
         public async Task<ApiResponse<List<ModeratorRoomItemDto>>> GetRoomsForModerationAsync(string? status)
         {
@@ -150,9 +148,7 @@ namespace DotnetBoilerplate.Application.Services.Moderation
             return (room, decision);
         }
 
-        // ==========================================
-        // 2. RENTALS
-        // ==========================================
+        // ==================== 2. RENTALS ====================
 
         public async Task<ApiResponse<List<ModeratorRentalItemDto>>> GetRentalsForModerationAsync()
         {
@@ -217,9 +213,7 @@ namespace DotnetBoilerplate.Application.Services.Moderation
             }, "Cập nhật trạng thái duyệt khu trọ thành công");
         }
 
-        // ==========================================
-        // 3. OVERVIEW
-        // ==========================================
+        // ==================== 3. OVERVIEW ====================
 
         public async Task<ApiResponse<ModeratorOverviewDto>> GetOverviewAsync()
         {
@@ -256,9 +250,7 @@ namespace DotnetBoilerplate.Application.Services.Moderation
             });
         }
 
-        // ==========================================
-        // 4. REPORTS
-        // ==========================================
+        // ==================== 4. REPORTS ====================
 
         public async Task<ApiResponse<List<ModeratorReportDto>>> GetReportsAsync(string? status, string? targetType, int page, int limit)
         {
@@ -356,7 +348,7 @@ namespace DotnetBoilerplate.Application.Services.Moderation
             return new List<Expression<Func<Report, object>>> { r => r.Reporter, r => r.Reviewer! };
         }
 
-        /// <summary>Side effects of a verified report (warning, suspension, hiding the content).</summary>
+        // Side effects of a verified report (warning, suspension, hiding the content).
         private async Task ApplyReportConsequencesAsync(Guid moderatorId, Report report, string actionTaken, string? note)
         {
             var reason = note ?? $"Vi phạm: {report.Reason}";
@@ -452,10 +444,7 @@ namespace DotnetBoilerplate.Application.Services.Moderation
             return users.GetValueOrDefault(report.Id)?.Id;
         }
 
-        /// <summary>
-        /// Maps each report to the user it is about: the user itself (USER), the landlord (ROOM / RENTAL / BOOKING)
-        /// or the review author (REVIEW).
-        /// </summary>
+        // Maps each report to the user it is about (the user, the landlord or the review author).
         private async Task<Dictionary<Guid, User?>> ResolveReportTargetUsersAsync(List<Report> reports)
         {
             var result = new Dictionary<Guid, User?>();
@@ -519,9 +508,7 @@ namespace DotnetBoilerplate.Application.Services.Moderation
             return result;
         }
 
-        // ==========================================
-        // 5. REVIEWS (FEEDBACK)
-        // ==========================================
+        // ==================== 5. REVIEWS (FEEDBACK) ====================
 
         public async Task<ApiResponse<List<ModeratorReviewItemDto>>> GetReviewsAsync(
             string? status, Guid? roomId, Guid? tenantId, DateTime? dateFrom, DateTime? dateTo, int page, int limit)
@@ -622,9 +609,7 @@ namespace DotnetBoilerplate.Application.Services.Moderation
             };
         }
 
-        // ==========================================
-        // 6. MODERATION QUEUE
-        // ==========================================
+        // ==================== 6. MODERATION QUEUE ====================
 
         public async Task<ApiResponse<List<ModerationQueueItemDto>>> GetQueueAsync(
             string? status, string? priority, string? category, Guid? assignedTo, string? sortBy, int page, int limit)
@@ -783,9 +768,7 @@ namespace DotnetBoilerplate.Application.Services.Moderation
             });
         }
 
-        // ==========================================
-        // 7. LOGS / KPI / MODERATORS
-        // ==========================================
+        // ==================== 7. LOGS / KPI / MODERATORS ====================
 
         public async Task<ApiResponse<List<ModeratorLogDto>>> GetLogsAsync(string? targetType, string? action, Guid? moderatorId, int page, int limit)
         {
@@ -893,9 +876,7 @@ namespace DotnetBoilerplate.Application.Services.Moderation
             }).ToList());
         }
 
-        // ==========================================
-        // 8. USERS (TENANT / LANDLORD)
-        // ==========================================
+        // ==================== 8. USERS (TENANT / LANDLORD) ====================
 
         public async Task<ApiResponse<List<ModeratorUserItemDto>>> GetUsersAsync(string? role, string? status, string? search, int page, int limit)
         {
@@ -1060,9 +1041,7 @@ namespace DotnetBoilerplate.Application.Services.Moderation
             }, message);
         }
 
-        // ==========================================
-        // HELPERS
-        // ==========================================
+        // ==================== HELPERS ====================
 
         private Guid EnsureModerator()
         {
@@ -1074,7 +1053,7 @@ namespace DotnetBoilerplate.Application.Services.Moderation
             return string.Equals(_currentUserService.UserRole, UserRoleEnum.ADMIN.ToString(), StringComparison.OrdinalIgnoreCase);
         }
 
-        /// <summary>Upper bound for a "date to" filter: a date without time covers the whole day.</summary>
+        // Upper bound for a "date to" filter: a date without time covers the whole day.
         private static DateTime EndOfDayExclusive(DateTime dateTo)
         {
             return dateTo.TimeOfDay == TimeSpan.Zero ? dateTo.Date.AddDays(1) : dateTo;
@@ -1094,10 +1073,7 @@ namespace DotnetBoilerplate.Application.Services.Moderation
                 pagination: PaginationUtil.ToMeta(page, limit, total));
         }
 
-        /// <summary>
-        /// Writes a ModeratorLog row for a moderation action and resolves any open queue item for the same target.
-        /// The caller saves changes.
-        /// </summary>
+        // Logs a moderation action and resolves its open queue item; the caller saves changes.
         private async Task RecordActionAsync(Guid moderatorId, string targetType, Guid targetId, string action,
             string? previousStatus, string? newStatus, string? reason, object? metadata = null)
         {

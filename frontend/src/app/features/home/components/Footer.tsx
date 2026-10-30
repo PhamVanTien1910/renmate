@@ -6,7 +6,7 @@ import { Phone, Mail, MapPin, ShieldCheck } from 'lucide-react';
 export function Footer() {
     const { t } = useTranslation();
 
-    /** Helper to guarantee no raw i18n key strings ever appear */
+    // Helper to guarantee no raw i18n key strings ever appear
     const getT = (key: string, fallback: string) => {
         const res = t(key);
         if (!res || res === key || res.includes('.')) return fallback;

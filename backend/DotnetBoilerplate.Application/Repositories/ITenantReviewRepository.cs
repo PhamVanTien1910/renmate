@@ -6,13 +6,13 @@ namespace DotnetBoilerplate.Application.Repositories
 {
     public interface ITenantReviewRepository : IBaseRepository<TenantReview>
     {
-        /// <summary>Newest first, with reviewer, reviewee and rental period (room) loaded.</summary>
+        // Newest first, with reviewer, reviewee and rental period (room) loaded.
         Task<List<TenantReview>> GetWithRelationsAsync(Specification<TenantReview> spec);
 
-        /// <summary>Newest matching review with reviewer, reviewee and rental period (room) loaded.</summary>
+        // Newest matching review with reviewer, reviewee and rental period (room) loaded.
         Task<TenantReview?> GetFirstWithRelationsAsync(Specification<TenantReview> spec);
 
-        /// <summary>Oldest first (moderation queue order), with relations loaded.</summary>
+        // Oldest first (moderation queue order), with relations loaded.
         Task<PaginatedResult<TenantReview>> GetPagedWithRelationsAsync(Specification<TenantReview> spec, int page, int limit);
     }
 }

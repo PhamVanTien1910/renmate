@@ -3,7 +3,7 @@ using System.Linq.Expressions;
 
 namespace DotnetBoilerplate.Domain.Specifications.Roommates
 {
-    /// <summary>Preorders on any of the given rooms.</summary>
+    // Preorders on any of the given rooms.
     public class PreorderByRoomsSpecification : Specification<Preorder>
     {
         private readonly List<Guid> _roomIds;

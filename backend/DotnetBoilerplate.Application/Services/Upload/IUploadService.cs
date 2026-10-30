@@ -8,10 +8,10 @@ namespace DotnetBoilerplate.Application.Services.Upload
     {
         Task<ApiResponse<UploadImageResultDto>> UploadImageAsync(IFormFile? file);
 
-        /// <summary>Same validation as UploadImageAsync; stored under images/rentals.</summary>
+        // Same validation as UploadImageAsync; stored under images/rentals.
         Task<ApiResponse<UploadImageResultDto>> UploadRentalImageAsync(IFormFile? file);
 
-        /// <summary>Documents (PDF, Word, Excel) or images; stored under the given folder.</summary>
+        // Documents (PDF, Word, Excel) or images; stored under the given folder.
         Task<ApiResponse<UploadImageResultDto>> UploadFileAsync(IFormFile? file, string folder = "documents");
     }
 }

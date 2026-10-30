@@ -19,7 +19,7 @@ import { ImageWithFallback } from '@/app/components/ImageWithFallback';
 
 const { Text, Title } = Typography;
 
-/* ───── Types ───── */
+// ───── Types ─────
 
 interface RentalItem {
     id: string;
@@ -60,7 +60,7 @@ interface LandlordRentalListProps {
     };
 }
 
-/* ───── Constants ───── */
+// ───── Constants ─────
 
 const ROOM_TYPE_LABELS: Record<string, string> = {
     PRIVATE: 'Phòng riêng',
@@ -81,7 +81,7 @@ const PRICE_RANGES = [
 
 const ITEMS_PER_PAGE = 8;
 
-/* ───── Helpers ───── */
+// ───── Helpers ─────
 
 function formatPrice(price: number): string {
     if (price >= 1_000_000) {
@@ -103,15 +103,13 @@ function timeAgo(dateStr: string): string {
     return `${Math.floor(days / 30)} tháng trước`;
 }
 
-/* ═══════════════════════════════════════════════════
-   COMPONENT
-   ═══════════════════════════════════════════════════ */
+// ==================== COMPONENT ====================
 
 export function LandlordRentalList({ rentals, rooms, stats }: LandlordRentalListProps) {
     const navigate = useNavigate();
     const [favorites, setFavorites] = useState<Set<string>>(new Set());
 
-    /* ── Filter state ── */
+    // ── Filter state ──
     const [searchText, setSearchText] = useState('');
     const [selectedRental, setSelectedRental] = useState<string>('all');
     const [selectedDistrict, setSelectedDistrict] = useState<string>('all');
@@ -136,7 +134,7 @@ export function LandlordRentalList({ rentals, rooms, stats }: LandlordRentalList
         });
     };
 
-    /* ── Derived data ── */
+    // ── Derived data ──
     const allAmenities = useMemo(() => {
         const set = new Set<string>();
         rooms.forEach((r) => r.amenities.forEach((a) => set.add(a)));
@@ -155,7 +153,7 @@ export function LandlordRentalList({ rentals, rooms, stats }: LandlordRentalList
         return Array.from(set).sort();
     }, [rooms]);
 
-    /* ── Filter logic ── */
+    // ── Filter logic ──
     const filteredRooms = useMemo(() => {
         let list = rooms;
 
@@ -207,7 +205,7 @@ export function LandlordRentalList({ rentals, rooms, stats }: LandlordRentalList
         return list;
     }, [rooms, searchText, selectedRental, selectedDistrict, selectedType, selectedPrice, selectedAmenities, minArea, maxArea]);
 
-    /* ── Pagination ── */
+    // ── Pagination ──
     const totalPages = Math.max(1, Math.ceil(filteredRooms.length / ITEMS_PER_PAGE));
     const pageRooms = filteredRooms.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
 
@@ -229,9 +227,7 @@ export function LandlordRentalList({ rentals, rooms, stats }: LandlordRentalList
 
     return (
         <div className="space-y-6.5">
-            {/* ╔══════════════════════════════════════════════════╗
-               ║  SECTION 1: DỰ ÁN NHÀ TRỌ (Rentals)            ║
-               ╚══════════════════════════════════════════════════╝ */}
+            {/* SECTION 1: DỰ ÁN NHÀ TRỌ (Rentals) */}
             <div className="bg-card rounded-2xl border border-border p-4 sm:p-6">
                 <Title level={2} className="!text-xl !font-semibold !mb-4 !mt-0">
                     Dự án nhà trọ ({stats.activeRentals}/{stats.totalRentals})
@@ -281,9 +277,7 @@ export function LandlordRentalList({ rentals, rooms, stats }: LandlordRentalList
                 )}
             </div>
 
-            {/* ╔══════════════════════════════════════════════════╗
-               ║  SECTION 2: PHÒNG CHO THUÊ                      ║
-               ╚══════════════════════════════════════════════════╝ */}
+            {/* SECTION 2: PHÒNG CHO THUÊ */}
             <div className="bg-card rounded-2xl border border-border p-4 sm:p-6">
                 <Title level={2} className="!text-xl !font-semibold !mb-4 !mt-0">
                     Phòng cho thuê ({stats.availableRooms}/{stats.totalRooms})

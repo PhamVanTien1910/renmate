@@ -1,9 +1,4 @@
-/**
- * Holds the React context object and shared types for the language system.
- * Kept in a separate file so LanguageContext.tsx (component) and
- * useAppLanguage.ts (hook) can both import without creating circular deps
- * or violating Vite's Fast Refresh "consistent exports" requirement.
- */
+// Language context + types, in a separate file to avoid circular imports (Fast Refresh).
 import { createContext } from 'react';
 
 export type AppLanguage = 'vi' | 'en';

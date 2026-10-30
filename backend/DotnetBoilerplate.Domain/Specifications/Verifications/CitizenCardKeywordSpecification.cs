@@ -4,7 +4,7 @@ using System.Linq.Expressions;
 
 namespace DotnetBoilerplate.Domain.Specifications.Verifications
 {
-    /// <summary>Matches the card number or the owner name / email / phone.</summary>
+    // Matches the card number or the owner name / email / phone.
     public class CitizenCardKeywordSpecification : Specification<CitizenCardVerification>
     {
         private readonly string _keyword;

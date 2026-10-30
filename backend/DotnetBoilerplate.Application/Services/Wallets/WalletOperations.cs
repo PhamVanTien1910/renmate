@@ -5,13 +5,13 @@ using DotnetBoilerplate.Domain.Specifications.Wallets;
 
 namespace DotnetBoilerplate.Application.Services.Wallets
 {
-    /// <summary>Wallet balance helpers shared by wallet, VIP and finance services. Callers save changes.</summary>
+    // Wallet balance helpers shared by wallet, VIP and finance services. Callers save changes.
     public static class WalletOperations
     {
         public const string RefTypePaymentOrder = "PAYMENT_ORDER";
         public const string RefTypeWithdrawal = "WALLET_WITHDRAWAL";
 
-        /// <summary>Loads the user's wallet, or adds a new empty one to the context.</summary>
+        // Loads the user's wallet, or adds a new empty one to the context.
         public static async Task<(Wallet Wallet, bool IsNew)> GetOrCreateWalletAsync(this IWalletRepository walletRepository, Guid userId)
         {
             var wallet = await walletRepository.FristOrDefaultAsync(new WalletByUserSpecification(userId));
@@ -29,10 +29,7 @@ namespace DotnetBoilerplate.Application.Services.Wallets
             return (wallet, true);
         }
 
-        /// <summary>
-        /// Credits a wallet with a SUCCESS REFUND transaction.
-        /// <paramref name="refundForTxnId"/> links the refund to the wallet transaction it reverses, when there is one.
-        /// </summary>
+        // Credits a wallet with a REFUND transaction, linked to the reversed transaction if any.
         public static async Task<WalletTransaction> CreditRefundAsync(
             IWalletRepository walletRepository,
             IWalletTransactionRepository transactionRepository,

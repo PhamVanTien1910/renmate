@@ -2,7 +2,7 @@ using DotnetBoilerplate.Application.Dtos;
 
 namespace DotnetBoilerplate.Application.Services.Catalog
 {
-    /// <summary>Public lookup data: amenities, room types, site configuration.</summary>
+    // Public lookup data: amenities, room types, site configuration.
     public interface ICatalogService
     {
         Task<ApiResponse<List<AmenityItemDto>>> GetAmenitiesAsync();

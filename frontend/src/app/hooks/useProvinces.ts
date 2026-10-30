@@ -6,7 +6,7 @@ import {
     type WardItem,
 } from '@/lib/provinces-api';
 
-/** New address: v2 = 34 provinces → phường/xã (wards). Use across the app. */
+// New address: v2 = 34 provinces → phường/xã (wards). Use across the app.
 export function useProvinces() {
     const [provinces, setProvinces] = useState<ProvinceItem[]>([]);
     const [wardsByProvinceName, setWardsByProvinceName] = useState<Record<string, WardItem[]>>({});
@@ -37,7 +37,7 @@ export function useProvinces() {
         };
     }, []);
 
-    /** Wards (phường/xã) for the selected province. New address second level. */
+    // Wards (phường/xã) for the selected province. New address second level.
     const getWardsFor = useCallback(
         (provinceName: string): WardItem[] => {
             if (!provinceName.trim()) return [];

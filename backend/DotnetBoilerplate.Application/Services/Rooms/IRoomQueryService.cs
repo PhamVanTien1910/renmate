@@ -2,7 +2,7 @@ using DotnetBoilerplate.Application.Dtos;
 
 namespace DotnetBoilerplate.Application.Services.Rooms
 {
-    /// <summary>Public (tenant-facing) room browsing.</summary>
+    // Public (tenant-facing) room browsing.
     public interface IRoomQueryService
     {
         Task<ApiResponse<List<PublicRoomItemDto>>> GetRoomsAsync(RoomFilterDto filter);

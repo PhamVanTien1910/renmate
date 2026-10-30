@@ -8,7 +8,7 @@ export interface PopularArea {
     image: string;
 }
 
-/** Aggregates rentals by district/city into top N popular areas. */
+// Aggregates rentals by district/city into top N popular areas.
 export function usePopularAreas(rentals: PublicRental[], limit = 4): PopularArea[] {
     return useMemo(() => {
         const count: Record<string, PopularArea> = {};

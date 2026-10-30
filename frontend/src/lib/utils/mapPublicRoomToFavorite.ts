@@ -1,7 +1,7 @@
 import type { PublicRoomItem } from '@/lib/api';
 import type { FavoriteRoom } from '@/app/context/favorites-context';
 
-/** Map catalog / GET /rooms item to favorites payload (heart on listing cards). */
+// Map catalog / GET /rooms item to favorites payload (heart on listing cards).
 export function mapPublicRoomToFavorite(
     room: PublicRoomItem,
     displayName: string,

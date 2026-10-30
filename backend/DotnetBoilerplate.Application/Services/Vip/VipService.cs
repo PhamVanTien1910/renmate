@@ -13,12 +13,8 @@ using Microsoft.AspNetCore.Http;
 
 namespace DotnetBoilerplate.Application.Services.Vip
 {
-    /// <summary>
-    /// VIP purchase flow: POST /vip/purchase creates a PENDING VIP_PURCHASE PaymentOrder plus a PayOS checkout link;
-    /// the gateway redirects back to /vip-plans?orderCode=…, which calls GET /vip/verify to activate VIP.
-    /// The gateway is mocked (like wallet deposits): verifying a PENDING order treats it as paid.
-    /// The UserVipPurchase row reuses the PaymentOrder's Id, which links the two for refunds.
-    /// </summary>
+    // VIP purchase: /vip/purchase creates a PENDING order + mock PayOS link; /vip/verify marks it paid.
+    // UserVipPurchase reuses the PaymentOrder Id so refunds can find it.
     public class VipService : IVipService
     {
         public const string RefTypeVipPackage = "VIP_PACKAGE";

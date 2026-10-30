@@ -2,7 +2,7 @@ using DotnetBoilerplate.Application.Dtos;
 
 namespace DotnetBoilerplate.Application.Services.TenantReviews
 {
-    /// <summary>Landlord → tenant reviews: creation, tenant reply and moderation.</summary>
+    // Landlord → tenant reviews: creation, tenant reply and moderation.
     public interface ITenantReviewService
     {
         Task<ApiResponse<TenantReviewDto>> CreateReviewAsync(CreateTenantReviewDto dto);

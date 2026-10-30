@@ -3,7 +3,7 @@ using DotnetBoilerplate.Domain.Entities;
 
 namespace DotnetBoilerplate.Application.Mapper
 {
-    /// <summary>Entity → DTO mappings for messages, tenant reviews and roommate search.</summary>
+    // Entity → DTO mappings for messages, tenant reviews and roommate search.
     public static class SocialDtoMapper
     {
         // ---------- Messages ----------

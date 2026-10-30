@@ -42,7 +42,7 @@ namespace DotnetBoilerplate.Application.Services.Storage
             return $"{_settings.PublicUrl.TrimEnd('/')}/{_settings.BucketName}/{objectName}";
         }
 
-        /// <summary>Creates the bucket on first use and lets anyone read objects, so the returned URLs work in &lt;img&gt;.</summary>
+        // Creates the bucket on first use and lets anyone read objects, so the returned URLs work in <img>.
         private async Task EnsureBucketAsync(CancellationToken cancellationToken)
         {
             if (_bucketReady) return;

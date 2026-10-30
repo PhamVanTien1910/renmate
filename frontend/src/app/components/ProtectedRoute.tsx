@@ -5,17 +5,11 @@ import { useAuth } from '@/app/context/useAuth';
 interface ProtectedRouteProps {
     children: React.ReactNode;
     requiredRole?: string | string[];
-    /** When true, user must be logged in with `isVip === true`. Others redirect to /vip-plans. */
+    // When true, user must be logged in with `isVip === true`. Others redirect to /vip-plans.
     requireVip?: boolean;
 }
 
-/**
- * Guards a route behind authentication (and optionally a role check).
- *
- * Uses useEffect + useNavigate instead of rendering <Navigate> synchronously,
- * which avoids the ErrorResponseImpl that data-router (createBrowserRouter)
- * surfaces when a navigation is triggered mid-render.
- */
+// Auth/role guard. Redirects in useEffect because <Navigate> during render breaks the data router.
 export function ProtectedRoute({ children, requiredRole, requireVip }: ProtectedRouteProps) {
     const { user, isLoading } = useAuth();
     const navigate = useNavigate();

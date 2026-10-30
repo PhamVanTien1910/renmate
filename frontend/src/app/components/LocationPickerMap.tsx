@@ -9,7 +9,7 @@ interface LocationResult {
 }
 
 interface LocationPickerMapProps {
-    /** Text address value */
+    // Text address value
     value: string;
     onChange: (address: string) => void;
     placeholder?: string;

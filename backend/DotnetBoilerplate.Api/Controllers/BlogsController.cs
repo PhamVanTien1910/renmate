@@ -18,9 +18,7 @@ namespace DotnetBoilerplate.Api.Controllers
             _blogService = blogService;
         }
 
-        // ==========================================
-        // PUBLIC BLOG ENDPOINTS
-        // ==========================================
+        // ==================== PUBLIC BLOG ENDPOINTS ====================
 
         [HttpGet]
         public async Task<IActionResult> GetPublicBlogPosts([FromQuery] BlogPostFilterDto filter)

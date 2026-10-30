@@ -28,9 +28,7 @@ namespace DotnetBoilerplate.Infrastructure.Services
             return _currentUserService.CurrentUserId ?? DatabaseSeeder.DemoLandlordId;
         }
 
-        // =========================================================
-        // 1. RENTALS MANAGEMENT
-        // =========================================================
+        // ==================== 1. RENTALS MANAGEMENT ====================
 
         public async Task<ApiResponse<LandlordRentalDetailDto>> CreateRentalAsync(
             CreateRentalDto dto,
@@ -394,9 +392,7 @@ namespace DotnetBoilerplate.Infrastructure.Services
             };
         }
 
-        // =========================================================
-        // 2. ROOM POSTS MANAGEMENT
-        // =========================================================
+        // ==================== 2. ROOM POSTS MANAGEMENT ====================
 
         public async Task<ApiResponse<LandlordRoomPostItemDto>> CreateRoomPostAsync(CreateRoomPostDto dto)
         {
@@ -714,9 +710,7 @@ namespace DotnetBoilerplate.Infrastructure.Services
             return new ApiResponse<bool> { Success = true, Data = true, Message = "Xóa phòng thành công" };
         }
 
-        // =========================================================
-        // 3. PREORDERS / REQUESTS
-        // =========================================================
+        // ==================== 3. PREORDERS / REQUESTS ====================
 
         public async Task<ApiResponse<List<LandlordRentalRequestDto>>> GetLandlordRequestsAsync(
             string? status = null,
@@ -838,9 +832,7 @@ namespace DotnetBoilerplate.Infrastructure.Services
             return new ApiResponse<bool> { Success = true, Data = true, Message = "Từ chối yêu cầu thành công" };
         }
 
-        // =========================================================
-        // 4. FEEDBACK / REVIEWS
-        // =========================================================
+        // ==================== 4. FEEDBACK / REVIEWS ====================
 
         public async Task<ApiResponse<object>> GetLandlordReviewsAsync(
             int page = 1,
@@ -942,9 +934,7 @@ namespace DotnetBoilerplate.Infrastructure.Services
             return new ApiResponse<bool> { Success = true, Data = true, Message = "Đã phản hồi đánh giá thành công" };
         }
 
-        // =========================================================
-        // 5. DASHBOARD STATS & METRICS
-        // =========================================================
+        // ==================== 5. DASHBOARD STATS & METRICS ====================
 
         public async Task<ApiResponse<LandlordDashboardStatsDto>> GetLandlordDashboardStatsAsync(string? month = null)
         {

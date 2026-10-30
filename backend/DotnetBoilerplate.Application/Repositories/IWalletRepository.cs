@@ -7,7 +7,7 @@ namespace DotnetBoilerplate.Application.Repositories
 {
     public interface IWalletRepository : IBaseRepository<Wallet>
     {
-        /// <summary>Newest first, with owner loaded.</summary>
+        // Newest first, with owner loaded.
         Task<PaginatedResult<Wallet>> GetPagedWithUserAsync(Specification<Wallet>? spec, int page, int limit);
         Task<Wallet?> GetWithUserAsync(Guid walletId);
         Task<WalletBalanceStats> GetBalanceStatsAsync();

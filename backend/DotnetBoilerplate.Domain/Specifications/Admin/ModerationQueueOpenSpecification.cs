@@ -4,7 +4,7 @@ using System.Linq.Expressions;
 
 namespace DotnetBoilerplate.Domain.Specifications.Admin
 {
-    /// <summary>Queue items still being worked on (OPEN or IN_PROGRESS).</summary>
+    // Queue items still being worked on (OPEN or IN_PROGRESS).
     public class ModerationQueueOpenSpecification : Specification<ModerationQueue>
     {
         public override Expression<Func<ModerationQueue, bool>> ToExpression()

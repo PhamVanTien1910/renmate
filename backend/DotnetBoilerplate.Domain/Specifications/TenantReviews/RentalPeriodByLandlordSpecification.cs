@@ -3,7 +3,7 @@ using System.Linq.Expressions;
 
 namespace DotnetBoilerplate.Domain.Specifications.TenantReviews
 {
-    /// <summary>Rental periods of rooms owned by a landlord.</summary>
+    // Rental periods of rooms owned by a landlord.
     public class RentalPeriodByLandlordSpecification : Specification<RoomRentalPeriod>
     {
         private readonly Guid _landlordId;

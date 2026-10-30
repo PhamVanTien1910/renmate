@@ -4,7 +4,7 @@ using System.Linq.Expressions;
 
 namespace DotnetBoilerplate.Domain.Specifications.Wallets
 {
-    /// <summary>Wallet whose owner name, email or phone contains the keyword.</summary>
+    // Wallet whose owner name, email or phone contains the keyword.
     public class WalletOwnerSearchSpecification : Specification<Wallet>
     {
         private readonly string _keyword;
@@ -69,7 +69,7 @@ namespace DotnetBoilerplate.Domain.Specifications.Wallets
         }
     }
 
-    /// <summary>Transactions referencing one of the given entities (e.g. refunds for payment orders).</summary>
+    // Transactions referencing one of the given entities (e.g. refunds for payment orders).
     public class WalletTransactionByRefSpecification : Specification<WalletTransaction>
     {
         private readonly string _refType;
@@ -104,7 +104,7 @@ namespace DotnetBoilerplate.Domain.Specifications.Wallets
         }
     }
 
-    /// <summary>Created in [from, to) — either bound optional; bounds must be UTC.</summary>
+    // Created in [from, to) — either bound optional; bounds must be UTC.
     public class WalletTransactionCreatedRangeSpecification : Specification<WalletTransaction>
     {
         private readonly DateTime? _from;
@@ -122,7 +122,7 @@ namespace DotnetBoilerplate.Domain.Specifications.Wallets
         }
     }
 
-    /// <summary>Transaction whose wallet owner name, email or phone contains the keyword, or whose description does.</summary>
+    // Transaction whose wallet owner name, email or phone contains the keyword, or whose description does.
     public class WalletTransactionOwnerSearchSpecification : Specification<WalletTransaction>
     {
         private readonly string _keyword;

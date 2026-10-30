@@ -6,9 +6,9 @@ namespace DotnetBoilerplate.Application.Repositories
 {
     public interface IFeedbackRepository : IBaseRepository<Feedback>
     {
-        /// <summary>Newest matching feedback with its author loaded.</summary>
+        // Newest matching feedback with its author loaded.
         Task<Feedback?> GetFirstWithUserAsync(Specification<Feedback>? spec = null);
-        /// <summary>Newest first, with authors loaded.</summary>
+        // Newest first, with authors loaded.
         Task<PaginatedResult<Feedback>> GetPagedWithUserAsync(Specification<Feedback> spec, int page, int limit);
     }
 }

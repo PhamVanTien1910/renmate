@@ -80,7 +80,7 @@ namespace DotnetBoilerplate.Domain.Specifications.Vip
         }
     }
 
-    /// <summary>Users with an unexpired VIP flag.</summary>
+    // Users with an unexpired VIP flag.
     public class UserActiveVipSpecification : Specification<User>
     {
         private readonly DateTime _now;

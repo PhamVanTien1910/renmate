@@ -4,10 +4,10 @@ using DotnetBoilerplate.Domain.Entities;
 
 namespace DotnetBoilerplate.Application.Mapper
 {
-    /// <summary>Entity → DTO mappings for wallet, VIP and admin finance services.</summary>
+    // Entity → DTO mappings for wallet, VIP and admin finance services.
     public static class FinanceDtoMapper
     {
-        /// <summary>Money as an invariant decimal string (admin pages declare these fields as strings).</summary>
+        // Money as an invariant decimal string (admin pages declare these fields as strings).
         public static string ToMoneyString(this decimal amount)
         {
             return amount.ToString("0.##", CultureInfo.InvariantCulture);

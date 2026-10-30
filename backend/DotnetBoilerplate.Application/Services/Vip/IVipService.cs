@@ -2,7 +2,7 @@ using DotnetBoilerplate.Application.Dtos;
 
 namespace DotnetBoilerplate.Application.Services.Vip
 {
-    /// <summary>Public VIP catalog and the current user's VIP purchase flow.</summary>
+    // Public VIP catalog and the current user's VIP purchase flow.
     public interface IVipService
     {
         Task<ApiResponse<List<VipPackageDto>>> GetActivePackagesAsync(string? targetRole);

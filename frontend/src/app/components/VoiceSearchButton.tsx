@@ -38,20 +38,17 @@ function getSpeechRecognition(): SpeechRecognitionConstructor | null {
 }
 
 interface VoiceSearchButtonProps {
-    /** Called with final transcript when speech ends. */
+    // Called with final transcript when speech ends.
     onResult: (transcript: string) => void;
-    /** Called with interim transcript while speaking. */
+    // Called with interim transcript while speaking.
     onInterim?: (transcript: string) => void;
     disabled?: boolean;
-    /** Language code. Default: 'vi-VN' */
+    // Language code. Default: 'vi-VN'
     lang?: string;
-    /** Button size variant */
+    // Button size variant
     size?: 'sm' | 'md' | 'lg';
     className?: string;
-    /**
-     * When provided, uses POST /search/transcribe (Whisper) with recorded audio — same backend as search API.
-     * When omitted, uses the browser Web Speech API (guest-friendly).
-     */
+    // Set: send recorded audio to POST /search/transcribe. Unset: use the browser Web Speech API.
     getAccessToken?: () => Promise<string | null | undefined>;
 }
 
@@ -98,7 +95,7 @@ export function VoiceSearchButton({
             try {
                 mr.stop();
             } catch {
-                /* ignore */
+                // ignore
             }
         }
         streamRef.current?.getTracks().forEach((t) => t.stop());

@@ -1,10 +1,8 @@
 namespace DotnetBoilerplate.Application.Dtos
 {
-    // =========================================================
-    // Room contracts / tenants / wishers (landlord room management)
-    // =========================================================
+    // ==================== Room contracts / tenants / wishers (landlord room management) ====================
 
-    /// <summary>Body of POST /rooms/{roomId}/contracts.</summary>
+    // Body of POST /rooms/{roomId}/contracts.
     public class CreateRoomContractDto
     {
         public Guid TenantId { get; set; }
@@ -63,14 +61,14 @@ namespace DotnetBoilerplate.Application.Dtos
         public string Type { get; set; } = "preorder";
     }
 
-    /// <summary>Data of GET /rooms/{roomId}/tenants.</summary>
+    // Data of GET /rooms/{roomId}/tenants.
     public class RoomTenantsDto
     {
         public List<RoomTenantItemDto> Rentals { get; set; } = new();
         public List<RoomPreorderItemDto> Preorders { get; set; } = new();
     }
 
-    /// <summary>Item of GET /rooms/search-tenants.</summary>
+    // Item of GET /rooms/search-tenants.
     public class TenantSearchResultDto
     {
         public Guid Id { get; set; }
@@ -90,7 +88,7 @@ namespace DotnetBoilerplate.Application.Dtos
         public decimal DepositAmount { get; set; }
     }
 
-    /// <summary>Item of GET /favorites/room/{roomId}/wishers.</summary>
+    // Item of GET /favorites/room/{roomId}/wishers.
     public class RoomWisherDto
     {
         public Guid UserId { get; set; }
@@ -101,9 +99,7 @@ namespace DotnetBoilerplate.Application.Dtos
         public RoomWisherPreorderDto? Preorder { get; set; }
     }
 
-    // =========================================================
-    // Moderation rejection info (GET /rentals/rejection-info)
-    // =========================================================
+    // ==================== Moderation rejection info (GET /rentals/rejection-info) ====================
 
     public class ModerationRejectionInfoDto
     {
@@ -115,11 +111,9 @@ namespace DotnetBoilerplate.Application.Dtos
         public string? NewStatus { get; set; }
     }
 
-    // =========================================================
-    // Search by image / voice
-    // =========================================================
+    // ==================== Search by image / voice ====================
 
-    /// <summary>Multipart fields of POST /search/by-image (bound in the controller).</summary>
+    // Multipart fields of POST /search/by-image (bound in the controller).
     public class ImageSearchRequestDto
     {
         public string? TextHint { get; set; }
@@ -132,28 +126,26 @@ namespace DotnetBoilerplate.Application.Dtos
         public string? RoomType { get; set; }
         public decimal? MinArea { get; set; }
         public decimal? MaxArea { get; set; }
-        /// <summary>Comma separated amenity names.</summary>
+        // Comma separated amenity names.
         public string? Amenities { get; set; }
         public double? Lat { get; set; }
         public double? Lng { get; set; }
     }
 
-    /// <summary>Public room item plus the <c>location</c> object and score the image-search UI reads.</summary>
+    // Public room item plus the location object and score the image-search UI reads.
     public class ImageSearchRoomItemDto : PublicRoomItemDto
     {
         public object Location => new { address = Address, district = District, city = City, latitude = Latitude, longitude = Longitude };
         public double MatchScore { get; set; }
     }
 
-    /// <summary>ApiResponse with the extra top-level <c>searchMode</c> field the search page reads.</summary>
+    // ApiResponse with the extra top-level searchMode field the search page reads.
     public class SearchApiResponse<T> : ApiResponse<T>
     {
         public string? SearchMode { get; set; }
     }
 
-    // =========================================================
-    // Forgot / reset password
-    // =========================================================
+    // ==================== Forgot / reset password ====================
 
     public class ForgotPasswordRequestDto
     {
@@ -167,7 +159,7 @@ namespace DotnetBoilerplate.Application.Dtos
         public string ConfirmPassword { get; set; } = "";
     }
 
-    /// <summary>Only returned in Development (no email sender is configured).</summary>
+    // Only returned in Development (no email sender is configured).
     public class PasswordResetDebugDto
     {
         public string ResetLink { get; set; } = null!;

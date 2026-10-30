@@ -4,7 +4,7 @@ using System.Linq.Expressions;
 
 namespace DotnetBoilerplate.Domain.Specifications.Admin
 {
-    /// <summary>Queue items assigned to any of the given moderators.</summary>
+    // Queue items assigned to any of the given moderators.
     public class ModerationQueueAssignedToSpecification : Specification<ModerationQueue>
     {
         private readonly List<Guid> _moderatorIds;

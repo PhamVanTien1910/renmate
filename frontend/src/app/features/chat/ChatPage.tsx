@@ -121,10 +121,7 @@ function Bubble({
     );
 }
 
-/**
- * Messaging inbox. `embedded` renders it inside the landlord portal (no public header,
- * fills the portal's content area, stays under /rental-management/messages).
- */
+// Messaging inbox; `embedded` renders it inside the landlord portal.
 export function ChatPage({ embedded = false }: { embedded?: boolean } = {}) {
     const { userId: paramUserId } = useParams<{ userId?: string }>();
     const navigate = useNavigate();
@@ -288,7 +285,7 @@ export function ChatPage({ embedded = false }: { embedded?: boolean } = {}) {
 
     useEffect(() => { loadConversations(); }, [loadConversations]);
 
-    /** Deep link /chat?booking=<rentalPeriodId> → open thread with landlord */
+    // Deep link /chat?booking=<rentalPeriodId> → open thread with landlord
     useEffect(() => {
         if (!bookingFromQuery || paramUserId) return;
         let cancelled = false;

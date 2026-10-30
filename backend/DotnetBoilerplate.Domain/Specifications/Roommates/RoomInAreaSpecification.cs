@@ -3,7 +3,7 @@ using System.Linq.Expressions;
 
 namespace DotnetBoilerplate.Domain.Specifications.Roommates
 {
-    /// <summary>Rooms whose rental location (district, city or address) contains the area text.</summary>
+    // Rooms whose rental location (district, city or address) contains the area text.
     public class RoomInAreaSpecification : Specification<Room>
     {
         private readonly string _area;

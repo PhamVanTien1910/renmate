@@ -3,7 +3,7 @@ using DotnetBoilerplate.Domain.Entities;
 
 namespace DotnetBoilerplate.Application.Mapper
 {
-    /// <summary>Entity → DTO mappings for room contracts, tenants, wishers and image search.</summary>
+    // Entity → DTO mappings for room contracts, tenants, wishers and image search.
     public static class LandlordMiscDtoMapper
     {
         public static RoomPersonBriefDto? ToRoomPersonBriefDto(this User? user)

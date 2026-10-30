@@ -4,11 +4,7 @@ import { Loader2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { getRedirectByRole } from '@/lib/auth/roleRedirect';
 
-/**
- * OAuth callback route: Google redirect here with #access_token=...
- * We must stay on this URL so the hash is preserved; Supabase parses it on getSession().
- * Then we redirect to /home (or /complete-signup if backend returns NEED_REGISTER).
- */
+// Google OAuth lands here; Supabase reads the #access_token hash, then go to /home or /complete-signup.
 export function OAuthCallbackPage() {
     const navigate = useNavigate();
     const [error, setError] = useState<string | null>(null);

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-/** App-screen title row: h1 noun title (22-24px), optional one-line description, actions on the right. */
+// App-screen title row: h1 noun title (22-24px), optional one-line description, actions on the right.
 export function PageHeader({
     title,
     description,

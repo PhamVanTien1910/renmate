@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace DotnetBoilerplate.Api.Controllers
 {
-    /// <summary>Admin console: user detail/role/status, dashboard stats, moderator KPIs, system settings, rental status.</summary>
+    // Admin console: user detail/role/status, dashboard stats, moderator KPIs, system settings, rental status.
     [ApiController]
     [Route("admin")]
     [Route("api/admin")]

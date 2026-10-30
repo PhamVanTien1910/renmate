@@ -8,8 +8,7 @@ export interface AuthLevelState {
     isTenant: boolean;
     isVip: boolean;
     loading: boolean;
-    /** True once /auth/me has responded (or definitively no token). False during the
-     *  brief auth-initialization window where isVip may not yet be known. */
+    // True once /auth/me answered (or there is no token); isVip is unknown before that.
     authVerified: boolean;
     refetch: () => Promise<void>;
 }

@@ -13,16 +13,12 @@ function normalizeAdminPrefix(value?: string): string | undefined {
     return normalized || undefined;
 }
 
-/** True if text contains Vietnamese diacritics → already Vietnamese. */
+// True if text contains Vietnamese diacritics → already Vietnamese.
 function isVietnamese(text: string): boolean {
     return /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(text);
 }
 
-/**
- * If the query looks like English (no Vietnamese chars, has letters), translate
- * it to Vietnamese so the AI search embeddings can match correctly.
- * Returns the original string when Vietnamese or translation fails.
- */
+// Translates English queries to Vietnamese for search; otherwise returns the query unchanged.
 async function ensureVietnamese(query: string): Promise<{ text: string; wasTranslated: boolean }> {
     const trimmed = query.trim();
     if (!trimmed || isVietnamese(trimmed) || !/[a-zA-Z]/.test(trimmed)) {
@@ -72,7 +68,7 @@ interface UseSearchReturn {
     imageSearchError: string | null;
     searchError: string | null;
     searchMode: string | null;
-    /** When a non-Vietnamese query was auto-translated, this holds the Vietnamese equivalent. */
+    // When a non-Vietnamese query was auto-translated, this holds the Vietnamese equivalent.
     translatedQuery: string | null;
 }
 
