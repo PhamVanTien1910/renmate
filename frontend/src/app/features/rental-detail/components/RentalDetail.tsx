@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { message } from 'antd';
 import { Link, useNavigate } from 'react-router-dom';
 import { ImageWithFallback } from '@/app/components/ImageWithFallback';
 import { useFavorites } from '@/app/context/useFavorites';
@@ -63,7 +64,7 @@ export function RentalDetail({ rental, onBack, onViewRoom }: RentalDetailProps) 
       return;
     }
     if (rental.landlord.id === user.id) {
-      alert('Bạn không thể nhắn tin với chính mình');
+      message.warning('Bạn không thể nhắn tin với chính mình');
       return;
     }
     if (chatBox && rental.landlord.id) {
@@ -72,6 +73,11 @@ export function RentalDetail({ rental, onBack, onViewRoom }: RentalDetailProps) 
   };
 
   const handleRoomFavorite = (room: typeof rental.rooms[0]) => {
+    if (!user) {
+      message.warning('Vui lòng đăng nhập để lưu tin yêu thích');
+      navigate('/login');
+      return;
+    }
     if (isFavorite(room.id)) {
       removeFavorite(room.id);
     } else {

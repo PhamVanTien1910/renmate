@@ -51,6 +51,7 @@ namespace RentMate.Api.Controllers
         {
             dto ??= new FeedbackCreateDto { Comment = "Phòng tốt", Rating = 5 };
             var result = await _feedbackService.CreateFeedbackAsync(dto);
+            if (!result.Success) return BadRequest(result);
             return Ok(result);
         }
 

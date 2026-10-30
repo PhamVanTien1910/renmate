@@ -110,9 +110,13 @@ namespace RentMate.Application.Services.Preferences
             pref.SafetyPriority = dto.Safety_priority ?? 1;
             pref.PreferredLeaseMonths = dto.Preferred_lease_months;
 
-            if (Enum.TryParse<RoomTypeEnum>(dto.Room_type, true, out var roomType))
+            if (!string.IsNullOrWhiteSpace(dto.Room_type) && Enum.TryParse<RoomTypeEnum>(dto.Room_type, true, out var roomType))
             {
                 pref.RoomType = roomType;
+            }
+            else if (dto.Room_type == "OFF" || dto.Room_type == "NONE" || dto.Room_type == "")
+            {
+                pref.RoomType = null;
             }
             if (DateTime.TryParse(dto.Move_in_date_min, out var dmin))
             {

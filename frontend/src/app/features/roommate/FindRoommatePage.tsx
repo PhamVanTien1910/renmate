@@ -36,6 +36,9 @@ import {
     ShieldCheck,
 } from 'lucide-react';
 import {
+    getPreferenceRequest,
+    upsertPreferenceRequest,
+    type UserPreferenceResponse,
     getRoommateSuggestionsRequest,
     getRoommateMatchesRequest,
     sendRoommateRequestRequest,
@@ -166,6 +169,84 @@ export function FindRoommatePage() {
     const [updatingId, setUpdatingId] = useState<string | null>(null);
     const [message, setMessage] = useState<string | null>(null);
     const [viewingProfile, setViewingProfile] = useState<{ userId: string; matchScore?: number } | null>(null);
+
+    // Roommate Seeking Opt-in State
+    const [myPref, setMyPref] = useState<UserPreferenceResponse | null>(null);
+    const [togglingLooking, setTogglingLooking] = useState(false);
+    const [showActivateModal, setShowActivateModal] = useState(false);
+    const [activateBudgetMin, setActivateBudgetMin] = useState<number | ''>(1500000);
+    const [activateBudgetMax, setActivateBudgetMax] = useState<number | ''>(3500000);
+    const [activateDistricts, setActivateDistricts] = useState<string[]>(['Hải Châu', 'Ngũ Hành Sơn']);
+
+    const isLookingForRoommate = useMemo(() => {
+        const rt = (myPref?.room_type ?? '').trim().toUpperCase();
+        return rt === 'SHARED';
+    }, [myPref]);
+
+    useEffect(() => {
+        if (!user) {
+            setMyPref(null);
+            return;
+        }
+        getPreferenceRequest()
+            .then((res) => {
+                if (res.success && res.preference) {
+                    setMyPref(res.preference);
+                    if (res.preference.budget_min != null) setActivateBudgetMin(res.preference.budget_min);
+                    if (res.preference.budget_max != null) setActivateBudgetMax(res.preference.budget_max);
+                    if (res.preference.preferred_districts && res.preference.preferred_districts.length > 0) {
+                        setActivateDistricts(res.preference.preferred_districts);
+                    }
+                }
+            })
+            .catch(() => {});
+    }, [user]);
+
+    const handleTurnOffRoommate = async () => {
+        if (togglingLooking) return;
+        setTogglingLooking(true);
+        try {
+            const res = await upsertPreferenceRequest({
+                ...myPref,
+                room_type: 'STUDIO',
+            });
+            if (res.success && res.preference) {
+                setMyPref(res.preference);
+            }
+        } catch (err: any) {
+            setMessage(err?.message || 'Không thể cập nhật trạng thái');
+        } finally {
+            setTogglingLooking(false);
+        }
+    };
+
+    const handleActivateRoommate = async () => {
+        if (togglingLooking) return;
+        setTogglingLooking(true);
+        try {
+            const res = await upsertPreferenceRequest({
+                ...myPref,
+                room_type: 'SHARED',
+                budget_min: activateBudgetMin === '' ? null : Number(activateBudgetMin),
+                budget_max: activateBudgetMax === '' ? null : Number(activateBudgetMax),
+                preferred_districts: activateDistricts,
+            });
+            if (res.success && res.preference) {
+                setMyPref(res.preference);
+                setShowActivateModal(false);
+            }
+        } catch (err: any) {
+            setMessage(err?.message || 'Không thể lưu cài đặt');
+        } finally {
+            setTogglingLooking(false);
+        }
+    };
+
+    const toggleDistrict = (d: string) => {
+        setActivateDistricts((prev) =>
+            prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d]
+        );
+    };
 
     // Invite Modal States
     const [inviteTarget, setInviteTarget] = useState<{ userId: string; fullName: string } | null>(null);
@@ -405,6 +486,35 @@ export function FindRoommatePage() {
                                 <UserPlus className="w-3.5 h-3.5" />
                                 <span>Cập nhật hồ sơ</span>
                             </button>
+                        )}
+
+                        {user && (
+                            isLookingForRoommate ? (
+                                <button
+                                    type="button"
+                                    onClick={handleTurnOffRoommate}
+                                    disabled={togglingLooking}
+                                    className="px-3.5 py-1.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-md transition-colors flex items-center gap-2 shadow-xs cursor-pointer"
+                                    title="Nhấp để tắt tìm bạn ở ghép"
+                                >
+                                    {togglingLooking ? (
+                                        <Loader2 className="w-3.5 h-3.5 animate-spin text-white" />
+                                    ) : (
+                                        <span className="w-2 h-2 rounded-full bg-white shrink-0" />
+                                    )}
+                                    <span>Đang tìm ở ghép</span>
+                                </button>
+                            ) : (
+                                <button
+                                    type="button"
+                                    onClick={() => setShowActivateModal(true)}
+                                    disabled={togglingLooking}
+                                    className="px-3 py-1.5 text-xs font-medium border border-input bg-card hover:bg-muted text-foreground rounded-md transition-colors flex items-center gap-1.5 cursor-pointer"
+                                >
+                                    <UserPlus className="w-3.5 h-3.5 text-muted-foreground" />
+                                    <span>Tìm bạn ở ghép</span>
+                                </button>
+                            )
                         )}
                     </div>
                 </div>
@@ -886,24 +996,68 @@ export function FindRoommatePage() {
                             </div>
                         </div>
 
-                        {/* WIDGET 3: User Roommate Profile Status (Replaces verbose rules) */}
-                        <div className="bg-card border border-border rounded-xl p-4 space-y-2.5">
-                            <div className="flex items-center gap-2 text-foreground font-semibold text-xs">
-                                <ShieldCheck className="w-4 h-4 text-primary" />
-                                <span>Hồ sơ ở ghép của bạn</span>
+                        {/* WIDGET 3: User Roommate Profile Status */}
+                        <div className="bg-card border border-border rounded-xl p-4 space-y-3">
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-2 text-foreground font-semibold text-xs">
+                                    <Users className="w-4 h-4 text-primary" />
+                                    <span>Nhu cầu tìm ở ghép</span>
+                                </div>
+                                {user && (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            if (togglingLooking) return;
+                                            if (isLookingForRoommate) handleTurnOffRoommate();
+                                            else setShowActivateModal(true);
+                                        }}
+                                        disabled={togglingLooking}
+                                        className="flex items-center gap-2 cursor-pointer select-none"
+                                        title={isLookingForRoommate ? "Nhấp để tắt" : "Nhấp để bật"}
+                                    >
+                                        <span className={`text-[11px] font-medium transition-colors ${
+                                            isLookingForRoommate ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-muted-foreground'
+                                        }`}>
+                                            {isLookingForRoommate ? 'Đang bật' : 'Đang tắt'}
+                                        </span>
+                                        <div className={`w-8 h-4.5 rounded-full transition-colors relative flex items-center px-0.5 ${
+                                            isLookingForRoommate ? 'bg-emerald-600' : 'bg-zinc-300 dark:bg-zinc-700'
+                                        }`}>
+                                            <div className={`w-3.5 h-3.5 rounded-full bg-white shadow-xs transition-transform duration-200 ${
+                                                isLookingForRoommate ? 'translate-x-3.5' : 'translate-x-0'
+                                            }`} />
+                                        </div>
+                                    </button>
+                                )}
                             </div>
 
                             <p className="text-xs text-muted-foreground leading-relaxed">
-                                {user ? 'Cập nhật giờ giấc sinh hoạt và mức ngân sách để nhận gợi ý chuẩn xác nhất.' : 'Đăng nhập để kết nối và nhận lời mời ở ghép.'}
+                                {!user
+                                    ? 'Đăng nhập để nhận và gửi lời mời kết nối ở ghép.'
+                                    : isLookingForRoommate
+                                        ? 'Hồ sơ của bạn đang hiển thị cho các ứng viên cùng giới tính trên trang Tìm bạn ở ghép.'
+                                        : 'Bạn đang tắt chế độ tìm bạn ở ghép. Hồ sơ của bạn sẽ không xuất hiện trong danh sách gợi ý cho người khác.'}
                             </p>
 
-                            <button
-                                type="button"
-                                onClick={() => navigate(user ? '/profile' : '/login')}
-                                className="w-full py-1.5 px-3 rounded-md bg-muted hover:bg-muted/80 text-foreground text-xs font-medium border border-input transition-colors text-center"
-                            >
-                                {user ? 'Chỉnh sửa tiêu chí sống' : 'Đăng nhập ngay'}
-                            </button>
+                            {user ? (
+                                <div className="pt-0.5">
+                                    <button
+                                        type="button"
+                                        onClick={() => navigate('/profile')}
+                                        className="w-full py-1.5 px-3 rounded-md bg-muted hover:bg-muted/80 text-foreground text-xs font-medium border border-input transition-colors text-center cursor-pointer"
+                                    >
+                                        Chỉnh sửa tiêu chí & thói quen
+                                    </button>
+                                </div>
+                            ) : (
+                                <button
+                                    type="button"
+                                    onClick={() => navigate('/login')}
+                                    className="w-full py-1.5 px-3 rounded-md bg-primary text-white text-xs font-medium transition-colors text-center cursor-pointer"
+                                >
+                                    Đăng nhập ngay
+                                </button>
+                            )}
 
                             <div className="pt-2 border-t border-border/60 text-[11px] text-muted-foreground flex items-center gap-1.5">
                                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
@@ -913,6 +1067,117 @@ export function FindRoommatePage() {
 
                     </div>
                 </div>
+
+                {/* Activate Roommate Modal */}
+                {showActivateModal && (
+                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setShowActivateModal(false)}>
+                        <div
+                            className="bg-card rounded-xl border border-border w-full max-w-md overflow-hidden shadow-lg"
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            {/* Modal Header */}
+                            <div className="flex items-center justify-between px-4 py-3 border-b border-border">
+                                <div className="flex items-center gap-2">
+                                    <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
+                                        <UserPlus className="w-4 h-4" />
+                                    </div>
+                                    <div>
+                                        <h2 className="text-sm font-semibold text-foreground">Cài đặt tìm bạn ở ghép</h2>
+                                        <p className="text-[11px] text-muted-foreground">Thiết lập ngân sách và khu vực mong muốn</p>
+                                    </div>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowActivateModal(false)}
+                                    className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+                                >
+                                    <X className="w-4 h-4" />
+                                </button>
+                            </div>
+
+                            {/* Modal Body */}
+                            <div className="p-4 space-y-4 text-xs">
+                                <div className="p-3 bg-muted/50 border border-border rounded-lg text-muted-foreground leading-relaxed">
+                                    Khi bật, hồ sơ của bạn sẽ hiển thị trên trang Tìm bạn ở ghép kèm các thông tin thói quen để người có cùng lối sống dễ dàng kết nối.
+                                </div>
+
+                                {/* Budget Range */}
+                                <div className="space-y-1.5">
+                                    <label className="font-semibold text-foreground">Ngân sách chi trả dự kiến (VNĐ/tháng)</label>
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <div>
+                                            <span className="text-[11px] text-muted-foreground mb-1 block">Tối thiểu:</span>
+                                            <input
+                                                type="number"
+                                                step="100000"
+                                                value={activateBudgetMin}
+                                                onChange={(e) => setActivateBudgetMin(e.target.value === '' ? '' : Number(e.target.value))}
+                                                placeholder="1.500.000"
+                                                className="w-full px-2.5 py-1.5 rounded-md border border-input bg-background text-foreground text-xs focus:outline-none focus:ring-1 focus:ring-primary"
+                                            />
+                                        </div>
+                                        <div>
+                                            <span className="text-[11px] text-muted-foreground mb-1 block">Tối đa:</span>
+                                            <input
+                                                type="number"
+                                                step="100000"
+                                                value={activateBudgetMax}
+                                                onChange={(e) => setActivateBudgetMax(e.target.value === '' ? '' : Number(e.target.value))}
+                                                placeholder="3.500.000"
+                                                className="w-full px-2.5 py-1.5 rounded-md border border-input bg-background text-foreground text-xs focus:outline-none focus:ring-1 focus:ring-primary"
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Districts */}
+                                <div className="space-y-1.5">
+                                    <label className="font-semibold text-foreground">Khu vực muốn ở (Đà Nẵng)</label>
+                                    <div className="flex flex-wrap gap-1.5">
+                                        {['Hải Châu', 'Sơn Trà', 'Ngũ Hành Sơn', 'Thanh Khê', 'Cẩm Lệ', 'Liên Chiểu'].map((dist) => {
+                                            const selected = activateDistricts.includes(dist);
+                                            return (
+                                                <button
+                                                    type="button"
+                                                    key={dist}
+                                                    onClick={() => toggleDistrict(dist)}
+                                                    className={`px-2.5 py-1 rounded-md text-xs font-medium border transition-colors cursor-pointer ${
+                                                        selected
+                                                            ? 'bg-primary text-white border-primary'
+                                                            : 'bg-card text-foreground border-input hover:bg-muted'
+                                                    }`}
+                                                >
+                                                    {selected && <Check className="w-3 h-3 inline mr-1" />}
+                                                    {dist}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Modal Footer */}
+                            <div className="flex items-center justify-end gap-2 px-4 py-3 border-t border-border bg-muted/20">
+                                <button
+                                    type="button"
+                                    onClick={() => setShowActivateModal(false)}
+                                    className="px-3 py-1.5 rounded-md text-xs text-muted-foreground hover:bg-muted transition-colors cursor-pointer"
+                                >
+                                    Hủy
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={handleActivateRoommate}
+                                    disabled={togglingLooking}
+                                    className="px-3.5 py-1.5 rounded-md text-xs font-semibold bg-primary hover:bg-primary-hover text-white flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer"
+                                >
+                                    {togglingLooking && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                                    <span>Lưu & Bật tìm kiếm</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                )}
 
                 {/* Profile Detail Modal */}
                 <RoommateProfileModal

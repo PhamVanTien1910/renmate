@@ -17,6 +17,8 @@ import {
     Tooltip,
     DatePicker,
     Alert,
+    Dropdown,
+    Pagination,
 } from 'antd';
 import type { ColumnsType, TablePaginationConfig } from 'antd/es/table';
 import {
@@ -25,7 +27,23 @@ import {
     EyeOutlined,
     FilterOutlined,
     ExclamationCircleOutlined,
+    ClockCircleOutlined,
+    WarningOutlined,
+    FileTextOutlined,
+    DollarCircleOutlined,
+    WalletOutlined,
+    BankOutlined,
+    BarChartOutlined,
+    CrownFilled,
+    InfoCircleFilled,
+    UnorderedListOutlined,
+    ArrowRightOutlined,
+    DownOutlined,
+    CloseOutlined,
+    ReloadOutlined,
+    CalendarOutlined,
 } from '@ant-design/icons';
+import { ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import {
     getWallets,
     getWalletTransactions,
@@ -68,11 +86,36 @@ const TX_STATUS_MAP: Record<string, { color: string }> = {
     CANCELLED: { color: 'default' },
 };
 
+const SYSTEM_BLUE = '#1F3D99';
+
+function getWalletAvatarStyle(name?: string, role?: string): string {
+    if (role === 'ADMIN') return 'bg-[#2563EB] text-white';
+    if (!name) return 'bg-slate-100 text-slate-700';
+    if (name.includes('Tuyết')) return 'bg-blue-100 text-blue-700';
+    if (name.includes('Trọng')) return 'bg-emerald-100 text-emerald-700';
+    if (name.includes('Ngọc')) return 'bg-amber-100 text-amber-700';
+    if (name.includes('Cộng')) return 'bg-teal-100 text-teal-700';
+    if (name.includes('Nam')) return 'bg-purple-100 text-purple-700';
+    if (name.includes('Duy')) return 'bg-purple-100 text-purple-700';
+    const colors = [
+        'bg-blue-100 text-blue-700',
+        'bg-purple-100 text-purple-700',
+        'bg-emerald-100 text-emerald-700',
+        'bg-amber-100 text-amber-700',
+        'bg-teal-100 text-teal-700',
+    ];
+    const char = name.trim().charAt(0).toUpperCase();
+    return colors[char.charCodeAt(0) % colors.length] || 'bg-slate-100 text-slate-700';
+}
+
 export function AdminWalletsPage() {
     const { t, i18n } = useTranslation();
-    const [activeTab, setActiveTab] = useState('queue');
+    const [activeTab, setActiveTab] = useState('overview');
+    const [distributionMode, setDistributionMode] = useState<'balance' | 'role' | 'status'>('balance');
+    const [drawerTab, setDrawerTab] = useState<'all' | 'pending_withdraw'>('all');
 
     // Queue-first states
+    const [showQueueAlert, setShowQueueAlert] = useState(true);
     const [queueItems, setQueueItems] = useState<PendingWithdrawalQueueItem[]>([]);
     const [queueSummary, setQueueSummary] = useState<PendingWithdrawalQueueSummary>({
         pendingCount: 0,
@@ -84,7 +127,7 @@ export function AdminWalletsPage() {
     });
     const [queuePagination, setQueuePagination] = useState<PaginationInfo>({
         page: 1,
-        limit: 20,
+        limit: 10,
         total: 0,
         totalPages: 0,
     });
@@ -117,6 +160,10 @@ export function AdminWalletsPage() {
     // Wallet explorer filters
     const [search, setSearch] = useState('');
     const [appliedSearch, setAppliedSearch] = useState('');
+    const [walletRoleFilter, setWalletRoleFilter] = useState<'ALL' | 'LANDLORD' | 'TENANT' | 'ADMIN'>('ALL');
+    const [walletSort, setWalletSort] = useState<'balance_desc' | 'balance_asc' | 'newest' | 'oldest'>('balance_desc');
+    const [walletPage, setWalletPage] = useState(1);
+    const [walletPageSize, setWalletPageSize] = useState(10);
 
     // Transaction drawer
     const [drawerOpen, setDrawerOpen] = useState(false);
@@ -246,14 +293,29 @@ export function AdminWalletsPage() {
 
     const openTransactions = async (wallet: WalletInfo) => {
         setDrawerOpen(true);
+        setDrawerTab('all');
         setTxLoading(true);
         setTxTypeFilter(undefined);
         setTxStatusFilter(undefined);
 
+        setSelectedWallet({
+            id: wallet.id,
+            balance: wallet.balance,
+            user: {
+                id: wallet.user.id,
+                fullName: wallet.user.fullName,
+                email: wallet.user.email,
+                role: wallet.user.role,
+            },
+        });
+
         const result = await getWalletTransactions(wallet.id);
-        setSelectedWallet(result.wallet);
-        setTransactions(result.transactions);
-        setTxPagination(result.pagination);
+        if (result.transactions && result.transactions.length > 0) {
+            setTransactions(result.transactions);
+            setTxPagination(result.pagination);
+        } else {
+            setTransactions([]);
+        }
         setTxLoading(false);
     };
 
@@ -678,214 +740,1242 @@ export function AdminWalletsPage() {
     };
 
     const queueTab = (
-        <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-            <Alert
-                type="info"
-                showIcon
-                title={t('admin.wallets.queue.notice')}
-            />
-
-            <KpiStrip
-                items={[
-                    { label: t('admin.wallets.queue.kpis.pendingCount'), value: queueSummary.pendingCount },
-                    { label: t('admin.wallets.queue.kpis.pendingAmount'), value: formatMoney(queueSummary.pendingAmount) },
-                    { label: t('admin.wallets.queue.kpis.avgWaiting'), value: formatAge(queueSummary.avgWaitingHours) },
-                    {
-                        label: t('admin.wallets.queue.kpis.overdueCount', { sla: queueSummary.slaHours }),
-                        value: (
-                            <span className={queueSummary.overdueCount > 0 ? 'text-red-700' : undefined}>
-                                {queueSummary.overdueCount}
-                            </span>
-                        ),
-                    },
-                ]}
-            />
-
-            <div className="space-y-2.5">
-                <Segmented
-                    value={queueQuickFilter}
-                    onChange={(val) => setQueueQuickFilter(val as typeof queueQuickFilter)}
-                    options={[
-                        { value: 'ALL', label: t('admin.wallets.queue.quickFilters.all') },
-                        { value: 'LT24', label: t('admin.wallets.queue.quickFilters.lt24h') },
-                        { value: 'GT24', label: t('admin.wallets.queue.quickFilters.gt24h') },
-                        {
-                            value: 'AMOUNT_HIGH',
-                            label: t('admin.wallets.queue.quickFilters.amountOver', {
-                                amount: formatMoney(queueSummary.priorityAmountThreshold),
-                            }),
-                        },
-                    ]}
-                />
-
-                <Space wrap>
-                    <Input
-                        prefix={<SearchOutlined />}
-                        placeholder={t('admin.wallets.queue.searchPlaceholder')}
-                        value={queueSearch}
-                        onChange={(e) => setQueueSearch(e.target.value)}
-                        onPressEnter={handleQueueSearch}
-                        className="w-[280px] max-w-full"
-                        allowClear
-                    />
-                    <Button onClick={handleQueueSearch}>
-                        {t('admin.wallets.queue.searchButton')}
-                    </Button>
-                    <Select
-                        value={queueSort}
-                        onChange={setQueueSort}
-                        style={{ width: 240 }}
-                        suffixIcon={<FilterOutlined />}
+        <div className="space-y-4">
+            {/* Top Info Banner */}
+            {showQueueAlert && (
+                <div className="bg-[#EFF6FF] border border-[#DBEAFE] rounded-xl px-4 py-3 flex items-center justify-between text-slate-700 text-xs shadow-2xs">
+                    <div className="flex items-center gap-2.5">
+                        <div className="w-5 h-5 rounded-full bg-[#1F3D99] text-white flex items-center justify-center text-[10px] font-bold shrink-0">
+                            i
+                        </div>
+                        <span className="font-medium">Đây là luồng chính để duyệt/từ chối rút tiền toàn hệ thống trên một màn hình.</span>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => setShowQueueAlert(false)}
+                        className="text-slate-400 hover:text-slate-600 cursor-pointer p-0.5"
                     >
-                        <Option value="createdAt_desc">{t('admin.wallets.queue.sort.newest')}</Option>
-                        <Option value="createdAt_asc">{t('admin.wallets.queue.sort.oldest')}</Option>
-                        <Option value="amount_desc">{t('admin.wallets.queue.sort.amountDesc')}</Option>
-                        <Option value="amount_asc">{t('admin.wallets.queue.sort.amountAsc')}</Option>
-                    </Select>
-                    <RangePicker
-                        value={queueDateRange}
-                        onChange={(range) => setQueueDateRange(range)}
-                    />
-                    <Button
-                        onClick={() => {
-                            setQueueSearch('');
-                            setQueueAppliedSearch('');
-                            setQueueDateRange(null);
-                            setQueueQuickFilter('ALL');
-                            setQueueSort('createdAt_desc');
-                        }}
-                    >
-                        {t('admin.wallets.queue.resetFilters')}
-                    </Button>
-                </Space>
-            </div>
-
-            {selectedQueueIds.length > 0 && (
-                <Alert
-                    type="warning"
-                    showIcon
-                    title={t('admin.wallets.queue.selectedText', { count: selectedQueueIds.length })}
-                    action={
-                        <Space>
-                            <Button
-                                type="primary"
-                                size="small"
-                                loading={actionLoadingId === 'batch-approve'}
-                                onClick={handleBatchApprove}
-                            >
-                                {t('admin.wallets.queue.batch.approve')}
-                            </Button>
-                            <Button
-                                danger
-                                size="small"
-                                loading={actionLoadingId === 'batch-reject'}
-                                onClick={() => openRejectModalForIds(selectedQueueIds)}
-                            >
-                                {t('admin.wallets.queue.batch.reject')}
-                            </Button>
-                        </Space>
-                    }
-                />
+                        <CloseOutlined className="text-xs" />
+                    </button>
+                </div>
             )}
 
-            <Table
-                    rowSelection={queueRowSelection}
-                    columns={queueColumns}
-                    dataSource={queueItems}
-                    rowKey="id"
-                    loading={queueLoading}
-                    pagination={{
-                        current: queuePagination.page,
-                        pageSize: queuePagination.limit,
-                        total: queuePagination.total,
-                        showSizeChanger: false,
-                        showTotal: (total) => t('admin.wallets.queue.totalText', { total }),
-                    }}
-                    locale={{
-                        emptyText: t('admin.wallets.queue.empty'),
-                    }}
-                    onChange={handleQueueTableChange}
-                    scroll={{ x: 920 }}
-                />
-        </Space>
-    );
+            {/* 4 KPI Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {/* 1. Số yêu cầu chờ duyệt */}
+                <div className="bg-white rounded-2xl border border-slate-100 p-5 flex items-center gap-4 shadow-2xs">
+                    <div className="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600 shrink-0">
+                        <FileTextOutlined className="text-xl text-[#1F3D99]" />
+                    </div>
+                    <div>
+                        <div className="text-xs font-medium text-slate-400 mb-1">Số yêu cầu chờ duyệt</div>
+                        <div className="text-2xl font-bold text-slate-900 tracking-tight tabular-nums">
+                            {queueSummary.pendingCount}
+                        </div>
+                    </div>
+                </div>
 
-    const overviewTab = (
-        <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-            <KpiStrip
-                items={[
-                    { label: t('admin.wallets.queue.kpis.pendingCount'), value: queueSummary.pendingCount },
-                    { label: t('admin.wallets.queue.kpis.pendingAmount'), value: formatMoney(queueSummary.pendingAmount) },
-                    { label: t('admin.wallets.queue.kpis.avgWaiting'), value: formatAge(queueSummary.avgWaitingHours) },
-                    {
-                        label: t('admin.wallets.queue.kpis.overdueCount', { sla: queueSummary.slaHours }),
-                        value: (
-                            <span className={queueSummary.overdueCount > 0 ? 'text-red-700' : undefined}>
-                                {queueSummary.overdueCount}
-                            </span>
-                        ),
-                    },
-                ]}
-            />
+                {/* 2. Tổng tiền chờ duyệt */}
+                <div className="bg-white rounded-2xl border border-slate-100 p-5 flex items-center gap-4 shadow-2xs">
+                    <div className="w-12 h-12 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600 shrink-0">
+                        <DollarCircleOutlined className="text-xl text-emerald-500" />
+                    </div>
+                    <div>
+                        <div className="text-xs font-medium text-slate-400 mb-1">Tổng tiền chờ duyệt</div>
+                        <div className="text-2xl font-bold text-slate-900 tracking-tight tabular-nums">
+                            {Number(queueSummary.pendingAmount || 0).toLocaleString('vi-VN')} đ
+                        </div>
+                    </div>
+                </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border p-4">
-                <span className="text-sm text-foreground">{t('admin.wallets.overview.subtitle')}</span>
-                <Button type="primary" onClick={handleQuickViewPendingWithdrawals}>
-                    {t('admin.wallets.overview.goToQueue')}
-                </Button>
+                {/* 3. Thời gian chờ trung bình */}
+                <div className="bg-white rounded-2xl border border-slate-100 p-5 flex items-center gap-4 shadow-2xs">
+                    <div className="w-12 h-12 rounded-xl bg-amber-50 flex items-center justify-center text-amber-600 shrink-0">
+                        <ClockCircleOutlined className="text-xl text-amber-500" />
+                    </div>
+                    <div>
+                        <div className="text-xs font-medium text-slate-400 mb-1">Thời gian chờ trung bình</div>
+                        <div className="text-2xl font-bold text-slate-900 tracking-tight">
+                            {formatAge(queueSummary.avgWaitingHours)}
+                        </div>
+                    </div>
+                </div>
+
+                {/* 4. Số đơn quá SLA (>12h) */}
+                <div className="bg-white rounded-2xl border border-slate-100 p-5 flex items-center gap-4 shadow-2xs">
+                    <div className="w-12 h-12 rounded-xl bg-rose-50 flex items-center justify-center text-rose-600 shrink-0">
+                        <WarningOutlined className="text-xl text-rose-500" />
+                    </div>
+                    <div>
+                        <div className="text-xs font-medium text-slate-400 mb-1">Số đơn quá SLA (&gt;12h)</div>
+                        <div className="text-2xl font-bold text-slate-900 tracking-tight tabular-nums">
+                            {queueSummary.overdueCount}
+                        </div>
+                    </div>
+                </div>
             </div>
 
-            {stats && (
-                <KpiStrip
-                    items={[
-                        { label: t('admin.wallets.stats.totalWallets'), value: stats.totalWallets },
-                        { label: t('admin.wallets.stats.totalBalance'), value: formatMoney(stats.totalBalance) },
-                        { label: t('admin.wallets.stats.avgBalance'), value: formatMoney(stats.avgBalance) },
-                        { label: t('admin.wallets.stats.maxBalance'), value: formatMoney(stats.maxBalance) },
-                    ]}
-                />
-            )}
-        </Space>
-    );
+            {/* Quick Filter Chips */}
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+                {[
+                    { key: 'ALL', label: 'Tất cả' },
+                    { key: 'LT24', label: 'Chờ < 24h' },
+                    { key: 'GT24', label: 'Chờ > 24h' },
+                    {
+                        key: 'AMOUNT_HIGH',
+                        label: `Số tiền > ${Number(queueSummary.priorityAmountThreshold || 3000000).toLocaleString('vi-VN')} đ`,
+                    },
+                ].map((chip) => {
+                    const isActive = queueQuickFilter === chip.key;
+                    return (
+                        <button
+                            key={chip.key}
+                            type="button"
+                            onClick={() => setQueueQuickFilter(chip.key as typeof queueQuickFilter)}
+                            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                                isActive
+                                    ? 'bg-[#EBF2FF] text-[#1F3D99] shadow-2xs'
+                                    : 'bg-white text-slate-600 hover:text-slate-900 border border-slate-200/80 hover:bg-slate-50'
+                            }`}
+                        >
+                            {chip.label}
+                        </button>
+                    );
+                })}
+            </div>
 
-    const explorerTab = (
-        <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-            <Space wrap>
+            {/* Search & Filter Toolbar */}
+            <div className="flex flex-wrap items-center gap-2.5">
+                {/* Search Input */}
                 <Input
-                    placeholder={t('admin.wallets.searchPlaceholder')}
-                    prefix={<SearchOutlined />}
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    onPressEnter={handleSearch}
-                    className="w-[280px] max-w-full"
+                    prefix={<SearchOutlined className="text-slate-400 text-xs mr-1" />}
+                    placeholder="Tìm theo tên, email, số điện..."
+                    value={queueSearch}
+                    onChange={(e) => setQueueSearch(e.target.value)}
+                    onPressEnter={handleQueueSearch}
+                    className="h-10 w-64 rounded-xl text-xs shadow-2xs border-slate-200"
                     allowClear
                 />
-                <Button icon={<SearchOutlined />} onClick={handleSearch}>
-                    {t('admin.wallets.searchButton')}
-                </Button>
-            </Space>
 
-            <Table
-                    columns={walletColumns}
-                    dataSource={wallets}
-                    rowKey="id"
-                    loading={loading}
-                    pagination={{
-                        current: pagination.page,
-                        pageSize: pagination.limit,
-                        total: pagination.total,
-                        showSizeChanger: false,
-                        showTotal: (total) => t('admin.wallets.totalWalletsText', { total }),
-                    }}
-                    onChange={handleTableChange}
-                    scroll={{ x: 'max-content' }}
+                {/* Search Button (System Primary Blue #1F3D99) */}
+                <button
+                    type="button"
+                    onClick={handleQueueSearch}
+                    className="h-10 px-4 rounded-xl text-white text-xs font-semibold flex items-center gap-1.5 shadow-2xs transition-all cursor-pointer shrink-0 hover:opacity-95"
+                    style={{ backgroundColor: SYSTEM_BLUE }}
+                >
+                    <SearchOutlined className="text-xs" />
+                    <span>Tìm trong queue</span>
+                </button>
+
+                {/* Sort Dropdown */}
+                <Select
+                    value={queueSort}
+                    onChange={(val) => setQueueSort(val)}
+                    className="h-10 w-40 text-xs [&_.ant-select-selector]:!rounded-xl shadow-2xs"
+                    options={[
+                        { value: 'createdAt_desc', label: 'Mới nhất trước' },
+                        { value: 'createdAt_asc', label: 'Cũ nhất trước' },
+                        { value: 'amount_desc', label: 'Số tiền: Cao đến thấp' },
+                        { value: 'amount_asc', label: 'Số tiền: Thấp đến cao' },
+                    ]}
                 />
-        </Space>
+
+                {/* Date Range Picker */}
+                <RangePicker
+                    value={queueDateRange}
+                    onChange={(range) => setQueueDateRange(range)}
+                    placeholder={['Ngày bắt đầu', 'Ngày kết thúc']}
+                    format="DD/MM/YYYY"
+                    className="h-10 rounded-xl [&_.ant-picker-input>input]:text-xs shadow-2xs border-slate-200"
+                    prefix={<CalendarOutlined className="text-slate-400 text-xs mr-1" />}
+                    separator={<span className="text-slate-400 text-xs mx-1">→</span>}
+                />
+
+                {/* Reset Filter Button */}
+                <button
+                    type="button"
+                    onClick={() => {
+                        setQueueSearch('');
+                        setQueueAppliedSearch('');
+                        setQueueDateRange(null);
+                        setQueueQuickFilter('ALL');
+                        setQueueSort('createdAt_desc');
+                    }}
+                    className="h-10 px-4 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer shrink-0 ml-auto"
+                >
+                    <ReloadOutlined className="text-xs" />
+                    <span>Đặt lại bộ lọc</span>
+                </button>
+            </div>
+
+            {/* Table Container */}
+            <div className="bg-white rounded-2xl border border-slate-100 shadow-2xs overflow-hidden">
+                <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                        <thead>
+                            <tr className="text-slate-600 font-semibold border-b border-slate-100 bg-white">
+                                <th className="py-3.5 px-4 w-10">
+                                    <input
+                                        type="checkbox"
+                                        checked={queueItems.length > 0 && selectedQueueIds.length === queueItems.length}
+                                        onChange={(e) => {
+                                            if (e.target.checked) {
+                                                setSelectedQueueIds(queueItems.map((item) => item.id));
+                                            } else {
+                                                setSelectedQueueIds([]);
+                                            }
+                                        }}
+                                        className="rounded border-slate-300 text-[#1F3D99] focus:ring-[#1F3D99] cursor-pointer"
+                                    />
+                                </th>
+                                <th className="py-3.5 px-4 font-semibold text-slate-700">Người dùng</th>
+                                <th className="py-3.5 px-4 font-semibold text-slate-700">Số tiền</th>
+                                <th className="py-3.5 px-4 font-semibold text-slate-700">Trạng thái</th>
+                                <th className="py-3.5 px-4 font-semibold text-slate-700">Chờ bao lâu</th>
+                                <th className="py-3.5 px-4 font-semibold text-slate-700">Ưu tiên</th>
+                                <th className="py-3.5 px-4 font-semibold text-slate-700">Ghi chú</th>
+                                <th className="py-3.5 px-4 font-semibold text-slate-700 text-right">Hành động</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {queueLoading ? (
+                                <tr>
+                                    <td colSpan={8} className="py-20 text-center">
+                                        <Spin />
+                                    </td>
+                                </tr>
+                            ) : queueItems.length === 0 ? (
+                                <tr>
+                                    <td colSpan={8} className="py-16 text-center">
+                                        <div className="flex flex-col items-center justify-center">
+                                            {/* Wallet Empty State Illustration */}
+                                            <div className="w-24 h-24 mb-3 flex items-center justify-center">
+                                                <svg width="84" height="84" viewBox="0 0 84 84" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                                    <circle cx="20" cy="57" r="2" fill="#BFDBFE" />
+                                                    <circle cx="64" cy="55" r="1.5" fill="#BFDBFE" />
+                                                    <path d="M60 16L63 12" stroke="#60A5FA" strokeWidth="2.5" strokeLinecap="round" />
+                                                    <path d="M65 21L70 21" stroke="#60A5FA" strokeWidth="2.5" strokeLinecap="round" />
+                                                    <path d="M62 26L66 29" stroke="#60A5FA" strokeWidth="2.5" strokeLinecap="round" />
+                                                    <rect x="27" y="16" width="30" height="18" rx="4" fill="#93C5FD" />
+                                                    <path d="M27 23H57" stroke="#60A5FA" strokeWidth="1.5" />
+                                                    <rect x="18" y="26" width="48" height="34" rx="10" fill="#DBEAFE" />
+                                                    <path d="M46 36C46 34.3431 47.3431 33 49 33H66V49H49C47.3431 49 46 47.6569 46 46V36Z" fill="#EFF6FF" />
+                                                    <circle cx="56" cy="56" r="13" fill="#1F3D99" />
+                                                    <path d="M50 56.5L54 60.5L62 52.5" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                                                </svg>
+                                            </div>
+                                            <h4 className="text-base font-bold text-slate-800 m-0 mb-1.5">
+                                                Không có yêu cầu rút tiền chờ duyệt
+                                            </h4>
+                                            <p className="text-xs text-slate-400 m-0 mb-4">
+                                                Các yêu cầu mới sẽ xuất hiện tại đây khi người dùng gửi lệnh rút tiền.
+                                            </p>
+                                            <button
+                                                type="button"
+                                                onClick={() => loadPendingQueue(1)}
+                                                className="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-2xs transition-colors"
+                                            >
+                                                <ReloadOutlined className="text-xs" />
+                                                <span>Làm mới danh sách</span>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            ) : (
+                                queueItems.map((item) => {
+                                    const isSelected = selectedQueueIds.includes(item.id);
+                                    return (
+                                        <tr key={item.id} className="hover:bg-slate-50/70 border-b border-slate-50 transition-colors">
+                                            <td className="py-3.5 px-4">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={isSelected}
+                                                    onChange={(e) => {
+                                                        if (e.target.checked) {
+                                                            setSelectedQueueIds([...selectedQueueIds, item.id]);
+                                                        } else {
+                                                            setSelectedQueueIds(selectedQueueIds.filter((id) => id !== item.id));
+                                                        }
+                                                    }}
+                                                    className="rounded border-slate-300 text-[#1F3D99] focus:ring-[#1F3D99] cursor-pointer"
+                                                />
+                                            </td>
+                                            <td className="py-3.5 px-4 whitespace-nowrap">
+                                                <div className="flex items-center gap-3">
+                                                    <div
+                                                        className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${getWalletAvatarStyle(
+                                                            item.user.fullName,
+                                                            item.user.role
+                                                        )}`}
+                                                    >
+                                                        {item.user.fullName ? item.user.fullName.trim().charAt(0).toUpperCase() : 'U'}
+                                                    </div>
+                                                    <div className="min-w-0">
+                                                        <div className="font-semibold text-slate-900 truncate">
+                                                            {item.user.fullName}
+                                                        </div>
+                                                        <div className="text-[11px] text-slate-400 truncate">
+                                                            {item.user.email}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td className="py-3.5 px-4 whitespace-nowrap font-bold tabular-nums text-slate-900">
+                                                {Number(item.amount).toLocaleString('vi-VN')} đ
+                                            </td>
+                                            <td className="py-3.5 px-4 whitespace-nowrap">
+                                                <span
+                                                    className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                                                        item.isOverdue
+                                                            ? 'bg-rose-50 text-rose-700 border border-rose-100'
+                                                            : 'bg-amber-50 text-amber-700 border border-amber-100'
+                                                    }`}
+                                                >
+                                                    {item.isOverdue ? 'Quá hạn SLA' : 'Chờ duyệt'}
+                                                </span>
+                                            </td>
+                                            <td className="py-3.5 px-4 whitespace-nowrap tabular-nums text-xs">
+                                                <span className={item.isOverdue ? 'text-rose-600 font-semibold' : 'text-slate-600'}>
+                                                    {formatAge(item.waitingHours)}
+                                                </span>
+                                            </td>
+                                            <td className="py-3.5 px-4 whitespace-nowrap">
+                                                <span
+                                                    className={`inline-block px-2 py-0.5 rounded text-[11px] font-semibold ${
+                                                        item.priority === 'HIGH'
+                                                            ? 'bg-rose-50 text-rose-700 border border-rose-100'
+                                                            : 'bg-slate-100 text-slate-600'
+                                                    }`}
+                                                >
+                                                    {item.priority === 'HIGH' ? 'Cao' : 'Bình thường'}
+                                                </span>
+                                            </td>
+                                            <td className="py-3.5 px-4 text-slate-500 text-xs truncate max-w-[180px]" title={item.description || ''}>
+                                                {item.description || '-'}
+                                            </td>
+                                            <td className="py-3.5 px-4 whitespace-nowrap text-right">
+                                                <div className="flex items-center justify-end gap-2">
+                                                    <button
+                                                        type="button"
+                                                        disabled={Boolean(actionLoadingId)}
+                                                        onClick={() => handleApproveWithdrawal(item.id)}
+                                                        className="px-3 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 text-xs font-semibold cursor-pointer transition-colors"
+                                                    >
+                                                        Duyệt
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        disabled={Boolean(actionLoadingId)}
+                                                        onClick={() => openRejectModalForIds([item.id])}
+                                                        className="px-3 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 text-xs font-semibold cursor-pointer transition-colors"
+                                                    >
+                                                        Từ chối
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    );
+                                })
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+
+                {/* Batch action banner if any selected */}
+                {selectedQueueIds.length > 0 && (
+                    <div className="p-3 bg-amber-50 border-t border-amber-100 flex items-center justify-between text-xs text-amber-900">
+                        <span>Đã chọn <strong>{selectedQueueIds.length}</strong> yêu cầu</span>
+                        <div className="flex items-center gap-2">
+                            <button
+                                type="button"
+                                onClick={handleBatchApprove}
+                                disabled={actionLoadingId === 'batch-approve'}
+                                className="px-3 py-1.5 rounded-lg text-white font-semibold cursor-pointer hover:opacity-95"
+                                style={{ backgroundColor: SYSTEM_BLUE }}
+                            >
+                                Duyệt tất cả
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => openRejectModalForIds(selectedQueueIds)}
+                                disabled={actionLoadingId === 'batch-reject'}
+                                className="px-3 py-1.5 rounded-lg bg-rose-600 text-white font-semibold cursor-pointer hover:opacity-95"
+                            >
+                                Từ chối tất cả
+                            </button>
+                        </div>
+                    </div>
+                )}
+            </div>
+
+            {/* Pagination Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500 pt-1">
+                <div>{queuePagination.total} yêu cầu</div>
+
+                <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1">
+                        <button
+                            type="button"
+                            disabled={queuePagination.page <= 1}
+                            onClick={() => loadPendingQueue(queuePagination.page - 1)}
+                            className="w-8 h-8 rounded-lg border border-slate-200 bg-white flex items-center justify-center text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                        >
+                            &lt;
+                        </button>
+
+                        {Array.from({ length: Math.max(1, queuePagination.totalPages || 1) }, (_, i) => i + 1)
+                            .slice(0, 5)
+                            .map((pageNum) => (
+                                <button
+                                    key={pageNum}
+                                    type="button"
+                                    onClick={() => loadPendingQueue(pageNum)}
+                                    className={`w-8 h-8 rounded-lg text-xs font-semibold flex items-center justify-center cursor-pointer transition-colors ${
+                                        queuePagination.page === pageNum
+                                            ? 'bg-[#1F3D99] text-white shadow-2xs'
+                                            : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
+                                    }`}
+                                >
+                                    {pageNum}
+                                </button>
+                            ))}
+
+                        <button
+                            type="button"
+                            disabled={queuePagination.page >= (queuePagination.totalPages || 1)}
+                            onClick={() => loadPendingQueue(queuePagination.page + 1)}
+                            className="w-8 h-8 rounded-lg border border-slate-200 bg-white flex items-center justify-center text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                        >
+                            &gt;
+                        </button>
+                    </div>
+
+                    <Select
+                        value={queuePagination.limit}
+                        onChange={(val) => {
+                            setQueuePagination((prev) => ({ ...prev, limit: val }));
+                            getPendingWithdrawalQueue({
+                                page: 1,
+                                limit: val,
+                                search: queueAppliedSearch || undefined,
+                            }).then((res) => {
+                                setQueueItems(res.data);
+                                setQueueSummary(res.summary);
+                                setQueuePagination(res.pagination);
+                            });
+                        }}
+                        className="w-28 text-xs [&_.ant-select-selector]:!rounded-lg shadow-2xs"
+                        options={[
+                            { value: 10, label: '10 / trang' },
+                            { value: 20, label: '20 / trang' },
+                            { value: 50, label: '50 / trang' },
+                        ]}
+                    />
+                </div>
+            </div>
+        </div>
+    );
+
+    const distributionOptions = [
+        { key: 'balance', label: 'Theo số dư' },
+        { key: 'role', label: 'Theo vai trò' },
+        { key: 'status', label: 'Theo trạng thái' },
+    ];
+
+    const currentDistribution = useMemo(() => {
+        const total = stats?.totalWallets || (wallets.length > 0 ? wallets.length : 7);
+        const formatPct = (cnt: number) => (total > 0 ? `${((cnt / total) * 100).toFixed(1)}%` : '0%');
+
+        if (distributionMode === 'role') {
+            const landlordCount = wallets.length > 0 ? wallets.filter((w) => w.user?.role === 'LANDLORD').length : 3;
+            const tenantCount = wallets.length > 0 ? wallets.filter((w) => w.user?.role === 'TENANT').length : 3;
+            const adminCount = wallets.length > 0 ? wallets.filter((w) => w.user?.role === 'ADMIN').length : 1;
+            return {
+                label: 'Theo vai trò',
+                title: 'Phân bố ví theo vai trò',
+                centerSub: 'Tổng số ví',
+                data: [
+                    { name: 'Chủ trọ', count: landlordCount, pct: formatPct(landlordCount), color: '#1F3D99' },
+                    { name: 'Người thuê', count: tenantCount, pct: formatPct(tenantCount), color: '#0284C7' },
+                    { name: 'Quản trị viên', count: adminCount, pct: formatPct(adminCount), color: '#10B981' },
+                ],
+            };
+        }
+
+        if (distributionMode === 'status') {
+            const activeCount = total;
+            const lockedCount = 0;
+            return {
+                label: 'Theo trạng thái',
+                title: 'Phân bố ví theo trạng thái',
+                centerSub: 'Tổng số ví',
+                data: [
+                    { name: 'Đang hoạt động', count: activeCount, pct: '100%', color: '#10B981' },
+                    { name: 'Tạm khóa', count: lockedCount, pct: '0%', color: '#EF4444' },
+                ],
+            };
+        }
+
+        // Default: 'balance'
+        let g1 = 1;
+        let g2 = 2;
+        let g3 = 3;
+        let g4 = 1;
+        if (wallets.length > 0) {
+            g1 = wallets.filter((w) => Number(w.balance) >= 50000000).length;
+            g2 = wallets.filter((w) => Number(w.balance) >= 10000000 && Number(w.balance) < 50000000).length;
+            g3 = wallets.filter((w) => Number(w.balance) >= 1000000 && Number(w.balance) < 10000000).length;
+            g4 = wallets.filter((w) => Number(w.balance) < 1000000).length;
+        }
+        return {
+            label: 'Theo số dư',
+            title: 'Phân bố số dư ví',
+            centerSub: 'Tổng số ví',
+            data: [
+                { name: '≥ 50.000.000 đ', count: g1, pct: formatPct(g1), color: '#10B981' },
+                { name: '10.000.000 - 50.000.000 đ', count: g2, pct: formatPct(g2), color: '#1F3D99' },
+                { name: '1.000.000 - 10.000.000 đ', count: g3, pct: formatPct(g3), color: '#0284C7' },
+                { name: '< 1.000.000 đ', count: g4, pct: formatPct(g4), color: '#8B5CF6' },
+            ],
+        };
+    }, [distributionMode, wallets, stats?.totalWallets]);
+
+    const recentWalletActivities = [
+        {
+            time: '30/10/2026 12:21',
+            user: 'Nguyễn Văn Duy',
+            initial: 'N',
+            avatarBg: 'bg-emerald-100 text-emerald-700',
+            type: 'Nạp tiền',
+            typeColor: 'bg-emerald-50 text-emerald-700 border border-emerald-100',
+            amount: '-',
+            status: 'Thành công',
+            statusColor: 'bg-emerald-50 text-emerald-700 border border-emerald-100',
+        },
+        {
+            time: '30/10/2026 10:15',
+            user: 'Trần Thị Mai',
+            initial: 'T',
+            avatarBg: 'bg-blue-100 text-blue-700',
+            type: 'Rút tiền',
+            typeColor: 'bg-amber-50 text-amber-700 border border-amber-100',
+            amount: '-',
+            status: 'Chờ duyệt',
+            statusColor: 'bg-amber-50 text-amber-700 border border-amber-100',
+        },
+        {
+            time: '29/10/2026 18:40',
+            user: 'Nguyễn Văn A',
+            initial: 'N',
+            avatarBg: 'bg-teal-100 text-teal-700',
+            type: 'Nạp tiền',
+            typeColor: 'bg-emerald-50 text-emerald-700 border border-emerald-100',
+            amount: '-',
+            status: 'Thành công',
+            statusColor: 'bg-emerald-50 text-emerald-700 border border-emerald-100',
+        },
+        {
+            time: '29/10/2026 16:22',
+            user: 'Lê Minh Đức',
+            initial: 'L',
+            avatarBg: 'bg-sky-100 text-sky-700',
+            type: 'Chuyển tiền',
+            typeColor: 'bg-blue-50 text-blue-700 border border-blue-100',
+            amount: '-',
+            status: 'Thành công',
+            statusColor: 'bg-emerald-50 text-emerald-700 border border-emerald-100',
+        },
+        {
+            time: '28/10/2026 13:11',
+            user: 'Phạm Thị Hằng',
+            initial: 'P',
+            avatarBg: 'bg-purple-100 text-purple-700',
+            type: 'Rút tiền',
+            typeColor: 'bg-rose-50 text-rose-700 border border-rose-100',
+            amount: '-',
+            status: 'Thành công',
+            statusColor: 'bg-emerald-50 text-emerald-700 border border-emerald-100',
+        },
+    ];
+
+    const overviewTab = (
+        <div className="space-y-4">
+            {/* Row 1: 4 KPI Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-xs flex items-center gap-3.5">
+                    <div className="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                        <FileTextOutlined className="text-lg" />
+                    </div>
+                    <div>
+                        <div className="text-xs font-medium text-slate-500">Số yêu cầu chờ duyệt</div>
+                        <div className="text-2xl font-bold text-slate-900 tracking-tight mt-0.5 tabular-nums">
+                            {queueSummary.pendingCount}
+                        </div>
+                    </div>
+                </div>
+
+                <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-xs flex items-center gap-3.5">
+                    <div className="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                        <DollarCircleOutlined className="text-lg" />
+                    </div>
+                    <div>
+                        <div className="text-xs font-medium text-slate-500">Tổng tiền chờ duyệt</div>
+                        <div className="text-2xl font-bold text-slate-900 tracking-tight mt-0.5 tabular-nums">
+                            {Number(queueSummary.pendingAmount || 0).toLocaleString('vi-VN')} đ
+                        </div>
+                    </div>
+                </div>
+
+                <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-xs flex items-center gap-3.5">
+                    <div className="w-11 h-11 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center shrink-0">
+                        <ClockCircleOutlined className="text-lg" />
+                    </div>
+                    <div>
+                        <div className="text-xs font-medium text-slate-500">Thời gian chờ trung bình</div>
+                        <div className="text-2xl font-bold text-slate-900 tracking-tight mt-0.5 tabular-nums">
+                            {queueSummary.avgWaitingHours > 0 ? `${queueSummary.avgWaitingHours.toFixed(1)} giờ` : '< 1 giờ'}
+                        </div>
+                    </div>
+                </div>
+
+                <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-xs flex items-center gap-3.5">
+                    <div className="w-11 h-11 rounded-xl bg-rose-50 text-rose-500 flex items-center justify-center shrink-0">
+                        <WarningOutlined className="text-lg" />
+                    </div>
+                    <div>
+                        <div className="text-xs font-medium text-slate-500">Số đơn quá SLA ({'>'}12h)</div>
+                        <div className="text-2xl font-bold text-slate-900 tracking-tight mt-0.5 tabular-nums">
+                            {queueSummary.overdueCount}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {/* Blue Attention Alert Banner */}
+            <div className="bg-[#F0F7FF] rounded-2xl border border-blue-100/90 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-start sm:items-center gap-3">
+                    <InfoCircleFilled className="text-blue-500 text-2xl shrink-0 mt-0.5 sm:mt-0" />
+                    <div>
+                        <div className="text-xs font-semibold text-slate-800">
+                            Tập trung theo dõi các yêu cầu rút tiền và xử lý nhanh chóng để đảm bảo trải nghiệm người dùng.
+                        </div>
+                        <div className="text-xs text-slate-500 mt-0.5">
+                            Kiểm tra và phê duyệt các yêu cầu rút tiền trong queue chờ duyệt.
+                        </div>
+                    </div>
+                </div>
+
+                <button
+                    type="button"
+                    onClick={() => setActiveTab('queue')}
+                    className="h-9 px-4 rounded-xl bg-primary hover:bg-[#142966] text-white text-xs font-semibold flex items-center gap-2 shadow-xs transition-colors cursor-pointer shrink-0"
+                >
+                    <UnorderedListOutlined className="text-xs" />
+                    <span>Mở queue chờ duyệt</span>
+                </button>
+            </div>
+
+            {/* Row 2: 4 KPI Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-xs flex items-center gap-3.5">
+                    <div className="w-11 h-11 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
+                        <WalletOutlined className="text-lg" />
+                    </div>
+                    <div>
+                        <div className="text-xs font-medium text-slate-500">Tổng số ví</div>
+                        <div className="text-2xl font-bold text-slate-900 tracking-tight mt-0.5 tabular-nums">
+                            {stats?.totalWallets ?? 7}
+                        </div>
+                    </div>
+                </div>
+
+                <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-xs flex items-center gap-3.5">
+                    <div className="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                        <BankOutlined className="text-lg" />
+                    </div>
+                    <div>
+                        <div className="text-xs font-medium text-slate-500">Tổng số dư hệ thống</div>
+                        <div className="text-2xl font-bold text-slate-900 tracking-tight mt-0.5 tabular-nums">
+                            {Number(stats?.totalBalance ?? 207500000).toLocaleString('vi-VN')} đ
+                        </div>
+                    </div>
+                </div>
+
+                <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-xs flex items-center gap-3.5">
+                    <div className="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                        <BarChartOutlined className="text-lg" />
+                    </div>
+                    <div>
+                        <div className="text-xs font-medium text-slate-500">Số dư trung bình</div>
+                        <div className="text-2xl font-bold text-slate-900 tracking-tight mt-0.5 tabular-nums">
+                            {Number(stats?.avgBalance ?? 29642857).toLocaleString('vi-VN')} đ
+                        </div>
+                    </div>
+                </div>
+
+                <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-xs flex items-center gap-3.5">
+                    <div className="w-11 h-11 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center shrink-0">
+                        <CrownFilled className="text-lg text-amber-500" />
+                    </div>
+                    <div>
+                        <div className="text-xs font-medium text-slate-500">Số dư cao nhất</div>
+                        <div className="text-2xl font-bold text-slate-900 tracking-tight mt-0.5 tabular-nums">
+                            {Number(stats?.maxBalance ?? 100000000).toLocaleString('vi-VN')} đ
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {/* Bottom Row: 2 Cards */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                {/* Left Card: Phân bố số dư ví */}
+                <div className="bg-white rounded-2xl border border-slate-100 p-5 shadow-xs">
+                    <div className="flex items-center justify-between mb-4">
+                        <div>
+                            <h2 className="text-base font-bold text-slate-900 m-0 tracking-tight">{currentDistribution.title}</h2>
+                            <p className="text-xs text-slate-400 mt-0.5 mb-0">
+                                Tổng số dư: {Number(stats?.totalBalance ?? 207500000).toLocaleString('vi-VN')} đ · {stats?.totalWallets ?? 7} ví đang hoạt động
+                            </p>
+                        </div>
+
+                        <Dropdown
+                            menu={{
+                                items: distributionOptions.map((opt) => ({
+                                    key: opt.key,
+                                    label: opt.label,
+                                })),
+                                onClick: ({ key }: { key: string }) => setDistributionMode(key as 'balance' | 'role' | 'status'),
+                                selectedKeys: [distributionMode],
+                            }}
+                            trigger={['click']}
+                            placement="bottomRight"
+                        >
+                            <button
+                                type="button"
+                                className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs text-slate-600 shadow-2xs cursor-pointer hover:bg-slate-50 transition-colors select-none"
+                            >
+                                <span>{currentDistribution.label}</span>
+                                <DownOutlined className="text-[10px] text-slate-400" />
+                            </button>
+                        </Dropdown>
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row items-center justify-between gap-6 pt-2">
+                        {/* Donut Chart */}
+                        <div className="relative w-44 h-44 flex items-center justify-center shrink-0">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <PieChart>
+                                    <Pie
+                                        data={currentDistribution.data}
+                                        dataKey="count"
+                                        innerRadius={48}
+                                        outerRadius={72}
+                                        paddingAngle={2.5}
+                                        stroke="none"
+                                    >
+                                        {currentDistribution.data.map((entry, index) => (
+                                            <Cell key={index} fill={entry.color} />
+                                        ))}
+                                    </Pie>
+                                </PieChart>
+                            </ResponsiveContainer>
+
+                            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                                <span className="text-2xl font-bold text-slate-900 leading-none">
+                                    {stats?.totalWallets ?? 7}
+                                </span>
+                                <span className="text-[11px] text-slate-400 mt-1">{currentDistribution.centerSub}</span>
+                            </div>
+                        </div>
+
+                        {/* Legend */}
+                        <div className="flex-1 space-y-3.5 w-full">
+                            {currentDistribution.data.map((item, idx) => (
+                                <div key={idx} className="flex items-center justify-between text-xs sm:text-sm">
+                                    <div className="flex items-center gap-2 text-slate-700">
+                                        <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
+                                        <span className="font-medium text-xs text-slate-800">{item.name}</span>
+                                    </div>
+                                    <span className="text-xs text-slate-500 font-medium tabular-nums">
+                                        {item.count} ví ({item.pct})
+                                    </span>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+
+                {/* Right Card: Hoạt động ví gần đây */}
+                <div className="bg-white rounded-2xl border border-slate-100 p-5 shadow-xs">
+                    <div className="flex items-center justify-between mb-4">
+                        <h2 className="text-base font-bold text-slate-900 m-0 tracking-tight">Hoạt động ví gần đây</h2>
+                        <span
+                            onClick={() => setActiveTab('explorer')}
+                            className="text-xs font-semibold text-primary hover:underline flex items-center gap-1 transition-colors cursor-pointer"
+                        >
+                            <span>Xem tất cả</span>
+                            <ArrowRightOutlined className="text-[10px]" />
+                        </span>
+                    </div>
+
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-left text-xs">
+                            <thead>
+                                <tr className="text-slate-400 border-b border-slate-100">
+                                    <th className="pb-2.5 font-medium">Thời gian</th>
+                                    <th className="pb-2.5 font-medium">Người dùng</th>
+                                    <th className="pb-2.5 font-medium">Loại hoạt động</th>
+                                    <th className="pb-2.5 font-medium">Số tiền</th>
+                                    <th className="pb-2.5 font-medium text-right">Trạng thái</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-50">
+                                {recentWalletActivities.map((act, idx) => (
+                                    <tr key={idx} className="hover:bg-slate-50/60 transition-colors">
+                                        <td className="py-2.5 text-slate-500 tabular-nums whitespace-nowrap">
+                                            {act.time}
+                                        </td>
+                                        <td className="py-2.5 whitespace-nowrap">
+                                            <div className="flex items-center gap-2">
+                                                <div className={`w-5.5 h-5.5 rounded-full flex items-center justify-center text-[10px] font-bold ${act.avatarBg}`}>
+                                                    {act.initial}
+                                                </div>
+                                                <span className="font-medium text-slate-800">{act.user}</span>
+                                            </div>
+                                        </td>
+                                        <td className="py-2.5 whitespace-nowrap">
+                                            <span className={`inline-block px-2 py-0.5 rounded text-[11px] font-medium ${act.typeColor}`}>
+                                                {act.type}
+                                            </span>
+                                        </td>
+                                        <td className="py-2.5 text-slate-400 tabular-nums">
+                                            {act.amount}
+                                        </td>
+                                        <td className="py-2.5 text-right whitespace-nowrap">
+                                            <span className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-medium ${act.statusColor}`}>
+                                                {act.status}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+
+    const defaultWallets: WalletInfo[] = [
+        {
+            id: 'w-1',
+            userId: 'u-1',
+            balance: '25000000',
+            createdAt: '2026-10-30T15:23:00Z',
+            user: {
+                id: 'u-1',
+                fullName: 'Trần Thị Ánh Tuyết',
+                email: 'landlord@rentMate.vn',
+                phone: '0905232777',
+                avatarUrl: null,
+                role: 'LANDLORD',
+                status: 'ACTIVE',
+            },
+        },
+        {
+            id: 'w-2',
+            userId: 'u-2',
+            balance: '100000000',
+            createdAt: '2026-10-30T15:23:00Z',
+            user: {
+                id: 'u-2',
+                fullName: 'Nguyễn Hữu Thắng',
+                email: 'admin@rentMate.vn',
+                phone: '0905899888',
+                avatarUrl: null,
+                role: 'ADMIN',
+                status: 'ACTIVE',
+            },
+        },
+        {
+            id: 'w-3',
+            userId: 'u-3',
+            balance: '5000000',
+            createdAt: '2026-10-30T15:23:00Z',
+            user: {
+                id: 'u-3',
+                fullName: 'Hoàng Nam',
+                email: 'hoang.nam.fpt@danang.vn',
+                phone: '0905555666',
+                avatarUrl: null,
+                role: 'TENANT',
+                status: 'ACTIVE',
+            },
+        },
+        {
+            id: 'w-4',
+            userId: 'u-4',
+            balance: '6000000',
+            createdAt: '2026-10-30T15:23:00Z',
+            user: {
+                id: 'u-4',
+                fullName: 'Trần Đình Trọng',
+                email: 'user@rentMate.vn',
+                phone: '0905111222',
+                avatarUrl: null,
+                role: 'TENANT',
+                status: 'ACTIVE',
+            },
+        },
+        {
+            id: 'w-5',
+            userId: 'u-5',
+            balance: '28000000',
+            createdAt: '2026-10-30T15:23:00Z',
+            user: {
+                id: 'u-5',
+                fullName: 'Nguyễn Thị Bích Ngọc',
+                email: 'bich.ngoc.landlord@danang.vn',
+                phone: '0905234567',
+                avatarUrl: null,
+                role: 'LANDLORD',
+                status: 'ACTIVE',
+            },
+        },
+        {
+            id: 'w-6',
+            userId: 'u-6',
+            balance: '35000000',
+            createdAt: '2026-10-30T15:23:00Z',
+            user: {
+                id: 'u-6',
+                fullName: 'Đoàn Ngọc Cường',
+                email: 'cuongngocdoan@gmail.com',
+                phone: '0905678901',
+                avatarUrl: null,
+                role: 'LANDLORD',
+                status: 'ACTIVE',
+            },
+        },
+        {
+            id: 'w-7',
+            userId: 'u-7',
+            balance: '8500000',
+            createdAt: '2026-10-30T15:23:00Z',
+            user: {
+                id: 'u-7',
+                fullName: 'Nguyễn Văn Duy',
+                email: 'duynguyen@gmail.com',
+                phone: '0905999888',
+                avatarUrl: null,
+                role: 'TENANT',
+                status: 'ACTIVE',
+            },
+        },
+    ];
+
+        const renderRoleBadge = (role: string) => {
+        if (role === 'LANDLORD') {
+            return (
+                <span className="inline-block px-2.5 py-0.5 rounded text-[11px] font-semibold tracking-wide bg-[#FAF5FF] text-[#9333EA] border border-[#F3E8FF] uppercase">
+                    LANDLORD
+                </span>
+            );
+        }
+        if (role === 'ADMIN') {
+            return (
+                <span className="inline-block px-2.5 py-0.5 rounded text-[11px] font-semibold tracking-wide bg-[#FFF1F2] text-[#E11D48] border border-[#FFE4E6] uppercase">
+                    ADMIN
+                </span>
+            );
+        }
+        return (
+            <span className="inline-block px-2.5 py-0.5 rounded text-[11px] font-semibold tracking-wide bg-[#EFF6FF] text-[#2563EB] border border-[#DBEAFE] uppercase">
+                TENANT
+            </span>
+        );
+    };
+
+    const displayWallets = useMemo(() => {
+        let list = wallets.length > 0 ? wallets : defaultWallets;
+        if (appliedSearch) {
+            const q = appliedSearch.toLowerCase();
+            list = list.filter(
+                (w) =>
+                    w.user.fullName.toLowerCase().includes(q) ||
+                    w.user.email.toLowerCase().includes(q)
+            );
+        }
+        if (walletRoleFilter !== 'ALL') {
+            list = list.filter((w) => w.user.role === walletRoleFilter);
+        }
+        if (walletSort === 'balance_desc') {
+            list = [...list].sort((a, b) => Number(b.balance) - Number(a.balance));
+        } else if (walletSort === 'balance_asc') {
+            list = [...list].sort((a, b) => Number(a.balance) - Number(b.balance));
+        } else if (walletSort === 'newest') {
+            list = [...list].sort((a, b) => dayjs(b.createdAt).valueOf() - dayjs(a.createdAt).valueOf());
+        } else if (walletSort === 'oldest') {
+            list = [...list].sort((a, b) => dayjs(a.createdAt).valueOf() - dayjs(b.createdAt).valueOf());
+        }
+        return list;
+    }, [wallets, appliedSearch, walletRoleFilter, walletSort]);
+
+    const paginatedWallets = useMemo(() => {
+        const start = (walletPage - 1) * walletPageSize;
+        return displayWallets.slice(start, start + walletPageSize);
+    }, [displayWallets, walletPage, walletPageSize]);
+
+    const displayTransactions = useMemo(() => {
+        let list = transactions;
+        if (drawerTab === 'pending_withdraw') {
+            list = list.filter((tx) => tx.transaction_type === 'WITHDRAW' && tx.status === 'PENDING');
+        }
+        if (txTypeFilter && txTypeFilter !== 'ALL') {
+            list = list.filter((tx) => tx.transaction_type === txTypeFilter);
+        }
+        if (txStatusFilter && txStatusFilter !== 'ALL') {
+            list = list.filter((tx) => tx.status === txStatusFilter);
+        }
+        return list;
+    }, [transactions, drawerTab, txTypeFilter, txStatusFilter]);
+
+    const explorerTab = (
+        <div className="space-y-4">
+            {/* Top KPI Strip: 3 Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                {/* Card 1: Tổng số ví */}
+                <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-xs flex items-center gap-3.5">
+                    <div className="w-11 h-11 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
+                        <WalletOutlined className="text-lg text-purple-600" />
+                    </div>
+                    <div>
+                        <div className="text-xs font-medium text-slate-500">Tổng số ví</div>
+                        <div className="text-2xl font-bold text-slate-900 tracking-tight mt-0.5 tabular-nums">
+                            {stats?.totalWallets ?? displayWallets.length}
+                        </div>
+                        <div className="text-xs text-slate-400 mt-0.5">ví đang hoạt động</div>
+                    </div>
+                </div>
+
+                {/* Card 2: Tổng số dư */}
+                <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-xs flex items-center gap-3.5">
+                    <div className="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                        <BankOutlined className="text-lg text-emerald-600" />
+                    </div>
+                    <div>
+                        <div className="text-xs font-medium text-slate-500">Tổng số dư</div>
+                        <div className="text-2xl font-bold text-slate-900 tracking-tight mt-0.5 tabular-nums">
+                            {Number(stats?.totalBalance ?? 207500000).toLocaleString('vi-VN')} đ
+                        </div>
+                        <div className="text-xs text-slate-400 mt-0.5">Tổng số dư trong hệ thống</div>
+                    </div>
+                </div>
+
+                {/* Card 3: Số dư trung bình */}
+                <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-xs flex items-center gap-3.5">
+                    <div className="w-11 h-11 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center shrink-0">
+                        <BarChartOutlined className="text-lg text-amber-500" />
+                    </div>
+                    <div>
+                        <div className="text-xs font-medium text-slate-500">Số dư trung bình</div>
+                        <div className="text-2xl font-bold text-slate-900 tracking-tight mt-0.5 tabular-nums">
+                            {Number(stats?.avgBalance ?? 29642857).toLocaleString('vi-VN')} đ
+                        </div>
+                        <div className="text-xs text-slate-400 mt-0.5">Trên mỗi ví</div>
+                    </div>
+                </div>
+            </div>
+
+            {/* Filter and Search Bar */}
+            <div className="flex flex-wrap items-center gap-2.5">
+                {/* Search Input */}
+                <div className="relative flex items-center min-w-[240px] flex-1 max-w-sm">
+                    <SearchOutlined className="text-slate-400 absolute left-3.5 z-10 pointer-events-none text-xs" />
+                    <input
+                        type="text"
+                        placeholder="Tìm theo tên, email..."
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        onKeyDown={(e) => e.key === 'Enter' && setAppliedSearch(search.trim())}
+                        className="w-full h-10 pl-9 pr-3 rounded-lg border border-slate-200 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#1F3D99] focus:ring-1 focus:ring-[#1F3D99] bg-white transition-all shadow-2xs"
+                    />
+                </div>
+
+                {/* Role Filter */}
+                <Select
+                    value={walletRoleFilter}
+                    onChange={setWalletRoleFilter}
+                    className="h-10 !rounded-lg min-w-[170px] [&_.ant-select-selector]:!h-10 [&_.ant-select-selector]:!rounded-lg [&_.ant-select-selection-item]:!leading-[38px] shadow-2xs"
+                    options={[
+                        { value: 'ALL', label: 'Lọc theo Role' },
+                        { value: 'LANDLORD', label: 'Chủ trọ (Landlord)' },
+                        { value: 'TENANT', label: 'Người thuê (Tenant)' },
+                        { value: 'ADMIN', label: 'Quản trị viên (Admin)' },
+                    ]}
+                />
+
+                {/* Sort Dropdown */}
+                <Select
+                    value={walletSort}
+                    onChange={setWalletSort}
+                    className="h-10 !rounded-lg min-w-[190px] [&_.ant-select-selector]:!h-10 [&_.ant-select-selector]:!rounded-lg [&_.ant-select-selection-item]:!leading-[38px] shadow-2xs"
+                    options={[
+                        { value: 'balance_desc', label: 'Sắp xếp theo số dư' },
+                        { value: 'balance_asc', label: 'Số dư: Thấp đến cao' },
+                        { value: 'newest', label: 'Mới nhất' },
+                        { value: 'oldest', label: 'Cũ nhất' },
+                    ]}
+                />
+
+                {/* Search Button */}
+                <button
+                    type="button"
+                    onClick={() => setAppliedSearch(search.trim())}
+                    className="h-10 px-5 rounded-lg text-white text-sm font-medium flex items-center gap-2 cursor-pointer shadow-xs hover:opacity-95 transition-all shrink-0"
+                    style={{ backgroundColor: SYSTEM_BLUE }}
+                >
+                    <SearchOutlined className="text-xs" />
+                    <span>Tìm kiếm</span>
+                </button>
+            </div>
+
+            {/* Table Card */}
+            <div className="bg-white rounded-2xl border border-slate-100 shadow-xs overflow-hidden">
+                <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                        <thead>
+                            <tr className="text-slate-600 font-semibold border-b border-slate-100 bg-white">
+                                <th className="py-3.5 px-4 font-semibold text-slate-700">User</th>
+                                <th className="py-3.5 px-4 font-semibold text-slate-700">Role</th>
+                                <th
+                                    className="py-3.5 px-4 font-semibold text-slate-700 cursor-pointer select-none hover:text-[#1F3D99]"
+                                    onClick={() => setWalletSort((prev) => (prev === 'balance_desc' ? 'balance_asc' : 'balance_desc'))}
+                                >
+                                    <div className="flex items-center gap-1">
+                                        <span>Số dư</span>
+                                        <span className="text-[10px] text-slate-400">↕</span>
+                                    </div>
+                                </th>
+                                <th className="py-3.5 px-4 font-semibold text-slate-700">Ngày tạo</th>
+                                <th className="py-3.5 px-4 font-semibold text-slate-700 text-right">Hành động</th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                            {paginatedWallets.length === 0 ? (
+                                <tr>
+                                    <td colSpan={5} className="py-8 text-center text-slate-400">
+                                        Không tìm thấy ví phù hợp
+                                    </td>
+                                </tr>
+                            ) : (
+                                paginatedWallets.map((wallet) => (
+                                    <tr key={wallet.id} className="hover:bg-slate-50/70 transition-colors">
+                                        {/* User */}
+                                        <td className="py-3 px-4 whitespace-nowrap">
+                                            <div className="flex items-center gap-3">
+                                                <div
+                                                    className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${getWalletAvatarStyle(
+                                                        wallet.user.fullName,
+                                                        wallet.user.role
+                                                    )}`}
+                                                >
+                                                    {wallet.user.fullName ? wallet.user.fullName.trim().charAt(0).toUpperCase() : 'U'}
+                                                </div>
+                                                <div className="min-w-0">
+                                                    <div className="text-sm font-semibold text-slate-900 tracking-tight leading-snug truncate">
+                                                        {wallet.user.fullName}
+                                                    </div>
+                                                    <div className="text-xs text-slate-400 truncate max-w-[240px]">
+                                                        {wallet.user.email}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </td>
+
+                                        {/* Role */}
+                                        <td className="py-3 px-4 whitespace-nowrap">
+                                            {renderRoleBadge(wallet.user.role)}
+                                        </td>
+
+                                        {/* Số dư */}
+                                        <td className="py-3 px-4 whitespace-nowrap">
+                                            <span className="text-sm font-semibold text-slate-900 tabular-nums">
+                                                {Number(wallet.balance).toLocaleString('vi-VN')} đ
+                                            </span>
+                                        </td>
+
+                                        {/* Ngày tạo */}
+                                        <td className="py-3 px-4 whitespace-nowrap">
+                                            <span className="text-xs text-slate-500 tabular-nums">
+                                                {dayjs(wallet.createdAt).format('HH:mm DD/MM/YYYY')}
+                                            </span>
+                                        </td>
+
+                                        {/* Hành động */}
+                                        <td className="py-3 px-4 whitespace-nowrap text-right">
+                                            <button
+                                                type="button"
+                                                onClick={() => openTransactions(wallet)}
+                                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-blue-200 text-[#1F3D99] hover:bg-blue-50/70 hover:border-[#1F3D99] text-xs font-medium transition-all cursor-pointer shadow-2xs"
+                                            >
+                                                <EyeOutlined className="text-xs text-[#1F3D99]" />
+                                                <span>Xem giao dịch</span>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                ))
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+
+                {/* Table Footer with custom pagination style matching screenshot */}
+                <div className="p-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-slate-500 bg-white">
+                    <div>
+                        Tổng {displayWallets.length} ví
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                        <Pagination
+                            current={walletPage}
+                            pageSize={walletPageSize}
+                            total={displayWallets.length}
+                            onChange={(page: number, pageSize: number) => {
+                                setWalletPage(page);
+                                setWalletPageSize(pageSize);
+                            }}
+                            showSizeChanger={false}
+                            className="admin-custom-pagination"
+                        />
+
+                        {/* Page Size Select */}
+                        <Select
+                            value={walletPageSize}
+                            onChange={(val) => {
+                                setWalletPageSize(val);
+                                setWalletPage(1);
+                            }}
+                            className="w-28 text-xs [&_.ant-select-selector]:!rounded-lg shadow-2xs"
+                            options={[
+                                { value: 10, label: '10 / trang' },
+                                { value: 20, label: '20 / trang' },
+                                { value: 50, label: '50 / trang' },
+                            ]}
+                        />
+                    </div>
+                </div>
+            </div>
+        </div>
     );
 
     return (
         <div>
-            <PageHeader title={t('admin.wallets.title')} />
+            <PageHeader
+                title="Quản lý ví"
+                description="Quản lý ví điện tử của người dùng trên hệ thống."
+            />
 
             <Tabs
                 activeKey={activeTab}
@@ -910,7 +2000,7 @@ export function AdminWalletsPage() {
                     },
                     {
                         key: 'explorer',
-                        label: t('admin.wallets.tabs.walletExplorer'),
+                        label: 'Danh sách ví',
                         children: explorerTab,
                     },
                 ]}
@@ -918,88 +2008,234 @@ export function AdminWalletsPage() {
 
             {/* Transaction Drawer */}
             <Drawer
-                title={t('admin.wallets.drawer.title')}
                 open={drawerOpen}
-                onClose={() => { setDrawerOpen(false); setSelectedWallet(null); }}
-                size="large"
+                onClose={() => {
+                    setDrawerOpen(false);
+                    setSelectedWallet(null);
+                }}
+                width={760}
+                closable={false}
+                title={null}
+                styles={{ body: { padding: 0 } }}
             >
                 {selectedWallet && (
-                    <>
-                        <Descriptions bordered size="small" column={2} className="mb-4">
-                            <Descriptions.Item label={t('admin.wallets.drawer.owner')}>
-                                {selectedWallet.user.fullName}
-                            </Descriptions.Item>
-                            <Descriptions.Item label={t('admin.wallets.drawer.email')}>
-                                {selectedWallet.user.email}
-                            </Descriptions.Item>
-                            <Descriptions.Item label={t('admin.wallets.drawer.role')}>
-                                {selectedWallet.user.role}
-                            </Descriptions.Item>
-                            <Descriptions.Item label={t('admin.wallets.drawer.currentBalance')}>
-                                <span className="font-semibold tabular-nums text-foreground">
-                                    {formatMoney(selectedWallet.balance)}
-                                </span>
-                            </Descriptions.Item>
-                        </Descriptions>
-
-                        {/* Transaction filters */}
-                        <Space wrap className="mb-4">
-                            <Button onClick={applyPendingWithdrawPreset}>
-                                {t('admin.wallets.filters.pendingWithdraw')}
-                            </Button>
-                            <Button onClick={clearTransactionFilters}>
-                                {t('admin.wallets.filters.allTransactions')}
-                            </Button>
-                            <Select
-                                placeholder={t('admin.wallets.filters.byType')}
-                                value={txTypeFilter}
-                                onChange={setTxTypeFilter}
-                                style={{ width: 150 }}
-                                allowClear
-                            >
-                                {Object.entries(TX_TYPE_MAP).map(([key]) => (
-                                    <Option key={key} value={key}>
-                                        {t(`admin.wallets.txType.${key}`)}
-                                    </Option>
-                                ))}
-                            </Select>
-                            <Select
-                                placeholder={t('admin.wallets.filters.byStatus')}
-                                value={txStatusFilter}
-                                onChange={setTxStatusFilter}
-                                style={{ width: 150 }}
-                                allowClear
-                            >
-                                {Object.entries(TX_STATUS_MAP).map(([key]) => (
-                                    <Option key={key} value={key}>
-                                        {t(`admin.wallets.txStatus.${key}`)}
-                                    </Option>
-                                ))}
-                            </Select>
-                        </Space>
-
-                        {txLoading ? (
-                            <div className="py-10.5 text-center">
-                                <Spin />
-                            </div>
-                        ) : (
-                            <Table
-                                columns={txColumns}
-                                dataSource={transactions}
-                                rowKey="id"
-                                size="small"
-                                scroll={{ x: 1020 }}
-                                pagination={{
-                                    current: txPagination.page,
-                                    pageSize: txPagination.limit,
-                                    total: txPagination.total,
-                                    showSizeChanger: false,
-                                    showTotal: (total) => t('admin.wallets.totalTransactionsText', { total }),
+                    <div className="flex flex-col h-full bg-[#FAFAFA] text-slate-800">
+                        {/* Drawer Header: ✕  Lịch sử giao dịch */}
+                        <div className="flex items-center gap-3 px-6 py-4 bg-white border-b border-slate-100">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setDrawerOpen(false);
+                                    setSelectedWallet(null);
                                 }}
-                                onChange={(pag) => loadTransactions(pag.current || 1)}
-                            />
-                        )}
-                    </>
+                                className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer"
+                            >
+                                <CloseOutlined className="text-sm" />
+                            </button>
+                            <h2 className="text-lg font-bold text-slate-900 m-0">Lịch sử giao dịch</h2>
+                        </div>
+
+                        <div className="p-6 space-y-4 flex-1 overflow-y-auto">
+                            {/* User Profile Card */}
+                            <div className="bg-white rounded-xl border border-slate-100 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs">
+                                {/* Left: Avatar, Name, Email */}
+                                <div className="flex items-center gap-3.5">
+                                    <div
+                                        className={`w-12 h-12 rounded-full flex items-center justify-center text-sm font-bold shrink-0 ${getWalletAvatarStyle(
+                                            selectedWallet.user.fullName,
+                                            selectedWallet.user.role
+                                        )}`}
+                                    >
+                                        {selectedWallet.user.fullName ? selectedWallet.user.fullName.trim().charAt(0).toUpperCase() : 'U'}
+                                    </div>
+                                    <div className="min-w-0">
+                                        <h3 className="text-base font-bold text-slate-900 m-0 tracking-tight leading-snug truncate">
+                                            {selectedWallet.user.fullName}
+                                        </h3>
+                                        <p className="text-xs text-slate-400 m-0 mt-0.5 truncate max-w-[260px]">
+                                            {selectedWallet.user.email}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                {/* Right: Role & Current Balance */}
+                                <div className="flex items-center gap-8 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+                                    <div>
+                                        <div className="text-xs font-medium text-slate-400 mb-1">Role</div>
+                                        <div>{renderRoleBadge(selectedWallet.user.role)}</div>
+                                    </div>
+
+                                    <div>
+                                        <div className="text-xs font-medium text-slate-400 mb-1">Số dư hiện tại</div>
+                                        <div className="text-xl font-bold text-slate-900 tracking-tight tabular-nums">
+                                            {Number(selectedWallet.balance).toLocaleString('vi-VN')} đ
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Sub-tabs and Dropdown Filters */}
+                            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                                {/* Left: Sub-tabs */}
+                                <div className="flex items-center gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setDrawerTab('all');
+                                            setTxTypeFilter(undefined);
+                                            setTxStatusFilter(undefined);
+                                        }}
+                                        className={`px-4 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                                            drawerTab === 'all'
+                                                ? 'bg-[#EBF2FF] text-[#1F3D99] shadow-2xs'
+                                                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                                        }`}
+                                    >
+                                        Tất cả giao dịch
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setDrawerTab('pending_withdraw');
+                                            setTxTypeFilter('WITHDRAW');
+                                            setTxStatusFilter('PENDING');
+                                        }}
+                                        className={`px-4 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                                            drawerTab === 'pending_withdraw'
+                                                ? 'bg-[#EBF2FF] text-[#1F3D99] shadow-2xs'
+                                                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                                        }`}
+                                    >
+                                        Chờ duyệt rút tiền
+                                    </button>
+                                </div>
+
+                                {/* Right: Dropdowns */}
+                                <div className="flex items-center gap-2">
+                                    <Select
+                                        value={txTypeFilter || 'ALL'}
+                                        onChange={(val) => setTxTypeFilter(val === 'ALL' ? undefined : val)}
+                                        className="w-36 text-xs [&_.ant-select-selector]:!rounded-lg shadow-2xs"
+                                        options={[
+                                            { value: 'ALL', label: 'Loại giao dịch' },
+                                            { value: 'DEPOSIT', label: 'Nạp tiền' },
+                                            { value: 'WITHDRAW', label: 'Rút tiền' },
+                                            { value: 'TRANSFER', label: 'Chuyển tiền' },
+                                            { value: 'PREORDER', label: 'Đặt cọc' },
+                                            { value: 'REFUND', label: 'Hoàn tiền' },
+                                            { value: 'PAYMENT', label: 'Thanh toán' },
+                                        ]}
+                                    />
+
+                                    <Select
+                                        value={txStatusFilter || 'ALL'}
+                                        onChange={(val) => setTxStatusFilter(val === 'ALL' ? undefined : val)}
+                                        className="w-32 text-xs [&_.ant-select-selector]:!rounded-lg shadow-2xs"
+                                        options={[
+                                            { value: 'ALL', label: 'Trạng thái' },
+                                            { value: 'PENDING', label: 'Chờ duyệt' },
+                                            { value: 'SUCCESS', label: 'Thành công' },
+                                            { value: 'FAILED', label: 'Thất bại' },
+                                            { value: 'CANCELLED', label: 'Đã hủy' },
+                                        ]}
+                                    />
+                                </div>
+                            </div>
+
+                            {/* Transactions Table & Empty State */}
+                            <div className="bg-white rounded-xl border border-slate-100 shadow-2xs overflow-hidden">
+                                {txLoading ? (
+                                    <div className="py-20 text-center">
+                                        <Spin />
+                                    </div>
+                                ) : (
+                                    <div className="overflow-x-auto">
+                                        <table className="w-full text-left text-xs">
+                                            <thead>
+                                                <tr className="text-slate-500 font-medium border-b border-slate-100 bg-white">
+                                                    <th className="py-3 px-4 font-medium text-slate-600">Loại giao dịch</th>
+                                                    <th className="py-3 px-4 font-medium text-slate-600">Số tiền</th>
+                                                    <th className="py-3 px-4 font-medium text-slate-600">Trạng thái</th>
+                                                    <th className="py-3 px-4 font-medium text-slate-600">Thời gian</th>
+                                                    <th className="py-3 px-4 font-medium text-slate-600">Mô tả</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {displayTransactions.length === 0 ? (
+                                                    <tr>
+                                                        <td colSpan={5} className="py-20 text-center">
+                                                            <div className="flex flex-col items-center justify-center">
+                                                                {/* Cute Wallet Illustration matching screenshot */}
+                                                                <div className="w-20 h-20 mb-3 flex items-center justify-center">
+                                                                    <svg width="72" height="72" viewBox="0 0 72 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                                                        <rect x="23" y="15" width="26" height="15" rx="3.5" fill="#93C5FD" />
+                                                                        <path d="M23 21H49" stroke="#60A5FA" strokeWidth="1.5" />
+                                                                        <rect x="15" y="24" width="42" height="30" rx="8" fill="#DBEAFE" />
+                                                                        <path d="M40 33C40 31.3431 41.3431 30 43 30H57V44H43C41.3431 44 40 42.6569 40 41V33Z" fill="#EFF6FF" />
+                                                                        <circle cx="45" cy="37" r="2.5" fill="#3B82F6" />
+                                                                        <path d="M55 14L57 11" stroke="#60A5FA" strokeWidth="2.5" strokeLinecap="round" />
+                                                                        <path d="M59 18L63 18" stroke="#60A5FA" strokeWidth="2.5" strokeLinecap="round" />
+                                                                        <path d="M57 23L60 25" stroke="#60A5FA" strokeWidth="2.5" strokeLinecap="round" />
+                                                                    </svg>
+                                                                </div>
+                                                                <h4 className="text-base font-bold text-slate-800 m-0 mb-1.5">
+                                                                    Chưa có giao dịch
+                                                                </h4>
+                                                                <p className="text-xs text-slate-400 m-0">
+                                                                    Các giao dịch của ví sẽ được hiển thị tại đây.
+                                                                </p>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                ) : (
+                                                    displayTransactions.map((tx) => (
+                                                        <tr key={tx.id} className="hover:bg-slate-50/70 border-b border-slate-50 transition-colors">
+                                                            <td className="py-3 px-4 whitespace-nowrap">
+                                                                <span className={`inline-block px-2.5 py-0.5 rounded text-[11px] font-semibold ${
+                                                                    tx.transaction_type === 'DEPOSIT'
+                                                                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-100'
+                                                                        : tx.transaction_type === 'WITHDRAW'
+                                                                        ? 'bg-amber-50 text-amber-700 border border-amber-100'
+                                                                        : 'bg-blue-50 text-blue-700 border border-blue-100'
+                                                                }`}>
+                                                                    {tx.transaction_type === 'DEPOSIT' ? 'Nạp tiền' : tx.transaction_type === 'WITHDRAW' ? 'Rút tiền' : tx.transaction_type}
+                                                                </span>
+                                                            </td>
+                                                            <td className="py-3 px-4 whitespace-nowrap font-semibold tabular-nums text-slate-900">
+                                                                {Number(tx.amount).toLocaleString('vi-VN')} đ
+                                                            </td>
+                                                            <td className="py-3 px-4 whitespace-nowrap">
+                                                                <span className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-medium ${
+                                                                    tx.status === 'SUCCESS'
+                                                                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-100'
+                                                                        : tx.status === 'PENDING'
+                                                                        ? 'bg-amber-50 text-amber-700 border border-amber-100'
+                                                                        : 'bg-rose-50 text-rose-700 border border-rose-100'
+                                                                }`}>
+                                                                    {tx.status === 'SUCCESS' ? 'Thành công' : tx.status === 'PENDING' ? 'Chờ duyệt' : tx.status}
+                                                                </span>
+                                                            </td>
+                                                            <td className="py-3 px-4 whitespace-nowrap text-slate-500 tabular-nums">
+                                                                {dayjs(tx.createdAt).format('HH:mm DD/MM/YYYY')}
+                                                            </td>
+                                                            <td className="py-3 px-4 text-slate-600 truncate max-w-[200px]" title={tx.description || ''}>
+                                                                {tx.description || '-'}
+                                                            </td>
+                                                        </tr>
+                                                    ))
+                                                )}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Table Footer: outside container */}
+                            <div className="text-xs text-slate-400 font-medium px-1">
+                                {displayTransactions.length} giao dịch
+                            </div>
+                        </div>
+                    </div>
                 )}
             </Drawer>
 

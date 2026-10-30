@@ -34,7 +34,12 @@ namespace RentMate.Application.Services.Rooms
                 return ApiResponse<RoomDetailDto>.Fail("Không tìm thấy thông tin phòng trọ");
             }
 
-            return ApiResponse<RoomDetailDto>.Ok(room.ToRoomDetailDto());
+            var dto = room.ToRoomDetailDto();
+            if (room.Rental != null && dto.Landlord != null)
+            {
+                dto.Landlord.TotalRooms = await _roomRepository.CountByOwnerAsync(room.Rental.OwnerId);
+            }
+            return ApiResponse<RoomDetailDto>.Ok(dto);
         }
 
         private static Specification<Room> BuildSpecification(RoomFilterDto filter)

@@ -277,3 +277,7 @@ __pycache__/
 appsettings.Development.json
 
 # End of https://www.toptal.com/developers/gitignore/api/aspnetcore
+# AppSettings & Secrets
+appsettings.json
+appsettings.*.json
+!appsettings.example.json

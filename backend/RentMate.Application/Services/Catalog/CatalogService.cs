@@ -1,16 +1,21 @@
 using RentMate.Application.Dtos;
 using RentMate.Application.Mapper;
 using RentMate.Application.Repositories;
+using RentMate.Application.Services.AdminManagement;
 
 namespace RentMate.Application.Services.Catalog
 {
     public class CatalogService : ICatalogService
     {
         private readonly IAmenityRepository _amenityRepository;
+        private readonly ISystemSettingsService _systemSettingsService;
 
-        public CatalogService(IAmenityRepository amenityRepository)
+        public CatalogService(
+            IAmenityRepository amenityRepository,
+            ISystemSettingsService systemSettingsService)
         {
             _amenityRepository = amenityRepository;
+            _systemSettingsService = systemSettingsService;
         }
 
         public async Task<ApiResponse<List<AmenityItemDto>>> GetAmenitiesAsync()
@@ -31,8 +36,12 @@ namespace RentMate.Application.Services.Catalog
             return Task.FromResult(ApiResponse<List<RoomTypeOptionDto>>.Ok(list));
         }
 
-        public Task<ApiResponse<object>> GetSiteConfigAsync()
+        public async Task<ApiResponse<object>> GetSiteConfigAsync()
         {
+            var effective = await _systemSettingsService.GetEffectiveSettingsAsync();
+            var banner = effective.Settings.HomeBanner;
+            var layout = effective.Settings.HomeLayout;
+
             var config = new
             {
                 siteName = "RentMate / RentMate",
@@ -42,28 +51,32 @@ namespace RentMate.Application.Services.Catalog
                 version = "2.0.0",
                 homeBanner = new
                 {
-                    enabled = true,
-                    title = "Tìm Phòng Trọ & Ở Ghép Thông Minh, Dễ Dàng",
-                    subtitle = "Khám phá hàng ngàn phòng trọ chất lượng, căn hộ hiện đại và không gian sống lý tưởng dành riêng cho bạn.",
-                    imageUrl = "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=1400&q=80",
-                    ctaText = "Khám phá ngay",
-                    ctaLink = "/rooms"
+                    enabled = banner?.Enabled ?? true,
+                    title = string.IsNullOrWhiteSpace(banner?.Title) ? "Tìm Phòng Trọ & Ở Ghép Thông Minh, Dễ Dàng" : banner.Title,
+                    subtitle = string.IsNullOrWhiteSpace(banner?.Subtitle) ? "Khám phá hàng ngàn phòng trọ chất lượng, căn hộ hiện đại và không gian sống lý tưởng dành riêng cho bạn." : banner.Subtitle,
+                    imageUrl = string.IsNullOrWhiteSpace(banner?.ImageUrl) ? "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=1400&q=80" : banner.ImageUrl,
+                    ctaText = string.IsNullOrWhiteSpace(banner?.CtaText) ? "Khám phá ngay" : banner.CtaText,
+                    ctaLink = string.IsNullOrWhiteSpace(banner?.CtaLink) ? "/rooms" : banner.CtaLink
                 },
                 homeLayout = new
                 {
-                    sections = new[]
+                    sections = layout?.Sections?.Select(s => new
+                    {
+                        key = s.Key,
+                        enabled = s.Enabled
+                    }) ?? new[]
                     {
                         new { key = "hero", enabled = true },
                         new { key = "aiFeature", enabled = true },
                         new { key = "featuredRooms", enabled = true },
                         new { key = "recommendedRooms", enabled = true },
                         new { key = "popularAreas", enabled = true },
-                        new { key = "whyrentmate", enabled = true }
-                    }
+                        new { key = "whyRentMate", enabled = true }
+                    }.AsEnumerable()
                 },
                 updatedAt = DateTime.UtcNow.ToString("o")
             };
-            return Task.FromResult(ApiResponse<object>.Ok(config));
+            return ApiResponse<object>.Ok(config);
         }
     }
 }

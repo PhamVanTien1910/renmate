@@ -1,4 +1,7 @@
+import { ShareModal } from '@/app/components/ShareModal';
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '@/app/context/useAuth';
 import { Avatar, Button, Dropdown, Modal, Tooltip, message } from 'antd';
 import {
     UserOutlined,
@@ -52,8 +55,11 @@ function getSatisfactionLabel(avg: number): string {
 }
 
 export function LandlordProfileHeader({ landlordId, user, stats }: LandlordProfileHeaderProps) {
+    const { user: currentUser } = useAuth();
+    const navigate = useNavigate();
     const joinDuration = getJoinDuration(user.createdAt);
     const [reportModalOpen, setReportModalOpen] = useState(false);
+    const [shareModalOpen, setShareModalOpen] = useState(false);
     const [reportStep, setReportStep] = useState<1 | 2>(1);
     const [selectedReason, setSelectedReason] = useState('');
     const [reportDesc, setReportDesc] = useState('');
@@ -131,10 +137,27 @@ export function LandlordProfileHeader({ landlordId, user, stats }: LandlordProfi
                             <span>Chưa có đánh giá</span>
                         )}
                         {user.phone && (
-                            <span className="flex items-center gap-1 tabular-nums">
-                                <PhoneOutlined className="text-xs" />
-                                {user.phone}
-                            </span>
+                            currentUser ? (
+                                <a
+                                    href={`tel:${user.phone}`}
+                                    className="flex items-center gap-1 tabular-nums text-foreground hover:text-primary transition-colors"
+                                >
+                                    <PhoneOutlined className="text-xs" />
+                                    {user.phone}
+                                </a>
+                            ) : (
+                                <Tooltip title="Đăng nhập để xem số điện thoại">
+                                    <button
+                                        type="button"
+                                        onClick={() => navigate('/login')}
+                                        className="flex items-center gap-1 tabular-nums text-muted-foreground hover:text-primary transition-colors bg-transparent border-0 p-0 cursor-pointer text-xs"
+                                    >
+                                        <PhoneOutlined className="text-xs" />
+                                        <span className="filter blur-[3px] select-none">{user.phone.slice(0, 4)}••••••</span>
+                                        <span className="text-[11px] text-primary underline underline-offset-2 ml-0.5">Hiện số</span>
+                                    </button>
+                                </Tooltip>
+                            )
                         )}
                         <span className="flex items-center gap-1">
                             <CalendarOutlined className="text-xs" />
@@ -146,9 +169,7 @@ export function LandlordProfileHeader({ landlordId, user, stats }: LandlordProfi
                 <div className="flex items-center gap-2 shrink-0">
                     <Button
                         icon={<ShareAltOutlined />}
-                        onClick={() => {
-                            navigator.clipboard?.writeText(window.location.href);
-                        }}
+                        onClick={() => setShareModalOpen(true)}
                     >
                         Chia sẻ
                     </Button>

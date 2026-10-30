@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -202,9 +202,15 @@ namespace RentMate.Infrastructure.Services
                 } : null,
                 Images = r.Images.OrderBy(img => img.DisplayOrder).Select(img => img.ImageUrl).ToList(),
                 ImageCount = r.Images.Count,
-                AvailableRooms = r.Rooms.Count(rm => rm.Status == RoomStatusEnum.AVAILABLE) > 0 
-                    ? r.Rooms.Count(rm => rm.Status == RoomStatusEnum.AVAILABLE) 
-                    : r.AvailableRooms
+                AvailableRooms = r.Rooms.Count(rm => rm.Status == RoomStatusEnum.AVAILABLE) > 0
+                    ? r.Rooms.Count(rm => rm.Status == RoomStatusEnum.AVAILABLE)
+                    : r.AvailableRooms,
+                TotalRooms = r.Rooms.Count > 0 ? r.Rooms.Count : (r.AvailableRooms > 0 ? r.AvailableRooms : 1),
+                RentedRooms = r.Rooms.Count(rm => rm.Status != RoomStatusEnum.AVAILABLE),
+                MinPrice = r.Rooms.Any() ? r.Rooms.Min(rm => rm.Price) : 0,
+                MaxPrice = r.Rooms.Any() ? r.Rooms.Max(rm => rm.Price) : 0,
+                PropertyType = r.PropertyType.ToString(),
+                UpdatedAt = r.UpdatedAt
             }).ToList();
 
             return new ApiResponse<List<LandlordRentalItemDto>>

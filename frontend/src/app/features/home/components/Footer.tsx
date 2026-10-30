@@ -116,7 +116,7 @@ export function Footer() {
                                         className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors no-underline"
                                     >
                                         <Phone className="w-3.5 h-3.5 text-primary shrink-0" aria-hidden />
-                                        <span>+84 917 892 474</span>
+                                        <span>+84 355520704</span>
                                     </a>
                                     <div className="text-[11px] text-muted-foreground/80 pl-5.5 mt-0.5">
                                         8:00 – 21:00 hàng ngày

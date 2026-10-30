@@ -273,7 +273,7 @@ export function Header({ onLogin, onRegister }: HeaderProps) {
             key: 'logout',
             icon: <LogoutOutlined />,
             danger: true,
-            label: <span className="font-medium text-sm">{t('nav.logout') || 'ÄÄƒng xuáº¥t'}</span>,
+            label: <span className="font-medium text-sm">{t('nav.logout') || 'Đăng xuất'}</span>,
             onClick: () => signOut(),
         },
     ];

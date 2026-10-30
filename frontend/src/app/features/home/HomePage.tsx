@@ -1,4 +1,4 @@
-﻿import { useMemo, useState, useEffect, type ReactNode } from 'react';
+import { useMemo, useState, useEffect, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -31,7 +31,9 @@ const HOME_DEFAULT_SECTIONS = ['hero', 'aiFeature', 'featuredRooms', 'recommende
 
 function favoriteFromRecommended(room: RecommendedRoom): FavoriteRoom {
     const loc = room.location;
-    const locationStr = loc ? [loc.district, loc.city].filter(Boolean).join(', ') : '';
+    const locationStr = loc
+        ? [loc.district, loc.city].filter(Boolean).join(', ') || loc.address || ''
+        : '';
     return {
         id: room.id,
         name: room.title,
@@ -130,7 +132,7 @@ export function HomePage() {
                             {heroSubtitle}
                         </p>
                     </div>
-                    <div className="w-full max-w-3xl">
+                    <div className="w-full max-w-4xl">
                         <SearchForm onSearch={handleSearch} onLogin={handleLogin} />
                     </div>
                 </HeroSlideshow>
@@ -238,7 +240,11 @@ export function HomePage() {
                                     name={room.title}
                                     image={room.images?.[0]}
                                     priceLabel={formatPrice(room.price, t)}
-                                    location={room.location ? [room.location.district, room.location.city].filter(Boolean).join(', ') : '—'}
+                                    location={
+                                        room.location
+                                            ? [room.location.district, room.location.city].filter(Boolean).join(', ') || room.location.address || '—'
+                                            : '—'
+                                    }
                                     favorite={favoriteFromRecommended(room)}
                                     onClick={() => handleRoomClick(room.id)}
                                 />

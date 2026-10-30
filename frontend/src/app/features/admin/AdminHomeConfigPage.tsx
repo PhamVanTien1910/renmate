@@ -118,6 +118,25 @@ export function AdminHomeConfigPage() {
             return;
         }
 
+        try {
+            localStorage.setItem('rentmate_site_config', JSON.stringify({
+                homeBanner: {
+                    enabled: values.enabled,
+                    title: values.title || '',
+                    subtitle: values.subtitle || '',
+                    imageUrl: values.imageUrl || '',
+                    ctaText: values.ctaText || '',
+                    ctaLink: values.ctaLink || '',
+                },
+                homeLayout: {
+                    sections: payloadSections,
+                },
+                updatedAt: new Date().toISOString(),
+            }));
+        } catch {
+            // ignore
+        }
+
         message.success(result.message);
         await loadSettings();
     };

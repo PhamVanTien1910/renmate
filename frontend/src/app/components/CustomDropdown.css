@@ -1,12 +1,14 @@
 /* ===== Custom Dropdown: clean, anti-slop, golden ratio (32px h-8, 6px radius) ===== */
 
 .custom-dropdown-root {
+    font-family: inherit;
     position: relative;
     display: inline-block;
     user-select: none;
 }
 
 .custom-dropdown-trigger {
+    font-family: inherit;
     height: 2rem;
     padding: 0 0.625rem;
     border-radius: 0.375rem;
@@ -75,6 +77,7 @@
 }
 
 .custom-dropdown-item {
+    font-family: inherit;
     display: flex;
     align-items: center;
     justify-content: space-between;

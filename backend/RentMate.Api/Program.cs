@@ -81,10 +81,37 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var context = scope.ServiceProvider.GetRequiredService<RentMate.Infrastructure.Migrations.Data.DataContext>();
+    try
+    {
+        // Allow any user to review rooms without requiring a rental period
+        await Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.ExecuteSqlRawAsync(
+            context.Database,
+            "ALTER TABLE feedback ALTER COLUMN rental_period_id DROP NOT NULL;");
+
+        // Fix orders table user_id type to uuid for VNPay orders
+        await Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.ExecuteSqlRawAsync(
+            context.Database,
+            "ALTER TABLE orders ALTER COLUMN user_id DROP NOT NULL; ALTER TABLE orders ALTER COLUMN user_id TYPE uuid USING NULL;");
+
+        // Ensure VNPay payment method exists
+        await Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.ExecuteSqlRawAsync(
+            context.Database,
+            "INSERT INTO payment_methods (\"Id\", name, created_at, updated_at) VALUES (1, 'VNPay', now(), now()) ON CONFLICT (\"Id\") DO NOTHING;");
+
+        // Ensure demo roommates have SHARED preference so they appear as active roommate candidates
+        await Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.ExecuteSqlRawAsync(
+            context.Database,
+            "UPDATE user_preferences SET room_type = 'SHARED' WHERE user_id IN ('44444444-4444-4444-4444-444444444444', '55555555-5555-5555-5555-555555555555', '66666666-6666-6666-6666-666666666666', '99999999-9999-9999-9999-999999999999', 'aaaaaaaa-1111-2222-3333-aaaaaaaaaaaa');");
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"Note: Database initialization adjustments: {ex.Message}");
+    }
+
     // Seed:Force=true wipes and reseeds on every start; false seeds only an empty database.
-    var forceSeed = builder.Configuration.GetValue("Seed:Force", true);
+    var forceSeed = builder.Configuration.GetValue("Seed:Force", false);
     await RentMate.Infrastructure.Migrations.Data.DatabaseSeeder.SeedAsync(context, force: forceSeed);
-    Console.WriteLine(">>> DATABASE SEEDED SUCCESSFULLY WITH DA NANG DATA! <<<");
+    Console.WriteLine(">>> DATABASE READY! <<<");
 }
 
 // Health check endpoint

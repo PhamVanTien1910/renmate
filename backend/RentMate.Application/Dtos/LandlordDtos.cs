@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
 
@@ -45,6 +45,12 @@ namespace RentMate.Application.Dtos
         public List<string> Images { get; set; } = new();
         public int ImageCount { get; set; }
         public int AvailableRooms { get; set; }
+        public int TotalRooms { get; set; }
+        public int RentedRooms { get; set; }
+        public decimal MinPrice { get; set; }
+        public decimal MaxPrice { get; set; }
+        public string? PropertyType { get; set; }
+        public DateTime? UpdatedAt { get; set; }
     }
 
     public class LandlordRentalOwnerDto

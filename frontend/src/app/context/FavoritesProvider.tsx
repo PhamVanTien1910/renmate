@@ -28,19 +28,14 @@ function mapApiRoomToFavorite(api: {
 export function FavoritesProvider({ children }: { children: React.ReactNode }) {
     const { accessToken, authVerified } = useAuth();
     const [favorites, setFavorites] = useState<FavoriteRoom[]>([]);
-    const [isLoaded, setIsLoaded] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
 
     const refreshFavorites = useCallback(async () => {
+        // Clear any old guest favorites stored in localStorage
+        localStorage.removeItem('favoriteRooms');
+
         if (!authVerified || !accessToken) {
-            // Guest: load from localStorage
-            const stored = localStorage.getItem('favoriteRooms');
-            if (stored) {
-                try { setFavorites(JSON.parse(stored)); } catch { setFavorites([]); }
-            } else {
-                setFavorites([]);
-            }
-            setIsLoaded(true);
+            setFavorites([]);
             return;
         }
         setIsLoading(true);
@@ -48,14 +43,10 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
             const res = await getMyFavoritesRequest({ token: accessToken });
             const list = (res.data || []).map(mapApiRoomToFavorite);
             setFavorites(list);
-            // Wipe stale guest favorites so they never bleed into the logged-in view
-            localStorage.removeItem('favoriteRooms');
         } catch {
-            // Don't fall back to potentially stale localStorage when logged in
             setFavorites([]);
         } finally {
             setIsLoading(false);
-            setIsLoaded(true);
         }
     }, [authVerified, accessToken]);
 
@@ -63,26 +54,18 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
         refreshFavorites();
     }, [refreshFavorites]);
 
-    useEffect(() => {
-        if (!isLoaded) return;
-        if (!accessToken) {
-            localStorage.setItem('favoriteRooms', JSON.stringify(favorites));
-        }
-    }, [favorites, isLoaded, accessToken]);
-
     const addFavorite = useCallback(
         async (room: FavoriteRoom) => {
+            if (!accessToken) return;
             setFavorites((prev) => {
                 if (prev.some((r) => r.id === room.id)) return prev;
                 return [...prev, room];
             });
-            if (accessToken) {
-                try {
-                    await addFavoriteRequest(room.id, { token: accessToken });
-                    await refreshFavorites();
-                } catch {
-                    setFavorites((prev) => prev.filter((r) => r.id !== room.id));
-                }
+            try {
+                await addFavoriteRequest(room.id, { token: accessToken });
+                await refreshFavorites();
+            } catch {
+                setFavorites((prev) => prev.filter((r) => r.id !== room.id));
             }
         },
         [accessToken, refreshFavorites]
@@ -90,13 +73,13 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
 
     const removeFavorite = useCallback(
         async (roomId: string) => {
+            if (!accessToken) return;
             setFavorites((prev) => prev.filter((room) => room.id !== roomId));
-            if (accessToken) {
-                try {
-                    await removeFavoriteRequest(roomId, { token: accessToken });
-                } catch {
-                    await refreshFavorites();
-                }
+            try {
+                await removeFavoriteRequest(roomId, { token: accessToken });
+                await refreshFavorites();
+            } catch {
+                await refreshFavorites();
             }
         },
         [accessToken, refreshFavorites]
@@ -104,9 +87,10 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
 
     const isFavorite = useCallback(
         (roomId: string): boolean => {
+            if (!accessToken) return false;
             return favorites.some((room) => room.id === roomId);
         },
-        [favorites]
+        [favorites, accessToken]
     );
 
     return (

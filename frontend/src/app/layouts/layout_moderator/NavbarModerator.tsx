@@ -1,6 +1,6 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Bell, Home, LogOut, Menu, Settings, ShieldCheck, UserCircle2 } from 'lucide-react';
+import { Bell, ChevronDown, Home, LogOut, Menu, ShieldCheck, UserCircle2 } from 'lucide-react';
 import { useAuth } from '@/app/context/useAuth';
 
 type NavbarModeratorProps = {
@@ -10,19 +10,13 @@ type NavbarModeratorProps = {
     collapsedWidth?: number;
 };
 
+const SYSTEM_BLUE = '#1F3D99';
+
 function useDesktop(breakpoint = 768) {
     const [isDesktop, setIsDesktop] = useState<boolean>(() => {
         if (typeof window === 'undefined') return true;
         return window.matchMedia(`(min-width: ${breakpoint}px)`).matches;
     });
-
-    useEffect(() => {
-        if (typeof window === 'undefined') return;
-        const media = window.matchMedia(`(min-width: ${breakpoint}px)`);
-        const listener = (event: MediaQueryListEvent) => setIsDesktop(event.matches);
-        media.addEventListener('change', listener);
-        return () => media.removeEventListener('change', listener);
-    }, [breakpoint]);
 
     return isDesktop;
 }
@@ -31,15 +25,14 @@ function toTitleFromPath(pathname: string) {
     if (pathname.includes('/moderator/rentals')) return 'Duyệt khu trọ';
     if (pathname.includes('/moderator/room-posts')) return 'Duyệt phòng';
     if (pathname.includes('/moderator/reports')) return 'Báo cáo vi phạm';
-    if (pathname.includes('/moderator/reviews')) return 'Đánh giá';
     return 'Tổng quan';
 }
 
 export default function NavbarModerator({
     onToggleDrawer,
     isSidebarOpen,
-    sidebarWidth = 232,
-    collapsedWidth = 56,
+    sidebarWidth = 240,
+    collapsedWidth = 64,
 }: NavbarModeratorProps) {
     const navigate = useNavigate();
     const location = useLocation();
@@ -54,97 +47,111 @@ export default function NavbarModerator({
     const leftOffset = isDesktop ? (isSidebarOpen ? sidebarWidth : collapsedWidth) : 0;
     const navbarWidth = isDesktop ? `calc(100% - ${leftOffset}px)` : '100%';
 
-    const iconButton =
-        'inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground';
+    const userInitial = user?.fullName
+        ? user.fullName.trim().charAt(0).toUpperCase()
+        : 'N';
 
     return (
         <header
-            className="fixed top-0 z-40 h-14 border-b border-border bg-card"
+            className="fixed top-0 z-40 h-14 border-b border-slate-200/80 bg-white"
             style={{
                 left: leftOffset,
                 width: navbarWidth,
                 transition: 'left 220ms ease, width 220ms ease',
             }}
         >
-            <div className="flex h-full items-center gap-2.5 px-4 sm:px-6.5">
+            <div className="flex h-full items-center gap-3 px-4 sm:px-6">
                 <button
                     type="button"
                     onClick={onToggleDrawer}
-                    className={`${iconButton} -ml-1.5`}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors -ml-1 cursor-pointer"
                     aria-label={isSidebarOpen ? 'Thu gọn menu' : 'Mở rộng menu'}
                 >
-                    <Menu className="h-4 w-4" />
+                    <Menu className="h-4.5 w-4.5" />
                 </button>
 
-                <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm">
-                    <span className="hidden text-muted-foreground sm:inline">Kiểm duyệt</span>
-                    <span className="hidden text-muted-foreground sm:inline">/</span>
-                    <span className="truncate font-medium text-foreground">{computedTitle}</span>
+                <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-xs sm:text-sm">
+                    <span className="text-slate-500 hidden sm:inline">Kiểm duyệt</span>
+                    <span className="text-slate-300 hidden sm:inline">/</span>
+                    <span className="truncate font-semibold text-slate-900">{computedTitle}</span>
                 </nav>
 
-                <div className="ml-auto flex items-center gap-1">
+                <div className="ml-auto flex items-center gap-2 sm:gap-3">
                     <Link
                         to="/home"
-                        className="hidden h-8 items-center gap-1.5 rounded-md px-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:inline-flex"
+                        className="hidden h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs sm:text-sm text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 sm:inline-flex no-underline"
                     >
-                        <Home className="h-4 w-4" />
-                        Trang chủ
+                        <Home className="h-4 w-4 text-slate-500" />
+                        <span>Trang chủ</span>
                     </Link>
 
-                    <button type="button" className={iconButton} aria-label="Thông báo">
+                    <button
+                        type="button"
+                        className="relative inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
+                        aria-label="Thông báo"
+                    >
                         <Bell className="h-4 w-4" />
+                        <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500" />
                     </button>
 
+                    {/* User profile dropdown button */}
                     <div className="relative">
                         <button
                             type="button"
                             onClick={() => setMenuOpen((prev) => !prev)}
-                            className={iconButton}
+                            className="flex items-center gap-1.5 p-1 rounded-full hover:bg-slate-100 transition-colors cursor-pointer"
                             aria-label="Menu tài khoản"
                         >
-                            <UserCircle2 className="h-5 w-5" />
+                            <div
+                                className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white shadow-2xs"
+                                style={{ backgroundColor: SYSTEM_BLUE }}
+                            >
+                                {userInitial}
+                            </div>
+                            <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
                         </button>
 
-                        {menuOpen ? (
-                            <div className="absolute right-0 mt-1.5 w-44 rounded-lg border border-border bg-card p-1 shadow-xl">
-                                {user?.role === 'ADMIN' ? (
+                        {menuOpen && (
+                            <div className="absolute right-0 mt-2 w-48 rounded-xl border border-slate-100 bg-white p-1.5 shadow-xl z-50">
+                                {user?.role === 'ADMIN' && (
                                     <button
                                         type="button"
                                         onClick={() => {
                                             setMenuOpen(false);
                                             navigate('/admin');
                                         }}
-                                        className="flex h-8 w-full items-center gap-2 rounded-md px-2.5 text-left text-sm text-foreground transition-colors hover:bg-muted"
+                                        className="flex h-8 w-full items-center gap-2 rounded-lg px-2.5 text-left text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 cursor-pointer"
                                     >
-                                        <ShieldCheck className="h-4 w-4 text-muted-foreground" />
-                                        Trang quản trị
+                                        <ShieldCheck className="h-4 w-4 text-[#1F3D99]" />
+                                        <span>Trang quản trị</span>
                                     </button>
-                                ) : null}
+                                )}
                                 <button
                                     type="button"
                                     onClick={() => {
                                         setMenuOpen(false);
                                         navigate('/profile');
                                     }}
-                                    className="flex h-8 w-full items-center gap-2 rounded-md px-2.5 text-left text-sm text-foreground transition-colors hover:bg-muted"
+                                    className="flex h-8 w-full items-center gap-2 rounded-lg px-2.5 text-left text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 cursor-pointer"
                                 >
-                                    <Settings className="h-4 w-4 text-muted-foreground" />
-                                    Hồ sơ
+                                    <UserCircle2 className="h-4 w-4 text-slate-400" />
+                                    <span>Hồ sơ cá nhân</span>
                                 </button>
+                                <div className="my-1 border-t border-slate-100" />
                                 <button
                                     type="button"
-                                    onClick={() => {
+                                    onClick={async () => {
                                         setMenuOpen(false);
-                                        signOut();
-                                        navigate('/home');
+                                        await signOut();
+                                        navigate('/login');
                                     }}
-                                    className="flex h-8 w-full items-center gap-2 rounded-md px-2.5 text-left text-sm text-destructive transition-colors hover:bg-red-50"
+                                    className="flex h-8 w-full items-center gap-2 rounded-lg px-2.5 text-left text-xs font-medium text-rose-600 transition-colors hover:bg-rose-50 cursor-pointer"
                                 >
-                                    <LogOut className="h-4 w-4" />
-                                    Đăng xuất
+                                    <LogOut className="h-4 w-4 text-rose-500" />
+                                    <span>Đăng xuất</span>
                                 </button>
                             </div>
-                        ) : null}
+                        )}
                     </div>
                 </div>
             </div>

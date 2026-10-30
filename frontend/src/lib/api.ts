@@ -288,7 +288,10 @@ export async function getPreferenceRequest(): Promise<{
     const res = await authFetch('/auth/preference');
     const data = await res.json();
     if (!res.ok) throw new Error(data?.message || 'Tải thất bại');
-    return data;
+    return {
+        success: data.success,
+        preference: data.preference || data.data || null,
+    };
 }
 
 export async function upsertPreferenceRequest(body: {
@@ -314,7 +317,10 @@ export async function upsertPreferenceRequest(body: {
     const res = await authFetch('/auth/preference', { method: 'PUT', body: JSON.stringify(body) });
     const data = await res.json();
     if (!res.ok) throw new Error(data?.message || 'Lưu thất bại');
-    return data;
+    return {
+        success: data.success,
+        preference: data.preference || data.data || null,
+    };
 }
 
 // Options for authFetch; pass `token` to use a specific token (e.g. from auth state).
@@ -437,6 +443,8 @@ export interface WalletSummary {
     userId: string;
     balance: number;
     currency: string;
+    totalDeposited?: number;
+    totalWithdrawn?: number;
     createdAt: string;
 }
 
@@ -502,6 +510,39 @@ export async function depositWalletRequest(body: {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data?.message || 'Nạp tiền thất bại');
+    return data;
+}
+
+export interface CreateVNPayPaymentRequest {
+    amount: number;
+    customer_name?: string;
+    customer_phone?: string;
+    return_url?: string;
+    order_type?: string;
+    currency?: string;
+    locale?: string;
+}
+
+export interface CreateVNPayPaymentResponse {
+    order_id: number;
+    payment_url: string;
+}
+
+export async function createVNPayPaymentUrl(body: CreateVNPayPaymentRequest): Promise<CreateVNPayPaymentResponse> {
+    const res = await authFetch('/vnpay/create-payment-url', {
+        method: 'POST',
+        body: JSON.stringify({
+            Amount: body.amount,
+            customer_name: body.customer_name || 'Khách hàng RentMate',
+            customer_phone: body.customer_phone || '0901234567',
+            return_url: body.return_url || 'http://localhost:5283/vnpay/callback',
+            order_type: body.order_type || 'billpayment',
+            Currency: body.currency || 'VND',
+            Locale: body.locale || 'vn',
+        }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data?.message || 'Không thể tạo liên kết thanh toán VNPay');
     return data;
 }
 
@@ -1327,6 +1368,13 @@ export async function getMyRentalsRequest(query?: {
         location: { id: string; address: string; district: string | null; city: string | null } | null;
         images: string[];
         imageCount: number;
+        totalRooms?: number;
+        rentedRooms?: number;
+        availableRooms?: number;
+        minPrice?: number;
+        maxPrice?: number;
+        propertyType?: string | null;
+        updatedAt?: string | null;
     }>;
     pagination: { page: number; limit: number; total: number; totalPages: number };
 }> {
@@ -1579,10 +1627,25 @@ export async function getPublicSiteConfigRequest(): Promise<{
     success: boolean;
     data: PublicSiteConfig | null;
 }> {
+    let localConfig: PublicSiteConfig | null = null;
+    try {
+        const cached = localStorage.getItem('rentmate_site_config');
+        if (cached) {
+            localConfig = JSON.parse(cached);
+        }
+    } catch {
+        // ignore
+    }
+
     try {
         const res = await fetch(getApiUrl('/public/site-config'), { cache: 'no-store' });
         const json = await res.json().catch(() => ({}));
         if (res.ok && json?.data) {
+            try {
+                localStorage.setItem('rentmate_site_config', JSON.stringify(json.data));
+            } catch {
+                // ignore
+            }
             return json;
         }
     } catch (error) {
@@ -1590,7 +1653,7 @@ export async function getPublicSiteConfigRequest(): Promise<{
     }
     return {
         success: true,
-        data: null,
+        data: localConfig,
     };
 }
 
@@ -2490,7 +2553,23 @@ export async function getRecommendRequest(options?: { token?: string | null }): 
         const res = await authFetch('/search/recommend', { token: options?.token });
         const json = await res.json().catch(() => ({}));
         if (res.ok && json?.data && Array.isArray(json.data)) {
-            return json;
+            const normalizedData = json.data.map((item: any) => {
+                const loc = item.location || item.rental?.location;
+                const district = item.district || loc?.district || null;
+                const city = item.city || loc?.city || null;
+                const address = item.address || loc?.address || null;
+                return {
+                    ...item,
+                    district,
+                    city,
+                    address,
+                    location: (district || city || address) ? { district, city, address } : null,
+                };
+            });
+            return {
+                ...json,
+                data: normalizedData,
+            };
         }
     } catch (err) {
         console.warn('[getRecommend] Failed to fetch recommendations:', err);

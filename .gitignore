@@ -33,3 +33,9 @@ dist-ssr
 *.user
 *.userosscache
 *.sln.docstates
+
+# AppSettings & Secrets
+**/appsettings.json
+**/appsettings.*.json
+!**/appsettings.example.json
+

@@ -88,18 +88,37 @@ export function ViewLandlordPage() {
             );
         }
 
+        const rawAny = data as Record<string, unknown>;
+        const user = data.user || {
+            fullName: String(rawAny.fullName ?? 'Chủ nhà'),
+            avatarUrl: (rawAny.avatarUrl as string | null) ?? null,
+            phone: (rawAny.phone as string | null) ?? null,
+            createdAt: String(rawAny.createdAt ?? new Date().toISOString()),
+        };
+        const stats = data.stats || {
+            totalRentals: Array.isArray(data.rentals) ? data.rentals.length : (Number(rawAny.totalRooms ?? 0) > 0 ? 1 : 0),
+            activeRentals: Array.isArray(data.rentals) ? data.rentals.length : (Number(rawAny.totalRooms ?? 0) > 0 ? 1 : 0),
+            totalRooms: Number(rawAny.totalRooms ?? 0),
+            availableRooms: Number(rawAny.availableRooms ?? rawAny.totalRooms ?? 0),
+            totalReviews: Number(rawAny.totalReviews ?? 0),
+            avgRating: Number(rawAny.averageRating ?? rawAny.avgRating ?? 5.0),
+        };
+        const rentals = Array.isArray(data.rentals) ? data.rentals : [];
+        const rooms = Array.isArray(data.rooms) ? data.rooms : [];
+        const reviews = Array.isArray(data.reviews) ? data.reviews : [];
+
         return (
             <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6.5 space-y-6.5">
-                <LandlordProfileHeader landlordId={id!} user={data.user} stats={data.stats} />
+                <LandlordProfileHeader landlordId={id!} user={user} stats={stats} />
                 <LandlordRentalList
-                    rentals={data.rentals}
-                    rooms={data.rooms}
-                    stats={data.stats}
+                    rentals={rentals}
+                    rooms={rooms}
+                    stats={stats}
                 />
                 <LandlordReviews
-                    reviews={data.reviews}
-                    avgRating={data.stats.avgRating}
-                    totalReviews={data.stats.totalReviews}
+                    reviews={reviews}
+                    avgRating={stats.avgRating}
+                    totalReviews={stats.totalReviews}
                 />
             </div>
         );
