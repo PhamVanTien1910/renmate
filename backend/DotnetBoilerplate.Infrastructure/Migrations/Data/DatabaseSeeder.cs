@@ -200,7 +200,7 @@ namespace DotnetBoilerplate.Infrastructure.Migrations.Data
             var simpleUser = new User
             {
                 Id = DemoSimpleUserId,
-                Email = "user@ezroom.vn",
+                Email = "user@RentMate.vn",
                 PasswordHash = passwordHash,
                 FullName = "Nguyễn Văn Thuê (User Demo)",
                 Phone = "0905111222",
@@ -217,7 +217,7 @@ namespace DotnetBoilerplate.Infrastructure.Migrations.Data
             var simpleAdmin = new User
             {
                 Id = DemoSimpleAdminId,
-                Email = "admin@ezroom.vn",
+                Email = "admin@RentMate.vn",
                 PasswordHash = passwordHash,
                 FullName = "Tổng Quản Trị Viên (Admin Demo)",
                 Phone = "0905999888",
@@ -234,7 +234,7 @@ namespace DotnetBoilerplate.Infrastructure.Migrations.Data
             var simpleLandlord = new User
             {
                 Id = DemoSimpleLandlordId,
-                Email = "landlord@ezroom.vn",
+                Email = "landlord@RentMate.vn",
                 PasswordHash = passwordHash,
                 FullName = "Trần Thị Chủ Trọ (Landlord Demo)",
                 Phone = "0905333777",

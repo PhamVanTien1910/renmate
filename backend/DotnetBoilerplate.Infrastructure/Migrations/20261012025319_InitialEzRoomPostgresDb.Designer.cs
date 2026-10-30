@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace DotnetBoilerplate.Infrastructure.Migrations
 {
     [DbContext(typeof(DataContext))]
-    [Migration("20261012025319_InitialEzRoomPostgresDb")]
-    partial class InitialEzRoomPostgresDb
+    [Migration("20261012025319_InitialRentMatePostgresDb")]
+    partial class InitialRentMatePostgresDb
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)

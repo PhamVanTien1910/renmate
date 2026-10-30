@@ -7,7 +7,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace DotnetBoilerplate.Infrastructure.Migrations
 {
     /// <inheritdoc />
-    public partial class InitialEzRoomPostgresDb : Migration
+    public partial class InitialRentMatePostgresDb : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)

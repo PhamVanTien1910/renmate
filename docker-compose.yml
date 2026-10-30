@@ -12,14 +12,14 @@ services:
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
-      POSTGRES_DB: ${POSTGRES_DB:-ezroom_db}
+      POSTGRES_DB: ${POSTGRES_DB:-RentMate_db}
       TZ: ${TZ:-Asia/Ho_Chi_Minh}
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       # Runs only when the volume is empty (first start).
-      - ./backend/InitialEzRoomPostgresDb.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./backend/InitialRentMatePostgresDb.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
@@ -60,7 +60,7 @@ services:
         condition: service_healthy
     environment:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
-      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=${POSTGRES_DB:-ezroom_db};Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:-postgres}
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=${POSTGRES_DB:-RentMate_db};Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:-postgres}
       Storage__Endpoint: minio:9000
       Storage__AccessKey: ${MINIO_ROOT_USER:-rentmate}
       Storage__SecretKey: ${MINIO_ROOT_PASSWORD:-rentmate-secret}
@@ -68,7 +68,7 @@ services:
       # The browser loads files from here, so it must be reachable from outside docker.
       Storage__PublicUrl: ${MINIO_PUBLIC_URL:-http://localhost:9100}
       Storage__UseSsl: ${MINIO_USE_SSL:-false}
-      JwtSettings__Secret: ${JWT_SECRET:-EZRoomRentMateSuperSecretKeyForDevelopment2026!@#$$%^&*()}
+      JwtSettings__Secret: ${JWT_SECRET:-RentMateRentMateSuperSecretKeyForDevelopment2026!@#$$%^&*()}
       JwtSettings__AccessTokenExpirationTime: ${JWT_ACCESS_TOKEN_MINUTES:-120}
       JwtSettings__RefreshTokenExpirationTime: ${JWT_REFRESH_TOKEN_MINUTES:-10080}
       VNPaySettings__VnPayUrl: ${VNPAY_URL:-https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
