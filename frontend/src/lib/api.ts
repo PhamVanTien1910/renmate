@@ -3254,3 +3254,56 @@ export async function createVNPayUrlRequest(body: VNPayPaymentRequest): Promise<
     if (!res.ok) throw new Error(json?.message || 'Không thể tạo liên kết thanh toán VNPay');
     return json;
 }
+
+
+// ── AI Chatbot API ────────────────────────────────────────────────────────
+export interface AiChatMessage {
+    role: 'user' | 'assistant';
+    content: string;
+}
+
+export interface AiChatRequest {
+    message: string;
+    history?: AiChatMessage[];
+    filters?: Record<string, unknown>;
+}
+
+export interface AiRecommendedRoomItem {
+    id: string;
+    title: string;
+    price: number;
+    formatted_price: string;
+    size_m2?: number | null;
+    address?: string | null;
+    district?: string | null;
+    city?: string | null;
+    amenities?: string | null;
+    image_url?: string | null;
+    url: string;
+}
+
+export interface AiChatResponse {
+    reply: string;
+    sources: Array<{
+        doc_id: string;
+        doc_type: string;
+        title: string;
+        score: number;
+    }>;
+    recommended_rooms: AiRecommendedRoomItem[];
+    model_used: string;
+}
+
+export async function sendAiChatRequest(body: AiChatRequest): Promise<AiChatResponse> {
+    const aiBaseUrl = (import.meta as any).env?.VITE_AI_URL || 'http://localhost:8000';
+    const res = await fetch(`${aiBaseUrl}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || 'Không thể kết nối đến Trợ lý AI');
+    }
+    return res.json();
+}
