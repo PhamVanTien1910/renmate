@@ -1,19 +1,37 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Alert, Button, Card, Divider, Form, Input, Typography } from 'antd';
+import { Alert, Button, Dropdown, Form, Input } from 'antd';
+import type { MenuProps } from 'antd';
+import {
+    ArrowRight,
+    ChevronDown,
+    Globe,
+    Heart,
+    Lock,
+    Mail,
+    MapPin,
+    Search,
+    ShieldCheck,
+    Star,
+} from 'lucide-react';
 import { useAuth } from '@/app/context/useAuth';
+import { useAppLanguage } from '@/app/context/useAppLanguage';
 import { getRedirectByRole } from '@/lib/auth/roleRedirect';
 import { Logo } from '@/app/components/Logo';
-
-const { Title, Paragraph } = Typography;
 
 export function LoginPage() {
     const navigate = useNavigate();
     const location = useLocation();
     const { t } = useTranslation();
     const { user, signInWithGoogle, signInWithEmail, isLoading } = useAuth();
-    const loginState = location.state as { registered?: boolean; postLoginRedirect?: string; from?: { pathname: string } } | null;
+    const { language, switchLanguage } = useAppLanguage();
+
+    const loginState = location.state as {
+        registered?: boolean;
+        postLoginRedirect?: string;
+        from?: { pathname: string };
+    } | null;
     const justRegistered = loginState?.registered === true;
 
     const [submitLoading, setSubmitLoading] = useState(false);
@@ -56,95 +74,372 @@ export function LoginPage() {
         }
     };
 
-    return (
-        <div className="min-h-dvh flex items-center justify-center bg-background px-4 py-10.5">
-            <div className="w-full max-w-md">
-                <div className="flex justify-center mb-6">
-                    <Link to="/home" className="inline-flex items-center transition-opacity hover:opacity-90">
-                        <Logo size="lg" />
-                    </Link>
+    const handleLanguageMenuClick = ({ key }: { key: string }) => {
+        switchLanguage(key as 'vi' | 'en');
+    };
+
+    const languageMenuItems: MenuProps['items'] = [
+        {
+            key: 'vi',
+            label: (
+                <div className="flex items-center gap-2 py-1 px-1">
+                    <span className="text-base">🇻🇳</span>
+                    <span className={language === 'vi' ? 'font-semibold text-[#1F3D99]' : 'text-slate-700'}>
+                        Tiếng Việt
+                    </span>
                 </div>
-                <Card className="rounded-lg border-border [&_.ant-card-body]:!p-5 sm:[&_.ant-card-body]:!p-6.5" styles={{ body: { padding: 0 } }}>
-                    <div className="text-center mb-6.5">
-                        <Title level={1} className="!text-2xl !font-semibold !mb-1">{t('auth.login')}</Title>
-                        <Paragraph type="secondary" className="!mb-0 text-sm">{t('auth.loginWelcome')}</Paragraph>
+            ),
+        },
+        {
+            key: 'en',
+            label: (
+                <div className="flex items-center gap-2 py-1 px-1">
+                    <span className="text-base">🇬🇧</span>
+                    <span className={language === 'en' ? 'font-semibold text-[#1F3D99]' : 'text-slate-700'}>
+                        English
+                    </span>
+                </div>
+            ),
+        },
+    ];
+
+    return (
+        <div className="min-h-screen bg-[#F0F4FA] flex items-center justify-center p-3 sm:p-6 lg:p-8">
+            <div className="w-full max-w-[1080px] bg-white rounded-3xl sm:rounded-[32px] shadow-2xl shadow-blue-950/10 overflow-hidden border border-slate-100 grid grid-cols-1 lg:grid-cols-12 min-h-[660px] lg:h-[700px]">
+                {/* Left Side: Brand & Showcase (System Blue themed) */}
+                <div className="lg:col-span-7 bg-gradient-to-br from-[#F5F8FF] via-[#EEF4FE] to-[#E3EDFD] p-6 sm:p-10 lg:p-12 relative flex flex-col justify-between overflow-hidden">
+                    {/* Background SVG Wave decoration */}
+                    <svg
+                        className="absolute inset-0 w-full h-full pointer-events-none select-none z-0"
+                        viewBox="0 0 600 700"
+                        fill="none"
+                        xmlns="http://www.w3.org/2000/svg"
+                        preserveAspectRatio="none"
+                    >
+                        {/* Outer ambient wave */}
+                        <path
+                            d="M-50 700 C 50 630, 130 460, 260 440 C 390 420, 480 500, 650 460 L 650 700 Z"
+                            fill="url(#wave-gradient-1)"
+                            opacity="0.8"
+                        />
+                        {/* Inner soft blue curve */}
+                        <path
+                            d="M-50 700 C 100 660, 180 520, 310 500 C 430 480, 500 560, 650 530 L 650 700 Z"
+                            fill="url(#wave-gradient-2)"
+                            opacity="0.85"
+                        />
+                        {/* Bottom-left accent wave */}
+                        <path
+                            d="M-40 700 C 30 570, 110 550, 190 630 C 230 670, 250 700, 300 700 Z"
+                            fill="#DDE9FD"
+                            opacity="0.6"
+                        />
+                        <defs>
+                            <linearGradient id="wave-gradient-1" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stopColor="#D8E5FC" stopOpacity="0.85" />
+                                <stop offset="100%" stopColor="#C2D8FA" stopOpacity="0.5" />
+                            </linearGradient>
+                            <linearGradient id="wave-gradient-2" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stopColor="#CBDDFD" stopOpacity="0.9" />
+                                <stop offset="100%" stopColor="#B6CEFB" stopOpacity="0.7" />
+                            </linearGradient>
+                        </defs>
+                    </svg>
+
+                    {/* Ambient subtle dot matrices */}
+                    <div className="absolute top-[38%] right-8 sm:right-14 grid grid-cols-5 gap-2 opacity-35 pointer-events-none select-none z-0">
+                        {Array.from({ length: 25 }).map((_, i) => (
+                            <span key={i} className="w-1 h-1 rounded-full bg-[#1F3D99]" />
+                        ))}
+                    </div>
+                    <div className="absolute bottom-32 left-44 grid grid-cols-4 gap-2 opacity-25 pointer-events-none select-none hidden sm:grid z-0">
+                        {Array.from({ length: 16 }).map((_, i) => (
+                            <span key={i} className="w-1 h-1 rounded-full bg-[#1F3D99]" />
+                        ))}
                     </div>
 
-                    {success && (
-                        <Alert title={success} type="success" showIcon className="mb-4" />
-                    )}
+                    {/* Top Content: Logo, Tag, Hero Heading & Value Props */}
+                    <div className="relative z-10">
+                        {/* Logo */}
+                        <div className="mb-4">
+                            <Link to="/home" className="inline-flex items-center transition-opacity hover:opacity-90">
+                                <Logo size="lg" />
+                            </Link>
+                        </div>
 
-                    {error && (
-                        <Alert title={error} type="error" showIcon className="mb-4" role="alert" />
-                    )}
+                        {/* Pill Tag */}
+                        <div className="mb-3.5">
+                            <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-[#EBF0FF] text-[#1F3D99] border border-blue-200/60 shadow-xs">
+                                {t('auth.easyRoomFinding')}
+                            </span>
+                        </div>
 
-                    <Form
-                        form={form}
-                        layout="vertical"
-                        requiredMark={false}
-                        onFinish={handleSubmit}
-                        className="space-y-0"
-                    >
-                        <Form.Item
-                            name="email"
-                            label={t('auth.email')}
-                            rules={[{ required: true, message: t('auth.emailRequired') }, { type: 'email', message: t('auth.emailInvalid') }]}
-                        >
-                            <Input placeholder="your.email@example.com" autoComplete="email" />
-                        </Form.Item>
+                        {/* Headline */}
+                        <h1 className="text-2xl sm:text-3xl lg:text-[34px] font-extrabold text-slate-900 tracking-tight leading-[1.22] mb-3">
+                            {t('auth.heroTitle1')}{' '}
+                            <br />
+                            {t('auth.heroTitle2')}{' '}
+                            <span className="text-[#1F3D99]">RentMate</span>
+                        </h1>
 
-                        <Form.Item
-                            name="password"
-                            label={t('auth.password')}
-                            rules={[{ required: true, message: t('auth.passwordRequired') }]}
-                            extra={
-                                <div className="text-right mt-1.5">
-                                    <Link to="/forgot-password" className="text-sm text-primary font-medium hover:underline">
-                                        {t('auth.forgotPassword')}
-                                    </Link>
+                        {/* Subtitle */}
+                        <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-[340px] mb-6">
+                            {t('auth.heroDesc')}
+                        </p>
+
+                        {/* 3 Value Proposition Bullets */}
+                        <div className="space-y-3.5 max-w-xs">
+                            {/* Feature 1 */}
+                            <div className="flex items-center gap-3">
+                                <div className="w-9 h-9 rounded-xl bg-blue-100/90 flex items-center justify-center text-[#1F3D99] shrink-0 shadow-xs">
+                                    <Search className="w-4 h-4 text-[#1F3D99]" />
                                 </div>
-                            }
+                                <div>
+                                    <h4 className="text-xs sm:text-sm font-bold text-slate-900 leading-snug">
+                                        {t('auth.featureSmartSearch')}
+                                    </h4>
+                                    <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">
+                                        {t('auth.featureSmartSearchDesc')}
+                                    </p>
+                                </div>
+                            </div>
+
+                            {/* Feature 2 */}
+                            <div className="flex items-center gap-3">
+                                <div className="w-9 h-9 rounded-xl bg-indigo-100/90 flex items-center justify-center text-[#1F3D99] shrink-0 shadow-xs">
+                                    <ShieldCheck className="w-4 h-4 text-[#1F3D99]" />
+                                </div>
+                                <div>
+                                    <h4 className="text-xs sm:text-sm font-bold text-slate-900 leading-snug">
+                                        {t('auth.featureTransparent')}
+                                    </h4>
+                                    <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">
+                                        {t('auth.featureTransparentDesc')}
+                                    </p>
+                                </div>
+                            </div>
+
+                            {/* Feature 3 */}
+                            <div className="flex items-center gap-3">
+                                <div className="w-9 h-9 rounded-xl bg-rose-100/90 flex items-center justify-center text-rose-500 shrink-0 shadow-xs">
+                                    <Heart className="w-4 h-4 fill-rose-500 text-rose-500" />
+                                </div>
+                                <div>
+                                    <h4 className="text-xs sm:text-sm font-bold text-slate-900 leading-snug">
+                                        {t('auth.featureQuickConnect')}
+                                    </h4>
+                                    <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">
+                                        {t('auth.featureQuickConnectDesc')}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Floating Card 1: Sample Rental Listing (Tilted chéo chéo ~ -6.5deg & positioned higher up) */}
+                    <div className="absolute top-[41%] sm:top-[43%] right-4 sm:right-8 lg:right-11 bg-white rounded-2xl p-2 sm:p-2.5 shadow-2xl border border-white/95 z-20 w-[170px] sm:w-[190px] rotate-[-6.5deg] hover:rotate-[-3.5deg] hover:scale-105 transition-all duration-300">
+                        <div className="relative rounded-xl overflow-hidden aspect-[4/3] mb-1.5 bg-slate-100">
+                            <img
+                                src="/login-room-thumb.png"
+                                alt={t('auth.sampleRoomTitle')}
+                                className="w-full h-full object-cover"
+                            />
+                            <div className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-white/90 backdrop-blur-xs flex items-center justify-center shadow-xs">
+                                <Heart className="w-3.5 h-3.5 fill-rose-500 text-rose-500" />
+                            </div>
+                        </div>
+                        <div className="px-0.5">
+                            <p className="text-xs font-bold text-slate-900 truncate">
+                                {t('auth.sampleRoomTitle')}
+                            </p>
+                            <div className="flex items-center gap-1 text-[11px] text-slate-500 mt-0.5">
+                                <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
+                                <span className="truncate">{t('auth.sampleRoomCity')}</span>
+                            </div>
+                            <p className="text-xs sm:text-sm font-bold text-[#1F3D99] mt-1">
+                                {t('auth.sampleRoomPrice')}
+                            </p>
+                        </div>
+                    </div>
+
+                    {/* Main Room Image anchored at bottom right */}
+                    <div className="absolute bottom-0 right-0 w-[54%] sm:w-[56%] max-w-[345px] pointer-events-none z-10">
+                        <div className="relative rounded-tl-3xl overflow-hidden shadow-2xl border-t-2 border-l-2 border-white/90">
+                            <img
+                                src="/login-room-hero.jpg"
+                                alt="Phòng trọ RentMate"
+                                className="w-full h-auto object-cover block"
+                            />
+                        </div>
+                    </div>
+
+                    {/* Floating Card 2: Rating & Verified Avatars */}
+                    <div className="absolute bottom-6 left-6 sm:left-10 lg:left-12 bg-white/95 backdrop-blur-md rounded-2xl p-2.5 sm:p-3 shadow-xl border border-white/90 z-20 flex items-center gap-3 transition-all hover:-translate-y-1 duration-300">
+                        <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200/60 flex items-center justify-center shrink-0">
+                            <Star className="w-4 h-4 sm:w-5 sm:h-5 fill-amber-400 text-amber-400" />
+                        </div>
+                        <div>
+                            <p className="text-xs font-bold text-slate-900 leading-tight">
+                                {t('auth.ratingScore')}
+                            </p>
+                            <p className="text-[11px] text-slate-500 mt-0.5">
+                                {t('auth.ratingSource')}
+                            </p>
+                            <img
+                                src="/login-avatars.png"
+                                alt="Tenants"
+                                className="h-5 sm:h-5.5 w-auto object-contain mt-1"
+                            />
+                        </div>
+                    </div>
+                </div>
+
+                {/* Right Side: Authentication Form */}
+                <div className="lg:col-span-5 bg-white p-6 sm:p-10 lg:p-12 flex flex-col justify-between relative">
+                    {/* Top Language Switcher */}
+                    <div className="flex justify-end mb-2">
+                        <Dropdown
+                            menu={{
+                                items: languageMenuItems,
+                                onClick: handleLanguageMenuClick,
+                            }}
+                            trigger={['click']}
+                            placement="bottomRight"
                         >
-                            <Input.Password placeholder="••••••••" autoComplete="current-password" />
-                        </Form.Item>
-
-                        <Form.Item className="!mb-0 mt-2">
-                            <Button
-                                type="primary"
-                                htmlType="submit"
-                                size="large"
-                                loading={submitLoading || isLoading}
-                                block
-                                className="touch-manipulation"
+                            <button
+                                type="button"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 transition-colors shadow-2xs cursor-pointer select-none"
                             >
-                                {t('auth.submitLogin')}
-                            </Button>
-                        </Form.Item>
-                    </Form>
+                                <Globe className="w-3.5 h-3.5 text-slate-500" />
+                                <span>{language === 'vi' ? 'Tiếng Việt' : 'English'}</span>
+                                <ChevronDown className="w-3 h-3 text-slate-400" />
+                            </button>
+                        </Dropdown>
+                    </div>
 
-                    <Divider plain className="!my-4 !text-sm !text-muted-foreground">{t('auth.or')}</Divider>
+                    {/* Centered Login Content */}
+                    <div className="my-auto w-full max-w-[340px] mx-auto py-2">
+                        <div className="text-center mb-6">
+                            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mb-1.5">
+                                {t('auth.login')}
+                            </h2>
+                            <p className="text-xs sm:text-sm font-semibold text-slate-800">
+                                {t('auth.loginWelcome')}
+                            </p>
+                            <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">
+                                {t('auth.loginSubWelcome')}
+                            </p>
+                        </div>
 
-                    <Button
-                        block
-                        onClick={handleGoogleLogin}
-                        disabled={isLoading}
-                        className="flex items-center justify-center gap-2.5 touch-manipulation"
-                    >
-                        <GoogleIcon className="w-4 h-4" />
-                        {t('auth.loginWithGoogle')}
-                    </Button>
+                        {success && (
+                            <Alert message={success} type="success" showIcon className="mb-4 rounded-xl" />
+                        )}
 
-                    <Paragraph className="text-center text-sm text-muted-foreground mt-6.5 !mb-0">
-                        {t('auth.noAccount')}{' '}
-                        <Link to="/register" className="text-primary font-medium hover:underline">
-                            {t('auth.registerNow')}
-                        </Link>
-                    </Paragraph>
-                </Card>
+                        {error && (
+                            <Alert message={error} type="error" showIcon className="mb-4 rounded-xl" role="alert" />
+                        )}
 
-                <Paragraph className="text-center text-xs text-muted-foreground mt-6.5 !mb-0">
-                    © {new Date().getFullYear()} RentMate
-                </Paragraph>
+                        <Form
+                            form={form}
+                            layout="vertical"
+                            requiredMark={false}
+                            onFinish={handleSubmit}
+                            autoComplete="off"
+                            className="space-y-0"
+                        >
+                            <Form.Item
+                                name="email"
+                                label={<span className="text-xs font-semibold text-slate-800">{t('auth.email')}</span>}
+                                rules={[
+                                    { required: true, message: t('auth.emailRequired') },
+                                    { type: 'email', message: t('auth.emailInvalid') },
+                                ]}
+                                className="!mb-3.5"
+                            >
+                                <Input
+                                    prefix={<Mail className="w-4 h-4 text-slate-400 mr-2 shrink-0" />}
+                                    placeholder="your.email@example.com"
+                                    autoComplete="off"
+                                    size="large"
+                                    className="!bg-white !rounded-xl !h-11 text-sm border-slate-200 hover:border-[#1F3D99] focus-within:!border-[#1F3D99] focus-within:!shadow-[0_0_0_2px_rgba(31,61,153,0.12)] [&_input]:!bg-transparent [&_input]:!shadow-none [&_input]:!text-slate-900"
+                                />
+                            </Form.Item>
+
+                            <Form.Item
+                                name="password"
+                                label={<span className="text-xs font-semibold text-slate-800">{t('auth.password')}</span>}
+                                rules={[{ required: true, message: t('auth.passwordRequired') }]}
+                                className="!mb-1"
+                            >
+                                <Input.Password
+                                    prefix={<Lock className="w-4 h-4 text-slate-400 mr-2 shrink-0" />}
+                                    placeholder="••••••••••"
+                                    autoComplete="new-password"
+                                    size="large"
+                                    className="!bg-white !rounded-xl !h-11 text-sm border-slate-200 hover:border-[#1F3D99] focus-within:!border-[#1F3D99] focus-within:!shadow-[0_0_0_2px_rgba(31,61,153,0.12)] [&_input]:!bg-transparent [&_input]:!shadow-none [&_input]:!text-slate-900"
+                                />
+                            </Form.Item>
+
+                            <div className="flex justify-end mb-4 mt-1">
+                                <Link
+                                    to="/forgot-password"
+                                    className="text-xs font-medium text-[#1F3D99] hover:text-[#142966] hover:underline transition-colors"
+                                >
+                                    {t('auth.forgotPassword')}
+                                </Link>
+                            </div>
+
+                            <Form.Item className="!mb-0">
+                                <Button
+                                    type="primary"
+                                    htmlType="submit"
+                                    size="large"
+                                    loading={submitLoading || isLoading}
+                                    block
+                                    className="!bg-[#1F3D99] hover:!bg-[#142966] !border-none !rounded-xl !h-11 !text-sm !font-semibold flex items-center justify-center gap-2 shadow-md shadow-[#1F3D99]/25 transition-all cursor-pointer text-white"
+                                >
+                                    <span>{t('auth.submitLogin')}</span>
+                                    <ArrowRight className="w-4 h-4 shrink-0" />
+                                </Button>
+                            </Form.Item>
+                        </Form>
+
+                        {/* Divider */}
+                        <div className="relative flex items-center justify-center my-4.5">
+                            <div className="border-t border-slate-200 w-full" />
+                            <span className="bg-white px-3 text-xs text-slate-400">
+                                {t('auth.or')}
+                            </span>
+                        </div>
+
+                        {/* Google Sign In */}
+                        <Button
+                            block
+                            size="large"
+                            onClick={handleGoogleLogin}
+                            disabled={isLoading}
+                            className="!rounded-xl !h-11 !text-sm !font-medium text-slate-700 border-slate-200 hover:bg-slate-50 hover:border-slate-300 flex items-center justify-center gap-2.5 transition-all shadow-2xs cursor-pointer"
+                        >
+                            <GoogleIcon className="w-4 h-4 shrink-0" />
+                            <span>{t('auth.loginWithGoogle')}</span>
+                        </Button>
+
+                        {/* Sign Up Link */}
+                        <p className="text-center text-xs text-slate-500 mt-5 !mb-0">
+                            {t('auth.noAccount')}{' '}
+                            <Link to="/register" className="text-[#1F3D99] font-bold hover:underline ml-1">
+                                {t('auth.registerNow')}
+                            </Link>
+                        </p>
+                    </div>
+
+                    {/* Bottom Copyright */}
+                    <div className="mt-2 text-center">
+                        <span className="text-[11px] text-slate-400">
+                            © {new Date().getFullYear()} RentMate
+                        </span>
+                    </div>
+                </div>
             </div>
         </div>
     );
@@ -153,11 +448,22 @@ export function LoginPage() {
 function GoogleIcon({ className }: { className?: string }) {
     return (
         <svg className={className} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
-            <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
-            <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05" />
-            <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
+            <path
+                d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                fill="#4285F4"
+            />
+            <path
+                d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                fill="#34A853"
+            />
+            <path
+                d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+                fill="#FBBC05"
+            />
+            <path
+                d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                fill="#EA4335"
+            />
         </svg>
     );
 }
-

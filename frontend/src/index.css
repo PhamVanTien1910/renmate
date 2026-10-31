@@ -203,4 +203,21 @@
   .active-scale:active {
     transform: scale(0.98);
   }
+
+  /* Autofill & Clean Input styling */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover, 
+  input:-webkit-autofill:focus,
+  input:-webkit-autofill:active,
+  .ant-input:-webkit-autofill,
+  .ant-input-affix-wrapper input:-webkit-autofill {
+    -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
+    box-shadow: 0 0 0 1000px #ffffff inset !important;
+    -webkit-text-fill-color: #0f172a !important;
+    background-color: transparent !important;
+    transition: background-color 5000s ease-in-out 0s;
+  }
+  .ant-input-affix-wrapper input.ant-input {
+    background-color: transparent !important;
+  }
 }
