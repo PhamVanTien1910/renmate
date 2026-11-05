@@ -759,7 +759,7 @@ export function AdminRentalsPage() {
                         {/* Images */}
                         {viewingRental.images && viewingRental.images.length > 0 && (
                             <div className="grid grid-cols-2 gap-2">
-                                {viewingRental.images.slice(0, 4).map((img, i) => (
+                                {viewingRental.images.slice(0, 4).map((img: string, i: number) => (
                                     <img
                                         key={i}
                                         src={img}

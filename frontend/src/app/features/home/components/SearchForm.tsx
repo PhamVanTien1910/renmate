@@ -1,14 +1,28 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Input, Select, Button, Alert } from 'antd';
+import { Input, Select, Button, Alert, Modal } from 'antd';
 import { SearchOutlined, SlidersOutlined } from '@ant-design/icons';
 import { PRICE_OPTIONS } from '../constants';
 import { ROOM_TYPE_OPTIONS } from '@/lib/constants/room-types';
 import { useProvinces } from '@/app/hooks/useProvinces';
 import { useRoomTypes } from '@/app/hooks/useRoomTypes';
 import { VoiceSearchButton } from '@/app/components/VoiceSearchButton';
-import { Users, Home, Building2 } from 'lucide-react';
+import { ImageWithFallback } from '@/app/components/ImageWithFallback';
+import {
+    sendAiNaturalSearchRequest,
+    type AiNaturalSearchResponse,
+} from '@/lib/api';
+import {
+    Users,
+    Home,
+    Building2,
+    MapPin,
+    ArrowRight,
+    ExternalLink,
+    Bot,
+    CalendarCheck,
+} from 'lucide-react';
 
 interface SearchFormProps {
     onSearch: (query: string, filters: SearchFilters) => void;
@@ -42,12 +56,51 @@ export function SearchForm({ onSearch }: SearchFormProps) {
         roomType: '',
     });
 
+    // AI Natural Language Search states
+    const [aiSearching, setAiSearching] = useState(false);
+    const [aiModalOpen, setAiModalOpen] = useState(false);
+    const [aiResults, setAiResults] = useState<AiNaturalSearchResponse | null>(null);
+    const [aiError, setAiError] = useState<string | null>(null);
+
     const doSearch = (query: string) => {
         if (activeTab === 'roommates') {
             navigate('/roommate');
             return;
         }
         onSearch(query, { ...filters });
+    };
+
+    const handleAiSearch = async (overrideQuery?: string) => {
+        const domInputVal = (document.querySelector('input[name="searchQuery"]') as HTMLInputElement)?.value;
+        const queryToSearch = (overrideQuery ?? (searchQuery || domInputVal) ?? '').trim();
+        if (!queryToSearch) {
+            setAiError('Vui lòng nhập mô tả hoặc câu hỏi tìm kiếm phòng trọ bằng ngôn ngữ tự nhiên.');
+            return;
+        }
+        if (!searchQuery && queryToSearch) {
+            setSearchQuery(queryToSearch);
+        }
+
+        setAiSearching(true);
+        setAiError(null);
+        try {
+            const res = await sendAiNaturalSearchRequest({
+                query: queryToSearch,
+                limit: 6,
+                city_hint: filters.city || 'Đà Nẵng',
+            });
+            if (!res.rooms || res.rooms.length === 0) {
+                setAiError('Không tìm thấy phòng trọ nào khớp với tiêu chí tìm kiếm của bạn trong cơ sở dữ liệu thực tế.');
+                return;
+            }
+            setAiResults(res);
+            setAiModalOpen(true);
+        } catch (err: any) {
+            console.error('AI natural language search error:', err);
+            setAiError(err.message || 'Không thể thực hiện tìm kiếm bằng AI lúc này.');
+        } finally {
+            setAiSearching(false);
+        }
     };
 
     const handleSubmit = (e: React.FormEvent) => {
@@ -66,6 +119,21 @@ export function SearchForm({ onSearch }: SearchFormProps) {
             if (key === 'city') next.district = '';
             return next;
         });
+    };
+
+    const handleApplyAiFilters = () => {
+        if (!aiResults) return;
+        const { district, city, min_price, max_price, room_type, amenities } = aiResults.parsed_filters;
+        const params = new URLSearchParams();
+        if (district) params.set('district', district);
+        if (city) params.set('city', city);
+        if (min_price != null) params.set('minPrice', String(min_price));
+        if (max_price != null) params.set('maxPrice', String(max_price));
+        if (room_type) params.set('roomType', room_type);
+        if (amenities?.length) params.set('amenities', amenities.join(','));
+        if (searchQuery.trim()) params.set('q', searchQuery.trim());
+        setAiModalOpen(false);
+        navigate(`/search?${params.toString()}`);
     };
 
     const cityOptions = provinces.map((p) => ({ value: p.name, label: p.name }));
@@ -130,11 +198,11 @@ export function SearchForm({ onSearch }: SearchFormProps) {
                         id="home-search-query"
                         name="searchQuery"
                         size="large"
-                        aria-label={t('search.placeholder') || 'Nhập địa điểm, tiện nghi hoặc mô tả phòng...'}
+                        aria-label="Tìm kiếm phòng trọ"
                         placeholder={
                             activeTab === 'roommates'
                                 ? 'Nhập tên hoặc khu vực muốn tìm bạn ở ghép (vd: Hải Châu, Ngũ Hành Sơn...)'
-                                : t('search.placeholder') || 'Nhập địa điểm, tiện nghi hoặc mô tả phòng (vd: Phòng có ban công quận 10)'
+                                : 'Nhập địa điểm, tiện nghi hoặc mô tả tự nhiên (vd: Phòng dưới 3 triệu ở Ngũ Hành Sơn có điều hòa)'
                         }
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
@@ -153,8 +221,11 @@ export function SearchForm({ onSearch }: SearchFormProps) {
                 {locationsError && (
                     <Alert type="warning" message={locationsError} showIcon className="rounded-xl" />
                 )}
+                {aiError && (
+                    <Alert type="error" message={aiError} showIcon closable onClose={() => setAiError(null)} className="rounded-xl" />
+                )}
 
-                {/* Filter Selects Grid */}
+                {/* Standard Filter Selects Grid */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
                     <Select
                         id="home-search-city"
@@ -208,7 +279,7 @@ export function SearchForm({ onSearch }: SearchFormProps) {
                 </div>
 
                 {/* Action Buttons */}
-                <div className="flex gap-2.5 pt-0.5">
+                <div className="flex flex-wrap sm:flex-nowrap gap-2.5 pt-0.5">
                     <Button
                         type="primary"
                         htmlType="submit"
@@ -220,15 +291,172 @@ export function SearchForm({ onSearch }: SearchFormProps) {
                     </Button>
                     <Button
                         type="default"
+                        htmlType="button"
+                        size="large"
+                        loading={aiSearching}
+                        onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            handleAiSearch();
+                        }}
+                        className="!h-12 !rounded-xl !text-sm sm:!text-base font-semibold border-primary/40 text-primary hover:border-primary hover:text-primary-hover bg-primary-soft/40 cursor-pointer"
+                    >
+                        {aiSearching ? 'Đang phân tích...' : 'Tìm kiếm bằng AI'}
+                    </Button>
+                    <Button
+                        type="default"
                         size="large"
                         onClick={() => navigate('/search')}
                         className="touch-manipulation !h-12 !rounded-xl !text-sm sm:!text-base font-medium px-5 sm:px-6 cursor-pointer"
                         icon={<SlidersOutlined />}
                     >
-                        {t('search.advancedSearch') || 'Tìm kiếm nâng cao'}
+                        {t('search.advancedSearch') || 'Nâng cao'}
                     </Button>
                 </div>
             </form>
+
+            {/* AI Search Result Modal */}
+            <Modal
+                open={aiModalOpen}
+                onCancel={() => setAiModalOpen(false)}
+                footer={null}
+                width={860}
+                centered
+                destroyOnClose
+                title={
+                    <div className="pb-1">
+                        <div className="flex items-center gap-2">
+                            <h3 className="text-lg sm:text-xl font-bold text-foreground m-0 leading-tight">
+                                Kết quả Tìm kiếm AI thông minh
+                            </h3>
+                            <span className="bg-amber-400 text-neutral-900 font-bold text-[11px] px-2 py-0.5 rounded-full uppercase tracking-wider leading-none">
+                                Mới
+                            </span>
+                        </div>
+                        <p className="text-xs sm:text-sm text-muted-foreground m-0 mt-1">
+                            AI phân tích ngôn ngữ tự nhiên và truy xuất dữ liệu từ cơ sở dữ liệu RentMate
+                        </p>
+                    </div>
+                }
+            >
+                {aiResults && (
+                    <div className="pt-2 space-y-3.5">
+                        {/* Notice Box */}
+                        <div className="p-3 sm:p-3.5 rounded-xl bg-[#F0F4FF] dark:bg-primary-soft/30 border border-[#D6E4FF] dark:border-primary/20 flex items-center gap-2.5">
+                            <div className="w-6 h-6 rounded-md bg-transparent flex items-center justify-center shrink-0 text-primary">
+                                <CalendarCheck className="w-5 h-5 text-primary" />
+                            </div>
+                            <p className="text-xs sm:text-sm text-foreground m-0 leading-normal">
+                                RentMate AI đã tìm thấy{' '}
+                                <span className="font-bold text-primary">
+                                    {aiResults.total} phòng
+                                </span>{' '}
+                                phù hợp nhất với tiêu chí '{searchQuery}'.
+                            </p>
+                        </div>
+
+                        {/* Room Cards List */}
+                        {aiResults.rooms.length === 0 ? (
+                            <div className="text-center py-10 px-4">
+                                <p className="text-sm text-muted-foreground m-0">
+                                    Không tìm thấy phòng trọ nào khớp hoàn toàn với tiêu chí này trong cơ sở dữ liệu.
+                                </p>
+                                <p className="text-xs text-muted-foreground mt-1">
+                                    Bạn có thể thử tìm kiếm với mức giá rộng hơn hoặc khu vực lân cận nhé!
+                                </p>
+                            </div>
+                        ) : (
+                            <div className="space-y-3 max-h-[55vh] overflow-y-auto pr-1">
+                                {aiResults.rooms.map((room) => (
+                                    <div
+                                        key={room.id}
+                                        className="p-3 sm:p-3.5 rounded-xl border border-slate-200 dark:border-border bg-card flex flex-col sm:flex-row gap-3.5 sm:gap-4 items-start sm:items-center justify-between transition-all"
+                                    >
+                                        <div className="flex gap-3.5 sm:gap-4 items-center min-w-0 flex-1">
+                                            {/* Room image */}
+                                            <div className="relative w-28 h-20 sm:w-36 sm:h-24 rounded-lg overflow-hidden shrink-0 bg-muted">
+                                                <ImageWithFallback
+                                                    src={room.image_url || room.images?.[0] || '/placeholder-room.svg'}
+                                                    alt={room.title}
+                                                    className="w-full h-full object-cover"
+                                                />
+                                                <span className="absolute top-1.5 left-1.5 bg-[#059669] text-white font-bold text-[11px] px-2 py-0.5 rounded shadow-xs leading-tight">
+                                                    {room.match_score}% Khớp
+                                                </span>
+                                            </div>
+
+                                            {/* Details */}
+                                            <div className="min-w-0 flex-1 space-y-1">
+                                                <h4 className="text-sm sm:text-base font-bold text-foreground line-clamp-1 m-0">
+                                                    {room.title}
+                                                </h4>
+                                                <p className="text-xs sm:text-sm m-0 leading-tight">
+                                                    <span className="font-bold text-primary">{room.formatted_price}/tháng</span>
+                                                    {room.size_m2 ? (
+                                                        <span className="text-muted-foreground"> · {room.size_m2} m²</span>
+                                                    ) : null}
+                                                </p>
+                                                {room.address && (
+                                                    <p className="text-xs text-muted-foreground truncate m-0 flex items-center gap-1">
+                                                        <MapPin className="w-3.5 h-3.5 shrink-0 text-muted-foreground" />
+                                                        <span className="truncate">{room.address}, {room.district}</span>
+                                                    </p>
+                                                )}
+
+                                                {/* AI Reason pill (blue tint) */}
+                                                {room.ai_reason && (
+                                                    <div className="text-xs text-primary bg-[#F0F4FF] dark:bg-primary-soft/40 px-3 py-1.5 rounded-lg font-normal mt-1 leading-snug w-full sm:w-fit">
+                                                        {room.ai_reason}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+
+                                        {/* Action Button */}
+                                        <div className="w-full sm:w-auto shrink-0 flex items-center justify-end">
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setAiModalOpen(false);
+                                                    navigate(room.url || `/room/${room.id}`);
+                                                }}
+                                                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer border-0 shadow-xs"
+                                            >
+                                                <span>Xem chi tiết</span>
+                                                <ExternalLink className="w-3.5 h-3.5" />
+                                            </button>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+
+                        {/* Modal Footer */}
+                        <div className="pt-3 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-2.5">
+                            <span className="text-xs sm:text-sm text-muted-foreground">
+                                Tìm thấy {aiResults.total} kết quả phù hợp nhất
+                            </span>
+                            <div className="flex gap-2.5 w-full sm:w-auto justify-end">
+                                <button
+                                    type="button"
+                                    onClick={() => setAiModalOpen(false)}
+                                    className="flex-1 sm:flex-none px-4 py-2 rounded-lg border border-border hover:bg-muted text-foreground text-xs sm:text-sm font-medium transition-colors cursor-pointer bg-card"
+                                >
+                                    Đóng
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={handleApplyAiFilters}
+                                    className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer border-0 shadow-xs"
+                                >
+                                    <span>Xem trên trang Tìm kiếm</span>
+                                    <ArrowRight className="w-3.5 h-3.5" />
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                )}
+            </Modal>
         </div>
     );
 }

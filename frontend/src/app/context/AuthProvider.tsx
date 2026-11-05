@@ -5,8 +5,6 @@ import {
     useState,
     type ReactNode,
 } from 'react';
-import { supabase } from '@/lib/supabase';
-import type { User } from '@supabase/supabase-js';
 import {
     authFetch,
     clearStoredAuth,
@@ -17,29 +15,19 @@ import {
 import { AuthContext } from './auth-context';
 import type { AuthUser } from './auth-context';
 
-function mapSupabaseUser(user: User | null): AuthUser | null {
-    if (!user) return null;
-    return {
-        id: user.id,
-        email: user.email ?? undefined,
-        fullName: (user.user_metadata?.full_name ?? user.user_metadata?.name) as string | undefined,
-        avatarUrl: user.user_metadata?.avatar_url as string | undefined,
-    };
-}
-
 function readInitialStoredAuth(): {
     user: AuthUser | null;
     accessToken: string | null;
     isLoading: boolean;
 } {
     if (typeof window === 'undefined') {
-        return { user: null, accessToken: null, isLoading: true };
+        return { user: null, accessToken: null, isLoading: false };
     }
     try {
         const token = localStorage.getItem('RentMate_token');
         const stored = localStorage.getItem('RentMate_user');
         if (!token || !stored) {
-            return { user: null, accessToken: null, isLoading: true };
+            return { user: null, accessToken: null, isLoading: false };
         }
         const u = JSON.parse(stored);
         return {
@@ -59,29 +47,7 @@ function readInitialStoredAuth(): {
         };
     } catch {
         clearStoredAuth();
-        return { user: null, accessToken: null, isLoading: true };
-    }
-}
-
-function readStoredUser(): AuthUser | null {
-    if (typeof window === 'undefined') return null;
-    try {
-        const stored = localStorage.getItem('RentMate_user');
-        if (!stored) return null;
-        const u = JSON.parse(stored);
-        return {
-            id: u.id,
-            email: u.email,
-            fullName: u.fullName ?? undefined,
-            avatarUrl: u.avatarUrl ?? undefined,
-            phone: u.phone,
-            role: u.role,
-            gender: u.gender ?? undefined,
-            isVip: u.isVip === true,
-            vipExpiresAt: u.vipExpiresAt ?? null,
-        };
-    } catch {
-        return null;
+        return { user: null, accessToken: null, isLoading: false };
     }
 }
 
@@ -109,66 +75,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
     }, []);
 
-    const updateAuth = useCallback((session: unknown) => {
-        const supaSession = session as { user?: User; access_token?: string } | null;
-
-        // For email/password login we store our own backend JWT in localStorage.
-        // A null Supabase session should not wipe that auth state.
-        if (!supaSession?.user || !supaSession?.access_token) {
-            const storedToken = localStorage.getItem('RentMate_token');
-            const storedUser = readStoredUser();
-            setSession(null);
-
-            if (storedToken && storedUser) {
-                setUser(storedUser);
-                setAccessToken(storedToken);
-                return;
-            }
-
-            setUser(null);
-            setAccessToken(null);
-            setAuthVerified(true);
-            return;
-        }
-
-        setSession(session);
-        const supaUser = mapSupabaseUser(supaSession.user);
-        // Keep stored gender/phone/role/isVip until /auth/me answers, so they don't flicker on load
-        const storedUser = readStoredUser();
-        if (storedUser && supaUser && storedUser.id === supaUser.id) {
-            setUser({ ...storedUser, ...supaUser });
-        } else {
-            setUser(supaUser);
-        }
-        setAccessToken(supaSession.access_token);
-        setAuthVerified(false);
-    }, []);
-
-    useEffect(() => {
-        supabase.auth.getSession().then(({ data: { session: s } }: { data: { session: unknown } }) => {
-            if (s) {
-                updateAuth(s);
-            }
-            setIsLoading(false);
-        });
-
-        const {
-            data: { subscription },
-        } = supabase.auth.onAuthStateChange((_event: unknown, session: unknown) => {
-            updateAuth(session);
-        });
-
-        return () => subscription.unsubscribe();
-    }, [updateAuth]);
-
     const verifiedRef = useRef(false);
     useEffect(() => {
-        if (!user || !accessToken || verifiedRef.current) return;
+        if (!accessToken) {
+            setAuthVerified(true);
+            setIsLoading(false);
+            return;
+        }
+        if (verifiedRef.current) return;
         verifiedRef.current = true;
         authFetch('/auth/me', { token: accessToken })
             .then(async (res) => {
                 const data = await res.json().catch(() => ({}));
                 setAuthVerified(true);
+                setIsLoading(false);
                 if (res.status === 404 && data.code === 'NEED_REGISTER') {
                     sessionStorage.setItem(
                         'pendingOAuth',
@@ -184,16 +104,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                     return;
                 }
                 if (res.status === 401) {
-                    // Backend JWT present → email/password session really expired: log out
-                    const hasBackendToken = !!localStorage.getItem('RentMate_token');
-                    if (hasBackendToken) {
-                        supabase.auth.signOut();
-                        clearStoredAuth();
-                        setUser(null);
-                        setSession(null);
-                        setAccessToken(null);
-                    }
-                    // Google-only session: a 401 may be a transient Supabase issue, so don't log out
+                    clearStoredAuth();
+                    setUser(null);
+                    setSession(null);
+                    setAccessToken(null);
                     verifiedRef.current = false;
                     return;
                 }
@@ -218,21 +132,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             })
             .catch(() => {
                 setAuthVerified(true);
+                setIsLoading(false);
                 verifiedRef.current = false;
             });
-    }, [user, accessToken, setUserFromBackend]);
+    }, [accessToken, setUserFromBackend]);
 
     const signInWithGoogle = useCallback(async () => {
-        await supabase.auth.signInWithOAuth({
-            provider: 'google',
-            options: {
-                redirectTo: `${window.location.origin}/auth/callback`,
-                queryParams: {
-                    access_type: 'offline',
-                    prompt: 'consent',
-                },
-            },
-        });
+        throw new Error('Tính năng đăng nhập Google hiện chưa được kích hoạt.');
     }, []);
 
     const signInWithEmail = useCallback(async (email: string, password: string) => {
@@ -290,7 +196,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } catch {
             // ignore
         }
-        await supabase.auth.signOut();
         clearStoredAuth();
         setUser(null);
         setSession(null);

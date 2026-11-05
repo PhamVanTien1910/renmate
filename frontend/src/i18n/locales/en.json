@@ -396,7 +396,7 @@
     "settings": {
       "title": "System Settings",
       "subtitle": "Manage financial rules at system level",
-      "providerKeysNotice": "Provider keys (PayOS, Supabase, Cloudinary) remain managed via environment variables.",
+      "providerKeysNotice": "Provider keys (PayOS, VNPay, Cloudinary) remain managed via environment variables.",
       "sections": {
         "depositRules": "Preorder Deposit Rules",
         "platformCommission": "Platform Commission"

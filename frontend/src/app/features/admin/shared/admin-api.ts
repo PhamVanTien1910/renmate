@@ -187,6 +187,14 @@ export interface Rental {
         room_type: string | null;
     }>;
     roomCount: number;
+    images?: string[];
+    address?: string;
+    landlord?: {
+        id?: string;
+        fullName?: string;
+        email?: string;
+        phone?: string | null;
+    };
 }
 
 export interface Amenity {

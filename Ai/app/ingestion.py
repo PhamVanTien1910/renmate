@@ -73,6 +73,8 @@ def ingest_rooms() -> List[Document]:
 
         metadata = {
             "room_id": room_id,
+            "rental_id": str(r.get("rental_id")) if r.get("rental_id") else None,
+            "room_type": r.get("room_type"),
             "title": room_name,
             "rental_title": rental_title,
             "price": price,

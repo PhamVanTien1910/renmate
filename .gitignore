@@ -49,3 +49,11 @@ __pycache__/
 env/
 venv/
 .venv/
+
+# AI Agent Skills & Artifacts
+**/.agents/
+**/.claude/
+**/.taste-skill/
+**/.skills/
+**/skills-lock.json
+

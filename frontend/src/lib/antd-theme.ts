@@ -20,7 +20,6 @@ export const RentMateTheme: ThemeConfig = {
     colorTextSecondary: '#5C5C66',
     colorTextTertiary: '#6B6B75',
     colorTextPlaceholder: '#6B6B75',
-    // @ts-expect-error antd token
     borderRadius: 6,
     borderRadiusLG: 8,
     borderRadiusSM: 4,

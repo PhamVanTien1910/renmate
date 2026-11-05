@@ -396,7 +396,7 @@
     "settings": {
       "title": "Cấu hình hệ thống",
       "subtitle": "Quản trị rule tài chính ở mức hệ thống",
-      "providerKeysNotice": "Provider keys (PayOS, Supabase, Cloudinary) vẫn quản lý bằng environment variables.",
+      "providerKeysNotice": "Provider keys (PayOS, VNPay, Cloudinary) vẫn quản lý bằng environment variables.",
       "sections": {
         "depositRules": "Quy tắc đặt cọc Preorder",
         "platformCommission": "Hoa hồng nền tảng"

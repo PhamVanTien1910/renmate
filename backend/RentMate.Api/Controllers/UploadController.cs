@@ -19,7 +19,7 @@ namespace RentMate.Api.Controllers
 
         [HttpPost("image")]
         [Consumes("multipart/form-data")]
-        public async Task<IActionResult> UploadImage([FromForm] IFormFile? file)
+        public async Task<IActionResult> UploadImage(IFormFile? file)
         {
             if (file == null && Request.Form.Files.Count > 0)
             {
@@ -42,7 +42,7 @@ namespace RentMate.Api.Controllers
 
         [HttpPost("file")]
         [Consumes("multipart/form-data")]
-        public async Task<IActionResult> UploadFile([FromForm] IFormFile? file)
+        public async Task<IActionResult> UploadFile(IFormFile? file)
         {
             if (file == null && Request.Form.Files.Count > 0)
             {
@@ -65,7 +65,7 @@ namespace RentMate.Api.Controllers
 
         [HttpPost("rental-image")]
         [Consumes("multipart/form-data")]
-        public async Task<IActionResult> UploadRentalImage([FromForm] IFormFile? file)
+        public async Task<IActionResult> UploadRentalImage(IFormFile? file)
         {
             if (file == null && Request.Form.Files.Count > 0)
             {

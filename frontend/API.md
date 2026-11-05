@@ -310,4 +310,3 @@ Kết nối tới `VITE_API_URL` với `auth: { token }` (`src/lib/socket.ts`), 
 |---|---|---|
 | Danh mục tỉnh/phường VN | `https://provinces.open-api.vn/api/v1`, `/api/v2` | `provinces-api.ts`, `v1-v2-mapping.ts` |
 | OpenStreetMap Nominatim | `https://nominatim.openstreetmap.org/search`, `/reverse` | `LocationPickerMap` |
-| Supabase | `VITE_SUPABASE_URL` | Google OAuth, lưu file (`src/lib/supabase.ts`) |

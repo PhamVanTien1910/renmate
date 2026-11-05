@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Pencil, Trash2 } from 'lucide-react';
 import { getRentalByIdRequest, deleteRentalRequest, getRejectionInfoRequest } from '@/lib/api';
-import { getSupabasePublicUrl, filterOutDocuments } from '@/lib/supabase-urls';
+import { getMediaPublicUrl, filterOutDocuments } from '@/lib/media-urls';
 import { RENTAL_STATUS_OPTIONS } from '../shared/types';
 import { LandlordDocumentsViewer } from '../EditRental/components/LandlordDocumentsViewer';
 import { Select } from '@/app/components/Select';
@@ -376,8 +376,8 @@ export function ViewRentalDetailPage() {
                                     return (
                                         <div className="flex flex-wrap gap-2.5">
                                             {filteredImages.map((url, idx) => (
-                                                <a key={idx} href={getSupabasePublicUrl(url)} target="_blank" rel="noreferrer" className="relative block h-24 w-24 overflow-hidden rounded-md border border-border transition-colors hover:border-muted-foreground">
-                                                    <img src={getSupabasePublicUrl(url)} alt="room" crossOrigin="anonymous" className="h-full w-full object-cover" />
+                                                <a key={idx} href={getMediaPublicUrl(url)} target="_blank" rel="noreferrer" className="relative block h-24 w-24 overflow-hidden rounded-md border border-border transition-colors hover:border-muted-foreground">
+                                                    <img src={getMediaPublicUrl(url)} alt="room" crossOrigin="anonymous" className="h-full w-full object-cover" />
                                                 </a>
                                             ))}
                                             <div className="flex h-24 w-24 flex-col items-center justify-center rounded-md border border-dashed border-border bg-card">

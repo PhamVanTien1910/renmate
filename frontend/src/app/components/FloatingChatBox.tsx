@@ -378,13 +378,13 @@ export function FloatingChatBox() {
             };
 
             setAiMessages((prev) => [...prev, aiMsg]);
-        } catch {
+        } catch (err: any) {
             setAiMessages((prev) => [
                 ...prev,
                 {
                     id: `ai-err-${Date.now()}`,
                     role: 'assistant',
-                    content: 'Hệ thống AI đang khởi động hoặc xử lý dữ liệu, bạn vui lòng thử lại sau vài giây nhé!',
+                    content: `⚠️ ${err?.message || 'Không thể kết nối đến máy chủ AI hoặc dịch vụ AI gặp sự cố. Vui lòng thử lại sau!'}`,
                     timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
                 },
             ]);

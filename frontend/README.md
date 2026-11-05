@@ -19,7 +19,6 @@ Dự án Frontend cho hệ thống RentMate, được xây dựng với các cô
 ### Connect & Real-time
 - **[Axios](https://axios-http.com/)**: Xử lý mọi HTTP Request.
 - **[Socket.io-client](https://socket.io/)**: Nhận và xử lý dữ liệu theo thời gian thực (real-time).
-- **[Supabase Client](https://supabase.com/)**: Quản lý ảnh, file và xác thực nếu cần tích hợp trực tiếp từ client.
 
 ### Tiện Ích & Công cụ Khác
 - **[i18next / React-i18next](https://react.i18next.com/)**: Hỗ trợ đa ngôn ngữ (Internationalization).

@@ -18,12 +18,23 @@ function RoomDetailShell({ children }: { children: ReactNode }) {
 }
 
 function mapApiToRoomDetailData(api: Record<string, unknown>): RoomDetailData {
-  const rental = (api.rental as { title?: string; location?: { address?: string; district?: string; city?: string; latitude?: number; longitude?: number }; owner?: { id?: string; fullName?: string; phone?: string; avatarUrl?: string } }) || {};
+  type LandlordProfile = {
+    id?: string;
+    fullName?: string;
+    phone?: string;
+    email?: string;
+    avatarUrl?: string;
+    totalRooms?: number;
+    experienceYears?: number;
+    averageRating?: number;
+    totalReviews?: number;
+  };
+  const rental = (api.rental as { title?: string; location?: { address?: string; district?: string; city?: string; latitude?: number; longitude?: number }; owner?: LandlordProfile }) || {};
   const loc = rental.location;
   const address = loc ? [loc.address, loc.district, loc.city].filter(Boolean).join(', ') : String(api.address ?? '');
   const latitude = typeof api.latitude === 'number' ? api.latitude : loc?.latitude;
   const longitude = typeof api.longitude === 'number' ? api.longitude : loc?.longitude;
-  const landlordObj = (api.landlord as { id?: string; fullName?: string; phone?: string; email?: string; avatarUrl?: string }) || {};
+  const landlordObj = (api.landlord as LandlordProfile) || {};
   const owner = rental.owner || {};
   const images = (api.images as string[]) || [];
 

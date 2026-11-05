@@ -5,7 +5,7 @@ from typing import Dict, Any
 
 from app.config import settings
 from app.rag_engine import rag_engine
-from app.schemas import ChatRequest, ChatResponse, IngestResponse
+from app.schemas import ChatRequest, ChatResponse, IngestResponse, NaturalSearchRequest, NaturalSearchResponse
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -75,9 +75,11 @@ async def chat_endpoint(request: ChatRequest):
             recommended_rooms=result["recommended_rooms"],
             model_used=result["model_used"]
         )
+    except HTTPException:
+        raise
     except Exception as e:
         print(f"[Chat Error]: {e}")
-        raise HTTPException(status_code=500, detail=f"Lỗi xử lý AI: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Lỗi AI: {str(e)}")
 
 @app.post("/api/ingest", response_model=IngestResponse)
 async def ingest_endpoint():
@@ -93,3 +95,31 @@ async def ingest_endpoint():
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Lỗi đồng bộ dữ liệu: {str(e)}")
+
+@app.post("/api/search/natural-language", response_model=NaturalSearchResponse)
+async def natural_language_search_endpoint(request: NaturalSearchRequest):
+    """
+    AI Natural Language Search endpoint for banner search bar.
+    Extracts user intent (district, budget, amenities, room type) and retrieves matching rooms with AI reasoning.
+    If no rooms match or error occurs, returns proper error code and message.
+    """
+    if not request.query or not request.query.strip():
+        raise HTTPException(status_code=400, detail="Nội dung tìm kiếm không được để trống")
+
+    try:
+        result = rag_engine.natural_language_search(
+            query=request.query.strip(),
+            limit=request.limit or 6,
+            city_hint=request.city_hint or "Đà Nẵng"
+        )
+        if not result.get("rooms"):
+            raise HTTPException(
+                status_code=404,
+                detail="Không tìm thấy phòng trọ nào khớp với tiêu chí tìm kiếm của bạn trong cơ sở dữ liệu."
+            )
+        return NaturalSearchResponse(**result)
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"[Natural Search Error]: {e}")
+        raise HTTPException(status_code=500, detail=f"Lỗi tìm kiếm AI: {str(e)}")

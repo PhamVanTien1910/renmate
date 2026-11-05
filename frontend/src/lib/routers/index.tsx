@@ -1,12 +1,12 @@
 import { lazy, Suspense } from 'react';
-import { createBrowserRouter, redirect, RouterProvider } from 'react-router-dom';
+import { createBrowserRouter, Navigate, redirect, RouterProvider } from 'react-router-dom';
 import { HomePage } from '@/app/features/home';
 import { SearchPage } from '@/app/features/search';
 import { RoomsPage } from '@/app/features/rooms';
 import { BrowsePage } from '@/app/features/browse';
 import { RentalDetailPage } from '@/app/features/rental-detail';
 import { RoomDetailPage } from '@/app/features/room-detail';
-import { LoginPage, ForgotPasswordPage, ResetPasswordPage, CompleteSignupPage, OAuthCallbackPage } from '@/app/features/auth';
+import { LoginPage, ForgotPasswordPage, ResetPasswordPage, CompleteSignupPage } from '@/app/features/auth';
 import { RegisterPage } from '@/app/features/common';
 import { ProfilePage } from '@/app/features/profile';
 import { ProtectedRoute } from '@/app/components/ProtectedRoute';
@@ -74,7 +74,7 @@ const routes = [
     },
     {
         path: '/auth/callback',
-        element: <OAuthCallbackPage />,
+        element: <Navigate to="/login" replace />,
     },
     {
         path: '/home',

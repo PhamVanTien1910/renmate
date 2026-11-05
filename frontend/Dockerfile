@@ -10,11 +10,7 @@ COPY . .
 
 # Vite inlines VITE_* at build time, so the API URL is a build argument.
 ARG VITE_API_URL=http://localhost:5283
-ARG VITE_SUPABASE_URL=
-ARG VITE_SUPABASE_ANON_KEY=
 ENV VITE_API_URL=$VITE_API_URL \
-    VITE_SUPABASE_URL=$VITE_SUPABASE_URL \
-    VITE_SUPABASE_ANON_KEY=$VITE_SUPABASE_ANON_KEY \
     VITE_USE_DEMO_MODE=false
 RUN npm run build
 

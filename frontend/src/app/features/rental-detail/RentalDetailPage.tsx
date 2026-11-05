@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { RentalDetail } from './components/RentalDetail';
 import { Header, Footer } from '@/app/features/home/components';
 import { getPublicRentalByIdRequest } from '@/lib/api';
-import { getSupabasePublicUrl, filterOutDocuments } from '@/lib/supabase-urls';
+import { getMediaPublicUrl, filterOutDocuments } from '@/lib/media-urls';
 import type { RentalDetailData } from './types';
 
 const PLACEHOLDER_IMAGE = '/placeholder-room.svg';
@@ -37,7 +37,7 @@ function mapApiToRentalDetailData(
   const rooms = api.rooms || [];
 
   // Convert image paths to full URLs and filter out documents
-  const imageUrls = filterOutDocuments(api.images || []).map(img => getSupabasePublicUrl(img));
+  const imageUrls = filterOutDocuments(api.images || []).map(img => getMediaPublicUrl(img));
 
   return {
     id: api.id,
@@ -64,7 +64,7 @@ function mapApiToRentalDetailData(
       area: r.size_m2 != null ? Number(r.size_m2) : 0,
       status: 'available' as const,
       images: Array.isArray(r.images) && r.images.length > 0
-        ? filterOutDocuments(r.images).map(img => getSupabasePublicUrl(img))
+        ? filterOutDocuments(r.images).map(img => getMediaPublicUrl(img))
         : undefined,
       amenities: Array.isArray(r.amenities) ? r.amenities : [],
     })),

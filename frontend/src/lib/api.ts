@@ -1,23 +1,12 @@
-import { supabase } from '@/lib/supabase';
 import { getApiUrl } from '@/lib/api-config';
 
 export { getApiBaseUrl } from '@/lib/api-config';
 
 const RentMate_TOKEN_KEY = 'RentMate_token';
 
-// Auth token: backend JWT from localStorage first, then the Supabase session.
+// Auth token: backend JWT from localStorage.
 export async function getAccessToken(): Promise<string | null> {
-    const stored = localStorage.getItem(RentMate_TOKEN_KEY);
-    if (stored) return stored;
-    try {
-        const {
-            data: { session },
-        } = await supabase.auth.getSession();
-        if (session?.access_token) return session.access_token;
-    } catch {
-        // Supabase unreachable (e.g. timeout) – we already checked localStorage above
-    }
-    return null;
+    return localStorage.getItem(RentMate_TOKEN_KEY);
 }
 
 export function getStoredToken(): string | null {
@@ -1284,7 +1273,7 @@ export async function uploadImageRequest(file: File): Promise<{ url: string }> {
     return { url: data.url };
 }
 
-// POST /upload/rental-image – upload rental image to Supabase Storage via backend.
+// POST /upload/rental-image – upload rental image via backend.
 export async function uploadRentalImage(file: File): Promise<{ url: string }> {
     const token = await getAccessToken();
     if (!token) throw new Error('Cần đăng nhập để tải ảnh lên');
@@ -1313,7 +1302,7 @@ export async function createRentalRequest(body: {
     propertyType?: string;
     availableRooms?: number;
     imageUrls?: string[];     // URLs từ MultiImageUpload
-    documentFiles?: File[];    // Files để upload Supabase
+    documentFiles?: File[];    // Files tài liệu đính kèm
     documentTypes?: string[];  // Tương ứng 1-1 với documentFiles
 }): Promise<{ success: boolean; data: Record<string, unknown>; message: string }> {
     const token = await getAccessToken();
@@ -3304,6 +3293,71 @@ export async function sendAiChatRequest(body: AiChatRequest): Promise<AiChatResp
     if (!res.ok) {
         const err = await res.json().catch(() => ({}));
         throw new Error(err.detail || 'Không thể kết nối đến Trợ lý AI');
+    }
+    return res.json();
+}
+
+
+// ── AI Natural Language Banner Search ────────────────────────────────────
+export interface AiNaturalSearchRequest {
+    query: string;
+    limit?: number;
+    city_hint?: string;
+}
+
+export interface AiParsedFilters {
+    district?: string | null;
+    city?: string | null;
+    min_price?: number | null;
+    max_price?: number | null;
+    room_type?: string | null;
+    amenities?: string[];
+    keywords?: string[];
+    summary?: string;
+}
+
+export interface AiNaturalSearchRoomItem {
+    id: string;
+    rental_id?: string | null;
+    title: string;
+    room_name?: string | null;
+    price: number;
+    formatted_price: string;
+    size_m2?: number | null;
+    max_occupants?: number | null;
+    address?: string | null;
+    district?: string | null;
+    city?: string | null;
+    amenities: string[];
+    image_url?: string | null;
+    images: string[];
+    match_score: number;
+    ai_reason: string;
+    url: string;
+}
+
+export interface AiNaturalSearchResponse {
+    success: boolean;
+    query: string;
+    ai_summary: string;
+    parsed_filters: AiParsedFilters;
+    rooms: AiNaturalSearchRoomItem[];
+    total: number;
+    model_used: string;
+}
+
+export async function sendAiNaturalSearchRequest(
+    body: AiNaturalSearchRequest
+): Promise<AiNaturalSearchResponse> {
+    const aiBaseUrl = (import.meta as any).env?.VITE_AI_URL || 'http://localhost:8000';
+    const res = await fetch(`${aiBaseUrl}/api/search/natural-language`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || 'Không thể thực hiện tìm kiếm bằng AI');
     }
     return res.json();
 }
