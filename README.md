@@ -1,4 +1,4 @@
-# 🏠 RentMate - Nền Tảng Tìm Trọ & Quản Lý Nhà Trọ Thông Minh
+# PBL3: RentMate - Nền Tảng Tìm Trọ & Quản Lý Nhà Trọ Thông Minh
 
 Hệ thống **RentMate** là giải pháp toàn diện kết nối người tìm phòng trọ, tìm bạn ở ghép (Roommate Matching) và chủ nhà trọ quản lý bài đăng, phòng ở, hoá đơn tiện ích.
 
