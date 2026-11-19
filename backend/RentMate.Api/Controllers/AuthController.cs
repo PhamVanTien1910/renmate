@@ -34,11 +34,27 @@ namespace RentMate.Api.Controllers
             return StatusCode(StatusCodes.Status201Created, result);
         }
 
+        [HttpPost("google")]
+        public async Task<IActionResult> GoogleLoginAsync([FromBody] GoogleAuthRequestDto dto)
+        {
+            var registerDto = new RegisterRequestDto
+            {
+                IdToken = dto.IdToken,
+                AccessToken = dto.AccessToken,
+                Email = dto.Email,
+                FullName = dto.FullName,
+                AvatarUrl = dto.AvatarUrl,
+                Role = dto.Role
+            };
+            var result = await _authService.RegisterOAuthAsync(registerDto);
+            return Ok(result);
+        }
+
         [HttpPost("register-oauth")]
         public async Task<IActionResult> RegisterOAuthAsync([FromBody] RegisterRequestDto dto)
         {
             var result = await _authService.RegisterOAuthAsync(dto);
-            return StatusCode(StatusCodes.Status201Created, result);
+            return Ok(result);
         }
 
         [HttpGet("me")]

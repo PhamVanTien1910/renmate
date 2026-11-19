@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "D:\\roommate\\ez-room-fe\\.archify\\architecture-ez-room-system-20261105-224525\\candidate.json",
+    "sha256": "f115819099f9b91d5d120ed3c21d34d8ad660b01368589c35cf469af5ba42b9f",
+    "bytes": 10714
+  },
+  "artifact": {
+    "path": "D:\\roommate\\ez-room-fe\\.archify\\architecture-ez-room-system-20261105-224525\\ez-room-system.html",
+    "sha256": "8c584f8e4167518ac2064d250e8807e248bda20a8c78b40ba420d828b56d4b4f",
+    "bytes": 858739
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "D:\\roommate\\ez-room-fe\\.archify\\architecture-ez-room-system-20261105-224525\\ez-room-system.finalize.json",
+    "summaryReceipt": "D:\\roommate\\ez-room-fe\\.archify\\architecture-ez-room-system-20261105-224525\\ez-room-system.finalize-summary.json",
+    "browserCheckReceipt": "D:\\roommate\\ez-room-fe\\.archify\\architecture-ez-room-system-20261105-224525\\ez-room-system.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.2.0",
+    "availableVersion": "3.2.0",
+    "releaseNotes": null,
+    "checkedAt": "2026-11-05T11:15:21.118Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 23481,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  },
+  "visualReviewRecommendation": {
+    "action": "inspect-route-readability",
+    "signals": {
+      "routesOverSuggestedBends": 1
+    },
+    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
+    "affectedRoutes": {
+      "crossings": [],
+      "detours": [
+        {
+          "relationship": {
+            "id": "api-to-vnpay",
+            "from": "api_service",
+            "to": "vnpay_gateway",
+            "label": "Thanh toán &amp; IPN",
+            "collectionIndex": 10,
+            "artifactIndex": 11
+          },
+          "bends": 3,
+          "stretch": 1
+        }
+      ],
+      "truncated": false
+    },
+    "hints": [
+      "api_service → vnpay_gateway needs 3 bends: move node api_service or vnpay_gateway so they share a row or column with matching centers, or sit diagonally with a clear corner."
+    ],
+    "repair": "Trace these relationships at the desktop viewport. For Architecture, use references/architecture-layout-repair.md: reflow a blocked main path or tangled connected scene, and repair an isolated defect locally only when the surrounding composition is accepted. Preserve all semantic content and user-fixed geometry. Rerun finalize once after the edit."
+  }
+}

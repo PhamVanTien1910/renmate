@@ -70,7 +70,7 @@ export function LoginPage() {
             await signInWithGoogle();
         } catch (err) {
             console.error('Google sign-in error:', err);
-            setError(t('auth.googleError'));
+            setError(err instanceof Error ? err.message : t('auth.googleError'));
         }
     };
 

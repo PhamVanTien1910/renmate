@@ -10,8 +10,10 @@ import {
     clearStoredAuth,
     loginWithEmail,
     logoutCurrentSessionRequest,
+    registerOAuthRequest,
     setStoredAuth,
 } from '@/lib/api';
+import { getGoogleAuthToken } from '@/lib/auth/googleAuth';
 import { AuthContext } from './auth-context';
 import type { AuthUser } from './auth-context';
 
@@ -137,8 +139,53 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             });
     }, [accessToken, setUserFromBackend]);
 
-    const signInWithGoogle = useCallback(async () => {
-        throw new Error('Tính năng đăng nhập Google hiện chưa được kích hoạt.');
+    const signInWithGoogle = useCallback(async (preferredRole?: 'TENANT' | 'LANDLORD') => {
+        setIsLoading(true);
+        try {
+            // FE only opens Google popup and grabs token
+            const { accessToken: googleToken, idToken } = await getGoogleAuthToken();
+
+            // BE does all verification, user lookup/creation, role assignment, and JWT generation
+            const res = await registerOAuthRequest({
+                accessToken: googleToken,
+                idToken,
+                role: preferredRole || 'TENANT',
+            });
+
+            const token = res.accessToken || (res as Record<string, unknown>).token as string | undefined;
+            const backendUser = (res as Record<string, unknown>).user as Record<string, unknown> | undefined;
+
+            if (!token || !backendUser) {
+                throw new Error('Phản hồi đăng nhập không hợp lệ từ máy chủ.');
+            }
+
+            const mappedUser: AuthUser = {
+                id: (backendUser.id as string) || (backendUser.Id as string),
+                email: (backendUser.email as string) || (backendUser.Email as string),
+                fullName:
+                    (backendUser.fullName as string) ||
+                    (backendUser.full_name as string) ||
+                    (backendUser.FullName as string),
+                avatarUrl:
+                    (backendUser.avatarUrl as string) ||
+                    (backendUser.avatar_url as string) ||
+                    (backendUser.AvatarUrl as string),
+                phone: (backendUser.phone as string) || (backendUser.Phone as string) || null,
+                role: (backendUser.role as string) || (backendUser.Role as string) || preferredRole || 'TENANT',
+                gender: (backendUser.gender as string) || (backendUser.Gender as string) || 'OTHER',
+                isVip: backendUser.isVip === true || backendUser.is_vip === true || backendUser.IsVip === true,
+                vipExpiresAt: (backendUser.vipExpiresAt as string) || (backendUser.vip_expires_at as string) || null,
+            };
+
+            setStoredAuth(token, mappedUser as unknown as Record<string, unknown>);
+            setUser(mappedUser);
+            setAccessToken(token);
+            setSession(null);
+            setAuthVerified(true);
+            verifiedRef.current = false;
+        } finally {
+            setIsLoading(false);
+        }
     }, []);
 
     const signInWithEmail = useCallback(async (email: string, password: string) => {

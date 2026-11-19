@@ -137,18 +137,25 @@ export async function registerRequest(payload: {
 
 // POST /auth/register-oauth – complete signup after Google OAuth
 export async function registerOAuthRequest(payload: {
-    email: string;
-    fullName: string;
+    idToken?: string;
+    accessToken?: string;
+    email?: string;
+    fullName?: string;
     phone?: string;
-    role: 'TENANT' | 'LANDLORD';
-}): Promise<{ success: boolean; user: Record<string, unknown> }> {
-    const res = await fetch(getApiUrl('/auth/register-oauth'), {
+    avatarUrl?: string;
+    role?: 'TENANT' | 'LANDLORD';
+}): Promise<{ success: boolean; accessToken?: string; token?: string; user: Record<string, unknown> }> {
+    const res = await fetch(getApiUrl('/auth/google'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data?.message || 'Đăng ký thất bại');
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data?.message || 'Đăng nhập Google thất bại');
+    const token = data?.accessToken || data?.token;
+    if (token && data?.user) {
+        setStoredAuth(token, data.user);
+    }
     return data;
 }
 

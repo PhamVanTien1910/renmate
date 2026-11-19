@@ -11,21 +11,70 @@ namespace RentMate.Application.Dtos
 
     public class RegisterRequestDto
     {
+        [JsonPropertyName("idToken")]
+        public string? IdToken { get; set; }
+
+        [JsonPropertyName("id_token")]
+        public string? IdTokenSnakeCase { set { if (!string.IsNullOrEmpty(value)) IdToken = value; } }
+
+        [JsonPropertyName("accessToken")]
+        public string? AccessToken { get; set; }
+
+        [JsonPropertyName("access_token")]
+        public string? AccessTokenSnakeCase { set { if (!string.IsNullOrEmpty(value)) AccessToken = value; } }
+
         [JsonPropertyName("fullName")]
-        public string FullName { get; set; } = null!;
+        public string? FullName { get; set; }
 
         [JsonPropertyName("full_name")]
         public string? FullNameSnakeCase { set { if (!string.IsNullOrEmpty(value)) FullName = value; } }
 
-        public string Email { get; set; } = null!;
+        public string? Email { get; set; }
         public string? Phone { get; set; }
-        public string Password { get; set; } = null!;
+        public string? Password { get; set; }
+
+        [JsonPropertyName("avatarUrl")]
+        public string? AvatarUrl { get; set; }
+
+        [JsonPropertyName("avatar_url")]
+        public string? AvatarUrlSnakeCase { set { if (!string.IsNullOrEmpty(value)) AvatarUrl = value; } }
 
         [JsonPropertyName("confirmPassword")]
         public string? ConfirmPassword { get; set; }
 
         [JsonPropertyName("confirm_password")]
         public string? ConfirmPasswordSnakeCase { set { if (!string.IsNullOrEmpty(value)) ConfirmPassword = value; } }
+
+        public string? Role { get; set; }
+    }
+
+    public class GoogleAuthRequestDto
+    {
+        [JsonPropertyName("idToken")]
+        public string? IdToken { get; set; }
+
+        [JsonPropertyName("id_token")]
+        public string? IdTokenSnakeCase { set { if (!string.IsNullOrEmpty(value)) IdToken = value; } }
+
+        [JsonPropertyName("accessToken")]
+        public string? AccessToken { get; set; }
+
+        [JsonPropertyName("access_token")]
+        public string? AccessTokenSnakeCase { set { if (!string.IsNullOrEmpty(value)) AccessToken = value; } }
+
+        public string? Email { get; set; }
+
+        [JsonPropertyName("fullName")]
+        public string? FullName { get; set; }
+
+        [JsonPropertyName("full_name")]
+        public string? FullNameSnakeCase { set { if (!string.IsNullOrEmpty(value)) FullName = value; } }
+
+        [JsonPropertyName("avatarUrl")]
+        public string? AvatarUrl { get; set; }
+
+        [JsonPropertyName("avatar_url")]
+        public string? AvatarUrlSnakeCase { set { if (!string.IsNullOrEmpty(value)) AvatarUrl = value; } }
 
         public string? Role { get; set; }
     }
