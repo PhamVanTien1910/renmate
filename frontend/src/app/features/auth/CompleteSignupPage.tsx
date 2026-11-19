@@ -40,6 +40,7 @@ export function CompleteSignupPage() {
                 email: pending.email,
                 fullName: form.fullName.trim(),
                 phone: form.phone.trim() || undefined,
+                avatarUrl: pending.avatar_url || undefined,
                 role: form.role,
             });
             sessionStorage.removeItem(PENDING_KEY);

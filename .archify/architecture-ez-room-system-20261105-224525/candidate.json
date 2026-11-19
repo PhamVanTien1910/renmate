@@ -1,0 +1,400 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Kiến trúc Tổng thể Hệ thống RentMate (EZ-Room)",
+    "output": ".archify/architecture-ez-room-system-20261105-224525/ez-room-system.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/PhamVanTien1910/renmate.git",
+      "revision": "20fda768bbd35c6bbb0c94cd9bd3e3d1ccf27281"
+    }
+  },
+  "components": [
+    {
+      "id": "users",
+      "type": "external",
+      "label": "Người Dùng RentMate",
+      "sublabel": "Tenant · Landlord · Admin",
+      "tag": "Trình duyệt Web",
+      "icon": "person",
+      "pos": [50, 70],
+      "size": [150, 68],
+      "sources": [
+        {
+          "path": "frontend/src/app/AppWithLocale.tsx",
+          "line": 14,
+          "end_line": 35,
+          "label": "Giao diện và Điều hướng"
+        }
+      ]
+    },
+    {
+      "id": "nginx_proxy",
+      "type": "cloud",
+      "label": "Nginx Web Server",
+      "sublabel": "Phục vụ SPA & Định tuyến",
+      "tag": "Docker Port 4173 / 80",
+      "icon": "cloud",
+      "pos": [310, 70],
+      "size": [160, 68],
+      "sources": [
+        {
+          "path": "frontend/nginx.conf",
+          "line": 1,
+          "end_line": 23,
+          "label": "Cấu hình SPA Nginx"
+        },
+        {
+          "path": "docker-compose.yml",
+          "line": 95,
+          "end_line": 113,
+          "label": "Frontend Service"
+        }
+      ]
+    },
+    {
+      "id": "web_spa",
+      "type": "frontend",
+      "label": "RentMate Web SPA",
+      "sublabel": "React 19 · AntD 6 · Tailwind",
+      "tag": "Single Page Application",
+      "icon": "frontend",
+      "pos": [310, 230],
+      "size": [160, 68],
+      "sources": [
+        {
+          "path": "frontend/package.json",
+          "line": 12,
+          "end_line": 28,
+          "label": "Thư viện React 19"
+        },
+        {
+          "path": "frontend/src/lib/api.ts",
+          "line": 3286,
+          "end_line": 3295,
+          "label": "Gọi API & Chat AI"
+        }
+      ]
+    },
+    {
+      "id": "ai_service",
+      "type": "backend",
+      "label": "AI Assistant Service",
+      "sublabel": "FastAPI · RAG Retriever",
+      "tag": "Port 8000",
+      "icon": "backend",
+      "pos": [310, 390],
+      "size": [160, 68],
+      "sources": [
+        {
+          "path": "Ai/app/main.py",
+          "line": 21,
+          "end_line": 65,
+          "label": "Endpoint Chat & Tìm Kiếm"
+        },
+        {
+          "path": "Ai/app/rag_engine.py",
+          "line": 60,
+          "end_line": 88,
+          "label": "RAG TF-IDF Index"
+        }
+      ]
+    },
+    {
+      "id": "llm_gemini",
+      "type": "external",
+      "label": "Google Gemini API",
+      "sublabel": "gemini-2.5-flash Cloud LLM",
+      "tag": "Tư vấn & Trích xuất ý định",
+      "icon": "external",
+      "pos": [310, 550],
+      "size": [160, 68],
+      "sources": [
+        {
+          "path": "Ai/app/config.py",
+          "line": 14,
+          "end_line": 16,
+          "label": "Cấu hình Model Gemini"
+        },
+        {
+          "path": "Ai/app/rag_engine.py",
+          "line": 75,
+          "end_line": 85,
+          "label": "Gọi Client GenAI"
+        }
+      ]
+    },
+    {
+      "id": "auth_jwt",
+      "type": "security",
+      "label": "Auth & Phân Quyền",
+      "sublabel": "JWT Bearer · BCrypt · RBAC",
+      "tag": "Tenant / Landlord / Admin",
+      "icon": "security",
+      "pos": [600, 70],
+      "size": [160, 68],
+      "sources": [
+        {
+          "path": "backend/RentMate.Application/DependencyInjection.cs",
+          "line": 100,
+          "end_line": 128,
+          "label": "Cấu hình JWT Bearer"
+        },
+        {
+          "path": "backend/RentMate.Api/Program.cs",
+          "line": 41,
+          "end_line": 70,
+          "label": "Bảo mật Swagger"
+        }
+      ]
+    },
+    {
+      "id": "api_service",
+      "type": "backend",
+      "label": "RentMate Web API",
+      "sublabel": "ASP.NET Core 8 · SignalR",
+      "tag": "Port 5283 (Kestrel 8080)",
+      "icon": "backend",
+      "pos": [600, 230],
+      "size": [160, 68],
+      "sources": [
+        {
+          "path": "backend/RentMate.Api/Program.cs",
+          "line": 12,
+          "end_line": 35,
+          "label": "Khởi tạo Web API & CORS"
+        },
+        {
+          "path": "backend/RentMate.Api/Program.cs",
+          "line": 127,
+          "end_line": 139,
+          "label": "Middleware Pipeline"
+        },
+        {
+          "path": "docker-compose.yml",
+          "line": 53,
+          "end_line": 93,
+          "label": "Container API Backend"
+        }
+      ]
+    },
+    {
+      "id": "db_postgres",
+      "type": "database",
+      "label": "PostgreSQL 16",
+      "sublabel": "Cơ sở dữ liệu chính :5432",
+      "tag": "RentMate_db",
+      "icon": "database",
+      "pos": [600, 390],
+      "size": [160, 68],
+      "sources": [
+        {
+          "path": "backend/RentMate.Infrastructure/Migrations/Data/DataContext.cs",
+          "line": 14,
+          "end_line": 50,
+          "label": "EF Core DbSets & Thực thể"
+        },
+        {
+          "path": "backend/RentMate.Infrastructure/DependencyInjection.cs",
+          "line": 22,
+          "end_line": 30,
+          "label": "Cấu hình Npgsql"
+        },
+        {
+          "path": "docker-compose.yml",
+          "line": 9,
+          "end_line": 30,
+          "label": "Container PostgreSQL"
+        }
+      ]
+    },
+    {
+      "id": "vnpay_gateway",
+      "type": "external",
+      "label": "VNPay Sandbox",
+      "sublabel": "Cổng thanh toán & Webhook",
+      "tag": "Nạp ví · Đặt cọc · VIP",
+      "icon": "external",
+      "pos": [890, 70],
+      "size": [160, 68],
+      "sources": [
+        {
+          "path": "backend/RentMate.Api/Controllers/VNPayOrderController.cs",
+          "line": 70,
+          "end_line": 95,
+          "label": "Xác thực chữ ký IPN VNPay"
+        },
+        {
+          "path": "docker-compose.yml",
+          "line": 76,
+          "end_line": 79,
+          "label": "Biến môi trường VNPay"
+        }
+      ]
+    },
+    {
+      "id": "storage_minio",
+      "type": "database",
+      "label": "MinIO Object Storage",
+      "sublabel": "S3 API :9000 · Console :9001",
+      "tag": "Ảnh phòng · Hợp đồng · CCCD",
+      "icon": "database",
+      "pos": [890, 230],
+      "size": [160, 68],
+      "sources": [
+        {
+          "path": "backend/RentMate.Application/Services/Storage/MinioFileStorageService.cs",
+          "line": 11,
+          "end_line": 43,
+          "label": "MinIO S3 Client Upload"
+        },
+        {
+          "path": "docker-compose.yml",
+          "line": 32,
+          "end_line": 52,
+          "label": "Container MinIO"
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "users-to-nginx",
+      "from": "users",
+      "to": "nginx_proxy",
+      "label": "HTTPS :4173",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "users-to-spa",
+      "from": "users",
+      "to": "web_spa",
+      "label": "Tương tác giao diện",
+      "variant": "emphasis",
+      "fromSide": "bottom",
+      "toSide": "left"
+    },
+    {
+      "id": "nginx-to-spa",
+      "from": "nginx_proxy",
+      "to": "web_spa",
+      "label": "Tải Bundle tĩnh",
+      "variant": "default",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "spa-to-api",
+      "from": "web_spa",
+      "to": "api_service",
+      "label": "REST API :5283",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "spa-to-ai",
+      "from": "web_spa",
+      "to": "ai_service",
+      "label": "Hỏi đáp AI :8000",
+      "variant": "default",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "ai-to-gemini",
+      "from": "ai_service",
+      "to": "llm_gemini",
+      "label": "Gemini 2.5 Flash",
+      "variant": "default",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "ai-to-db",
+      "from": "ai_service",
+      "to": "db_postgres",
+      "label": "Đọc Context RAG",
+      "variant": "dashed",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "api-to-auth",
+      "from": "api_service",
+      "to": "auth_jwt",
+      "label": "Xác thực JWT / RBAC",
+      "variant": "security",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "api-to-db",
+      "from": "api_service",
+      "to": "db_postgres",
+      "label": "EF Core Npgsql",
+      "variant": "emphasis",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "api-to-storage",
+      "from": "api_service",
+      "to": "storage_minio",
+      "label": "Upload S3 :9000",
+      "variant": "default",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "api-to-vnpay",
+      "from": "api_service",
+      "to": "vnpay_gateway",
+      "label": "Thanh toán & IPN",
+      "variant": "security",
+      "fromSide": "top",
+      "toSide": "left"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Frontend & Trải Nghiệm",
+      "items": [
+        "React 19 SPA với Vite, Tailwind CSS 4 và Ant Design 6",
+        "Nginx container phục vụ file tĩnh và hỗ trợ SPA client-side routing",
+        "Tích hợp Chatbot trợ lý ảo và tìm kiếm phòng bằng ngôn ngữ tự nhiên"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Backend & Nghiệp Vụ",
+      "items": [
+        "ASP.NET Core 8 Web API xây dựng theo kiến trúc Clean Architecture",
+        "Quản lý phòng trọ, ghép phòng (Roommate Matching), hợp đồng và hoá đơn",
+        "Giao tiếp thời gian thực SignalR / Socket hub và hệ thống Background Seeder"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "AI Assistant & RAG",
+      "items": [
+        "Microservice Python FastAPI độc lập phục vụ hội thoại và gợi ý phòng",
+        "Thuật toán TF-IDF kết hợp mapping địa danh Đà Nẵng để truy vấn context",
+        "Tích hợp mô hình Google Gemini 2.5 Flash qua official SDK google-genai"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Dữ Liệu & Tích Hợp",
+      "items": [
+        "PostgreSQL 16 lưu trữ dữ liệu người dùng, phòng, sở thích và giao dịch",
+        "MinIO Object Storage tương thích Amazon S3 lưu trữ ảnh phòng và hợp đồng",
+        "Cổng thanh toán VNPay Sandbox xử lý cọc giữ phòng và gói thành viên VIP"
+      ]
+    }
+  ]
+}

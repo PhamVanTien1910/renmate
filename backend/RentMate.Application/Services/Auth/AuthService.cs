@@ -14,6 +14,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using System.Security.Cryptography;
 using System.Text;
+using Google.Apis.Auth;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 
 namespace RentMate.Application.Services.Auth
 {
@@ -124,15 +127,82 @@ namespace RentMate.Application.Services.Auth
 
         public async Task<AuthResponseDto> RegisterOAuthAsync(RegisterRequestDto dto)
         {
-            var email = (dto.Email ?? "").Trim().ToLowerInvariant();
-            if (string.IsNullOrWhiteSpace(email))
+            string? email = dto.Email;
+            string? fullName = dto.FullName;
+            string? avatarUrl = dto.AvatarUrl;
+
+            // 1. If Google ID Token is provided, verify it cryptographically with Google
+            if (!string.IsNullOrWhiteSpace(dto.IdToken))
+            {
+                try
+                {
+                    var settings = new GoogleJsonWebSignature.ValidationSettings();
+                    var clientId = _configuration["Authentication:Google:ClientId"]
+                                   ?? _configuration["Google:ClientId"]
+                                   ?? _configuration["VITE_GOOGLE_CLIENT_ID"];
+                    if (!string.IsNullOrWhiteSpace(clientId))
+                    {
+                        settings.Audience = new[] { clientId };
+                    }
+
+                    var payload = await GoogleJsonWebSignature.ValidateAsync(dto.IdToken, settings);
+                    email = payload.Email;
+                    fullName = string.IsNullOrWhiteSpace(fullName) ? payload.Name : fullName;
+                    avatarUrl = string.IsNullOrWhiteSpace(avatarUrl) ? payload.Picture : avatarUrl;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Google ID token validation failed");
+                    throw new CustomExceptions(StatusCodes.Status400BadRequest, ErrorCodeEnums.InvalidInput, "Mã xác thực Google ID Token không hợp lệ hoặc đã hết hạn.");
+                }
+            }
+            // 2. If Google Access Token is provided, fetch profile from Google userinfo API
+            else if (!string.IsNullOrWhiteSpace(dto.AccessToken))
+            {
+                try
+                {
+                    using var http = new HttpClient();
+                    http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", dto.AccessToken);
+                    var googleRes = await http.GetAsync("https://www.googleapis.com/oauth2/v3/userinfo");
+                    if (!googleRes.IsSuccessStatusCode)
+                    {
+                        throw new CustomExceptions(StatusCodes.Status400BadRequest, ErrorCodeEnums.InvalidInput, "Google Access Token không hợp lệ.");
+                    }
+
+                    var googleInfo = await googleRes.Content.ReadFromJsonAsync<GoogleUserInfoResponse>();
+                    if (googleInfo != null && !string.IsNullOrWhiteSpace(googleInfo.Email))
+                    {
+                        email = googleInfo.Email;
+                        fullName = string.IsNullOrWhiteSpace(fullName) ? googleInfo.Name : fullName;
+                        avatarUrl = string.IsNullOrWhiteSpace(avatarUrl) ? googleInfo.Picture : avatarUrl;
+                    }
+                }
+                catch (CustomExceptions)
+                {
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Failed to fetch userinfo with Google Access Token");
+                    throw new CustomExceptions(StatusCodes.Status400BadRequest, ErrorCodeEnums.InvalidInput, "Không thể xác thực tài khoản với Google.");
+                }
+            }
+
+            var normalizedEmail = (email ?? "").Trim().ToLowerInvariant();
+            if (string.IsNullOrWhiteSpace(normalizedEmail))
             {
                 throw new CustomExceptions(StatusCodes.Status400BadRequest, ErrorCodeEnums.InvalidInput, "Email không được để trống.");
             }
 
-            var user = await _userRepository.FristOrDefaultAsync(new UserEmailSpecification(email));
+            var user = await _userRepository.FristOrDefaultAsync(new UserEmailSpecification(normalizedEmail));
             if (user != null)
             {
+                if (string.IsNullOrWhiteSpace(user.AvatarUrl) && !string.IsNullOrWhiteSpace(avatarUrl))
+                {
+                    user.AvatarUrl = avatarUrl.Trim();
+                    await _unitOfWork.SaveChangesAsync();
+                }
+
                 var tokenPayload = JwtUtil.GennerateAccessToken(user, _configuration);
                 return new AuthResponseDto
                 {
@@ -153,10 +223,11 @@ namespace RentMate.Application.Services.Auth
             user = new User
             {
                 Id = Guid.NewGuid(),
-                Email = email,
+                Email = normalizedEmail,
                 PasswordHash = BCrypt.Net.BCrypt.HashPassword(generatedPassword),
-                FullName = string.IsNullOrWhiteSpace(dto.FullName) ? email.Split('@')[0] : dto.FullName.Trim(),
+                FullName = string.IsNullOrWhiteSpace(fullName) ? normalizedEmail.Split('@')[0] : fullName.Trim(),
                 Phone = string.IsNullOrWhiteSpace(dto.Phone) ? null : dto.Phone.Trim(),
+                AvatarUrl = string.IsNullOrWhiteSpace(avatarUrl) ? null : avatarUrl.Trim(),
                 Role = role,
                 Status = UserStatusEnum.ACTIVE,
                 Gender = "OTHER",
@@ -427,5 +498,20 @@ namespace RentMate.Application.Services.Auth
                 Email = res.User.Email
             };
         }
+    }
+
+    public class GoogleUserInfoResponse
+    {
+        [System.Text.Json.Serialization.JsonPropertyName("email")]
+        public string? Email { get; set; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("name")]
+        public string? Name { get; set; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("picture")]
+        public string? Picture { get; set; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("sub")]
+        public string? Sub { get; set; }
     }
 }

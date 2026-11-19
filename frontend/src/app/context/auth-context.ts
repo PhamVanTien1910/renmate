@@ -22,7 +22,7 @@ export interface AuthContextValue {
     authVerified: boolean;
     isLoading: boolean;
     refreshUser: () => Promise<void>;
-    signInWithGoogle: () => Promise<void>;
+    signInWithGoogle: (preferredRole?: 'TENANT' | 'LANDLORD') => Promise<void>;
     signInWithEmail: (email: string, password: string) => Promise<void>;
     signOut: () => Promise<void>;
 }

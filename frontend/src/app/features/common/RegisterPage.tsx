@@ -102,9 +102,9 @@ export function RegisterPage() {
     const handleGoogleRegister = () => {
         setError(null);
         setFieldErrors([]);
-        signInWithGoogle().catch((err) => {
+        signInWithGoogle(form.role).catch((err) => {
             console.error('Google sign-up error:', err);
-            setError(t('auth.googleError', 'Đăng ký với Google thất bại. Vui lòng thử lại.'));
+            setError(err instanceof Error ? err.message : t('auth.googleError', 'Đăng ký với Google thất bại. Vui lòng thử lại.'));
         });
     };
 

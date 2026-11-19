@@ -78,6 +78,7 @@ services:
       VNPaySettings__VnPayHashSecret: ${VNPAY_HASH_SECRET:-}
       # Base of the password-reset links the API generates.
       App__FrontendUrl: ${FRONTEND_PUBLIC_URL:-http://localhost:4173}
+      Authentication__Google__ClientId: ${VITE_GOOGLE_CLIENT_ID:-}
       Seed__Force: ${SEED_FORCE:-false}
       TZ: ${TZ:-Asia/Ho_Chi_Minh}
     ports:
@@ -97,6 +98,7 @@ services:
       context: ./frontend
       args:
         VITE_API_URL: ${VITE_API_URL:-http://localhost:5283}
+        VITE_GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID:-}
     restart: unless-stopped
     depends_on:
       api:

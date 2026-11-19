@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import { Loader2, X, ImagePlus } from 'lucide-react';
 import { uploadImageRequest } from '@/lib/api';
 
@@ -25,6 +25,24 @@ export function MultiImageUpload({
     const [uploading, setUploading] = useState(false);
     const [uploadCount, setUploadCount] = useState(0);
     const [error, setError] = useState<string | null>(null);
+    const [overallProgress, setOverallProgress] = useState(0);
+    const [uploadingFiles, setUploadingFiles] = useState<
+        Array<{ id: string; name: string; previewUrl: string; progress: number }>
+    >([]);
+    const progressTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+    const clearTimer = () => {
+        if (progressTimerRef.current) {
+            clearInterval(progressTimerRef.current);
+            progressTimerRef.current = null;
+        }
+    };
+
+    useEffect(() => {
+        return () => {
+            clearTimer();
+        };
+    }, []);
 
     const handleFilesChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const files = e.target.files;
@@ -56,14 +74,58 @@ export function MultiImageUpload({
             return;
         }
 
+        const tempPreviews = selectedFiles.map((file, idx) => ({
+            id: `temp-${Date.now()}-${idx}-${Math.random()}`,
+            name: file.name,
+            previewUrl: URL.createObjectURL(file),
+            progress: 10,
+        }));
+
+        setUploadingFiles(tempPreviews);
         setUploading(true);
         setUploadCount(selectedFiles.length);
+        setOverallProgress(10);
+
+        clearTimer();
+        // Giả lập % upload tăng dần mượt mà và chậm lại khi gần đến 92% chờ server phản hồi
+        progressTimerRef.current = setInterval(() => {
+            setUploadingFiles((prev) => {
+                if (prev.length === 0) return prev;
+                const updated = prev.map((item) => {
+                    if (item.progress >= 92) return item;
+                    const inc = Math.floor(Math.random() * 6) + 4;
+                    return { ...item, progress: Math.min(item.progress + inc, 92) };
+                });
+                const avg = Math.round(
+                    updated.reduce((sum, item) => sum + item.progress, 0) / updated.length
+                );
+                setOverallProgress(avg);
+                return updated;
+            });
+        }, 120);
 
         try {
             // Upload song song tất cả ảnh
-            const results = await Promise.allSettled(
-                selectedFiles.map((file) => uploadImageRequest(file))
-            );
+            const uploadPromises = selectedFiles.map(async (file, index) => {
+                try {
+                    const result = await uploadImageRequest(file);
+                    setUploadingFiles((prev) =>
+                        prev.map((item, idx) => (idx === index ? { ...item, progress: 100 } : item))
+                    );
+                    return { status: 'fulfilled' as const, value: result };
+                } catch (err) {
+                    return { status: 'rejected' as const, reason: err };
+                }
+            });
+
+            const results = await Promise.all(uploadPromises);
+
+            clearTimer();
+            setOverallProgress(100);
+            setUploadingFiles((prev) => prev.map((item) => ({ ...item, progress: 100 })));
+
+            // Chờ 300ms để người dùng nhìn thấy trạng thái 100% hoàn thành
+            await new Promise((resolve) => setTimeout(resolve, 300));
 
             const newUrls: string[] = [];
             const errors: string[] = [];
@@ -90,8 +152,12 @@ export function MultiImageUpload({
             console.error('Unexpected upload error:', err);
             setError(err instanceof Error ? err.message : 'Lỗi không xác định khi tải ảnh');
         } finally {
+            clearTimer();
+            tempPreviews.forEach((item) => URL.revokeObjectURL(item.previewUrl));
+            setUploadingFiles([]);
             setUploading(false);
             setUploadCount(0);
+            setOverallProgress(0);
         }
     };
 
@@ -114,7 +180,7 @@ export function MultiImageUpload({
             )}
 
             {/* Image preview grid */}
-            {value.length > 0 && (
+            {(value.length > 0 || uploadingFiles.length > 0) && (
                 <div className="grid grid-cols-3 sm:grid-cols-4 gap-3 mb-3">
                     {value.map((url, index) => (
                         <div key={url} className="group relative">
@@ -127,12 +193,59 @@ export function MultiImageUpload({
                             <button
                                 type="button"
                                 onClick={() => removeImage(index)}
-                                className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-rose-500 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-md hover:bg-rose-600"
+                                disabled={uploading}
+                                className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-rose-500 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-md hover:bg-rose-600 disabled:hidden"
+                                title="Xóa ảnh"
                             >
                                 <X className="w-3.5 h-3.5" strokeWidth={2.5} />
                             </button>
                         </div>
                     ))}
+
+                    {/* Temporary uploading items with individual % and progress bar */}
+                    {uploadingFiles.map((item) => (
+                        <div
+                            key={item.id}
+                            className="relative aspect-square rounded-xl overflow-hidden border border-primary/40 bg-slate-900 shadow-inner"
+                        >
+                            <img
+                                src={item.previewUrl}
+                                alt={item.name}
+                                className="w-full h-full object-cover filter brightness-[0.4] blur-[0.5px]"
+                            />
+                            <div className="absolute inset-0 flex flex-col items-center justify-center p-2 text-white">
+                                <Loader2 className="w-5 h-5 animate-spin text-white mb-1" />
+                                <span className="text-xs font-bold tabular-nums drop-shadow">
+                                    {item.progress}%
+                                </span>
+                                <div className="w-4/5 h-1.5 bg-white/30 rounded-full mt-1.5 overflow-hidden">
+                                    <div
+                                        className="h-full bg-white rounded-full transition-all duration-150 ease-out"
+                                        style={{ width: `${item.progress}%` }}
+                                    />
+                                </div>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            )}
+
+            {/* Overall progress indicator bar */}
+            {uploading && (
+                <div className="mb-3 p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5">
+                    <div className="flex items-center justify-between text-xs font-medium text-slate-700">
+                        <span className="flex items-center gap-1.5">
+                            <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />
+                            Đang tải {uploadCount} ảnh lên ({overallProgress}%)...
+                        </span>
+                        <span className="font-semibold text-primary tabular-nums">{overallProgress}%</span>
+                    </div>
+                    <div className="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+                        <div
+                            className="bg-primary h-full rounded-full transition-all duration-150 ease-out"
+                            style={{ width: `${overallProgress}%` }}
+                        />
+                    </div>
                 </div>
             )}
 
@@ -158,13 +271,13 @@ export function MultiImageUpload({
                 >
                     {uploading ? (
                         <>
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                            Đang tải {uploadCount} ảnh...
+                            <Loader2 className="w-4 h-4 animate-spin text-primary" />
+                            <span>Đang tải {uploadCount} ảnh ({overallProgress}%)...</span>
                         </>
                     ) : (
                         <>
                             <ImagePlus className="w-4 h-4" strokeWidth={2} />
-                            Thêm ảnh ({value.length}/{maxImages})
+                            <span>Thêm ảnh ({value.length}/{maxImages})</span>
                         </>
                     )}
                 </button>
@@ -177,4 +290,3 @@ export function MultiImageUpload({
         </div>
     );
 }
-
