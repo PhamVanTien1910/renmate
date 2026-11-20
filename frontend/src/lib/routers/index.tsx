@@ -23,6 +23,7 @@ const CreateRentalPage = lazy(() => import('@/app/features/rentalManagement/crea
 const ViewListRentalPage = lazy(() => import('@/app/features/rentalManagement/ViewListRental').then((m) => ({ default: m.ViewListRentalPage })));
 const ViewRentalDetailPage = lazy(() => import('@/app/features/rentalManagement/ViewRentalDetail').then((m) => ({ default: m.ViewRentalDetailPage })));
 const LandlordDashboardPage = lazy(() => import('@/app/features/rentalManagement').then((m) => ({ default: m.LandlordDashboardPage })));
+const LandlordStartPage = lazy(() => import('@/app/features/rentalManagement/LandlordStart').then((m) => ({ default: m.LandlordStartPage })));
 const CreateRoomPostPage = lazy(() => import('@/app/features/roomManagement').then((m) => ({ default: m.CreateRoomPostPage })));
 const ViewListRoomPostPage = lazy(() => import('@/app/features/roomManagement').then((m) => ({ default: m.ViewListRoomPostPage })));
 const ViewRoomPostDetailPage = lazy(() => import('@/app/features/roomManagement').then((m) => ({ default: m.ViewRoomPostDetailPage })));
@@ -167,7 +168,7 @@ const routes = [
     {
         path: '/roommate',
         element: (
-            <ProtectedRoute>
+            <ProtectedRoute requiredRole="TENANT">
                 <Suspense fallback={<PageLoader />}>
                     <FindRoommatePage />
                 </Suspense>
@@ -199,6 +200,16 @@ const routes = [
         ),
     },
     {
+        path: '/rental-management/start',
+        element: (
+            <ProtectedRoute requiredRole="LANDLORD">
+                <Suspense fallback={<PageLoader />}>
+                    <LandlordStartPage />
+                </Suspense>
+            </ProtectedRoute>
+        ),
+    },
+    {
         path: '/rental-management',
         element: (
             <ProtectedRoute requiredRole="LANDLORD">
@@ -208,7 +219,7 @@ const routes = [
             </ProtectedRoute>
         ),
         children: [
-            { index: true, loader: () => redirect('dashboard') },
+            { index: true, loader: () => redirect('start') },
             { path: 'dashboard', element: <Suspense fallback={<PageLoader />}><LandlordDashboardPage /></Suspense> },
             { path: 'rentals', element: <Suspense fallback={<PageLoader />}><ViewListRentalPage /></Suspense> },
             { path: 'rentals/create', element: <Suspense fallback={<PageLoader />}><CreateRentalPage /></Suspense> },

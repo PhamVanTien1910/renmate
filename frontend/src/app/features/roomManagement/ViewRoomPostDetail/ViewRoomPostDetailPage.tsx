@@ -15,6 +15,7 @@ import {
     type ManagedRoomPostItem,
 } from '../shared/types';
 import { showToast } from '@/app/components/Toast';
+import { RoomPostSiblingNavigation } from '../shared/RoomPostSiblingNavigation';
 
 const EMPTY_PREORDERS: RoomPreorder[] = [];
 const ROOM_POST_DETAIL_CACHE_PREFIX = 'RentMate:room-post-detail:v1:';
@@ -247,6 +248,8 @@ export function ViewRoomPostDetailPage() {
                     {roomPost?.title ? ` › ${roomPost.title}` : ''}
                 </p>
             </div>
+
+            <RoomPostSiblingNavigation rentalId={rentalId} roomPostId={roomPostId} mode="detail" />
 
             <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <button

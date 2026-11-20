@@ -48,12 +48,6 @@ const PROPERTY_TYPE_HINTS: Record<PropertyType, string> = {
     studio: 'Căn hộ một không gian, đủ tiện nghi',
 };
 
-const HOW_IT_WORKS = [
-    { title: 'Điền thông tin khu trọ', description: 'Tên, địa chỉ, ảnh và giấy tờ' },
-    { title: 'Admin xét duyệt', description: 'Khu trọ ở trạng thái Chờ duyệt' },
-    { title: 'Thêm phòng và cho thuê', description: 'Đăng từng phòng với giá và ảnh riêng' },
-];
-
 type FormErrors = Partial<Record<keyof CreateRentalFormState | keyof DocumentsState, string>>;
 
 const initialForm: CreateRentalFormState = {
@@ -195,53 +189,51 @@ export function CreateRentalPage() {
 
     return (
         <section className="w-full">
-            <header className="mb-4">
-                <h1 className="text-2xl font-semibold text-foreground">Thêm khu trọ mới</h1>
+            <header className="mb-7">
+                <h1 className="text-2xl font-semibold tracking-tight text-foreground">Thêm khu trọ mới</h1>
                 <p className="mt-1 text-sm text-muted-foreground">
                     Khu trọ là nơi bạn cho thuê (dãy trọ, chung cư mini, căn hộ...). Sau khi được duyệt, bạn sẽ thêm từng phòng vào khu trọ này.
                 </p>
             </header>
 
-            <p className="mb-1.5 text-xs font-semibold text-muted-foreground">Quy trình thêm khu trọ</p>
-            <ol className="mb-4 grid gap-2.5 sm:grid-cols-3">
-                {HOW_IT_WORKS.map((item, index) => (
-                    <li key={item.title} className="flex items-start gap-2.5 rounded-lg border border-border bg-card px-3 py-2.5">
-                        <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
-                            {index + 1}
-                        </span>
-                        <span className="min-w-0">
-                            <span className="block text-sm font-medium text-foreground">{item.title}</span>
-                            <span className="block text-xs text-muted-foreground">{item.description}</span>
-                        </span>
-                    </li>
-                ))}
-            </ol>
-
-            <div className="mb-4 grid grid-cols-3 gap-1.5 rounded-lg border border-border bg-card p-1.5">
+            <div className="mb-6 rounded-xl border border-border bg-card px-4 py-5 sm:px-6">
+                <div className="mb-5 flex items-center justify-between gap-3">
+                    <div>
+                        <p className="text-sm font-semibold text-foreground">Quy trình thêm khu trọ</p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">Hoàn thành từng phần để chuyển sang bước tiếp theo.</p>
+                    </div>
+                    <span className="shrink-0 rounded-full bg-primary-soft px-2.5 py-1 text-xs font-semibold text-primary">
+                        Bước {currentStep}/{steps.length}
+                    </span>
+                </div>
+                <ol aria-label="Quy trình thêm khu trọ" className="flex items-start">
                 {steps.map(({ number, title, description, icon: Icon }) => {
                     const isActive = currentStep === number;
                     const isComplete = currentStep > number;
                     return (
-                        <button
-                            key={number}
-                            type="button"
-                            onClick={() => number < currentStep && setCurrentStep(number)}
-                            disabled={number > currentStep}
-                            className={`rounded-md px-2.5 py-1.5 text-left transition-colors ${isActive ? 'bg-primary-soft text-foreground' : isComplete ? 'text-foreground hover:bg-muted' : 'cursor-not-allowed text-muted-foreground'}`}
-                        >
-                            <span className="flex items-center gap-2">
-                                {isComplete ? <Check className="h-4 w-4 shrink-0 text-positive" /> : <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-primary' : 'text-muted-foreground'}`} />}
-                                <span className="min-w-0">
-                                    <span className={`block truncate text-sm ${isActive ? 'font-medium' : ''}`}>{title}</span>
-                                    <span className="hidden text-xs text-muted-foreground sm:block">{description}</span>
-                                </span>
-                            </span>
-                        </button>
+                        <li key={number} className="flex min-w-0 flex-1 items-start">
+                            <div className="flex min-w-0 flex-1 flex-col items-center text-center">
+                                <button
+                                    type="button"
+                                    onClick={() => number <= currentStep && setCurrentStep(number)}
+                                    disabled={number > currentStep}
+                                    aria-current={isActive ? 'step' : undefined}
+                                    aria-label={`${title}${isComplete ? ' - đã hoàn thành' : isActive ? ' - đang thực hiện' : ' - chưa bắt đầu'}`}
+                                    className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${isActive ? 'border-primary bg-primary text-primary-foreground ring-4 ring-primary-soft' : isComplete ? 'border-positive bg-positive text-white' : 'border-border bg-card text-muted-foreground'} ${number > currentStep ? 'cursor-not-allowed' : 'cursor-pointer'}`}
+                                >
+                                    {isComplete ? <Check className="h-5 w-5" strokeWidth={2.5} /> : <Icon className="h-5 w-5" />}
+                                </button>
+                                <span className={`mt-3 block max-w-28 text-xs font-semibold sm:text-sm ${isActive ? 'text-primary' : isComplete ? 'text-positive' : 'text-muted-foreground'}`}>{title}</span>
+                                <span className="mt-0.5 hidden max-w-32 text-xs leading-5 text-muted-foreground sm:block">{description}</span>
+                            </div>
+                            {number < steps.length && <span aria-hidden="true" className={`mt-6 h-0.5 flex-1 ${currentStep > number ? 'bg-positive' : 'bg-border'}`} />}
+                        </li>
                     );
                 })}
+                </ol>
             </div>
 
-            <form onSubmit={onSubmit} className="rounded-lg border border-border bg-card p-5">
+            <form onSubmit={onSubmit} className="rounded-xl border border-border bg-card p-5 sm:p-6">
                 {currentStep === 1 && (
                     <div className="space-y-5">
                         <div>

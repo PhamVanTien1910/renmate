@@ -24,7 +24,7 @@ const defaultSidebarWidth = 232;
 const defaultCollapsedWidth = 56;
 
 const items = [
-    { label: 'Tổng quan', path: '/rental-management', Icon: LayoutDashboard },
+    { label: 'Tổng quan', path: '/rental-management/dashboard', Icon: LayoutDashboard },
     { label: 'Khu trọ của tôi', path: '/rental-management/rentals', Icon: Building2 },
     { label: 'Yêu cầu', path: '/rental-management/requests', Icon: FileText },
     { label: 'Ví tiền', path: '/rental-management/wallet', Icon: Wallet },
@@ -79,7 +79,7 @@ export default function SidebarRentalManagements({
                         <li key={item.path}>
                             <NavLink
                                 to={item.path}
-                                end={item.path === '/rental-management'}
+                                end={item.path === '/rental-management/dashboard'}
                                 className={({ isActive }) =>
                                     cn(
                                         'flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm transition-colors',

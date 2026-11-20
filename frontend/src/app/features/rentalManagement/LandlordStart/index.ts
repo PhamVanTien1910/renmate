@@ -1,0 +1,1 @@
+export { LandlordStartPage } from './LandlordStartPage';

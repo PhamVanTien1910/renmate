@@ -7,6 +7,7 @@ import { getManagedRentalById } from '@/app/features/rentalManagement/shared/ren
 import { getRoomPostById, updateRoomPost, fetchAmenities } from '../shared/room-post-storage';
 import { getRejectionInfoRequest } from '@/lib/api';
 import { showToast } from '@/app/components/Toast';
+import { RoomPostSiblingNavigation } from '../shared/RoomPostSiblingNavigation';
 
 interface Amenity {
     id: string;
@@ -122,6 +123,7 @@ export function EditRoomPostPage() {
     const [errors, setErrors] = useState<FormErrors>({});
     const [isLoading, setIsLoading] = useState(true);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [isDirty, setIsDirty] = useState(false);
     const [amenities, setAmenities] = useState<Amenity[]>([]);
     const [rejectionInfo, setRejectionInfo] = useState<{
         hasRejection: boolean;
@@ -142,6 +144,7 @@ export function EditRoomPostPage() {
             }
 
             setIsLoading(true);
+            setIsDirty(false);
             try {
                 const [roomPost, amenityList] = await Promise.all([
                     getRoomPostById(rentalId, roomPostId),
@@ -226,8 +229,12 @@ export function EditRoomPostPage() {
 
     const onChangeField = (key: keyof EditRoomPostFormState) => (value: any) => {
         setForm((prev) => ({ ...prev, [key]: value }));
+        setIsDirty(true);
         setErrors((prev) => ({ ...prev, [key]: undefined }));
     };
+
+    const confirmRoomNavigation = () =>
+        !isDirty || window.confirm('Bạn có thay đổi chưa lưu. Bạn vẫn muốn chuyển sang phòng khác?');
 
     const onSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -301,6 +308,15 @@ export function EditRoomPostPage() {
                     Khu trọ: <strong className="font-medium text-foreground">{rentalTitle || rentalId}</strong>
                 </p>
             </header>
+
+            <div className="mb-5">
+                <RoomPostSiblingNavigation
+                    rentalId={rentalId}
+                    roomPostId={roomPostId}
+                    mode="edit"
+                    confirmNavigation={confirmRoomNavigation}
+                />
+            </div>
 
             {/* Rejection Alert Banner */}
             {isRejected && rejectionInfo && (
