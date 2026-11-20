@@ -27,6 +27,7 @@ import {
 interface SearchFormProps {
     onSearch: (query: string, filters: SearchFilters) => void;
     onLogin?: () => void;
+    hideRoommates?: boolean;
 }
 
 export interface SearchFilters {
@@ -40,7 +41,7 @@ export interface SearchFilters {
     maxArea?: number;
 }
 
-export function SearchForm({ onSearch }: SearchFormProps) {
+export function SearchForm({ onSearch, hideRoommates = false }: SearchFormProps) {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const { provinces, getWardsFor, loading: locationsLoading, error: locationsError } = useProvinces();
@@ -174,21 +175,23 @@ export function SearchForm({ onSearch }: SearchFormProps) {
                     <span>Tòa nhà / Căn hộ</span>
                 </button>
 
-                <button
-                    type="button"
-                    onClick={() => {
-                        setActiveTab('roommates');
-                        navigate('/roommate');
-                    }}
-                    className={`flex shrink-0 items-center gap-2 whitespace-nowrap h-9 sm:h-10 px-4 rounded-xl text-sm sm:text-[15px] font-medium transition-all cursor-pointer ${
-                        activeTab === 'roommates'
-                            ? 'bg-primary-soft text-foreground font-semibold shadow-xs'
-                            : 'text-muted-foreground hover:text-foreground hover:bg-muted'
-                    }`}
-                >
-                    <Users className="w-4 h-4 text-primary" />
-                    <span>Tìm bạn ở ghép</span>
-                </button>
+                {!hideRoommates && (
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setActiveTab('roommates');
+                            navigate('/roommate');
+                        }}
+                        className={`flex shrink-0 items-center gap-2 whitespace-nowrap h-9 sm:h-10 px-4 rounded-xl text-sm sm:text-[15px] font-medium transition-all cursor-pointer ${
+                            activeTab === 'roommates'
+                                ? 'bg-primary-soft text-foreground font-semibold shadow-xs'
+                                : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+                        }`}
+                    >
+                        <Users className="w-4 h-4 text-primary" />
+                        <span>Tìm bạn ở ghép</span>
+                    </button>
+                )}
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-3.5">

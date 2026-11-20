@@ -45,7 +45,7 @@ export function LoginPage() {
             const postLoginRedirect = loginState?.postLoginRedirect;
             const roleDestination = getRedirectByRole(user.role);
             const destination =
-                user.role === 'ADMIN'
+                user.role === 'ADMIN' || user.role === 'LANDLORD'
                     ? roleDestination
                     : from || postLoginRedirect || roleDestination;
             navigate(destination, { replace: true });

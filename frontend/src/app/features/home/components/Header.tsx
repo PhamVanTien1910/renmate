@@ -309,7 +309,7 @@ export function Header({ onLogin, onRegister }: HeaderProps) {
                     <nav className="hidden md:flex items-center gap-1">
                         {navLink('/home', t('nav.home'))}
                         {navLink('/rooms', t('nav.rooms'))}
-                        {navLink('/roommate', t('nav.findRoommate'))}
+                        {user?.role !== 'LANDLORD' && navLink('/roommate', t('nav.findRoommate'))}
                         {showVipNav && user?.isVip === true && (
                             <Link
                                 to="/vip-management"
@@ -609,9 +609,11 @@ export function Header({ onLogin, onRegister }: HeaderProps) {
                     <Link to="/rooms" className={navLinkClass} onClick={() => setMobileMenuOpen(false)}>
                         {t('nav.rooms')}
                     </Link>
-                    <Link to="/roommate" className={navLinkClass} onClick={() => setMobileMenuOpen(false)}>
-                        {t('nav.findRoommate')}
-                    </Link>
+                    {user?.role !== 'LANDLORD' && (
+                        <Link to="/roommate" className={navLinkClass} onClick={() => setMobileMenuOpen(false)}>
+                            {t('nav.findRoommate')}
+                        </Link>
+                    )}
                     {showVipNav && user?.isVip === true && (
                         <Link
                             to="/vip-management"

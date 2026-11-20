@@ -2,9 +2,12 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Logo } from '@/app/components/Logo';
 import { Phone, Mail, MapPin, ShieldCheck } from 'lucide-react';
+import { useAuth } from '@/app/context/useAuth';
 
 export function Footer() {
     const { t } = useTranslation();
+    const { user } = useAuth();
+    const isLandlord = user?.role === 'LANDLORD';
 
     // Helper to guarantee no raw i18n key strings ever appear
     const getT = (key: string, fallback: string) => {
@@ -62,11 +65,13 @@ export function Footer() {
                                         Tìm kiếm nâng cao
                                     </Link>
                                 </li>
-                                <li>
-                                    <Link to="/roommate" className={linkClass}>
-                                        {getT('footer.aiMatch', 'Ở ghép AI')}
-                                    </Link>
-                                </li>
+                                {!isLandlord && (
+                                    <li>
+                                        <Link to="/roommate" className={linkClass}>
+                                            {getT('footer.aiMatch', 'Ở ghép AI')}
+                                        </Link>
+                                    </li>
+                                )}
                                 <li>
                                     <Link to="/vip-plans" className={linkClass}>
                                         Gói VIP chủ nhà
@@ -86,11 +91,13 @@ export function Footer() {
                                         Kinh nghiệm thuê trọ
                                     </Link>
                                 </li>
-                                <li>
-                                    <Link to="/blog" className={linkClass}>
-                                        Bí quyết tìm bạn ở ghép
-                                    </Link>
-                                </li>
+                                {!isLandlord && (
+                                    <li>
+                                        <Link to="/blog" className={linkClass}>
+                                            Bí quyết tìm bạn ở ghép
+                                        </Link>
+                                    </li>
+                                )}
                                 <li>
                                     <Link to="/blog" className={linkClass}>
                                         Quy định cộng đồng

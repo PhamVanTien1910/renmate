@@ -23,6 +23,7 @@ import { MapPin, ChevronRight, ArrowRight, ShieldCheck, Clock, SlidersHorizontal
 import { buildSearchUrl } from '@/lib/utils/searchUrlBuilder';
 import { getPublicRoomsRequest, getPublicSiteConfigRequest, type PublicRoomItem, type PublicSiteConfig } from '@/lib/api';
 import { mapPublicRoomToFavorite } from '@/lib/utils/mapPublicRoomToFavorite';
+import { useAuth } from '@/app/context/useAuth';
 
 const HOME_PAGE_RENTALS_LIMIT = 20;
 const HERO_SLIDES_COUNT = 10;
@@ -48,6 +49,8 @@ function favoriteFromRecommended(room: RecommendedRoom): FavoriteRoom {
 export function HomePage() {
     const navigate = useNavigate();
     const { t } = useTranslation();
+    const { user } = useAuth();
+    const isLandlord = user?.role === 'LANDLORD';
     const { rentals } = usePublicRentals({ limit: HOME_PAGE_RENTALS_LIMIT });
 
     const heroRentals = useMemo(() => rentals.slice(0, HERO_SLIDES_COUNT), [rentals]);
@@ -133,12 +136,12 @@ export function HomePage() {
                         </p>
                     </div>
                     <div className="w-full max-w-4xl">
-                        <SearchForm onSearch={handleSearch} onLogin={handleLogin} />
+                        <SearchForm onSearch={handleSearch} onLogin={handleLogin} hideRoommates={isLandlord} />
                     </div>
                 </HeroSlideshow>
             )}
 
-            {isSectionEnabled('aiFeature') && (
+            {!isLandlord && isSectionEnabled('aiFeature') && (
                 <section className={SECTION_CLASS}>
                     <div data-ui className="bg-card border border-border/80 rounded-xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-5">
                         <div className="space-y-2 max-w-2xl">
