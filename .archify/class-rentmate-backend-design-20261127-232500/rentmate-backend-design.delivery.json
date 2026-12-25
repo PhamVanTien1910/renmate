@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "b8b6f0e5-3e2e-4d32-954d-9e36eb89e442",
+  "status": "current",
+  "command": "deliver",
+  "type": "class",
+  "input": "D:\\roommate\\ez-room-fe\\.archify\\class-rentmate-backend-design-20261127-232500\\candidate.json",
+  "output": "D:\\roommate\\ez-room-fe\\.archify\\class-rentmate-backend-design-20261127-232500\\rentmate-backend-design.html",
+  "specification": {
+    "sha256": "c62901a0383eeb240813193eb44f77bc14d41562426f87b928808665fab0cfda",
+    "bytes": 15625
+  },
+  "artifact": {
+    "sha256": "b45da0cce2af367ec99dd3290644d669e9a511e6a48149bd96f30b8bc07bed2f",
+    "bytes": 916572
+  }
+}

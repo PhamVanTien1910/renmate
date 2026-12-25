@@ -39,9 +39,9 @@ export function HeroSlideshow({ rentals, children, customImageUrl, ctaText, ctaL
     const normalizedIndex = displaySlides.length > 0 ? currentIndex % displaySlides.length : 0;
 
     return (
-        <section className="relative min-h-[420px] sm:min-h-[480px] flex items-center justify-center overflow-hidden py-10.5">
+        <section className="relative z-20 min-h-[420px] sm:min-h-[480px] flex items-center justify-center py-10.5">
             {/* Background slides – contain repaints so overlay stays stable */}
-            <div className="absolute inset-0 contain-[paint]">
+            <div className="absolute inset-0 overflow-hidden contain-[paint]">
                 {displaySlides.map((slide, i) => (
                     <div
                         key={`${slide.rentalId}-${i}`}

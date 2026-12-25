@@ -29,8 +29,15 @@ import { RoomFavoriteButton } from '@/app/components/RoomFavoriteButton';
 import { ImageWithFallback } from '@/app/components/ImageWithFallback';
 import { getPublicRoomsRequest, type PublicRoomItem, type PublicRoomsSort } from '@/lib/api';
 import { useRoomTypes } from '@/app/hooks/useRoomTypes';
+import { useProvinces } from '@/app/hooks/useProvinces';
 import { mapPublicRoomToFavorite } from '@/lib/utils/mapPublicRoomToFavorite';
+import { buildSearchUrl } from '@/lib/utils/searchUrlBuilder';
 import { CustomDropdown, type DropdownOption } from '@/app/components/CustomDropdown';
+import {
+    useSearchAutocomplete,
+    SearchAutocompleteDropdown,
+    type AutocompleteSuggestion,
+} from '@/app/components/search-autocomplete';
 import './RoomsPage.css';
 
 const PAGE_SIZE = 10;
@@ -145,6 +152,7 @@ export function RoomsPage() {
     const { t } = useTranslation();
     const [searchParams, setSearchParams] = useSearchParams();
     const { options: roomTypeOptions } = useRoomTypes();
+    const { provinces } = useProvinces();
     const [rooms, setRooms] = useState<PublicRoomItem[]>([]);
     const [loading, setLoading] = useState(true);
     const [viewMode, setViewMode] = useState<ViewMode>('list');
@@ -241,8 +249,27 @@ export function RoomsPage() {
         [setSearchParams]
     );
 
+    const autocomplete = useSearchAutocomplete({
+        query: draftQuery,
+        provinces,
+        onSelectSuggestion: (item: AutocompleteSuggestion) => {
+            if (item.kind === 'room') {
+                navigate(`/room/${item.roomId}`);
+                return;
+            }
+            if (item.kind === 'location') {
+                navigate(buildSearchUrl('', { city: item.city, district: item.district }));
+                return;
+            }
+            setDraftQuery(item.label);
+            updateParams({ q: item.label, page: undefined });
+        },
+    });
+
     const handleSearchSubmit = (e?: React.FormEvent) => {
         e?.preventDefault();
+        autocomplete.saveRecentSearch(draftQuery);
+        autocomplete.close();
         updateParams({ q: draftQuery.trim() || undefined, page: undefined });
     };
 
@@ -350,25 +377,38 @@ export function RoomsPage() {
                 <div className="rooms-filter-card">
                     {/* Row 1: Search Input */}
                     <form onSubmit={handleSearchSubmit} className="rooms-search-bar">
-                        <div className="rooms-search-input-wrap">
-                            <Search className="w-4 h-4 text-slate-400 shrink-0 mr-3" />
-                            <input
-                                type="text"
-                                value={draftQuery}
-                                onChange={(e) => setDraftQuery(e.target.value)}
-                                placeholder="Tìm phòng theo tên, đường, quận huyện, trường học..."
-                                className="rooms-search-input"
-                            />
-                            {draftQuery && (
-                                <button
-                                    type="button"
-                                    onClick={handleClearQuery}
-                                    className="p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
-                                    title="Xóa từ khóa"
-                                >
-                                    <X className="w-4 h-4" />
-                                </button>
-                            )}
+                        <div ref={autocomplete.containerRef} className="relative flex-1">
+                            <div className="rooms-search-input-wrap">
+                                <Search className="w-4 h-4 text-slate-400 shrink-0 mr-3" />
+                                <input
+                                    type="text"
+                                    value={draftQuery}
+                                    autoComplete="off"
+                                    role="combobox"
+                                    aria-expanded={autocomplete.isOpen}
+                                    aria-autocomplete="list"
+                                    aria-label="Tìm kiếm phòng trọ"
+                                    onFocus={autocomplete.open}
+                                    onKeyDown={autocomplete.handleKeyDown}
+                                    onChange={(e) => {
+                                        setDraftQuery(e.target.value);
+                                        autocomplete.open();
+                                    }}
+                                    placeholder="Tìm phòng theo tên, đường, quận huyện, trường học..."
+                                    className="rooms-search-input"
+                                />
+                                {draftQuery && (
+                                    <button
+                                        type="button"
+                                        onClick={handleClearQuery}
+                                        className="p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
+                                        title="Xóa từ khóa"
+                                    >
+                                        <X className="w-4 h-4" />
+                                    </button>
+                                )}
+                            </div>
+                            <SearchAutocompleteDropdown {...autocomplete.dropdownProps} />
                         </div>
                         <button type="submit" className="rooms-search-btn">
                             Tìm phòng

@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
     Search,
@@ -31,6 +31,11 @@ import { VoiceSearchButton } from '@/app/components/VoiceSearchButton';
 import { useGeolocation } from '@/app/hooks/useGeolocation';
 import { useAuth } from '@/app/context/useAuth';
 import { Select } from '@/app/components/Select';
+import {
+    useSearchAutocomplete,
+    SearchAutocompleteDropdown,
+    type AutocompleteSuggestion,
+} from '@/app/components/search-autocomplete';
 
 interface SearchByTextProps {
     onSearch: (criteria: SearchCriteria) => void;
@@ -169,6 +174,7 @@ const syncStateFromParams = (params: URLSearchParams, currentForm: FormState): F
 };
 
 export function SearchByText({ onSearch, isSearching, basicOnly = false, onVoiceResult, onUseMyLocationChange }: SearchByTextProps) {
+    const navigate = useNavigate();
     const { t } = useTranslation();
     const { accessToken } = useAuth();
     const [searchParams] = useSearchParams();
@@ -229,9 +235,58 @@ export function SearchByText({ onSearch, isSearching, basicOnly = false, onVoice
         setFormState(prev => ({ ...prev, minArea: min, maxArea: max }));
     };
 
+    const buildCriteriaFromState = useCallback(
+        (state: FormState): SearchCriteria => ({
+            q: state.q.trim() || undefined,
+            city: state.city.trim() || undefined,
+            district: state.district.trim() || undefined,
+            address: state.address.trim() || undefined,
+            minPrice: state.minPrice ? Number(state.minPrice) : undefined,
+            maxPrice: state.maxPrice ? Number(state.maxPrice) : undefined,
+            minArea: basicOnly ? undefined : (state.minArea ? Number(state.minArea) : undefined),
+            maxArea: basicOnly ? undefined : (state.maxArea ? Number(state.maxArea) : undefined),
+            roomType: state.roomType || undefined,
+            amenities: basicOnly ? undefined : (state.selectedAmenities.length > 0 ? state.selectedAmenities : undefined),
+            lat: useMyLocation && geo.hasLocation ? geo.latitude! : undefined,
+            lng: useMyLocation && geo.hasLocation ? geo.longitude! : undefined,
+        }),
+        [basicOnly, geo.hasLocation, geo.latitude, geo.longitude, useMyLocation]
+    );
+
+    const handleAutocompleteSelect = (item: AutocompleteSuggestion) => {
+        if (item.kind === 'room') {
+            navigate(`/room/${item.roomId}`);
+            return;
+        }
+        if (item.kind === 'location') {
+            const nextState: FormState = {
+                ...formState,
+                q: '',
+                city: item.city,
+                district: item.district || '',
+            };
+            setFormState(nextState);
+            onSearch(buildCriteriaFromState(nextState));
+            return;
+        }
+        const nextState: FormState = { ...formState, q: item.label };
+        setFormState(nextState);
+        onSearch(buildCriteriaFromState(nextState));
+    };
+
+    const autocomplete = useSearchAutocomplete({
+        query: formState.q,
+        provinces,
+        wardsInSelectedCity: wardOptions,
+        selectedCity: formState.city,
+        onSelectSuggestion: handleAutocompleteSelect,
+    });
+
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         setError('');
+        autocomplete.saveRecentSearch(formState.q);
+        autocomplete.close();
 
         if (formState.minPrice && formState.maxPrice) {
             const min = Number(formState.minPrice);
@@ -251,22 +306,7 @@ export function SearchByText({ onSearch, isSearching, basicOnly = false, onVoice
             }
         }
 
-        const criteria: SearchCriteria = {
-            q: formState.q.trim() || undefined,
-            city: formState.city.trim() || undefined,
-            district: formState.district.trim() || undefined,
-            address: formState.address.trim() || undefined,
-            minPrice: formState.minPrice ? Number(formState.minPrice) : undefined,
-            maxPrice: formState.maxPrice ? Number(formState.maxPrice) : undefined,
-            minArea: basicOnly ? undefined : (formState.minArea ? Number(formState.minArea) : undefined),
-            maxArea: basicOnly ? undefined : (formState.maxArea ? Number(formState.maxArea) : undefined),
-            roomType: formState.roomType || undefined,
-            amenities: basicOnly ? undefined : (formState.selectedAmenities.length > 0 ? formState.selectedAmenities : undefined),
-            lat: useMyLocation && geo.hasLocation ? geo.latitude! : undefined,
-            lng: useMyLocation && geo.hasLocation ? geo.longitude! : undefined,
-        };
-
-        onSearch(criteria);
+        onSearch(buildCriteriaFromState(formState));
     };
 
     const handleReset = () => {
@@ -331,23 +371,36 @@ export function SearchByText({ onSearch, isSearching, basicOnly = false, onVoice
             <form onSubmit={handleSubmit} className="bg-card rounded-lg p-3 sm:p-4 space-y-3">
                 {/* Search Bar Row: Keyword + City + District + Submit */}
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                    <div className="relative flex-1 flex items-center bg-muted/60 focus-within:bg-background focus-within:ring-1 focus-within:ring-primary rounded-md px-3 h-10 transition-colors">
-                        <Search className="w-4 h-4 text-muted-foreground shrink-0 mr-2" />
-                        <input
-                            type="text"
-                            value={formState.q}
-                            onChange={(e) => handleInputChange('q', e.target.value)}
-                            placeholder="Nhập địa điểm, trường học, mô tả..."
-                            disabled={isSearching}
-                            className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none disabled:opacity-50"
-                        />
-                        <VoiceSearchButton
-                            onResult={handleVoiceResult}
-                            onInterim={(text) => setFormState((prev) => ({ ...prev, q: text }))}
-                            disabled={isSearching}
-                            size="sm"
-                            getAccessToken={accessToken ? async () => accessToken : undefined}
-                        />
+                    <div ref={autocomplete.containerRef} className="relative flex-1">
+                        <div className="flex items-center bg-muted/60 focus-within:bg-background focus-within:ring-1 focus-within:ring-primary rounded-md px-3 h-10 transition-colors">
+                            <Search className="w-4 h-4 text-muted-foreground shrink-0 mr-2" />
+                            <input
+                                type="text"
+                                value={formState.q}
+                                autoComplete="off"
+                                role="combobox"
+                                aria-expanded={autocomplete.isOpen}
+                                aria-autocomplete="list"
+                                aria-label="Tìm kiếm phòng trọ"
+                                onFocus={autocomplete.open}
+                                onKeyDown={autocomplete.handleKeyDown}
+                                onChange={(e) => {
+                                    handleInputChange('q', e.target.value);
+                                    autocomplete.open();
+                                }}
+                                placeholder="Nhập địa điểm, trường học, mô tả..."
+                                disabled={isSearching}
+                                className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none disabled:opacity-50"
+                            />
+                            <VoiceSearchButton
+                                onResult={handleVoiceResult}
+                                onInterim={(text) => setFormState((prev) => ({ ...prev, q: text }))}
+                                disabled={isSearching}
+                                size="sm"
+                                getAccessToken={accessToken ? async () => accessToken : undefined}
+                            />
+                        </div>
+                        <SearchAutocompleteDropdown {...autocomplete.dropdownProps} />
                     </div>
 
                     <div className="flex items-center gap-2">
