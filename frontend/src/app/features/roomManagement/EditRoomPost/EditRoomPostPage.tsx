@@ -70,12 +70,13 @@ function Field({
 function UnitInput({
     unit,
     invalid,
+    type = 'number',
     ...props
 }: { unit: string; invalid?: boolean } & React.InputHTMLAttributes<HTMLInputElement>) {
     return (
         <div className="flex">
             <input
-                type="number"
+                type={type}
                 {...props}
                 className={`${inputClass} rounded-r-none ${invalid ? 'border-destructive' : ''}`}
             />
@@ -158,7 +159,7 @@ export function EditRoomPostPage() {
                     setForm({
                         title: roomPost.title || '',
                         description: roomPost.description || '',
-                        price: String(roomPost.price || ''),
+                        price: roomPost.price ? String(Math.round(Number(roomPost.price))) : '',
                         area: String(roomPost.area || ''),
                         max_occupants: String(roomPost.max_occupants || '1'),
                         status: roomPost.status || 'PENDING',
@@ -421,10 +422,10 @@ export function EditRoomPostPage() {
                             >
                                 <UnitInput
                                     unit="đ/tháng"
-                                    min={0}
-                                    step={100000}
+                                    type="text"
+                                    inputMode="numeric"
                                     value={form.price}
-                                    onChange={(e) => onChangeField('price')(e.target.value)}
+                                    onChange={(e) => onChangeField('price')(e.target.value.replace(/\D/g, ''))}
                                     placeholder="3000000"
                                     invalid={!!errors.price}
                                 />

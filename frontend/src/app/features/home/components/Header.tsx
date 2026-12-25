@@ -299,7 +299,8 @@ export function Header({ onLogin, onRegister }: HeaderProps) {
     const navLinkClass = "block h-10 leading-10 text-sm text-foreground hover:bg-muted transition-colors font-medium no-underline -mx-2.5 px-2.5 rounded-md";
 
     return (
-        <header data-ui className="sticky top-0 z-40 bg-card border-b border-border safe-area-inset-top">
+        <>
+        <header data-ui className="fixed top-0 left-0 right-0 z-40 bg-card border-b border-border safe-area-inset-top">
             <div className="max-w-7xl mx-auto px-4 sm:px-6.5">
                 <div className="flex items-center justify-between h-14">
                     <Link to="/home" className="no-underline min-w-0 flex items-center">
@@ -706,5 +707,9 @@ export function Header({ onLogin, onRegister }: HeaderProps) {
                 </nav>
             </Drawer>
         </header>
+        <div aria-hidden="true" className="shrink-0 border-b border-transparent safe-area-inset-top">
+            <div className="h-14" />
+        </div>
+        </>
     );
 }

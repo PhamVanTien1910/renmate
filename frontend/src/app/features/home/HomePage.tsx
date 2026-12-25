@@ -105,11 +105,14 @@ export function HomePage() {
     const heroTitle = bannerEnabled && banner?.title?.trim() ? banner.title.trim() : t('home.heroTitle');
     const heroSubtitle = bannerEnabled && banner?.subtitle?.trim() ? banner.subtitle.trim() : t('home.heroSubtitle');
 
-    const handleSearch = (query: string, filters: SearchFilters) => {
+    const handleSearch = (query: string, filters: SearchFilters, activeTab: 'rooms' | 'rentals' = 'rooms') => {
         const url = buildSearchUrl(query, filters);
-        // When the form is submitted with no criteria, navigate with browse=1 so
-        // the search page auto-triggers an empty search and displays all rooms.
-        navigate(url === '/search' ? '/search?browse=1' : url);
+        // When the form is submitted with no criteria, go to the listing page (/rooms or /browse) instead of detailed search.
+        if (url === '/search') {
+            navigate(activeTab === 'rentals' ? '/browse' : '/rooms');
+            return;
+        }
+        navigate(url);
     };
 
     const handleLogin = () => navigate('/login');
