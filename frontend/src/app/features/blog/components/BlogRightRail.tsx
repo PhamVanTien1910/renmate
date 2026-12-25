@@ -51,7 +51,7 @@ export function BlogRightRail() {
         autocomplete.saveRecentSearch(roomQuery);
         autocomplete.close();
         const url = buildSearchUrl(roomQuery.trim(), { city: selectedCity });
-        navigate(url === '/search' ? '/search?browse=1' : url);
+        navigate(url === '/search' ? '/rooms' : url);
     };
 
     return (

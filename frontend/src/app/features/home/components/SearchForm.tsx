@@ -30,7 +30,7 @@ import {
 } from 'lucide-react';
 
 interface SearchFormProps {
-    onSearch: (query: string, filters: SearchFilters) => void;
+    onSearch: (query: string, filters: SearchFilters, activeTab?: 'rooms' | 'rentals') => void;
     onLogin?: () => void;
     hideRoommates?: boolean;
 }
@@ -73,7 +73,7 @@ export function SearchForm({ onSearch, hideRoommates = false }: SearchFormProps)
             navigate('/roommate');
             return;
         }
-        onSearch(query, { ...filters });
+        onSearch(query.trim(), { ...filters }, activeTab);
     };
 
     const handleAiSearch = async (overrideQuery?: string) => {

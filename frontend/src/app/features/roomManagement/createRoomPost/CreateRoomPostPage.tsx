@@ -83,12 +83,13 @@ function Field({
 function UnitInput({
     unit,
     invalid,
+    type = 'number',
     ...props
 }: { unit: string; invalid?: boolean } & React.InputHTMLAttributes<HTMLInputElement>) {
     return (
         <div className="flex">
             <input
-                type="number"
+                type={type}
                 {...props}
                 className={`${inputClass} rounded-r-none ${invalid ? 'border-red-300' : ''}`}
             />
@@ -288,9 +289,10 @@ export function CreateRoomPostPage() {
                             >
                                 <UnitInput
                                     unit="đ/tháng"
-                                    min={0}
+                                    type="text"
+                                    inputMode="numeric"
                                     value={form.price}
-                                    onChange={(event) => onChangeField('price')(event.target.value)}
+                                    onChange={(event) => onChangeField('price')(event.target.value.replace(/\D/g, ''))}
                                     placeholder="3000000"
                                     invalid={!!errors.price}
                                 />
