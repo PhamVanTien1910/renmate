@@ -10,6 +10,11 @@ import { useRoomTypes } from '@/app/hooks/useRoomTypes';
 import { VoiceSearchButton } from '@/app/components/VoiceSearchButton';
 import { ImageWithFallback } from '@/app/components/ImageWithFallback';
 import {
+    useSearchAutocomplete,
+    SearchAutocompleteDropdown,
+    type AutocompleteSuggestion,
+} from '@/app/components/search-autocomplete';
+import {
     sendAiNaturalSearchRequest,
     type AiNaturalSearchResponse,
 } from '@/lib/api';
@@ -104,11 +109,6 @@ export function SearchForm({ onSearch, hideRoommates = false }: SearchFormProps)
         }
     };
 
-    const handleSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        doSearch(searchQuery);
-    };
-
     const handleVoiceResult = (transcript: string) => {
         setSearchQuery(transcript);
         doSearch(transcript);
@@ -139,6 +139,47 @@ export function SearchForm({ onSearch, hideRoommates = false }: SearchFormProps)
 
     const cityOptions = provinces.map((p) => ({ value: p.name, label: p.name }));
     const wardOptions = filters.city ? getWardsFor(filters.city).map((w) => ({ value: w.name, label: w.name })) : [];
+    const wardsInSelectedCity = filters.city ? getWardsFor(filters.city) : [];
+
+    const handleAutocompleteSelect = (item: AutocompleteSuggestion) => {
+        if (item.kind === 'room') {
+            navigate(`/room/${item.roomId}`);
+            return;
+        }
+        if (item.kind === 'location') {
+            const nextFilters: SearchFilters = {
+                ...filters,
+                city: item.city,
+                district: item.district || '',
+            };
+            setFilters(nextFilters);
+            setSearchQuery('');
+            if (activeTab === 'roommates') {
+                navigate('/roommate');
+                return;
+            }
+            onSearch('', nextFilters);
+            return;
+        }
+        setSearchQuery(item.label);
+        doSearch(item.label);
+    };
+
+    const autocomplete = useSearchAutocomplete({
+        query: searchQuery,
+        enabled: activeTab !== 'roommates',
+        provinces,
+        wardsInSelectedCity,
+        selectedCity: filters.city,
+        onSelectSuggestion: handleAutocompleteSelect,
+    });
+
+    const handleSubmitWithHistory = (e: React.FormEvent) => {
+        e.preventDefault();
+        autocomplete.saveRecentSearch(searchQuery);
+        autocomplete.close();
+        doSearch(searchQuery);
+    };
     const effectiveRoomTypes = roomTypeOptions.length > 0 ? roomTypeOptions : ROOM_TYPE_OPTIONS.filter((o) => o.value);
     const roomTypeOptionsFormatted = [
         { value: '', label: t('search.roomType') || 'Loại phòng' },
@@ -194,24 +235,36 @@ export function SearchForm({ onSearch, hideRoommates = false }: SearchFormProps)
                 )}
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-3.5">
+            <form onSubmit={handleSubmitWithHistory} className="space-y-3 sm:space-y-3.5">
                 {/* Main Search Input + Voice Assistant */}
                 <div className="flex gap-2.5 items-center">
-                    <Input
-                        id="home-search-query"
-                        name="searchQuery"
-                        size="large"
-                        aria-label="Tìm kiếm phòng trọ"
-                        placeholder={
-                            activeTab === 'roommates'
-                                ? 'Nhập tên hoặc khu vực muốn tìm bạn ở ghép (vd: Hải Châu, Ngũ Hành Sơn...)'
-                                : 'Nhập địa điểm, tiện nghi hoặc mô tả tự nhiên (vd: Phòng dưới 3 triệu ở Ngũ Hành Sơn có điều hòa)'
-                        }
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        prefix={<SearchOutlined className="text-muted-foreground text-base mr-1.5" />}
-                        className="flex-1 !h-12 !rounded-xl !text-sm sm:!text-base shadow-xs"
-                    />
+                    <div ref={autocomplete.containerRef} className="relative flex-1">
+                        <Input
+                            id="home-search-query"
+                            name="searchQuery"
+                            size="large"
+                            autoComplete="off"
+                            role="combobox"
+                            aria-expanded={autocomplete.isOpen}
+                            aria-autocomplete="list"
+                            aria-label="Tìm kiếm phòng trọ"
+                            placeholder={
+                                activeTab === 'roommates'
+                                    ? 'Nhập tên hoặc khu vực muốn tìm bạn ở ghép (vd: Hải Châu, Ngũ Hành Sơn...)'
+                                    : 'Nhập địa điểm, tiện nghi hoặc mô tả tự nhiên (vd: Phòng dưới 3 triệu ở Ngũ Hành Sơn có điều hòa)'
+                            }
+                            value={searchQuery}
+                            onFocus={autocomplete.open}
+                            onKeyDown={autocomplete.handleKeyDown}
+                            onChange={(e) => {
+                                setSearchQuery(e.target.value);
+                                autocomplete.open();
+                            }}
+                            prefix={<SearchOutlined className="text-muted-foreground text-base mr-1.5" />}
+                            className="w-full !h-12 !rounded-xl !text-sm sm:!text-base shadow-xs"
+                        />
+                        <SearchAutocompleteDropdown {...autocomplete.dropdownProps} />
+                    </div>
                     <div className="shrink-0">
                         <VoiceSearchButton
                             onResult={handleVoiceResult}
