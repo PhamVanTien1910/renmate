@@ -4,6 +4,7 @@ import enUS from 'antd/locale/en_US';
 import viVN from 'antd/locale/vi_VN';
 import { AuthProvider } from './context/AuthProvider';
 import { FavoritesProvider } from './context/FavoritesProvider';
+import { ChatRealtimeProvider } from './context/ChatRealtimeProvider';
 import { ChatBoxProvider } from './context/ChatBoxContext';
 import { LanguageProvider } from './context/LanguageContext';
 import { FloatingChatBox } from './components/FloatingChatBox';
@@ -21,11 +22,13 @@ export function AppWithLocale() {
                 <LanguageProvider>
                     <AuthProvider>
                         <FavoritesProvider>
-                            <ChatBoxProvider>
-                                <AppRouter />
-                                <FloatingChatBox />
-                                <ToastContainer />
-                            </ChatBoxProvider>
+                            <ChatRealtimeProvider>
+                                <ChatBoxProvider>
+                                    <AppRouter />
+                                    <FloatingChatBox />
+                                    <ToastContainer />
+                                </ChatBoxProvider>
+                            </ChatRealtimeProvider>
                         </FavoritesProvider>
                     </AuthProvider>
                 </LanguageProvider>

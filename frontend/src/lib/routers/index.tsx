@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react';
+import { useTranslation } from 'react-i18next';
 import { createBrowserRouter, Navigate, redirect, RouterProvider } from 'react-router-dom';
 import { HomePage } from '@/app/features/home';
 import { SearchPage } from '@/app/features/search';
@@ -300,23 +301,32 @@ const routes = [
             { path: 'home-config', element: <Suspense fallback={<PageLoader />}><AdminHomeConfigPage /></Suspense> },
             { path: 'blogs', element: <Suspense fallback={<PageLoader />}><AdminBlogPostsPage /></Suspense> },
             { path: 'vip', element: <Suspense fallback={<PageLoader />}><AdminVipPackagesPage /></Suspense> },
+            { path: 'moderation', element: <Suspense fallback={<PageLoader />}><ModeratorDashboardPage /></Suspense> },
+            { path: 'moderation/rentals', element: <Suspense fallback={<PageLoader />}><ModerateRentalListPage /></Suspense> },
+            { path: 'moderation/room-posts', element: <Suspense fallback={<PageLoader />}><ModerateRoomPostListPage /></Suspense> },
+            { path: 'moderation/reports', element: <Suspense fallback={<PageLoader />}><HandleReportsPage /></Suspense> },
         ],
     },
     // 404 catch-all — prevents unknown URLs from hitting the default ErrorBoundary
     {
         path: '*',
-        element: (
-            <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-background text-center px-4">
-                <p className="text-6xl font-bold text-muted-foreground">404</p>
-                <p className="text-xl font-semibold text-foreground">Trang không tồn tại</p>
-                <p className="text-muted-foreground text-sm">Đường dẫn bạn truy cập không hợp lệ.</p>
-                <a href="/home" className="mt-2 inline-flex items-center px-5 py-2.5 rounded-xl bg-primary text-primary-foreground font-medium text-sm hover:bg-primary/90 transition-colors">
-                    Về trang chủ
-                </a>
-            </div>
-        ),
+        element: <NotFoundPage />,
     },
 ];
+
+function NotFoundPage() {
+    const { t } = useTranslation();
+    return (
+        <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-background text-center px-4">
+            <p className="text-6xl font-bold text-muted-foreground">404</p>
+            <p className="text-xl font-semibold text-foreground">{t('shared.notFound.title')}</p>
+            <p className="text-muted-foreground text-sm">{t('shared.notFound.subtitle')}</p>
+            <a href="/home" className="mt-2 inline-flex items-center px-5 py-2.5 rounded-xl bg-primary text-primary-foreground font-medium text-sm hover:bg-primary/90 transition-colors">
+                {t('shared.notFound.backHome')}
+            </a>
+        </div>
+    );
+}
 
 // Router is created once at module level - creating it inside a component or useMemo
 // causes it to be recreated on re-renders and triggers ErrorResponseImpl errors.

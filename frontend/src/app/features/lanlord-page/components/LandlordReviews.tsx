@@ -1,6 +1,10 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { Avatar, Button, Empty, Rate, Typography } from 'antd';
 import { StarFilled, UserOutlined } from '@ant-design/icons';
+import { formatRelativeTimeVi } from '@/lib/date';
+import { T } from '@/app/components/T';
 
 const { Text, Title } = Typography;
 
@@ -18,48 +22,38 @@ interface LandlordReviewsProps {
     totalReviews: number;
 }
 
-function getSatisfactionLabel(avg: number): string {
-    if (avg >= 4.5) return 'Rất hài lòng';
-    if (avg >= 3.5) return 'Hài lòng';
-    if (avg >= 2.5) return 'Bình thường';
-    if (avg >= 1.5) return 'Không hài lòng';
-    return 'Rất không hài lòng';
+function getSatisfactionLabel(avg: number, t: TFunction): string {
+    if (avg >= 4.5) return t('pub.landlord.satisfaction.verySatisfied');
+    if (avg >= 3.5) return t('pub.landlord.satisfaction.satisfied');
+    if (avg >= 2.5) return t('pub.landlord.satisfaction.neutral');
+    if (avg >= 1.5) return t('pub.landlord.satisfaction.dissatisfied');
+    return t('pub.landlord.satisfaction.veryDissatisfied');
 }
 
 function timeAgo(dateStr: string): string {
-    const diff = Date.now() - new Date(dateStr).getTime();
-    const minutes = Math.floor(diff / 60_000);
-    if (minutes < 60) return `${minutes} phút trước`;
-    const hours = Math.floor(minutes / 60);
-    if (hours < 24) return `${hours} giờ trước`;
-    const days = Math.floor(hours / 24);
-    if (days === 1) return 'Hôm qua';
-    if (days < 30) return `${days} ngày trước`;
-    const months = Math.floor(days / 30);
-    if (months < 12) return `${months} tháng trước`;
-    const years = Math.floor(months / 12);
-    return `${years} năm trước`;
+    return formatRelativeTimeVi(dateStr, 30);
 }
 
 type FilterTab = 'all' | 'buyer' | 'seller';
 
 export function LandlordReviews({ reviews, avgRating, totalReviews }: LandlordReviewsProps) {
+    const { t } = useTranslation();
     const [activeTab, setActiveTab] = useState<FilterTab>('all');
     const [showAll, setShowAll] = useState(false);
 
     const displayedReviews = showAll ? reviews : reviews.slice(0, 3);
 
     const tabs: { key: FilterTab; label: string; count: number }[] = [
-        { key: 'all', label: 'Tất cả', count: totalReviews },
-        { key: 'buyer', label: 'Từ người thuê', count: totalReviews },
-        { key: 'seller', label: 'Từ chủ nhà', count: 0 },
+        { key: 'all', label: t('pub.landlord.reviewTabs.all'), count: totalReviews },
+        { key: 'buyer', label: t('pub.landlord.reviewTabs.fromTenants'), count: totalReviews },
+        { key: 'seller', label: t('pub.landlord.reviewTabs.fromLandlords'), count: 0 },
     ];
 
     return (
         <div className="bg-card rounded-lg border border-border p-6.5">
             {/* Header */}
             <Title level={2} className="!text-xl !font-semibold !mb-4 !mt-0">
-                Đánh giá
+                {t('pub.landlord.reviews')}
             </Title>
 
             {totalReviews > 0 ? (
@@ -72,10 +66,10 @@ export function LandlordReviews({ reviews, avgRating, totalReviews }: LandlordRe
                                 <StarFilled className="text-amber-500 text-base" />
                             </div>
                             <Text className="block text-sm font-medium text-foreground">
-                                {getSatisfactionLabel(avgRating)}
+                                {getSatisfactionLabel(avgRating, t)}
                             </Text>
                             <Text type="secondary" className="block text-sm tabular-nums">
-                                {totalReviews} đánh giá
+                                {t('pub.reviews.reviewsCount', { count: totalReviews })}
                             </Text>
                         </div>
                         <div className="flex-1 w-full">
@@ -102,18 +96,18 @@ export function LandlordReviews({ reviews, avgRating, totalReviews }: LandlordRe
 
                     {/* Filter tabs */}
                     <div className="flex items-center gap-2 mb-4 flex-wrap">
-                        <Text type="secondary" className="text-sm mr-1">Lọc đánh giá theo</Text>
-                        {tabs.map((t) => (
+                        <Text type="secondary" className="text-sm mr-1">{t('pub.landlord.filterReviewsBy')}</Text>
+                        {tabs.map((tab) => (
                             <button
-                                key={t.key}
+                                key={tab.key}
                                 type="button"
-                                onClick={() => setActiveTab(t.key)}
-                                className={`h-8 px-3 rounded-full text-sm transition-colors ${activeTab === t.key
+                                onClick={() => setActiveTab(tab.key)}
+                                className={`h-8 px-3 rounded-full text-sm transition-colors ${activeTab === tab.key
                                         ? 'bg-primary-soft text-foreground font-medium'
                                         : 'bg-muted text-muted-foreground hover:text-foreground'
                                     }`}
                             >
-                                {t.label} ({t.count})
+                                {tab.label} ({tab.count})
                             </button>
                         ))}
                     </div>
@@ -121,10 +115,7 @@ export function LandlordReviews({ reviews, avgRating, totalReviews }: LandlordRe
                     {/* Review list */}
                     <div className="space-y-6.5">
                         {displayedReviews.map((review) => (
-                            <div
-                                key={review.id}
-                                
-                            >
+                            <div key={review.id}>
                                 <div className="flex items-start gap-2.5">
                                     {review.reviewer?.avatarUrl ? (
                                         <Avatar src={review.reviewer.avatarUrl} size={40} />
@@ -134,7 +125,7 @@ export function LandlordReviews({ reviews, avgRating, totalReviews }: LandlordRe
                                     <div className="flex-1 min-w-0">
                                         <div className="flex items-center gap-2 flex-wrap">
                                             <Text className="text-sm font-medium">
-                                                {review.reviewer?.fullName || 'Người dùng ẩn danh'}
+                                                {review.reviewer?.fullName || t('pub.landlord.anonymousUser')}
                                             </Text>
                                         </div>
                                         <div className="flex items-center gap-2 mt-0.5">
@@ -149,7 +140,7 @@ export function LandlordReviews({ reviews, avgRating, totalReviews }: LandlordRe
                                         </div>
                                         {review.comment && (
                                             <Text className="block mt-1.5 text-base text-foreground">
-                                                {review.comment}
+                                                <T>{review.comment}</T>
                                             </Text>
                                         )}
                                     </div>
@@ -164,14 +155,14 @@ export function LandlordReviews({ reviews, avgRating, totalReviews }: LandlordRe
                             <Button
                                 type="default"
                                 onClick={() => setShowAll(true)}
-                                                            >
-                                Xem tất cả {totalReviews} đánh giá
+                            >
+                                {t('pub.landlord.viewAllReviews', { count: totalReviews })}
                             </Button>
                         </div>
                     )}
                 </>
             ) : (
-                <Empty description="Chưa có đánh giá nào" className="py-6" />
+                <Empty description={t('pub.landlord.noReviews')} className="py-6" />
             )}
         </div>
     );

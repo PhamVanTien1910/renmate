@@ -24,6 +24,7 @@ import { useTranslation } from 'react-i18next';
 import { message } from 'antd';
 import { Link, useNavigate } from 'react-router-dom';
 import { ImageWithFallback } from '@/app/components/ImageWithFallback';
+import { T } from '@/app/components/T';
 import { useFavorites } from '@/app/context/useFavorites';
 import { useAuth } from '@/app/context/useAuth';
 import { useChatBox } from '@/app/context/useChatBox';
@@ -64,7 +65,7 @@ export function RentalDetail({ rental, onBack, onViewRoom }: RentalDetailProps) 
       return;
     }
     if (rental.landlord.id === user.id) {
-      message.warning('Bạn không thể nhắn tin với chính mình');
+      message.warning(t('roomDetail.selfChat'));
       return;
     }
     if (chatBox && rental.landlord.id) {
@@ -74,7 +75,7 @@ export function RentalDetail({ rental, onBack, onViewRoom }: RentalDetailProps) 
 
   const handleRoomFavorite = (room: typeof rental.rooms[0]) => {
     if (!user) {
-      message.warning('Vui lòng đăng nhập để lưu tin yêu thích');
+      message.warning(t('pub.common.loginToFavorite'));
       navigate('/login');
       return;
     }
@@ -94,11 +95,11 @@ export function RentalDetail({ rental, onBack, onViewRoom }: RentalDetailProps) 
   };
 
   const statusConfig: Record<string, { label: string; color: string }> = {
-    AVAILABLE: { label: t('rentalDetail.statusAvailable') || 'Đang mở cho thuê', color: 'bg-emerald-50 text-emerald-800' },
-    UNAVAILABLE: { label: t('rentalDetail.statusUnavailable') || 'Hết phòng', color: 'bg-muted text-muted-foreground' },
-    HIDDEN: { label: t('rentalDetail.statusHidden') || 'Tạm ẩn', color: 'bg-muted text-muted-foreground' },
-    VIOLATE: { label: t('rentalDetail.statusViolate') || 'Vi phạm', color: 'bg-red-50 text-red-800' },
-    PENDING: { label: t('rentalDetail.statusPending') || 'Chờ duyệt', color: 'bg-amber-50 text-amber-800' },
+    AVAILABLE: { label: t('rentalDetail.statusAvailable'), color: 'bg-emerald-50 text-emerald-800' },
+    UNAVAILABLE: { label: t('rentalDetail.statusUnavailable'), color: 'bg-muted text-muted-foreground' },
+    HIDDEN: { label: t('rentalDetail.statusHidden'), color: 'bg-muted text-muted-foreground' },
+    VIOLATE: { label: t('rentalDetail.statusViolate'), color: 'bg-red-50 text-red-800' },
+    PENDING: { label: t('rentalDetail.statusPending'), color: 'bg-amber-50 text-amber-800' },
   };
   const statusInfo = statusConfig[rental.status] ?? statusConfig.AVAILABLE;
 
@@ -128,20 +129,20 @@ export function RentalDetail({ rental, onBack, onViewRoom }: RentalDetailProps) 
               className="inline-flex items-center gap-2 h-8 px-3.5 text-sm font-medium text-foreground bg-muted hover:bg-muted/80 rounded-md transition-colors cursor-pointer shrink-0 active:scale-[0.98]"
             >
               <ArrowLeft className="w-4 h-4" />
-              <span>{t('rentalDetail.back') || 'Quay lại'}</span>
+              <span>{t('rentalDetail.back')}</span>
             </button>
 
             <nav className="hidden md:flex items-center gap-2 text-sm text-muted-foreground truncate">
               <Link to="/home" className="hover:text-primary transition-colors shrink-0">
-                {t('nav.home') || 'Trang chủ'}
+                {t('nav.home')}
               </Link>
               <ChevronRight className="w-3.5 h-3.5 shrink-0" />
               <Link to="/rooms" className="hover:text-primary transition-colors shrink-0">
-                {t('nav.rooms') || 'Tòa nhà'}
+                {t('nav.rooms')}
               </Link>
               <ChevronRight className="w-3.5 h-3.5 shrink-0" />
               <span className="text-foreground truncate max-w-[220px] lg:max-w-[360px]">
-                {rental.title}
+                <T>{rental.title}</T>
               </span>
             </nav>
           </div>
@@ -157,12 +158,12 @@ export function RentalDetail({ rental, onBack, onViewRoom }: RentalDetailProps) 
             {copied ? (
               <>
                 <Check className="w-4 h-4 text-emerald-700" />
-                <span className="hidden sm:inline">Đã sao chép</span>
+                <span className="hidden sm:inline">{t('pub.common.copied')}</span>
               </>
             ) : (
               <>
                 <Share2 className="w-4 h-4 text-muted-foreground" />
-                <span className="hidden sm:inline">Chia sẻ</span>
+                <span className="hidden sm:inline">{t('pub.common.share')}</span>
               </>
             )}
           </button>
@@ -191,7 +192,7 @@ export function RentalDetail({ rental, onBack, onViewRoom }: RentalDetailProps) 
 
               <div className="absolute bottom-4 left-4 right-4 z-10 flex items-center justify-between">
                 <span className="text-xs text-white font-medium bg-black/60 px-2.5 py-1 rounded-md tabular-nums">
-                  Ảnh {selectedImage + 1} / {rentalImages.length}
+                  {t('pub.roomDetail.photoCounter', { current: selectedImage + 1, total: rentalImages.length })}
                 </span>
                 <button
                   type="button"
@@ -201,7 +202,7 @@ export function RentalDetail({ rental, onBack, onViewRoom }: RentalDetailProps) 
                   }}
                   className="h-8 px-3.5 rounded-md bg-white hover:bg-muted text-foreground text-sm font-medium transition-colors flex items-center gap-1.5 active:scale-[0.98]"
                 >
-                  <Eye className="w-4 h-4" /> Xem tất cả ảnh
+                  <Eye className="w-4 h-4" /> {t('pub.rentalDetail.viewAllPhotos')}
                 </button>
               </div>
             </div>
@@ -226,7 +227,7 @@ export function RentalDetail({ rental, onBack, onViewRoom }: RentalDetailProps) 
                     />
                     {idx === 3 && rentalImages.length > 4 && (
                       <div className="absolute inset-0 bg-black/50 flex items-center justify-center text-white font-medium text-sm">
-                        +{rentalImages.length - 4} ảnh khác
+                        {t('pub.rentalDetail.morePhotos', { count: rentalImages.length - 4 })}
                       </div>
                     )}
                   </button>
@@ -258,29 +259,29 @@ export function RentalDetail({ rental, onBack, onViewRoom }: RentalDetailProps) 
           <div className="space-y-6.5 min-w-0">
             <section className="bg-card rounded-lg border border-border p-6.5">
               <h1 className="text-xl lg:text-2xl font-semibold text-foreground tracking-tight leading-[1.236] mb-2">
-                {rental.title}
+                <T>{rental.title}</T>
               </h1>
 
               <p className="text-xs sm:text-sm text-muted-foreground flex items-center gap-1.5 mb-4">
                 <MapPin className="w-3.5 h-3.5 text-primary shrink-0" />
-                <span>{rental.address}</span>
+                <span><T>{rental.address}</T></span>
               </p>
 
               <dl className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3.5 rounded-md bg-muted/40">
                 <div className="space-y-0.5">
-                  <dt className="text-xs text-muted-foreground">Quy mô toàn tòa nhà</dt>
+                  <dt className="text-xs text-muted-foreground">{t('pub.rentalDetail.buildingScale')}</dt>
                   <dd className="text-base font-semibold text-foreground tabular-nums flex items-baseline gap-1">
-                    {rental.totalRooms} <span className="text-xs font-normal text-muted-foreground">phòng</span>
+                    {rental.totalRooms} <span className="text-xs font-normal text-muted-foreground">{t('pub.rentalDetail.roomsUnit')}</span>
                   </dd>
                 </div>
                 <div className="space-y-0.5">
-                  <dt className="text-xs text-muted-foreground">Khả dụng thuê ngay</dt>
+                  <dt className="text-xs text-muted-foreground">{t('pub.rentalDetail.availableNow')}</dt>
                   <dd className="text-base font-semibold text-foreground tabular-nums flex items-baseline gap-1">
-                    {rental.availableRoom} <span className="text-xs font-normal text-muted-foreground">phòng</span>
+                    {rental.availableRoom} <span className="text-xs font-normal text-muted-foreground">{t('pub.rentalDetail.roomsUnit')}</span>
                   </dd>
                 </div>
                 <div className="space-y-0.5">
-                  <dt className="text-xs text-muted-foreground">Trạng thái tòa nhà</dt>
+                  <dt className="text-xs text-muted-foreground">{t('pub.rentalDetail.buildingStatus')}</dt>
                   <dd className="text-sm font-semibold text-foreground">
                     {statusInfo.label}
                   </dd>
@@ -290,17 +291,17 @@ export function RentalDetail({ rental, onBack, onViewRoom }: RentalDetailProps) 
 
             <section className="bg-card rounded-lg border border-border p-6.5">
               <h2 className="text-lg font-semibold text-foreground tracking-tight leading-[1.236] mb-3">
-                Mô tả nhà trọ / dự án
+                {t('pub.rentalDetail.projectDescription')}
               </h2>
               <div className="text-sm text-foreground leading-[1.618] whitespace-pre-line max-w-[65ch]">
-                {rental.description}
+                <T>{rental.description}</T>
               </div>
             </section>
 
             {(rental.amenities?.length ?? 0) > 0 && (
               <section className="bg-card rounded-lg border border-border p-6.5">
                 <h2 className="text-lg font-semibold text-foreground tracking-tight leading-[1.236] mb-3">
-                  Tiện ích tòa nhà
+                  {t('pub.rentalDetail.buildingAmenities')}
                 </h2>
                 <ul className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-2.5">
                   {rental.amenities.map((amenity, index) => {
@@ -308,7 +309,7 @@ export function RentalDetail({ rental, onBack, onViewRoom }: RentalDetailProps) 
                     return (
                       <li key={`${amenity}-${index}`} className="flex items-center gap-2 text-sm text-foreground font-normal">
                         <Icon className="w-4 h-4 text-primary shrink-0" />
-                        <span>{amenity}</span>
+                        <span><T>{amenity}</T></span>
                       </li>
                     );
                   })}
@@ -318,7 +319,7 @@ export function RentalDetail({ rental, onBack, onViewRoom }: RentalDetailProps) 
 
             <section className="bg-card rounded-lg border border-border p-6.5">
               <h2 className="text-lg font-semibold text-foreground tracking-tight leading-[1.236] mb-3">
-                Danh sách phòng thuộc dự án
+                {t('pub.rentalDetail.projectRooms')}
               </h2>
               <div className="space-y-3">
                 {rental.rooms.map((room) => {
@@ -337,19 +338,19 @@ export function RentalDetail({ rental, onBack, onViewRoom }: RentalDetailProps) 
                         />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <h3 className="text-sm font-semibold text-foreground mb-0.5">{room.title}</h3>
+                        <h3 className="text-sm font-semibold text-foreground mb-0.5"><T>{room.title}</T></h3>
                         <div className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
                           <span className="tabular-nums font-medium text-foreground">{room.area} m²</span>
                           <span>·</span>
                           <span className={room.status === 'available' ? 'text-emerald-700 font-semibold' : 'text-muted-foreground'}>
-                            {room.status === 'available' ? 'Còn trống' : 'Đã thuê'}
+                            {room.status === 'available' ? t('rentalDetail.roomAvailable') : t('rentalDetail.roomRented')}
                           </span>
                         </div>
                         {(room.amenities?.length ?? 0) > 0 && (
                           <div className="flex flex-wrap gap-1.5">
                             {(room.amenities ?? []).slice(0, 4).map((a, i) => (
                               <span key={i} className="text-xs px-2 py-0.5 rounded-md bg-muted text-muted-foreground font-medium">
-                                {a}
+                                <T>{a}</T>
                               </span>
                             ))}
                           </div>
@@ -359,7 +360,7 @@ export function RentalDetail({ rental, onBack, onViewRoom }: RentalDetailProps) 
                       <div className="flex sm:flex-col justify-between items-end gap-2.5 shrink-0">
                         <p className="text-base sm:text-lg font-bold text-price tabular-nums text-left sm:text-right">
                           {Number(room.price).toLocaleString('vi-VN')} ₫
-                          <span className="block text-xs font-normal text-muted-foreground">/ tháng</span>
+                          <span className="block text-xs font-normal text-muted-foreground">{t('pub.rentalDetail.perMonthShort')}</span>
                         </p>
 
                         <div className="flex items-center gap-2">
@@ -367,7 +368,7 @@ export function RentalDetail({ rental, onBack, onViewRoom }: RentalDetailProps) 
                             type="button"
                             onClick={() => handleRoomFavorite(room)}
                             className="w-8 h-8 rounded-md border border-border hover:bg-muted flex items-center justify-center transition-colors cursor-pointer active:scale-[0.98]"
-                            title={isFavorite(room.id) ? 'Bỏ yêu thích' : 'Yêu thích'}
+                            title={isFavorite(room.id) ? t('listing.unfavorite') : t('listing.favorite')}
                           >
                             <Heart
                               className={`w-4 h-4 ${isFavorite(room.id) ? 'fill-rose-600 text-rose-600' : 'text-muted-foreground'}`}
@@ -383,7 +384,7 @@ export function RentalDetail({ rental, onBack, onViewRoom }: RentalDetailProps) 
                                 : 'bg-muted text-muted-foreground cursor-not-allowed'
                             }`}
                           >
-                            {room.status === 'available' ? 'Xem phòng' : 'Đã hết'}
+                            {room.status === 'available' ? t('rentalDetail.viewRoom') : t('pub.rentalDetail.soldOut')}
                           </button>
                         </div>
                       </div>
@@ -397,12 +398,12 @@ export function RentalDetail({ rental, onBack, onViewRoom }: RentalDetailProps) 
           {/* SIDE */}
           <aside className="space-y-6.5 lg:sticky lg:top-20">
             <section className="bg-card rounded-lg border border-border p-6.5">
-              <p className="text-xs font-medium text-muted-foreground mb-1">Trạng thái phòng khả dụng</p>
+              <p className="text-xs font-medium text-muted-foreground mb-1">{t('pub.rentalDetail.availableRoomsStatus')}</p>
               <div className="flex items-baseline gap-1.5 mb-4">
                 <span className="text-2xl font-bold text-foreground tabular-nums tracking-tight">
                   {rental.availableRoom}
                 </span>
-                <span className="text-xs font-medium text-muted-foreground">/ {rental.totalRooms} phòng trống</span>
+                <span className="text-xs font-medium text-muted-foreground">{t('pub.rentalDetail.ofTotalAvailable', { total: rental.totalRooms })}</span>
               </div>
 
               <button
@@ -411,12 +412,12 @@ export function RentalDetail({ rental, onBack, onViewRoom }: RentalDetailProps) 
                 className="w-full h-9.5 px-4 rounded-md bg-primary hover:bg-primary-hover text-white font-medium text-sm transition-colors active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer"
               >
                 <MessageCircle className="w-4 h-4" />
-                <span>{user ? (t('rentalDetail.contactRent') || 'Liên hệ chủ nhà ngay') : (t('auth.login') || 'Đăng nhập để liên hệ')}</span>
+                <span>{user ? t('rentalDetail.contactRent') : t('roomDetail.loginToChat')}</span>
               </button>
             </section>
 
             <section className="bg-card rounded-lg border border-border p-6.5">
-              <h2 className="text-base font-semibold text-foreground tracking-tight mb-3">{t('rentalDetail.landlord') || 'Chủ nhà quản lý'}</h2>
+              <h2 className="text-base font-semibold text-foreground tracking-tight mb-3">{t('rentalDetail.landlord')}</h2>
 
               <div className="flex items-center gap-3 mb-3.5">
                 <Link to={`/landlord/${rental.landlord.id}`} className="shrink-0 hover:opacity-85 transition-opacity">
@@ -428,9 +429,9 @@ export function RentalDetail({ rental, onBack, onViewRoom }: RentalDetailProps) 
                 </Link>
                 <div className="min-w-0 flex-1">
                   <Link to={`/landlord/${rental.landlord.id}`} className="text-sm font-semibold text-foreground hover:text-primary transition-colors truncate block">
-                    {rental.landlord.name || 'Chủ nhà chính chủ'}
+                    {rental.landlord.name || t('pub.rentalDetail.verifiedOwnerFallback')}
                   </Link>
-                  <span className="text-xs text-muted-foreground">Chủ nhà quản lý</span>
+                  <span className="text-xs text-muted-foreground">{t('pub.rentalDetail.managingLandlord')}</span>
                 </div>
               </div>
 
@@ -453,9 +454,9 @@ export function RentalDetail({ rental, onBack, onViewRoom }: RentalDetailProps) 
             <section className="bg-card rounded-lg border border-border p-6.5 space-y-2.5">
               <h2 className="text-base font-semibold text-foreground tracking-tight flex items-center gap-2">
                 <MapPin className="w-4 h-4 text-primary" />
-                Địa chỉ dự án
+                {t('pub.rentalDetail.projectAddress')}
               </h2>
-              <p className="text-xs sm:text-sm text-foreground leading-relaxed">{rental.address}</p>
+              <p className="text-xs sm:text-sm text-foreground leading-relaxed"><T>{rental.address}</T></p>
               <div className="flex items-center gap-2 pt-1">
                 <button
                   type="button"
@@ -463,7 +464,7 @@ export function RentalDetail({ rental, onBack, onViewRoom }: RentalDetailProps) 
                   className="flex-1 h-8 px-3 rounded-md border border-border bg-card text-xs sm:text-sm font-medium text-foreground hover:bg-muted transition-colors flex items-center justify-center gap-1.5 active:scale-[0.98] cursor-pointer"
                 >
                   <Copy className="w-3.5 h-3.5 text-muted-foreground" />
-                  {copiedAddress ? 'Đã sao chép' : 'Sao chép địa chỉ'}
+                  {copiedAddress ? t('pub.roomDetail.copiedAddress') : t('pub.roomDetail.copyAddress')}
                 </button>
                 <a
                   href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(rental.address)}`}
@@ -472,7 +473,7 @@ export function RentalDetail({ rental, onBack, onViewRoom }: RentalDetailProps) 
                   className="flex-1 h-8 px-3 rounded-md border border-border bg-card text-primary text-xs sm:text-sm font-medium hover:bg-primary-soft transition-colors flex items-center justify-center gap-1.5 active:scale-[0.98] cursor-pointer"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
-                  Bản đồ
+                  {t('pub.rentalDetail.mapBtn')}
                 </a>
               </div>
             </section>
@@ -484,12 +485,12 @@ export function RentalDetail({ rental, onBack, onViewRoom }: RentalDetailProps) 
       {showFullGallery && (
         <div className="fixed inset-0 z-50 bg-black/95 flex flex-col justify-between p-4 sm:p-6" onClick={() => setShowFullGallery(false)}>
           <div className="flex items-center justify-between text-white z-10">
-            <span className="text-sm font-semibold tabular-nums">Ảnh {selectedImage + 1} / {rentalImages.length}</span>
+            <span className="text-sm font-semibold tabular-nums">{t('pub.roomDetail.photoCounter', { current: selectedImage + 1, total: rentalImages.length })}</span>
             <button
               onClick={() => setShowFullGallery(false)}
               className="h-8 px-3.5 bg-white/20 hover:bg-white/30 text-white rounded-md text-sm font-medium transition-colors cursor-pointer active:scale-[0.98]"
             >
-              Đóng
+              {t('pub.common.close')}
             </button>
           </div>
 

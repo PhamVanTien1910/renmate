@@ -1,4 +1,6 @@
-﻿using RentMate.Infrastructure;
+﻿using RentMate.Api.Services;
+using RentMate.Application.Services.Messages;
+using RentMate.Infrastructure;
 
 namespace RentMate.Api
 {
@@ -8,6 +10,8 @@ namespace RentMate.Api
         {
             services.AddApplicationDI(configuration)
                     .AddInfrastructureDI(configuration);
+            services.AddSingleton<IConnectionTracker, InMemoryConnectionTracker>();
+            services.AddScoped<IChatRealtimeNotifier, SignalRChatRealtimeNotifier>();
             return services;
         }
     }

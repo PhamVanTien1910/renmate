@@ -30,7 +30,7 @@ export function SearchResults({ results, isSearching, hasSearched, searchError =
 
     const toggleFavorite = (roomId: string) => {
         if (!user || !accessToken) {
-            message.warning('Vui lòng đăng nhập để lưu tin yêu thích');
+            message.warning(t('pub.common.loginToFavorite'));
             navigate('/login');
             return;
         }

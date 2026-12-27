@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Check, Minus, Plus } from 'lucide-react';
 import type { RoomStatus } from '@/lib/models/room.model';
 import type { RentalStatus } from '@/lib/models/rental.model';
@@ -8,7 +9,7 @@ import { getManagedRentalById } from '@/app/features/rentalManagement/shared/ren
 import { createRoomPost, fetchAmenities } from '../shared/room-post-storage';
 import type { RoomPostApiError } from '../shared/room-post-storage';
 import {
-    RENTAL_CREATE_ROOM_BLOCKED_REASON,
+    getRentalCreateRoomBlockedReason,
     type CreateManagedRoomPostInput,
 } from '../shared/types';
 
@@ -46,8 +47,8 @@ const PLACEHOLDER_IMAGE = '/placeholder-room.svg';
 const inputClass =
     'w-full rounded-md border border-input bg-card px-2.5 py-1.5 text-sm outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/10';
 
-function formatVnd(value: number) {
-    return Number.isFinite(value) && value > 0 ? `${new Intl.NumberFormat('vi-VN').format(value)} đ` : null;
+function formatVnd(value: number, locale: string, unit: string) {
+    return Number.isFinite(value) && value > 0 ? `${new Intl.NumberFormat(locale).format(value)} ${unit}` : null;
 }
 
 function Field({
@@ -113,6 +114,8 @@ function Section({ title, description, children }: { title: string; description?
 }
 
 export function CreateRoomPostPage() {
+    const { t, i18n } = useTranslation();
+    const locale = i18n.language === 'en' ? 'en-US' : 'vi-VN';
     const navigate = useNavigate();
     const { rentalId = '' } = useParams();
     const [rentalTitle, setRentalTitle] = useState('');
@@ -151,9 +154,12 @@ export function CreateRoomPostPage() {
         };
     }, [form.area, form.max_occupants, form.price]);
 
-    const blockedReason = rentalStatus ? RENTAL_CREATE_ROOM_BLOCKED_REASON[rentalStatus] : undefined;
+    const blockedReason = useMemo(() => {
+        if (!rentalStatus) return undefined;
+        return getRentalCreateRoomBlockedReason(t)[rentalStatus];
+    }, [rentalStatus, t]);
     const selectedAmenities = amenities.filter((amenity) => form.amenityIds.includes(amenity.id));
-    const priceLabel = formatVnd(parsed.price);
+    const priceLabel = formatVnd(parsed.price, locale, t('ll.shared.common.currencyUnit'));
 
     const onChangeField =
         <K extends keyof CreateRoomPostFormState>(key: K) =>
@@ -169,13 +175,13 @@ export function CreateRoomPostPage() {
 
     const validate = () => {
         const nextErrors: FormErrors = {};
-        if (!form.title.trim()) nextErrors.title = 'Vui lòng nhập tên phòng.';
+        if (!form.title.trim()) nextErrors.title = t('ll.createRoom.errors.titleRequired');
         if (!Number.isFinite(parsed.price) || parsed.price <= 0)
-            nextErrors.price = 'Giá thuê phải lớn hơn 0.';
+            nextErrors.price = t('ll.createRoom.errors.priceInvalid');
         if (!Number.isFinite(parsed.area) || parsed.area <= 0)
-            nextErrors.area = 'Diện tích phải lớn hơn 0.';
+            nextErrors.area = t('ll.createRoom.errors.areaInvalid');
         if (!Number.isFinite(parsed.maxOccupants) || parsed.maxOccupants <= 0)
-            nextErrors.max_occupants = 'Số người tối đa phải lớn hơn 0.';
+            nextErrors.max_occupants = t('ll.createRoom.errors.occupantsInvalid');
 
         setErrors(nextErrors);
         return Object.keys(nextErrors).length === 0;
@@ -207,7 +213,7 @@ export function CreateRoomPostPage() {
             navigate(`/rental-management/rentals/${rentalId}/room-posts`);
         } catch (err) {
             const apiErr = err as RoomPostApiError;
-            setSubmitError(apiErr?.message || 'Không thể tạo phòng. Vui lòng thử lại.');
+            setSubmitError(apiErr?.message || t('ll.createRoom.createFailed'));
             if (apiErr?.code === 'FREE_TIER_ROOM_LIMIT_REACHED') {
                 setUpgradePath(apiErr.upgradePath || '/vip-plans');
             }
@@ -219,13 +225,13 @@ export function CreateRoomPostPage() {
     if (!rentalId) {
         return (
             <section className="w-full rounded-lg border border-dashed border-border bg-card p-6.5 text-center">
-                <p className="text-sm text-foreground">Không tìm thấy khu trọ để thêm phòng.</p>
+                <p className="text-sm text-foreground">{t('ll.createRoom.missingRental')}</p>
                 <button
                     type="button"
                     onClick={() => navigate('/rental-management/rentals')}
                     className="mt-4 inline-flex h-8 items-center rounded-md border border-input bg-card px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted"
                 >
-                    Quay lại danh sách khu trọ
+                    {t('ll.createRoom.backToRentals')}
                 </button>
             </section>
         );
@@ -240,11 +246,11 @@ export function CreateRoomPostPage() {
                     className="mb-2 inline-flex items-center gap-1.5 text-sm font-medium text-primary transition-colors hover:text-primary-hover"
                 >
                     <ArrowLeft className="h-4 w-4" />
-                    Danh sách phòng
+                    {t('ll.createRoom.backToRooms')}
                 </button>
-                <h1 className="text-2xl font-semibold text-foreground">Thêm phòng mới</h1>
+                <h1 className="text-2xl font-semibold text-foreground">{t('ll.createRoom.title')}</h1>
                 <p className="mt-1 text-sm text-muted-foreground">
-                    Phòng này thuộc khu trọ <strong className="font-medium text-foreground">{rentalTitle || '...'}</strong>. Giá và ảnh riêng từng phòng giúp người thuê dễ chọn hơn.
+                    {t('ll.createRoom.subtitlePrefix')} <strong className="font-medium text-foreground">{rentalTitle || '...'}</strong>. {t('ll.createRoom.subtitleSuffix')}
                 </p>
             </header>
 
@@ -264,69 +270,71 @@ export function CreateRoomPostPage() {
                                     onClick={() => navigate(upgradePath)}
                                     className="mt-2 inline-flex h-8 items-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover"
                                 >
-                                    Nâng cấp VIP để thêm nhiều phòng hơn
+                                    {t('ll.createRoom.upgradeVip')}
                                 </button>
                             )}
                         </div>
                     )}
 
-                    <Section title="Thông tin phòng" description="Những điều người thuê cần biết đầu tiên.">
-                        <Field label="Tên phòng" required error={errors.title}>
+                    <Section title={t('ll.createRoom.sections.infoTitle')} description={t('ll.createRoom.sections.infoDesc')}>
+                        <Field label={t('ll.createRoom.nameLabel')} required error={errors.title}>
                             <input
                                 value={form.title}
                                 onChange={(event) => onChangeField('title')(event.target.value)}
-                                placeholder="VD: Phòng 201 - có ban công"
+                                placeholder={t('ll.createRoom.namePlaceholder')}
                                 className={`${inputClass} ${errors.title ? 'border-red-300' : ''}`}
                             />
                         </Field>
 
                         <div className="grid gap-4 sm:grid-cols-[3fr_2fr]">
                             <Field
-                                label="Giá thuê mỗi tháng"
+                                label={t('ll.createRoom.priceLabel')}
                                 required
                                 error={errors.price}
-                                hint={priceLabel ? `${priceLabel} / tháng` : 'Nhập số tiền, không cần dấu chấm.'}
+                                hint={priceLabel ? `${priceLabel} ${t('ll.shared.common.perMonth')}` : t('ll.createRoom.priceHint')}
                             >
                                 <UnitInput
-                                    unit="đ/tháng"
+                                    unit={t('ll.shared.common.currencyPerMonth')}
                                     type="text"
                                     inputMode="numeric"
                                     value={form.price}
                                     onChange={(event) => onChangeField('price')(event.target.value.replace(/\D/g, ''))}
-                                    placeholder="3000000"
+                                    placeholder={t('ll.createRoom.pricePlaceholder')}
                                     invalid={!!errors.price}
                                 />
                             </Field>
-                            <Field label="Diện tích" required error={errors.area}>
+                            <Field label={t('ll.createRoom.areaLabel')} required error={errors.area}>
                                 <UnitInput
                                     unit="m²"
                                     min={0}
                                     value={form.area}
                                     onChange={(event) => onChangeField('area')(event.target.value)}
-                                    placeholder="20"
+                                    placeholder={t('ll.createRoom.areaPlaceholder')}
                                     invalid={!!errors.area}
                                 />
                             </Field>
                         </div>
 
-                        <Field label="Số người ở tối đa" required error={errors.max_occupants}>
+                        <Field label={t('ll.createRoom.maxOccupantsLabel')} required error={errors.max_occupants}>
                             <div className="inline-flex items-center rounded-md border border-input bg-card">
                                 <button
                                     type="button"
                                     onClick={() => stepOccupants(-1)}
                                     disabled={parsed.maxOccupants <= 1}
-                                    aria-label="Giảm số người"
+                                    aria-label={t('ll.createRoom.decreaseOccupants')}
                                     className="inline-flex h-8 w-9 items-center justify-center rounded-l-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
                                 >
                                     <Minus className="h-4 w-4" />
                                 </button>
                                 <span className="min-w-16 px-3 text-center text-sm font-medium tabular-nums text-foreground">
-                                    {Number.isFinite(parsed.maxOccupants) && parsed.maxOccupants > 0 ? parsed.maxOccupants : 1} người
+                                    {t('ll.shared.common.peopleUnit', {
+                                        count: Number.isFinite(parsed.maxOccupants) && parsed.maxOccupants > 0 ? parsed.maxOccupants : 1,
+                                    })}
                                 </span>
                                 <button
                                     type="button"
                                     onClick={() => stepOccupants(1)}
-                                    aria-label="Tăng số người"
+                                    aria-label={t('ll.createRoom.increaseOccupants')}
                                     className="inline-flex h-8 w-9 items-center justify-center rounded-r-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                                 >
                                     <Plus className="h-4 w-4" />
@@ -335,7 +343,7 @@ export function CreateRoomPostPage() {
                         </Field>
                     </Section>
 
-                    <Section title="Ảnh phòng" description="Ảnh đầu tiên sẽ làm ảnh đại diện. Tối đa 10 ảnh, chọn ảnh sáng và thấy rõ cả căn phòng.">
+                    <Section title={t('ll.createRoom.sections.photosTitle')} description={t('ll.createRoom.sections.photosDesc')}>
                         <MultiImageUpload
                             label=""
                             value={form.images}
@@ -344,9 +352,9 @@ export function CreateRoomPostPage() {
                         />
                     </Section>
 
-                    <Section title="Tiện ích" description="Chọn những gì phòng này có sẵn.">
+                    <Section title={t('ll.createRoom.sections.amenitiesTitle')} description={t('ll.createRoom.sections.amenitiesDesc')}>
                         {amenities.length > 0 ? (
-                            <div className="flex flex-wrap gap-2" role="group" aria-label="Tiện ích của phòng">
+                            <div className="flex flex-wrap gap-2" role="group" aria-label={t('ll.createRoom.amenitiesAriaLabel')}>
                                 {amenities.map((amenity) => {
                                     const selected = form.amenityIds.includes(amenity.id);
                                     return (
@@ -370,23 +378,23 @@ export function CreateRoomPostPage() {
                                 })}
                             </div>
                         ) : (
-                            <p className="text-sm text-muted-foreground">Đang tải tiện ích...</p>
+                            <p className="text-sm text-muted-foreground">{t('ll.createRoom.loadingAmenities')}</p>
                         )}
                     </Section>
 
-                    <Section title="Mô tả thêm" description="Không bắt buộc.">
+                    <Section title={t('ll.createRoom.sections.descriptionTitle')} description={t('ll.createRoom.sections.descriptionDesc')}>
                         <textarea
                             value={form.description}
                             onChange={(event) => onChangeField('description')(event.target.value)}
                             rows={4}
-                            placeholder="VD: Phòng mới sơn, có cửa sổ lớn. Điện 3.500đ/số, nước 100.000đ/người, gửi xe miễn phí."
+                            placeholder={t('ll.createRoom.descriptionPlaceholder')}
                             className={inputClass}
                         />
                     </Section>
 
                     <div className="rounded-md bg-amber-50 px-4 py-2.5">
-                        <p className="text-sm font-medium text-amber-800">Sau khi tạo, phòng ở trạng thái Chờ duyệt</p>
-                        <p className="mt-0.5 text-xs text-amber-800">Admin duyệt xong, phòng sẽ hiển thị cho người thuê.</p>
+                        <p className="text-sm font-medium text-amber-800">{t('ll.createRoom.pendingNoticeTitle')}</p>
+                        <p className="mt-0.5 text-xs text-amber-800">{t('ll.createRoom.pendingNoticeDesc')}</p>
                     </div>
 
                     <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-border pt-4">
@@ -395,7 +403,7 @@ export function CreateRoomPostPage() {
                             onClick={() => navigate(`/rental-management/rentals/${rentalId}/room-posts`)}
                             className="inline-flex h-8 items-center rounded-md border border-input bg-card px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted"
                         >
-                            Hủy
+                            {t('ll.shared.common.cancel')}
                         </button>
                         <button
                             type="submit"
@@ -404,13 +412,13 @@ export function CreateRoomPostPage() {
                             className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             <Check className="h-4 w-4" />
-                            {isSubmitting ? 'Đang tạo...' : 'Tạo phòng'}
+                            {isSubmitting ? t('ll.createRoom.creating') : t('ll.createRoom.submit')}
                         </button>
                     </div>
                 </form>
 
-                <aside className="hidden lg:sticky lg:top-20 lg:block" aria-label="Xem trước phòng">
-                    <p className="mb-2 text-xs font-semibold text-muted-foreground">Người thuê sẽ thấy phòng như thế này</p>
+                <aside className="hidden lg:sticky lg:top-20 lg:block" aria-label={t('ll.createRoom.preview.ariaLabel')}>
+                    <p className="mb-2 text-xs font-semibold text-muted-foreground">{t('ll.createRoom.preview.caption')}</p>
                     <div className="overflow-hidden rounded-lg border border-border bg-card">
                         <img
                             src={form.images[0] || PLACEHOLDER_IMAGE}
@@ -424,27 +432,29 @@ export function CreateRoomPostPage() {
                         <div className="space-y-2.5 p-4">
                             <div className="flex items-start justify-between gap-2">
                                 <h3 className={`text-base font-semibold ${form.title.trim() ? 'text-foreground' : 'text-muted-foreground'}`}>
-                                    {form.title.trim() || 'Tên phòng'}
+                                    {form.title.trim() || t('ll.createRoom.preview.defaultName')}
                                 </h3>
                                 <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800">
-                                    Chờ duyệt
+                                    {t('ll.createRoom.preview.pendingBadge')}
                                 </span>
                             </div>
-                            <p className="text-sm text-muted-foreground">{rentalTitle || 'Khu trọ'}</p>
+                            <p className="text-sm text-muted-foreground">{rentalTitle || t('ll.createRoom.preview.defaultRental')}</p>
                             <p className="text-lg font-semibold tabular-nums text-foreground">
                                 {priceLabel ? (
                                     <>
                                         {priceLabel}
-                                        <span className="text-sm font-normal text-muted-foreground"> / tháng</span>
+                                        <span className="text-sm font-normal text-muted-foreground"> {t('ll.shared.common.perMonth')}</span>
                                     </>
                                 ) : (
-                                    <span className="text-muted-foreground">Chưa có giá</span>
+                                    <span className="text-muted-foreground">{t('ll.createRoom.preview.noPrice')}</span>
                                 )}
                             </p>
                             <p className="text-sm tabular-nums text-muted-foreground">
                                 {Number.isFinite(parsed.area) && parsed.area > 0 ? `${parsed.area} m²` : '— m²'}
                                 {' · '}
-                                tối đa {Number.isFinite(parsed.maxOccupants) && parsed.maxOccupants > 0 ? parsed.maxOccupants : 1} người
+                                {t('ll.createRoom.preview.maxOccupants', {
+                                    count: Number.isFinite(parsed.maxOccupants) && parsed.maxOccupants > 0 ? parsed.maxOccupants : 1,
+                                })}
                             </p>
                             {selectedAmenities.length > 0 && (
                                 <div className="flex flex-wrap gap-1.5">

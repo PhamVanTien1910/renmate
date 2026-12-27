@@ -114,16 +114,24 @@ namespace RentMate.Api.Controllers
         }
 
         [HttpGet("dashboard")]
-        public async Task<IActionResult> GetLandlordDashboardStats([FromQuery] string? month = null)
+        public async Task<IActionResult> GetLandlordDashboardStats(
+            [FromQuery] string? month = null,
+            [FromQuery] string? startMonth = null,
+            [FromQuery] string? endMonth = null)
         {
-            var result = await _landlordService.GetLandlordDashboardStatsAsync(month);
+            var result = await _landlordService.GetLandlordDashboardStatsAsync(month, startMonth, endMonth);
+            if (!result.Success) return BadRequest(result);
             return Ok(result);
         }
 
         [HttpGet("performance")]
-        public async Task<IActionResult> GetLandlordPerformanceMetrics([FromQuery] string? month = null)
+        public async Task<IActionResult> GetLandlordPerformanceMetrics(
+            [FromQuery] string? month = null,
+            [FromQuery] string? startMonth = null,
+            [FromQuery] string? endMonth = null)
         {
-            var result = await _landlordService.GetLandlordPerformanceMetricsAsync(month);
+            var result = await _landlordService.GetLandlordPerformanceMetricsAsync(month, startMonth, endMonth);
+            if (!result.Success) return BadRequest(result);
             return Ok(result);
         }
 

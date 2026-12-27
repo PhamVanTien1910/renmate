@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { Search, ArrowRight } from 'lucide-react';
 import { useProvinces } from '@/app/hooks/useProvinces';
 import { buildSearchUrl } from '@/lib/utils/searchUrlBuilder';
@@ -8,22 +9,24 @@ import {
     SearchAutocompleteDropdown,
     type AutocompleteSuggestion,
 } from '@/app/components/search-autocomplete';
-import { FALLBACK_PROVINCE_OPTIONS, RIGHT_RAIL_ADS } from './blog-static-data';
+import { getFallbackProvinceOptions, getRightRailAds } from './blog-static-data';
 import { BlogAdCard } from './BlogAdCard';
 
 export function BlogRightRail() {
     const navigate = useNavigate();
+    const { t } = useTranslation();
     const { provinces, getWardsFor } = useProvinces();
 
     const [roomQuery, setRoomQuery] = useState('');
     const [selectedCity, setSelectedCity] = useState('');
 
-    const provinceNames = useMemo(() => {
+    const rightRailAds = useMemo(() => getRightRailAds(t), [t]);
+    const provinceOptions = useMemo(() => {
         if (provinces.length > 0) {
-            return provinces.map((p) => p.name);
+            return provinces.map((p) => ({ value: p.name, label: p.name }));
         }
-        return FALLBACK_PROVINCE_OPTIONS;
-    }, [provinces]);
+        return getFallbackProvinceOptions(t);
+    }, [provinces, t]);
 
     const wardsInSelectedCity = selectedCity ? getWardsFor(selectedCity) : [];
 
@@ -58,23 +61,23 @@ export function BlogRightRail() {
         <div className="space-y-4">
             {/* Quick Room Search Widget */}
             <section
-                aria-label="Tìm phòng trọ nhanh"
+                aria-label={t('pub.blog.quickSearchAria')}
                 className="bg-card border border-border rounded-xl p-4"
             >
                 <div className="flex items-center gap-2 mb-1.5">
                     <Search className="w-4 h-4 text-primary shrink-0" />
                     <h2 className="text-sm font-semibold text-foreground m-0">
-                        Tìm phòng nhanh
+                        {t('pub.blog.quickSearchTitle')}
                     </h2>
                 </div>
                 <p className="text-xs text-muted-foreground mb-3 leading-relaxed">
-                    Tra cứu ngay phòng trống phù hợp theo khu vực bạn quan tâm.
+                    {t('pub.blog.quickSearchDesc')}
                 </p>
 
                 <form onSubmit={handleQuickRoomSearch} className="space-y-2.5">
                     <div ref={autocomplete.containerRef} className="relative">
                         <label htmlFor="blog-quick-room-query" className="sr-only">
-                            Từ khóa khu vực hoặc tiện nghi
+                            {t('pub.blog.quickSearchLabel')}
                         </label>
                         <input
                             id="blog-quick-room-query"
@@ -90,7 +93,7 @@ export function BlogRightRail() {
                                 setRoomQuery(e.target.value);
                                 autocomplete.open();
                             }}
-                            placeholder="Quận, tên đường, tiện nghi..."
+                            placeholder={t('pub.blog.quickSearchPlaceholder')}
                             className="w-full h-8.5 px-3 rounded-lg border border-input bg-background text-xs sm:text-[13px] text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors"
                         />
                         <SearchAutocompleteDropdown
@@ -101,7 +104,7 @@ export function BlogRightRail() {
 
                     <div>
                         <label htmlFor="blog-quick-province" className="sr-only">
-                            Chọn tỉnh thành
+                            {t('search.selectProvince')}
                         </label>
                         <select
                             id="blog-quick-province"
@@ -109,10 +112,10 @@ export function BlogRightRail() {
                             onChange={(e) => setSelectedCity(e.target.value)}
                             className="w-full h-8.5 px-2.5 rounded-lg border border-input bg-background text-xs sm:text-[13px] text-foreground focus:outline-none focus:border-primary transition-colors cursor-pointer"
                         >
-                            <option value="">Tất cả tỉnh / thành phố</option>
-                            {provinceNames.map((name) => (
-                                <option key={name} value={name}>
-                                    {name}
+                            <option value="">{t('pub.rooms.allProvinces')}</option>
+                            {provinceOptions.map((opt) => (
+                                <option key={opt.value} value={opt.value}>
+                                    {opt.label}
                                 </option>
                             ))}
                         </select>
@@ -122,14 +125,14 @@ export function BlogRightRail() {
                         type="submit"
                         className="w-full h-8.5 px-3 rounded-lg bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-semibold transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
                     >
-                        <span>Tìm phòng ngay</span>
+                        <span>{t('pub.blog.findRoomNow')}</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                     </button>
                 </form>
             </section>
 
             {/* Right Mock External Ad Banners */}
-            {RIGHT_RAIL_ADS.map((ad) => (
+            {rightRailAds.map((ad) => (
                 <BlogAdCard key={ad.id} ad={ad} />
             ))}
         </div>

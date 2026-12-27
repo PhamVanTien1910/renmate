@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { Header } from '@/app/features/home/components';
 import {
     User, Heart, Sliders, Loader2, Save, Mail, Phone, Check,
@@ -49,71 +50,103 @@ type Tab = 'profile' | 'lifestyle' | 'preference' | 'bookings';
 
 // ─── Option sets (without emoji, crisp descriptions) ──────────────────────────
 
-const PROFILE_GENDER_OPTIONS = [
-    { value: '', label: 'Chọn giới tính' },
-    { value: 'Nam', label: 'Nam' },
-    { value: 'Nữ', label: 'Nữ' },
-    { value: 'Khác', label: 'Khác' },
-    { value: 'Không tiết lộ', label: 'Không tiết lộ' },
-];
+function getProfileGenderOptions(t: TFunction) {
+    return [
+        { value: '', label: t('ten.profile.options.gender.placeholder') },
+        { value: 'Nam', label: t('ten.profile.options.gender.male') },
+        { value: 'Nữ', label: t('ten.profile.options.gender.female') },
+        { value: 'Khác', label: t('ten.profile.options.gender.other') },
+        { value: 'Không tiết lộ', label: t('ten.profile.options.gender.undisclosed') },
+    ];
+}
 
-const SLEEP_SCHEDULE_OPTIONS = [
-    { value: '', label: 'Chọn giờ ngủ' },
-    { value: 'Sớm (trước 22h)', label: 'Sớm (trước 22:00)' },
-    { value: 'Bình thường (22h-0h)', label: 'Bình thường (22:00 - 00:00)' },
-    { value: 'Khuya (sau 0h)', label: 'Khuya (sau 00:00)' },
-];
+function getSleepScheduleOptions(t: TFunction) {
+    return [
+        { value: '', label: t('ten.profile.options.sleep.placeholder') },
+        { value: 'Sớm (trước 22h)', label: t('ten.profile.options.sleep.early') },
+        { value: 'Bình thường (22h-0h)', label: t('ten.profile.options.sleep.normal') },
+        { value: 'Khuya (sau 0h)', label: t('ten.profile.options.sleep.late') },
+    ];
+}
 
-const SOCIAL_LEVEL_OPTIONS = [
-    { value: '', label: 'Chọn mức độ' },
-    { value: 'Thấp', label: 'Hướng nội, thích yên tĩnh' },
-    { value: 'Trung bình', label: 'Hòa đồng, vừa phải' },
-    { value: 'Cao', label: 'Cởi mở, thích giao lưu' },
-];
+function getSocialLevelOptions(t: TFunction) {
+    return [
+        { value: '', label: t('ten.profile.options.social.placeholder') },
+        { value: 'Thấp', label: t('ten.profile.options.social.low') },
+        { value: 'Trung bình', label: t('ten.profile.options.social.medium') },
+        { value: 'Cao', label: t('ten.profile.options.social.high') },
+    ];
+}
 
-const CLEANLINESS_OPTIONS = [
-    { value: '', label: 'Chọn mức độ' },
-    { value: 'Rất sạch', label: 'Rất sạch sẽ, kỷ luật' },
-    { value: 'Bình thường', label: 'Gọn gàng vừa phải' },
-    { value: 'Không quan tâm', label: 'Thoải mái' },
-];
+function getCleanlinessOptions(t: TFunction) {
+    return [
+        { value: '', label: t('ten.profile.options.cleanliness.placeholder') },
+        { value: 'Rất sạch', label: t('ten.profile.options.cleanliness.veryClean') },
+        { value: 'Bình thường', label: t('ten.profile.options.cleanliness.normal') },
+        { value: 'Không quan tâm', label: t('ten.profile.options.cleanliness.relaxed') },
+    ];
+}
 
-const NOISE_TOLERANCE_OPTIONS = [
-    { value: '', label: 'Chọn mức độ' },
-    { value: 'Thấp', label: 'Cần yên tĩnh' },
-    { value: 'Trung bình', label: 'Mức độ vừa phải' },
-    { value: 'Cao', label: 'Thoải mái với tiếng ồn' },
-];
+function getNoiseToleranceOptions(t: TFunction) {
+    return [
+        { value: '', label: t('ten.profile.options.noise.placeholder') },
+        { value: 'Thấp', label: t('ten.profile.options.noise.low') },
+        { value: 'Trung bình', label: t('ten.profile.options.noise.medium') },
+        { value: 'Cao', label: t('ten.profile.options.noise.high') },
+    ];
+}
 
-const GUEST_FREQUENCY_OPTIONS = [
-    { value: '', label: 'Chọn tần suất' },
-    { value: 'Không bao giờ', label: 'Không bao giờ' },
-    { value: 'Hiếm', label: 'Rất hiếm' },
-    { value: 'Thỉnh thoảng', label: 'Thỉnh thoảng' },
-];
+function getGuestFrequencyOptions(t: TFunction) {
+    return [
+        { value: '', label: t('ten.profile.options.guest.placeholder') },
+        { value: 'Không bao giờ', label: t('ten.profile.options.guest.never') },
+        { value: 'Hiếm', label: t('ten.profile.options.guest.rarely') },
+        { value: 'Thỉnh thoảng', label: t('ten.profile.options.guest.sometimes') },
+    ];
+}
 
-const COOKING_FREQUENCY_OPTIONS = [
-    { value: '', label: 'Chọn tần suất' },
-    { value: 'không nấu', label: 'Không nấu ăn' },
-    { value: 'ít', label: 'Ít khi nấu' },
-    { value: 'thường xuyên', label: 'Nấu ăn thường xuyên' },
-];
+function getCookingFrequencyOptions(t: TFunction) {
+    return [
+        { value: '', label: t('ten.profile.options.cooking.placeholder') },
+        { value: 'không nấu', label: t('ten.profile.options.cooking.none') },
+        { value: 'ít', label: t('ten.profile.options.cooking.rarely') },
+        { value: 'thường xuyên', label: t('ten.profile.options.cooking.often') },
+    ];
+}
 
-const ROOM_TYPE_OPTIONS = [
-    { value: '', label: 'Chọn loại phòng' },
-    { value: 'PRIVATE', label: 'Phòng riêng' },
-    { value: 'SHARED', label: 'Ở ghép' },
-    { value: 'STUDIO', label: 'Studio' },
-    { value: 'APARTMENT', label: 'Căn hộ' },
-];
+function getRoomTypeOptions(t: TFunction) {
+    return [
+        { value: '', label: t('ten.profile.options.roomType.placeholder') },
+        { value: 'PRIVATE', label: t('ten.profile.options.roomType.private') },
+        { value: 'SHARED', label: t('ten.profile.options.roomType.shared') },
+        { value: 'STUDIO', label: t('ten.profile.options.roomType.studio') },
+        { value: 'APARTMENT', label: t('ten.profile.options.roomType.apartment') },
+    ];
+}
 
-const PREFERRED_GENDER_OPTIONS = [
-    { value: '', label: 'Không phân biệt' },
-    { value: 'Nam', label: 'Nam' },
-    { value: 'Nữ', label: 'Nữ' },
-];
+function getPreferredGenderOptions(t: TFunction) {
+    return [
+        { value: '', label: t('ten.profile.options.gender.any') },
+        { value: 'Nam', label: t('ten.profile.options.gender.male') },
+        { value: 'Nữ', label: t('ten.profile.options.gender.female') },
+    ];
+}
 
-const INTEREST_SUGGESTIONS = ['Công nghệ', 'Đọc sách', 'Thể thao', 'Âm nhạc', 'Du lịch', 'Gaming', 'Phim ảnh', 'Yoga', 'Chạy bộ', 'Nhiếp ảnh', 'Cà phê'];
+function getInterestSuggestions(t: TFunction) {
+    return [
+        { value: 'Công nghệ', label: t('ten.profile.options.interests.tech') },
+        { value: 'Đọc sách', label: t('ten.profile.options.interests.reading') },
+        { value: 'Thể thao', label: t('ten.profile.options.interests.sports') },
+        { value: 'Âm nhạc', label: t('ten.profile.options.interests.music') },
+        { value: 'Du lịch', label: t('ten.profile.options.interests.travel') },
+        { value: 'Gaming', label: t('ten.profile.options.interests.gaming') },
+        { value: 'Phim ảnh', label: t('ten.profile.options.interests.movies') },
+        { value: 'Yoga', label: t('ten.profile.options.interests.yoga') },
+        { value: 'Chạy bộ', label: t('ten.profile.options.interests.running') },
+        { value: 'Nhiếp ảnh', label: t('ten.profile.options.interests.photography') },
+        { value: 'Cà phê', label: t('ten.profile.options.interests.coffee') },
+    ];
+}
 
 // ─── Shared UI helpers ───────────────────────────────────────────────────────
 
@@ -174,6 +207,7 @@ function PreferredDistrictsField({ preference, setPreference }: {
     preference: PreferenceFormState;
     setPreference: React.Dispatch<React.SetStateAction<PreferenceFormState>>;
 }) {
+    const { t } = useTranslation();
     const [selectedProvince, setSelectedProvince] = useState('');
     const [open, setOpen] = useState(false);
     const { provinces, getWardsFor } = useProvinces();
@@ -208,13 +242,13 @@ function PreferredDistrictsField({ preference, setPreference }: {
                 onClick={() => setOpen(!open)}
                 className="w-full flex items-center justify-between h-9 px-3 bg-card border border-input rounded-md text-sm text-muted-foreground hover:border-primary/50 transition-colors"
             >
-                <span className="flex items-center gap-2"><MapPin className="w-4 h-4 text-primary" /> Chọn khu vực từ danh sách</span>
+                <span className="flex items-center gap-2"><MapPin className="w-4 h-4 text-primary" /> {t('ten.profile.preference.selectAreasBtn')}</span>
                 <ChevronDown className={`w-4 h-4 transition-transform ${open ? 'rotate-180' : ''}`} />
             </button>
             {open && (
                 <div className="border border-border rounded-lg bg-card p-4 space-y-3">
                     <Select value={selectedProvince} onChange={(e) => setSelectedProvince(e.target.value)} className="w-full">
-                        <option value="">Chọn tỉnh / thành phố</option>
+                        <option value="">{t('ten.profile.preference.selectProvince')}</option>
                         {provinces.map((p: ProvinceItem) => (
                             <option key={p.code} value={p.name}>{p.name}</option>
                         ))}
@@ -305,6 +339,16 @@ export function ProfilePage() {
     const navigate = useNavigate();
     const { user, refreshUser } = useAuth();
     const { t } = useTranslation();
+    const profileGenderOptions = useMemo(() => getProfileGenderOptions(t), [t]);
+    const sleepScheduleOptions = useMemo(() => getSleepScheduleOptions(t), [t]);
+    const socialLevelOptions = useMemo(() => getSocialLevelOptions(t), [t]);
+    const cleanlinessOptions = useMemo(() => getCleanlinessOptions(t), [t]);
+    const noiseToleranceOptions = useMemo(() => getNoiseToleranceOptions(t), [t]);
+    const guestFrequencyOptions = useMemo(() => getGuestFrequencyOptions(t), [t]);
+    const cookingFrequencyOptions = useMemo(() => getCookingFrequencyOptions(t), [t]);
+    const roomTypeOptions = useMemo(() => getRoomTypeOptions(t), [t]);
+    const preferredGenderOptions = useMemo(() => getPreferredGenderOptions(t), [t]);
+    const interestSuggestions = useMemo(() => getInterestSuggestions(t), [t]);
     const [searchParams, setSearchParams] = useSearchParams();
     const initialTab = (searchParams.get('tab') as Tab) || 'profile';
     const [tab, setTab] = useState<Tab>(['profile', 'lifestyle', 'preference', 'bookings'].includes(initialTab) ? initialTab : 'profile');
@@ -536,10 +580,10 @@ export function ProfilePage() {
 
     const avatarUrl = profileForm.avatarUrl?.trim() || user?.avatarUrl;
     const tabs: { id: Tab; label: string; icon: typeof User }[] = [
-        { id: 'profile', label: 'Thông tin cá nhân', icon: User },
-        { id: 'lifestyle', label: 'Lối sống & Thói quen', icon: Heart },
-        { id: 'preference', label: 'Tiêu chí tìm phòng', icon: Sliders },
-        ...(isTenant ? [{ id: 'bookings' as Tab, label: 'Đặt cọc & Lịch sử thuê', icon: CreditCard }] : []),
+        { id: 'profile', label: t('ten.profile.tabs.profile'), icon: User },
+        { id: 'lifestyle', label: t('ten.profile.tabs.lifestyle'), icon: Heart },
+        { id: 'preference', label: t('ten.profile.tabs.preference'), icon: Sliders },
+        ...(isTenant ? [{ id: 'bookings' as Tab, label: t('ten.profile.tabs.bookings'), icon: CreditCard }] : []),
     ];
 
     return (
@@ -559,7 +603,7 @@ export function ProfilePage() {
                                     className="w-18 h-18 rounded-xl object-cover border border-border"
                                 />
                                 {user?.isVip && (
-                                    <span className="absolute -bottom-1 -right-1 p-1 bg-amber-500 text-white rounded-full" title="Tài khoản VIP">
+                                    <span className="absolute -bottom-1 -right-1 p-1 bg-amber-500 text-white rounded-full" title={t('ten.profile.header.vipTitle')}>
                                         <Crown className="w-3 h-3" />
                                     </span>
                                 )}
@@ -576,7 +620,7 @@ export function ProfilePage() {
                                 <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground justify-center sm:justify-start">
                                     <span className="flex items-center gap-1 truncate">
                                         <Mail className="w-3.5 h-3.5 shrink-0" />
-                                        <span className="truncate">{user?.email || 'Chưa cập nhật'}</span>
+                                        <span className="truncate">{user?.email || t('ten.profile.header.notUpdated')}</span>
                                     </span>
                                     {user?.phone && (
                                         <span className="flex items-center gap-1">
@@ -588,7 +632,7 @@ export function ProfilePage() {
 
                                 <div className="flex flex-wrap items-center gap-2 pt-1 justify-center sm:justify-start">
                                     <span className="px-2.5 py-0.5 rounded-md text-xs font-medium bg-muted text-foreground">
-                                        {user?.role === 'LANDLORD' ? 'Chủ nhà' : 'Người thuê phòng'}
+                                        {user?.role === 'LANDLORD' ? t('ten.profile.header.roleLandlord') : t('ten.profile.header.roleTenant')}
                                     </span>
 
                                     {canUpgradeVip ? (
@@ -601,12 +645,12 @@ export function ProfilePage() {
                                             className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-amber-50 text-xs font-semibold text-amber-800 hover:bg-amber-100 border border-amber-200 transition-colors"
                                         >
                                             <Crown className="w-3 h-3 text-amber-600" />
-                                            Nâng cấp VIP
+                                            {t('ten.profile.header.upgradeVip')}
                                         </button>
                                     ) : (
                                         <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-emerald-50 text-xs font-semibold text-emerald-800 border border-emerald-200">
                                             <Crown className="w-3 h-3 text-emerald-600" />
-                                            VIP Thành viên
+                                            {t('ten.profile.header.vipMember')}
                                         </span>
                                     )}
                                 </div>
@@ -616,7 +660,7 @@ export function ProfilePage() {
                         {/* Profile Completion Indicator */}
                         <div className="w-full sm:w-48 bg-muted/50 border border-border/80 rounded-lg p-3 shrink-0 text-left">
                             <div className="flex items-center justify-between text-xs mb-1">
-                                <span className="text-muted-foreground font-medium">Hồ sơ hoàn thiện</span>
+                                <span className="text-muted-foreground font-medium">{t('ten.profile.header.completionLabel')}</span>
                                 <span className="font-bold tabular-nums text-foreground">{completionPercent}%</span>
                             </div>
                             <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden">
@@ -626,7 +670,7 @@ export function ProfilePage() {
                                 />
                             </div>
                             <p className="text-[11px] text-muted-foreground mt-1.5 leading-tight">
-                                {completionPercent >= 80 ? 'Hồ sơ đã đầy đủ thông tin' : 'Hoàn thiện để tăng tỷ lệ kết nối'}
+                                {completionPercent >= 80 ? t('ten.profile.header.completionFull') : t('ten.profile.header.completionHint')}
                             </p>
                         </div>
                     </div>
@@ -634,21 +678,21 @@ export function ProfilePage() {
 
                 {/* Tab Navigation */}
                 <div className="flex items-center gap-1 border-b border-border overflow-x-auto scrollbar-none">
-                    {tabs.map((t) => (
+                    {tabs.map((item) => (
                         <button
-                            key={t.id}
+                            key={item.id}
                             type="button"
                             onClick={() => {
-                                setTab(t.id);
-                                setSearchParams({ tab: t.id });
+                                setTab(item.id);
+                                setSearchParams({ tab: item.id });
                             }}
-                            className={`flex items-center gap-2 h-10 px-4 text-xs font-medium border-b-2 transition-colors shrink-0 ${tab === t.id
+                            className={`flex items-center gap-2 h-10 px-4 text-xs font-medium border-b-2 transition-colors shrink-0 ${tab === item.id
                                 ? 'border-primary text-foreground font-semibold'
                                 : 'border-transparent text-muted-foreground hover:text-foreground'
                                 }`}
                         >
-                            <t.icon className="w-4 h-4" />
-                            <span>{t.label}</span>
+                            <item.icon className="w-4 h-4" />
+                            <span>{item.label}</span>
                         </button>
                     ))}
                 </div>
@@ -658,8 +702,8 @@ export function ProfilePage() {
                     <div className="space-y-5">
                         <SectionCard
                             icon={<User className="w-4 h-4" />}
-                            title="Thông tin cơ bản"
-                            subtitle="Họ tên, ảnh đại diện và thông tin liên lạc của bạn"
+                            title={t('ten.profile.basic.title')}
+                            subtitle={t('ten.profile.basic.subtitle')}
                         >
                             <form onSubmit={handleSaveProfile} className="space-y-4">
                                 {profileError && (
@@ -670,24 +714,24 @@ export function ProfilePage() {
                                 {profileSuccess && (
                                     <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-800 text-xs flex items-center gap-2">
                                         <Check className="w-4 h-4 shrink-0 text-emerald-600" />
-                                        <span>Đã lưu thông tin cá nhân thành công</span>
+                                        <span>{t('ten.profile.basic.saved')}</span>
                                     </div>
                                 )}
 
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <div>
-                                        <label className={labelClass}>Họ và tên</label>
+                                        <label className={labelClass}>{t('ten.profile.basic.fullName')}</label>
                                         <input
                                             value={profileForm.fullName}
                                             onChange={(e) => setProfileForm((f) => ({ ...f, fullName: e.target.value }))}
                                             className={inputClass}
-                                            placeholder="Nguyễn Văn A"
+                                            placeholder={t('ten.profile.basic.fullNamePlaceholder')}
                                             required
                                         />
                                     </div>
 
                                     <div>
-                                        <label className={labelClass}>Số điện thoại</label>
+                                        <label className={labelClass}>{t('ten.profile.basic.phone')}</label>
                                         <div className="relative">
                                             <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                                             <input
@@ -701,20 +745,20 @@ export function ProfilePage() {
                                     </div>
 
                                     <div>
-                                        <label className={labelClass}>Giới tính</label>
+                                        <label className={labelClass}>{t('ten.profile.basic.gender')}</label>
                                         <Select
                                             value={profileForm.gender}
                                             onChange={(e) => setProfileForm((f) => ({ ...f, gender: e.target.value }))}
                                             className="w-full"
                                         >
-                                            {PROFILE_GENDER_OPTIONS.map((o) => (
+                                            {profileGenderOptions.map((o) => (
                                                 <option key={o.value || 'empty'} value={o.value}>{o.label}</option>
                                             ))}
                                         </Select>
                                     </div>
 
                                     <div>
-                                        <label className={labelClass}>Email đăng nhập</label>
+                                        <label className={labelClass}>{t('ten.profile.basic.email')}</label>
                                         <input
                                             type="email"
                                             value={user?.email ?? ''}
@@ -726,10 +770,10 @@ export function ProfilePage() {
 
                                 <div className="pt-2">
                                     <ImageUpload
-                                        label="Ảnh đại diện"
+                                        label={t('ten.profile.basic.avatar')}
                                         value={profileForm.avatarUrl}
                                         onChange={(url) => setProfileForm((f) => ({ ...f, avatarUrl: url }))}
-                                        placeholder="Tải ảnh đại diện từ thiết bị"
+                                        placeholder={t('ten.profile.basic.avatarPlaceholder')}
                                         previewClassName="w-16 h-16 rounded-xl object-cover"
                                     />
                                 </div>
@@ -741,7 +785,7 @@ export function ProfilePage() {
                                         className="flex items-center gap-2 h-9 px-4 bg-primary text-white rounded-md font-semibold text-xs hover:bg-primary-hover disabled:opacity-60 transition-colors"
                                     >
                                         {profileSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-                                        <span>Lưu thay đổi</span>
+                                        <span>{t('ten.profile.basic.save')}</span>
                                     </button>
                                 </div>
                             </form>
@@ -751,14 +795,14 @@ export function ProfilePage() {
                         {canChangePassword ? (
                             <SectionCard
                                 icon={<Lock className="w-4 h-4" />}
-                                title="Bảo mật & Mật khẩu"
-                                subtitle="Đổi mật khẩu tài khoản RentMate"
+                                title={t('ten.profile.password.title')}
+                                subtitle={t('ten.profile.password.subtitle')}
                             >
                                 <form onSubmit={handleChangePassword} className="space-y-4">
                                     {pwSuccess && (
                                         <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-800 text-xs flex items-center gap-2">
                                             <Check className="w-4 h-4 shrink-0 text-emerald-600" />
-                                            <span>Đổi mật khẩu thành công</span>
+                                            <span>{t('ten.profile.password.saved')}</span>
                                         </div>
                                     )}
                                     {pwError && (
@@ -774,7 +818,7 @@ export function ProfilePage() {
 
                                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                         <div>
-                                            <label className={labelClass}>Mật khẩu hiện tại</label>
+                                            <label className={labelClass}>{t('ten.profile.password.current')}</label>
                                             <input
                                                 type="password"
                                                 autoComplete="current-password"
@@ -785,7 +829,7 @@ export function ProfilePage() {
                                             />
                                         </div>
                                         <div>
-                                            <label className={labelClass}>Mật khẩu mới</label>
+                                            <label className={labelClass}>{t('ten.profile.password.new')}</label>
                                             <input
                                                 type="password"
                                                 autoComplete="new-password"
@@ -796,7 +840,7 @@ export function ProfilePage() {
                                             />
                                         </div>
                                         <div>
-                                            <label className={labelClass}>Xác nhận mật khẩu mới</label>
+                                            <label className={labelClass}>{t('ten.profile.password.confirm')}</label>
                                             <input
                                                 type="password"
                                                 autoComplete="new-password"
@@ -815,7 +859,7 @@ export function ProfilePage() {
                                             className="flex items-center gap-2 h-9 px-4 bg-primary text-white rounded-md font-semibold text-xs hover:bg-primary-hover disabled:opacity-60 transition-colors"
                                         >
                                             {pwSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Lock className="w-3.5 h-3.5" />}
-                                            <span>Cập nhật mật khẩu</span>
+                                            <span>{t('ten.profile.password.submit')}</span>
                                         </button>
                                     </div>
                                 </form>
@@ -823,7 +867,7 @@ export function ProfilePage() {
                         ) : (
                             <div className="rounded-xl border border-border bg-muted/40 p-4 text-xs text-muted-foreground flex items-center gap-2">
                                 <ShieldCheck className="w-4 h-4 text-primary shrink-0" />
-                                <span>Tài khoản đang đăng nhập thông qua xác thực phiên liên kết Google.</span>
+                                <span>{t('ten.profile.password.oauthNote')}</span>
                             </div>
                         )}
                     </div>
@@ -835,7 +879,7 @@ export function ProfilePage() {
                         {lifestyleLoading ? (
                             <div className="p-16 text-center text-xs text-muted-foreground flex flex-col items-center justify-center gap-2">
                                 <Loader2 className="w-5 h-5 animate-spin text-primary" />
-                                <span>Đang tải thông tin lối sống...</span>
+                                <span>{t('ten.profile.lifestyle.loading')}</span>
                             </div>
                         ) : (
                             <form onSubmit={handleSaveLifestyle} className="space-y-5">
@@ -847,37 +891,37 @@ export function ProfilePage() {
                                 {lifestyleSuccess && (
                                     <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-800 text-xs flex items-center gap-2">
                                         <Check className="w-4 h-4 shrink-0 text-emerald-600" />
-                                        <span>Đã lưu phong cách sống thành công</span>
+                                        <span>{t('ten.profile.lifestyle.saved')}</span>
                                     </div>
                                 )}
 
                                 {/* Habits Switchers */}
                                 <SectionCard
                                     icon={<Heart className="w-4 h-4" />}
-                                    title="Thói quen sinh hoạt"
-                                    subtitle="Các đặc điểm chính giúp tìm bạn cùng phòng tương thích"
+                                    title={t('ten.profile.lifestyle.habitsTitle')}
+                                    subtitle={t('ten.profile.lifestyle.habitsSubtitle')}
                                 >
                                     <div className="divide-y divide-border">
                                         <ToggleSwitch
                                             icon={<CigaretteOff className="w-4 h-4" />}
                                             checked={lifestyle.smoking}
                                             onChange={(v) => setLifestyle((l) => ({ ...l, smoking: v }))}
-                                            label="Hút thuốc"
-                                            description="Bật nếu bạn có hút thuốc"
+                                            label={t('ten.profile.lifestyle.smoking')}
+                                            description={t('ten.profile.lifestyle.smokingDesc')}
                                         />
                                         <ToggleSwitch
                                             icon={<PawPrint className="w-4 h-4" />}
                                             checked={lifestyle.pets_allowed}
                                             onChange={(v) => setLifestyle((l) => ({ ...l, pets_allowed: v }))}
-                                            label="Nuôi thú cưng"
-                                            description="Bật nếu bạn đang nuôi hoặc muốn ở cùng thú cưng"
+                                            label={t('ten.profile.lifestyle.pets')}
+                                            description={t('ten.profile.lifestyle.petsDesc')}
                                         />
                                         <ToggleSwitch
                                             icon={<Laptop className="w-4 h-4" />}
                                             checked={lifestyle.work_from_home}
                                             onChange={(l) => setLifestyle((prev) => ({ ...prev, work_from_home: l }))}
-                                            label="Làm việc tại nhà (WFH)"
-                                            description="Làm việc từ xa hoặc học tập thường xuyên tại phòng"
+                                            label={t('ten.profile.lifestyle.wfh')}
+                                            description={t('ten.profile.lifestyle.wfhDesc')}
                                         />
                                     </div>
                                 </SectionCard>
@@ -885,83 +929,83 @@ export function ProfilePage() {
                                 {/* Personality & Schedule */}
                                 <SectionCard
                                     icon={<Sparkles className="w-4 h-4" />}
-                                    title="Giờ giấc & Môi trường sống"
-                                    subtitle="Tiêu chí đánh giá mức độ tương thích môi trường sinh hoạt"
+                                    title={t('ten.profile.lifestyle.scheduleTitle')}
+                                    subtitle={t('ten.profile.lifestyle.scheduleSubtitle')}
                                 >
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         <div>
-                                            <label className={labelClass}>Mức độ giao tiếp</label>
+                                            <label className={labelClass}>{t('ten.profile.lifestyle.socialLevel')}</label>
                                             <Select
                                                 value={lifestyle.social_level}
                                                 onChange={(e) => setLifestyle((l) => ({ ...l, social_level: e.target.value }))}
                                                 className="w-full"
                                             >
-                                                {SOCIAL_LEVEL_OPTIONS.map((o) => (
+                                                {socialLevelOptions.map((o) => (
                                                     <option key={o.value || 'empty'} value={o.value}>{o.label}</option>
                                                 ))}
                                             </Select>
                                         </div>
 
                                         <div>
-                                            <label className={labelClass}>Mức độ chịu ồn</label>
+                                            <label className={labelClass}>{t('ten.profile.lifestyle.noiseTolerance')}</label>
                                             <Select
                                                 value={lifestyle.noise_tolerance}
                                                 onChange={(e) => setLifestyle((l) => ({ ...l, noise_tolerance: e.target.value }))}
                                                 className="w-full"
                                             >
-                                                {NOISE_TOLERANCE_OPTIONS.map((o) => (
+                                                {noiseToleranceOptions.map((o) => (
                                                     <option key={o.value || 'empty'} value={o.value}>{o.label}</option>
                                                 ))}
                                             </Select>
                                         </div>
 
                                         <div>
-                                            <label className={labelClass}>Mức độ sạch sẽ</label>
+                                            <label className={labelClass}>{t('ten.profile.lifestyle.cleanliness')}</label>
                                             <Select
                                                 value={lifestyle.cleanliness}
                                                 onChange={(e) => setLifestyle((l) => ({ ...l, cleanliness: e.target.value }))}
                                                 className="w-full"
                                             >
-                                                {CLEANLINESS_OPTIONS.map((o) => (
+                                                {cleanlinessOptions.map((o) => (
                                                     <option key={o.value || 'empty'} value={o.value}>{o.label}</option>
                                                 ))}
                                             </Select>
                                         </div>
 
                                         <div>
-                                            <label className={labelClass}>Tần suất đón khách</label>
+                                            <label className={labelClass}>{t('ten.profile.lifestyle.guestFrequency')}</label>
                                             <Select
                                                 value={lifestyle.guest_frequency}
                                                 onChange={(e) => setLifestyle((l) => ({ ...l, guest_frequency: e.target.value }))}
                                                 className="w-full"
                                             >
-                                                {GUEST_FREQUENCY_OPTIONS.map((o) => (
+                                                {guestFrequencyOptions.map((o) => (
                                                     <option key={o.value || 'empty'} value={o.value}>{o.label}</option>
                                                 ))}
                                             </Select>
                                         </div>
 
                                         <div>
-                                            <label className={labelClass}>Nấu ăn tại phòng</label>
+                                            <label className={labelClass}>{t('ten.profile.lifestyle.cookingFrequency')}</label>
                                             <Select
                                                 value={lifestyle.cooking_frequency}
                                                 onChange={(e) => setLifestyle((l) => ({ ...l, cooking_frequency: e.target.value }))}
                                                 className="w-full"
                                             >
-                                                {COOKING_FREQUENCY_OPTIONS.map((o) => (
+                                                {cookingFrequencyOptions.map((o) => (
                                                     <option key={o.value || 'empty'} value={o.value}>{o.label}</option>
                                                 ))}
                                             </Select>
                                         </div>
 
                                         <div>
-                                            <label className={labelClass}>Khung giờ đi ngủ</label>
+                                            <label className={labelClass}>{t('ten.profile.lifestyle.sleepSchedule')}</label>
                                             <Select
                                                 value={lifestyle.sleep_schedule}
                                                 onChange={(e) => setLifestyle((l) => ({ ...l, sleep_schedule: e.target.value }))}
                                                 className="w-full"
                                             >
-                                                {SLEEP_SCHEDULE_OPTIONS.map((o) => (
+                                                {sleepScheduleOptions.map((o) => (
                                                     <option key={o.value || 'empty'} value={o.value}>{o.label}</option>
                                                 ))}
                                             </Select>
@@ -972,22 +1016,22 @@ export function ProfilePage() {
                                 {/* Interests */}
                                 <SectionCard
                                     icon={<Star className="w-4 h-4" />}
-                                    title="Sở thích cá nhân"
-                                    subtitle="Chọn các sở thích để kết nối với bạn cùng phòng có cùng gu"
+                                    title={t('ten.profile.lifestyle.interestsTitle')}
+                                    subtitle={t('ten.profile.lifestyle.interestsSubtitle')}
                                 >
                                     <div className="flex flex-wrap gap-2">
-                                        {INTEREST_SUGGESTIONS.map((interest) => {
+                                        {interestSuggestions.map((interest) => {
                                             const currentInterests = lifestyle.interests ? lifestyle.interests.split(',').map((s) => s.trim()).filter(Boolean) : [];
-                                            const selected = currentInterests.some((i) => i.toLowerCase() === interest.toLowerCase());
+                                            const selected = currentInterests.some((i) => i.toLowerCase() === interest.value.toLowerCase());
                                             return (
                                                 <button
-                                                    key={interest}
+                                                    key={interest.value}
                                                     type="button"
                                                     onClick={() => setLifestyle((l) => {
                                                         const interestsList = l.interests ? l.interests.split(',').map((s) => s.trim()).filter(Boolean) : [];
                                                         const newInterests = selected
-                                                            ? interestsList.filter((i) => i.toLowerCase() !== interest.toLowerCase())
-                                                            : [...interestsList, interest];
+                                                            ? interestsList.filter((i) => i.toLowerCase() !== interest.value.toLowerCase())
+                                                            : [...interestsList, interest.value];
                                                         return {
                                                             ...l,
                                                             interests: newInterests.join(', '),
@@ -998,7 +1042,7 @@ export function ProfilePage() {
                                                         : 'bg-card text-muted-foreground border-input hover:text-foreground hover:bg-muted'
                                                         }`}
                                                 >
-                                                    {interest}
+                                                    {interest.label}
                                                 </button>
                                             );
                                         })}
@@ -1012,7 +1056,7 @@ export function ProfilePage() {
                                         className="flex items-center gap-2 h-9 px-4 bg-primary text-white rounded-md font-semibold text-xs hover:bg-primary-hover disabled:opacity-60 transition-colors"
                                     >
                                         {lifestyleSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-                                        <span>Lưu lối sống</span>
+                                        <span>{t('ten.profile.lifestyle.save')}</span>
                                     </button>
                                 </div>
                             </form>
@@ -1026,7 +1070,7 @@ export function ProfilePage() {
                         {preferenceLoading ? (
                             <div className="p-16 text-center text-xs text-muted-foreground flex flex-col items-center justify-center gap-2">
                                 <Loader2 className="w-5 h-5 animate-spin text-primary" />
-                                <span>Đang tải tiêu chí tìm phòng...</span>
+                                <span>{t('ten.profile.preference.loading')}</span>
                             </div>
                         ) : (
                             <form onSubmit={handleSavePreference} className="space-y-5">
@@ -1038,36 +1082,36 @@ export function ProfilePage() {
                                 {preferenceSuccess && (
                                     <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-800 text-xs flex items-center gap-2">
                                         <Check className="w-4 h-4 shrink-0 text-emerald-600" />
-                                        <span>Đã lưu tiêu chí tìm phòng thành công</span>
+                                        <span>{t('ten.profile.preference.saved')}</span>
                                     </div>
                                 )}
 
                                 {/* Budget */}
                                 <SectionCard
                                     icon={<Banknote className="w-4 h-4" />}
-                                    title="Khoảng ngân sách dự kiến"
-                                    subtitle="Ngân sách mỗi tháng cho tiền thuê phòng"
+                                    title={t('ten.profile.preference.budgetTitle')}
+                                    subtitle={t('ten.profile.preference.budgetSubtitle')}
                                 >
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         <div>
-                                            <label className={labelClass}>Ngân sách tối thiểu (VNĐ)</label>
+                                            <label className={labelClass}>{t('ten.profile.preference.budgetMin')}</label>
                                             <input
                                                 type="number"
                                                 value={preference.budget_min}
                                                 onChange={(e) => setPreference((p) => ({ ...p, budget_min: e.target.value === '' ? '' : Number(e.target.value) }))}
-                                                placeholder="VD: 1500000"
+                                                placeholder={t('ten.profile.preference.budgetMinPlaceholder')}
                                                 min={0}
                                                 step={100000}
                                                 className={inputClass}
                                             />
                                         </div>
                                         <div>
-                                            <label className={labelClass}>Ngân sách tối đa (VNĐ)</label>
+                                            <label className={labelClass}>{t('ten.profile.preference.budgetMax')}</label>
                                             <input
                                                 type="number"
                                                 value={preference.budget_max}
                                                 onChange={(e) => setPreference((p) => ({ ...p, budget_max: e.target.value === '' ? '' : Number(e.target.value) }))}
-                                                placeholder="VD: 3500000"
+                                                placeholder={t('ten.profile.preference.budgetMaxPlaceholder')}
                                                 min={0}
                                                 step={100000}
                                                 className={inputClass}
@@ -1079,8 +1123,8 @@ export function ProfilePage() {
                                 {/* Location */}
                                 <SectionCard
                                     icon={<MapPin className="w-4 h-4" />}
-                                    title="Khu vực mong muốn"
-                                    subtitle="Chọn các quận hoặc khu vực bạn ưu tiên thuê"
+                                    title={t('ten.profile.preference.locationTitle')}
+                                    subtitle={t('ten.profile.preference.locationSubtitle')}
                                 >
                                     <PreferredDistrictsField preference={preference} setPreference={setPreference} />
                                 </SectionCard>
@@ -1088,31 +1132,31 @@ export function ProfilePage() {
                                 {/* Room Requirements & Roommate Preferences */}
                                 <SectionCard
                                     icon={<Users className="w-4 h-4" />}
-                                    title="Yêu cầu phòng & Bạn cùng phòng"
-                                    subtitle="Loại phòng và đối tượng bạn cùng phòng mong muốn"
+                                    title={t('ten.profile.preference.roomTitle')}
+                                    subtitle={t('ten.profile.preference.roomSubtitle')}
                                 >
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         <div>
-                                            <label className={labelClass}>Loại phòng</label>
+                                            <label className={labelClass}>{t('ten.profile.preference.roomType')}</label>
                                             <Select
                                                 value={preference.room_type}
                                                 onChange={(e) => setPreference((p) => ({ ...p, room_type: e.target.value }))}
                                                 className="w-full"
                                             >
-                                                {ROOM_TYPE_OPTIONS.map((o) => (
+                                                {roomTypeOptions.map((o) => (
                                                     <option key={o.value || 'empty'} value={o.value}>{o.label}</option>
                                                 ))}
                                             </Select>
                                         </div>
 
                                         <div>
-                                            <label className={labelClass}>Giới tính bạn cùng phòng</label>
+                                            <label className={labelClass}>{t('ten.profile.preference.preferredGender')}</label>
                                             <Select
                                                 value={preference.preferred_gender}
                                                 onChange={(e) => setPreference((p) => ({ ...p, preferred_gender: e.target.value }))}
                                                 className="w-full"
                                             >
-                                                {PREFERRED_GENDER_OPTIONS.map((o) => (
+                                                {preferredGenderOptions.map((o) => (
                                                     <option key={o.value || 'empty'} value={o.value}>{o.label}</option>
                                                 ))}
                                             </Select>
@@ -1124,8 +1168,8 @@ export function ProfilePage() {
                                             icon={<PawPrint className="w-4 h-4" />}
                                             checked={preference.pet_friendly === true}
                                             onChange={(v) => setPreference((p) => ({ ...p, pet_friendly: v ? true : null }))}
-                                            label="Phòng chấp nhận thú cưng"
-                                            description="Chỉ tìm phòng trọ cho phép nuôi mèo/chó"
+                                            label={t('ten.profile.preference.petFriendly')}
+                                            description={t('ten.profile.preference.petFriendlyDesc')}
                                         />
                                     </div>
                                 </SectionCard>
@@ -1137,7 +1181,7 @@ export function ProfilePage() {
                                         className="flex items-center gap-2 h-9 px-4 bg-primary text-white rounded-md font-semibold text-xs hover:bg-primary-hover disabled:opacity-60 transition-colors"
                                     >
                                         {preferenceSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-                                        <span>Lưu tiêu chí tìm phòng</span>
+                                        <span>{t('ten.profile.preference.save')}</span>
                                     </button>
                                 </div>
                             </form>
@@ -1150,8 +1194,8 @@ export function ProfilePage() {
                     <div className="space-y-6">
                         <div className="flex items-center justify-between">
                             <div>
-                                <h2 className="text-base font-semibold text-foreground">Lịch sử đặt cọc & thuê phòng</h2>
-                                <p className="text-xs text-muted-foreground">Quản lý giao dịch cọc phòng và đánh giá trải nghiệm thuê</p>
+                                <h2 className="text-base font-semibold text-foreground">{t('ten.profile.bookingsTab.title')}</h2>
+                                <p className="text-xs text-muted-foreground">{t('ten.profile.bookingsTab.subtitle')}</p>
                             </div>
                             <button
                                 type="button"
@@ -1160,7 +1204,7 @@ export function ProfilePage() {
                                 className="flex items-center gap-1.5 h-8 px-3 text-xs font-medium rounded-md border border-input hover:bg-muted transition-colors disabled:opacity-50"
                             >
                                 <RefreshCw className={`w-3.5 h-3.5 ${bookingsLoading ? 'animate-spin' : ''}`} />
-                                <span>Làm mới</span>
+                                <span>{t('ten.profile.bookingsTab.refresh')}</span>
                             </button>
                         </div>
 
@@ -1174,7 +1218,7 @@ export function ProfilePage() {
                         {bookingsLoading ? (
                             <div className="p-16 text-center text-xs text-muted-foreground flex flex-col items-center justify-center gap-2">
                                 <Loader2 className="w-5 h-5 animate-spin text-primary" />
-                                <span>Đang tải thông tin đặt phòng...</span>
+                                <span>{t('ten.profile.bookingsTab.loading')}</span>
                             </div>
                         ) : (
                             <>
@@ -1182,14 +1226,16 @@ export function ProfilePage() {
                                 <div className="space-y-3">
                                     <div className="flex items-center justify-between">
                                         <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
-                                            <span>Danh sách đặt cọc giữ phòng</span>
+                                            <span>{t('ten.profile.bookingsTab.preordersTitle')}</span>
                                         </h3>
-                                        <span className="text-xs text-muted-foreground tabular-nums">{preorders.length} đơn</span>
+                                        <span className="text-xs text-muted-foreground tabular-nums">
+                                            {t('ten.profile.bookingsTab.preorderCount', { count: preorders.length })}
+                                        </span>
                                     </div>
 
                                     {preorders.length === 0 ? (
                                         <div className="bg-card border border-border rounded-xl p-8 text-center text-muted-foreground text-xs">
-                                            Bạn chưa có đơn đặt cọc phòng nào.
+                                            {t('ten.profile.bookingsTab.noPreorders')}
                                         </div>
                                     ) : (
                                         <div className="space-y-3">
@@ -1211,14 +1257,16 @@ export function ProfilePage() {
                                 <div className="space-y-3 pt-2">
                                     <div className="flex items-center justify-between">
                                         <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
-                                            <span>Phòng đã thuê</span>
+                                            <span>{t('ten.profile.bookingsTab.rentalsTitle')}</span>
                                         </h3>
-                                        <span className="text-xs text-muted-foreground tabular-nums">{bookings.length} phòng</span>
+                                        <span className="text-xs text-muted-foreground tabular-nums">
+                                            {t('ten.profile.bookingsTab.rentalCount', { count: bookings.length })}
+                                        </span>
                                     </div>
 
                                     {bookings.length === 0 ? (
                                         <div className="bg-card border border-border rounded-xl p-8 text-center text-muted-foreground text-xs">
-                                            Bạn chưa có lịch sử thuê phòng nào.
+                                            {t('ten.profile.bookingsTab.noRentals')}
                                         </div>
                                     ) : (
                                         <div className="space-y-3">
@@ -1316,7 +1364,7 @@ export function ProfilePage() {
                                     setModalState('none');
                                     setSelectedBookingItem(null);
                                 } catch (err) {
-                                    alert(err instanceof Error ? err.message : 'Gửi báo cáo thất bại');
+                                    alert(err instanceof Error ? err.message : t('ten.profile.bookingsTab.reportFailed'));
                                     throw err;
                                 }
                             }}
@@ -1331,20 +1379,22 @@ export function ProfilePage() {
 
 // ─── PreorderCard ───────────────────────────────────────────────────────────
 
-type TFunc = (key: string, opts?: Record<string, unknown>) => string;
+function getPreorderStatusConfig(t: TFunction): Record<string, { label: string; icon: typeof CheckCircle2; color: string; bg: string }> {
+    return {
+        PENDING: { label: t('ten.profile.preorderCard.status.PENDING'), icon: Clock3, color: 'text-amber-800', bg: 'bg-amber-50' },
+        CONFIRMED: { label: t('ten.profile.preorderCard.status.CONFIRMED'), icon: CheckCircle2, color: 'text-emerald-800', bg: 'bg-emerald-50' },
+        CANCELLED: { label: t('ten.profile.preorderCard.status.CANCELLED'), icon: XCircle, color: 'text-rose-800', bg: 'bg-rose-50' },
+        EXPIRED: { label: t('ten.profile.preorderCard.status.EXPIRED'), icon: AlertCircle, color: 'text-muted-foreground', bg: 'bg-muted' },
+    };
+}
 
-const PREORDER_STATUS_CONFIG: Record<string, { label: string; icon: typeof CheckCircle2; color: string; bg: string }> = {
-    PENDING: { label: 'Chờ chủ trọ duyệt', icon: Clock3, color: 'text-amber-800', bg: 'bg-amber-50' },
-    CONFIRMED: { label: 'Chủ trọ đã duyệt', icon: CheckCircle2, color: 'text-emerald-800', bg: 'bg-emerald-50' },
-    CANCELLED: { label: 'Đã hủy', icon: XCircle, color: 'text-rose-800', bg: 'bg-rose-50' },
-    EXPIRED: { label: 'Hết hạn', icon: AlertCircle, color: 'text-muted-foreground', bg: 'bg-muted' },
-};
-
-const PAYMENT_STATUS_CONFIG: Record<string, { label: string; color: string }> = {
-    UNPAID: { label: 'Chưa thanh toán', color: 'text-amber-700' },
-    PAID: { label: 'Đã thanh toán', color: 'text-emerald-700' },
-    REFUNDED: { label: 'Đã hoàn tiền', color: 'text-muted-foreground' },
-};
+function getPaymentStatusConfig(t: TFunction): Record<string, { label: string; color: string }> {
+    return {
+        UNPAID: { label: t('ten.profile.preorderCard.paymentStatus.UNPAID'), color: 'text-amber-700' },
+        PAID: { label: t('ten.profile.preorderCard.paymentStatus.PAID'), color: 'text-emerald-700' },
+        REFUNDED: { label: t('ten.profile.preorderCard.paymentStatus.REFUNDED'), color: 'text-muted-foreground' },
+    };
+}
 
 function PreorderCard({
     item,
@@ -1357,22 +1407,25 @@ function PreorderCard({
     onViewRoom: () => void;
     onRetryRoom: () => void;
     onCancelled: () => void | Promise<void>;
-    t: TFunc;
+    t: TFunction;
 }) {
+    const { i18n } = useTranslation();
     const [resuming, setResuming] = useState(false);
     const [cancelling, setCancelling] = useState(false);
     const [resumeError, setResumeError] = useState<string | null>(null);
 
-    const statusCfg = PREORDER_STATUS_CONFIG[item.status] ?? PREORDER_STATUS_CONFIG.EXPIRED;
-    const paymentCfg = PAYMENT_STATUS_CONFIG[item.paymentStatus] ?? PAYMENT_STATUS_CONFIG.UNPAID;
+    const preorderStatusConfig = getPreorderStatusConfig(t);
+    const paymentStatusConfig = getPaymentStatusConfig(t);
+    const statusCfg = preorderStatusConfig[item.status] ?? preorderStatusConfig.EXPIRED;
+    const paymentCfg = paymentStatusConfig[item.paymentStatus] ?? paymentStatusConfig.UNPAID;
     const StatusIcon = statusCfg.icon;
 
     const depositFormatted = item.depositAmount > 0
         ? new Intl.NumberFormat('vi-VN').format(item.depositAmount) + ' ₫'
-        : 'Chưa xác định';
+        : t('ten.profile.preorderCard.undefinedAmount');
     const dateFormatted = item.createdAt
-        ? new Date(item.createdAt).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })
-        : 'Gần đây';
+        ? new Date(item.createdAt).toLocaleDateString(i18n.language === 'en' ? 'en-US' : 'vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })
+        : t('ten.profile.preorderCard.recent');
 
     const canResume = item.status === 'PENDING' && item.paymentStatus === 'UNPAID';
     const canCancel = item.status === 'PENDING' && item.paymentStatus === 'UNPAID';
@@ -1441,19 +1494,19 @@ function PreorderCard({
                             </span>
                             {item.refundStatus === 'ELIGIBLE' && (
                                 <span className="flex items-center gap-1 text-foreground font-medium">
-                                    <ArrowRight className="w-3 h-3" />Đủ điều kiện hoàn tiền
+                                    <ArrowRight className="w-3 h-3" />{t('ten.profile.preorderCard.refundEligible')}
                                 </span>
                             )}
                             {item.refundStatus === 'REFUNDED' && (
                                 <span className="flex items-center gap-1 text-emerald-700 font-medium">
-                                    <CheckCircle2 className="w-3 h-3" />Đã hoàn tiền
+                                    <CheckCircle2 className="w-3 h-3" />{t('ten.profile.preorderCard.refunded')}
                                 </span>
                             )}
                         </div>
 
                         {item.cancelReason && (
                             <p className="mt-2 text-xs text-muted-foreground italic">
-                                Lý do hủy: {item.cancelReason}
+                                {t('ten.profile.preorderCard.cancelReason', { reason: item.cancelReason })}
                             </p>
                         )}
                     </div>
@@ -1464,7 +1517,7 @@ function PreorderCard({
                         className="shrink-0 flex items-center gap-1.5 h-8 px-3 text-xs font-medium rounded-md border border-input hover:bg-muted transition-colors"
                     >
                         <ExternalLink className="w-3.5 h-3.5" />
-                        <span>Xem phòng</span>
+                        <span>{t('ten.profile.preorderCard.viewRoom')}</span>
                     </button>
                 </div>
 
@@ -1479,7 +1532,7 @@ function PreorderCard({
                                 className="flex items-center gap-1.5 h-8 px-3 bg-primary text-white rounded-md text-xs font-semibold hover:bg-primary-hover disabled:opacity-60 transition-colors"
                             >
                                 {resuming ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CreditCard className="w-3.5 h-3.5" />}
-                                <span>Tiếp tục thanh toán cọc</span>
+                                <span>{t('ten.profile.preorderCard.resumePayment')}</span>
                             </button>
                         )}
                         {canRetry && (
@@ -1489,7 +1542,7 @@ function PreorderCard({
                                 className="flex items-center gap-1.5 h-8 px-3 border border-input bg-card text-foreground rounded-md text-xs font-medium hover:bg-muted transition-colors"
                             >
                                 <RefreshCw className="w-3.5 h-3.5" />
-                                <span>Đặt cọc lại</span>
+                                <span>{t('ten.profile.preorderCard.retryDeposit')}</span>
                             </button>
                         )}
                         {canCancel && (
@@ -1500,7 +1553,7 @@ function PreorderCard({
                                 className="flex items-center gap-1.5 h-8 px-3 text-rose-700 rounded-md text-xs font-medium hover:bg-rose-50 disabled:opacity-60 transition-colors"
                             >
                                 {cancelling ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <XCircle className="w-3.5 h-3.5" />}
-                                <span>Hủy đơn cọc</span>
+                                <span>{t('ten.profile.preorderCard.cancelDeposit')}</span>
                             </button>
                         )}
                         {resumeError && (
@@ -1517,17 +1570,21 @@ function PreorderCard({
 
 // ─── ProfileBookingCard ───────────────────────────────────────────────────────
 
-const BOOKING_STATUS_CONFIG: Record<string, { label: string; icon: typeof CheckCircle2; color: string; bg: string }> = {
-    active: { label: 'Đang thuê', icon: CheckCircle2, color: 'text-emerald-800', bg: 'bg-emerald-50' },
-    completed: { label: 'Đã kết thúc', icon: Clock3, color: 'text-muted-foreground', bg: 'bg-muted' },
-    cancelled: { label: 'Đã hủy', icon: XCircle, color: 'text-rose-800', bg: 'bg-rose-50' },
-};
+function getBookingStatusConfig(t: TFunction): Record<string, { label: string; icon: typeof CheckCircle2; color: string; bg: string }> {
+    return {
+        active: { label: t('ten.profile.bookingCard.status.active'), icon: CheckCircle2, color: 'text-emerald-800', bg: 'bg-emerald-50' },
+        completed: { label: t('ten.profile.bookingCard.status.completed'), icon: Clock3, color: 'text-muted-foreground', bg: 'bg-muted' },
+        cancelled: { label: t('ten.profile.bookingCard.status.cancelled'), icon: XCircle, color: 'text-rose-800', bg: 'bg-rose-50' },
+    };
+}
 
-const FEEDBACK_STATUS_CFG: Record<string, { bg: string; text: string; label: string }> = {
-    PENDING: { bg: 'bg-amber-50', text: 'text-amber-800', label: 'Đang chờ duyệt' },
-    APPROVED: { bg: 'bg-emerald-50', text: 'text-emerald-800', label: 'Đã công khai' },
-    REJECTED: { bg: 'bg-rose-50', text: 'text-rose-800', label: 'Bị từ chối' },
-};
+function getFeedbackStatusConfig(t: TFunction): Record<string, { bg: string; text: string; label: string }> {
+    return {
+        PENDING: { bg: 'bg-amber-50', text: 'text-amber-800', label: t('ten.profile.bookingCard.feedbackStatus.PENDING') },
+        APPROVED: { bg: 'bg-emerald-50', text: 'text-emerald-800', label: t('ten.profile.bookingCard.feedbackStatus.APPROVED') },
+        REJECTED: { bg: 'bg-rose-50', text: 'text-rose-800', label: t('ten.profile.bookingCard.feedbackStatus.REJECTED') },
+    };
+}
 
 function ProfileBookingCard({ item, onWriteReview, onViewReview, onReport, onContactLandlord, onViewRoom }: {
     item: MyBookingItem;
@@ -1537,18 +1594,22 @@ function ProfileBookingCard({ item, onWriteReview, onViewReview, onReport, onCon
     onContactLandlord: () => void;
     onViewRoom: () => void;
 }) {
-    const statusCfg = BOOKING_STATUS_CONFIG[item.status] ?? BOOKING_STATUS_CONFIG.completed;
+    const { t, i18n } = useTranslation();
+    const bookingStatusConfig = getBookingStatusConfig(t);
+    const feedbackStatusConfig = getFeedbackStatusConfig(t);
+    const statusCfg = bookingStatusConfig[item.status] ?? bookingStatusConfig.completed;
     const StatusIcon = statusCfg.icon;
     const [showRoommates, setShowRoommates] = useState(false);
     const [ratingTarget, setRatingTarget] = useState<{ id: string; fullName: string } | null>(null);
     const [ratedIds, setRatedIds] = useState<Set<string>>(new Set());
 
+    const locale = i18n.language === 'en' ? 'en-US' : 'vi-VN';
     const startFmt = item.startDate
-        ? new Date(item.startDate).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })
-        : 'Bắt đầu';
+        ? new Date(item.startDate).toLocaleDateString(locale, { day: '2-digit', month: '2-digit', year: 'numeric' })
+        : t('ten.profile.bookingCard.startFallback');
     const endFmt = item.endDate
-        ? new Date(item.endDate).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })
-        : 'Đang thuê';
+        ? new Date(item.endDate).toLocaleDateString(locale, { day: '2-digit', month: '2-digit', year: 'numeric' })
+        : t('ten.profile.bookingCard.rentingFallback');
 
     const roommates = item.roommates || [];
 
@@ -1604,7 +1665,7 @@ function ProfileBookingCard({ item, onWriteReview, onViewReview, onReport, onCon
                         </span>
                         {item.landlordName && (
                             <span className="flex items-center gap-1">
-                                <User className="w-3.5 h-3.5" />Chủ nhà: {item.landlordName}
+                                <User className="w-3.5 h-3.5" />{t('ten.profile.bookingCard.landlordLabel', { name: item.landlordName })}
                             </span>
                         )}
                     </div>
@@ -1620,7 +1681,7 @@ function ProfileBookingCard({ item, onWriteReview, onViewReview, onReport, onCon
                                     />
                                 ))}
                             </div>
-                            <span className="text-xs text-muted-foreground">Đánh giá của bạn</span>
+                            <span className="text-xs text-muted-foreground">{t('ten.profile.bookingCard.yourRating')}</span>
                         </div>
                     )}
 
@@ -1628,7 +1689,7 @@ function ProfileBookingCard({ item, onWriteReview, onViewReview, onReport, onCon
                     {item.hasReview && item.feedbackStatus && (
                         <div className="mt-2">
                             {(() => {
-                                const fbCfg = FEEDBACK_STATUS_CFG[item.feedbackStatus] || { bg: 'bg-muted', text: 'text-muted-foreground', label: item.feedbackStatus };
+                                const fbCfg = feedbackStatusConfig[item.feedbackStatus] || { bg: 'bg-muted', text: 'text-muted-foreground', label: item.feedbackStatus };
                                 return (
                                     <span className={`px-2 py-0.5 rounded-md text-xs font-medium ${fbCfg.bg} ${fbCfg.text}`}>
                                         {fbCfg.label}
@@ -1652,7 +1713,7 @@ function ProfileBookingCard({ item, onWriteReview, onViewReview, onReport, onCon
                         className="flex items-center gap-2 text-xs font-semibold text-foreground hover:text-primary transition-colors w-full"
                     >
                         <Users className="w-3.5 h-3.5 text-primary" />
-                        <span>Bạn cùng trọ ({roommates.length})</span>
+                        <span>{t('ten.profile.bookingCard.roommatesTitle', { count: roommates.length })}</span>
                         <div className="flex -space-x-1.5 ml-1">
                             {roommates.slice(0, 4).map((rm) => (
                                 <img
@@ -1679,13 +1740,13 @@ function ProfileBookingCard({ item, onWriteReview, onViewReview, onReport, onCon
                                         />
                                         <div className="min-w-0">
                                             <p className="text-xs font-medium text-foreground truncate">{rm.fullName}</p>
-                                            <p className="text-[11px] text-muted-foreground truncate">{rm.phone || rm.email || 'Thành viên'}</p>
+                                            <p className="text-[11px] text-muted-foreground truncate">{rm.phone || rm.email || t('ten.profile.bookingCard.memberFallback')}</p>
                                         </div>
                                     </div>
                                     {ratedIds.has(rm.id) ? (
                                         <span className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 text-[11px] font-medium shrink-0">
                                             <Check className="w-3 h-3 text-emerald-600" />
-                                            Đã đánh giá
+                                            {t('ten.profile.bookingCard.rated')}
                                         </span>
                                     ) : (
                                         <button
@@ -1694,7 +1755,7 @@ function ProfileBookingCard({ item, onWriteReview, onViewReview, onReport, onCon
                                             className="flex items-center gap-1 h-7 px-2.5 rounded-md border border-input bg-card text-foreground hover:bg-muted text-xs font-medium shrink-0 transition-colors"
                                         >
                                             <Star className="w-3 h-3 text-amber-500" />
-                                            <span>Đánh giá</span>
+                                            <span>{t('ten.profile.bookingCard.rate')}</span>
                                         </button>
                                     )}
                                 </div>
@@ -1724,17 +1785,17 @@ function ProfileBookingCard({ item, onWriteReview, onViewReview, onReport, onCon
                         className="h-8 px-3 bg-primary text-white rounded-md hover:bg-primary-hover transition-colors text-xs font-semibold flex items-center gap-1.5"
                     >
                         <Star className="w-3.5 h-3.5" />
-                        <span>{item.feedbackStatus === 'REJECTED' ? 'Gửi lại đánh giá' : 'Đánh giá phòng'}</span>
+                        <span>{item.feedbackStatus === 'REJECTED' ? t('ten.profile.bookingCard.resubmitReview') : t('ten.profile.bookingCard.rateRoom')}</span>
                     </button>
                 )}
                 {item.canReviewDisabled && (
                     <button
                         disabled
-                        title="Có thể đánh giá sau ít phút nữa"
+                        title={t('ten.profile.bookingCard.reviewSoonTooltip')}
                         className="h-8 px-3 bg-muted text-muted-foreground rounded-md cursor-not-allowed text-xs font-medium flex items-center gap-1.5"
                     >
                         <Star className="w-3.5 h-3.5" />
-                        <span>Đánh giá</span>
+                        <span>{t('ten.profile.bookingCard.rate')}</span>
                     </button>
                 )}
                 {item.hasReview && (
@@ -1743,7 +1804,7 @@ function ProfileBookingCard({ item, onWriteReview, onViewReview, onReport, onCon
                         className="h-8 px-3 border border-input text-foreground rounded-md hover:bg-muted transition-colors text-xs font-medium flex items-center gap-1.5"
                     >
                         <Eye className="w-3.5 h-3.5 text-muted-foreground" />
-                        <span>Xem đánh giá</span>
+                        <span>{t('ten.profile.bookingCard.viewReview')}</span>
                     </button>
                 )}
                 <button
@@ -1751,21 +1812,21 @@ function ProfileBookingCard({ item, onWriteReview, onViewReview, onReport, onCon
                     className="h-8 px-3 border border-input text-foreground rounded-md hover:bg-muted transition-colors text-xs font-medium flex items-center gap-1.5"
                 >
                     <MessageCircle className="w-3.5 h-3.5 text-primary" />
-                    <span>Liên hệ chủ nhà</span>
+                    <span>{t('ten.profile.bookingCard.contactLandlord')}</span>
                 </button>
                 <button
                     onClick={onReport}
                     className="h-8 px-3 rounded-md hover:bg-rose-50 text-muted-foreground hover:text-rose-700 transition-colors text-xs font-medium flex items-center gap-1.5"
                 >
                     <Flag className="w-3.5 h-3.5" />
-                    <span>Báo cáo</span>
+                    <span>{t('ten.profile.bookingCard.report')}</span>
                 </button>
                 <button
                     onClick={onViewRoom}
                     className="h-8 px-3 border border-input text-foreground rounded-md hover:bg-muted transition-colors text-xs font-medium flex items-center gap-1.5 ml-auto"
                 >
                     <ExternalLink className="w-3.5 h-3.5 text-muted-foreground" />
-                    <span>Xem phòng</span>
+                    <span>{t('ten.profile.bookingCard.viewRoom')}</span>
                 </button>
             </div>
         </div>

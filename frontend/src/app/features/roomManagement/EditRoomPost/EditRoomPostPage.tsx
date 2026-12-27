@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Check, Minus, Plus, AlertCircle, Send, Save } from 'lucide-react';
 import type { RoomStatus } from '@/lib/models/room.model';
 import { MultiImageUpload } from '@/app/components/MultiImageUpload';
@@ -32,9 +33,9 @@ const PLACEHOLDER_IMAGE = '/placeholder-room.svg';
 const inputClass =
     'w-full rounded-md border border-input bg-card px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/10';
 
-function formatVnd(value: number) {
+function formatVnd(value: number, locale: string, unit: string) {
     return Number.isFinite(value) && value > 0
-        ? `${new Intl.NumberFormat('vi-VN').format(value)} đ`
+        ? `${new Intl.NumberFormat(locale).format(value)} ${unit}`
         : null;
 }
 
@@ -108,6 +109,8 @@ function Section({
 }
 
 export function EditRoomPostPage() {
+    const { t, i18n } = useTranslation();
+    const locale = i18n.language === 'en' ? 'en-US' : 'vi-VN';
     const navigate = useNavigate();
     const { rentalId = '', roomPostId = '' } = useParams();
     const [rentalTitle, setRentalTitle] = useState('');
@@ -205,7 +208,7 @@ export function EditRoomPostPage() {
     }, [form.price, form.area, form.max_occupants]);
 
     const selectedAmenities = amenities.filter((amenity) => form.amenityIds.includes(amenity.id));
-    const priceLabel = formatVnd(parsed.price);
+    const priceLabel = formatVnd(parsed.price, locale, t('ll.shared.common.currencyUnit'));
 
     const stepOccupants = (delta: number) => {
         const current = Number.isFinite(parsed.maxOccupants) && parsed.maxOccupants > 0 ? parsed.maxOccupants : 1;
@@ -214,15 +217,15 @@ export function EditRoomPostPage() {
 
     const validate = () => {
         const nextErrors: FormErrors = {};
-        if (!form.title.trim()) nextErrors.title = 'Vui lòng nhập tên phòng';
+        if (!form.title.trim()) nextErrors.title = t('ll.editRoom.errors.titleRequired');
         if (!form.price.trim() || Number.isNaN(parsed.price) || parsed.price <= 0) {
-            nextErrors.price = 'Giá phòng phải lớn hơn 0';
+            nextErrors.price = t('ll.editRoom.errors.priceInvalid');
         }
         if (!form.area.trim() || Number.isNaN(parsed.area) || parsed.area <= 0) {
-            nextErrors.area = 'Diện tích phòng phải lớn hơn 0';
+            nextErrors.area = t('ll.editRoom.errors.areaInvalid');
         }
         if (!form.max_occupants.trim() || Number.isNaN(parsed.maxOccupants) || parsed.maxOccupants <= 0) {
-            nextErrors.max_occupants = 'Số người tối đa phải lớn hơn 0';
+            nextErrors.max_occupants = t('ll.editRoom.errors.occupantsInvalid');
         }
         setErrors(nextErrors);
         return Object.keys(nextErrors).length === 0;
@@ -235,7 +238,7 @@ export function EditRoomPostPage() {
     };
 
     const confirmRoomNavigation = () =>
-        !isDirty || window.confirm('Bạn có thay đổi chưa lưu. Bạn vẫn muốn chuyển sang phòng khác?');
+        !isDirty || window.confirm(t('ll.editRoom.confirmLeave'));
 
     const onSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -257,18 +260,18 @@ export function EditRoomPostPage() {
         setIsSubmitting(false);
 
         if (result) {
-            showToast(isRejected ? 'Đã gửi lại yêu cầu duyệt phòng' : 'Đã cập nhật thông tin phòng', 'success');
+            showToast(isRejected ? t('ll.editRoom.toastResubmitted') : t('ll.editRoom.toastUpdated'), 'success');
             navigate(`/rental-management/rentals/${rentalId}/room-posts/${roomPostId}`);
         } else {
-            showToast('Cập nhật phòng thất bại', 'error');
-            setErrors({ title: 'Cập nhật phòng thất bại' });
+            showToast(t('ll.editRoom.toastFailed'), 'error');
+            setErrors({ title: t('ll.editRoom.toastFailed') });
         }
     };
 
     if (isLoading) {
         return (
             <section className="w-full rounded-lg border border-border bg-card p-6">
-                <p className="text-sm text-muted-foreground">Đang tải thông tin phòng...</p>
+                <p className="text-sm text-muted-foreground">{t('ll.editRoom.loading')}</p>
             </section>
         );
     }
@@ -276,9 +279,9 @@ export function EditRoomPostPage() {
     if (form.status === 'PENDING') {
         return (
             <section className="w-full rounded-lg border border-amber-200 bg-amber-50 p-6 text-center">
-                <h1 className="text-lg font-semibold text-amber-900">Không thể chỉnh sửa</h1>
+                <h1 className="text-lg font-semibold text-amber-900">{t('ll.editRoom.pendingTitle')}</h1>
                 <p className="mt-2 text-sm text-amber-800">
-                    Phòng đang trong trạng thái <strong>Chờ duyệt</strong>. Vui lòng chờ kiểm duyệt viên xử lý trước khi chỉnh sửa.
+                    {t('ll.editRoom.pendingDescBefore')} <strong>{t('ll.editRoom.pendingBadge')}</strong>{t('ll.editRoom.pendingDescAfter')}
                 </p>
                 <button
                     type="button"
@@ -286,7 +289,7 @@ export function EditRoomPostPage() {
                     className="mt-4 inline-flex h-8 items-center gap-1.5 rounded-md bg-amber-800 px-3.5 text-sm font-medium text-white transition-colors hover:bg-amber-900 cursor-pointer"
                 >
                     <ArrowLeft className="h-4 w-4" />
-                    Quay lại chi tiết phòng
+                    {t('ll.editRoom.backToDetail')}
                 </button>
             </section>
         );
@@ -302,11 +305,11 @@ export function EditRoomPostPage() {
                     className="mb-2 inline-flex items-center gap-1.5 text-sm font-medium text-primary transition-colors hover:text-primary-hover cursor-pointer"
                 >
                     <ArrowLeft className="h-4 w-4" />
-                    Chi tiết phòng
+                    {t('ll.editRoom.roomDetailLink')}
                 </button>
-                <h1 className="text-2xl font-semibold text-foreground">Chỉnh sửa phòng</h1>
+                <h1 className="text-2xl font-semibold text-foreground">{t('ll.editRoom.title')}</h1>
                 <p className="mt-1 text-sm text-muted-foreground">
-                    Khu trọ: <strong className="font-medium text-foreground">{rentalTitle || rentalId}</strong>
+                    {t('ll.editRoom.rentalPrefix')} <strong className="font-medium text-foreground">{rentalTitle || rentalId}</strong>
                 </p>
             </header>
 
@@ -326,24 +329,24 @@ export function EditRoomPostPage() {
                         <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
                         <div className="flex-1 space-y-2">
                             <div>
-                                <h3 className="font-semibold text-destructive">Phòng này đã bị từ chối duyệt</h3>
+                                <h3 className="font-semibold text-destructive">{t('ll.editRoom.rejected.title')}</h3>
                                 {rejectionInfo.rejectedAt && (
                                     <p className="mt-0.5 text-xs text-muted-foreground">
-                                        Thời gian: {new Date(rejectionInfo.rejectedAt).toLocaleString('vi-VN')}
-                                        {rejectionInfo.moderatorName && ` · Bởi: ${rejectionInfo.moderatorName}`}
+                                        {t('ll.editRoom.rejected.time', { time: new Date(rejectionInfo.rejectedAt).toLocaleString(locale) })}
+                                        {rejectionInfo.moderatorName && ` · ${t('ll.editRoom.rejected.by', { name: rejectionInfo.moderatorName })}`}
                                     </p>
                                 )}
                             </div>
 
                             {rejectionInfo.reason && (
                                 <div className="rounded-md border border-destructive/20 bg-card p-3">
-                                    <p className="text-xs font-medium text-muted-foreground">Lý do từ chối:</p>
+                                    <p className="text-xs font-medium text-muted-foreground">{t('ll.editRoom.rejected.reasonLabel')}</p>
                                     <p className="mt-1 text-sm text-foreground">{rejectionInfo.reason}</p>
                                 </div>
                             )}
 
                             <p className="text-xs text-muted-foreground">
-                                Cập nhật lại các thông tin chưa đạt theo yêu cầu trên, sau đó bấm <strong>"Lưu & Gửi lại để duyệt"</strong> để kiểm duyệt viên xem xét lại.
+                                {t('ll.editRoom.rejected.hintBefore')} <strong>{t('ll.editRoom.rejected.hintButton')}</strong> {t('ll.editRoom.rejected.hintAfter')}
                             </p>
                         </div>
                     </div>
@@ -354,23 +357,23 @@ export function EditRoomPostPage() {
             <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
                 <form onSubmit={onSubmit} className="space-y-5 rounded-lg border border-border bg-card p-5">
                     {/* Section 1: Thông tin cơ bản */}
-                    <Section title="Thông tin cơ bản" description="Tên phòng và trạng thái hiển thị hiện tại.">
-                        <Field label="Tên phòng" required error={errors.title}>
+                    <Section title={t('ll.editRoom.sections.basicTitle')} description={t('ll.editRoom.sections.basicDesc')}>
+                        <Field label={t('ll.editRoom.nameLabel')} required error={errors.title}>
                             <input
                                 type="text"
                                 value={form.title}
                                 onChange={(e) => onChangeField('title')(e.target.value)}
-                                placeholder="VD: Phòng 101, Phòng Studio A..."
+                                placeholder={t('ll.editRoom.namePlaceholder')}
                                 className={`${inputClass} ${errors.title ? 'border-destructive' : ''}`}
                             />
                         </Field>
 
-                        <Field label="Trạng thái phòng">
+                        <Field label={t('ll.editRoom.statusLabel')}>
                             {form.status === 'MAINTENANCE' ? (
                                 <div className="rounded-md border border-amber-200 bg-amber-50 px-3.5 py-2.5">
-                                    <p className="text-sm font-medium text-amber-800">Bảo trì / Cần chỉnh sửa</p>
+                                    <p className="text-sm font-medium text-amber-800">{t('ll.editRoom.maintenanceTitle')}</p>
                                     <p className="mt-0.5 text-xs text-amber-700">
-                                        Trạng thái này được đặt tự động khi cần chỉnh sửa. Sau khi lưu, bài đăng sẽ được gửi duyệt lại.
+                                        {t('ll.editRoom.maintenanceDesc')}
                                     </p>
                                 </div>
                             ) : (
@@ -386,8 +389,8 @@ export function EditRoomPostPage() {
                                     >
                                         <span className={`h-2.5 w-2.5 rounded-full shrink-0 ${form.status === 'AVAILABLE' ? 'bg-emerald-600' : 'bg-muted-foreground/40'}`} />
                                         <div>
-                                            <p className="text-sm font-medium text-foreground">Còn trống</p>
-                                            <p className="text-xs text-muted-foreground">Đang tìm người thuê, hiển thị công khai</p>
+                                            <p className="text-sm font-medium text-foreground">{t('ll.editRoom.statusAvailable')}</p>
+                                            <p className="text-xs text-muted-foreground">{t('ll.editRoom.statusAvailableDesc')}</p>
                                         </div>
                                     </button>
 
@@ -402,8 +405,8 @@ export function EditRoomPostPage() {
                                     >
                                         <span className={`h-2.5 w-2.5 rounded-full shrink-0 ${form.status === 'RENTED' ? 'bg-primary' : 'bg-muted-foreground/40'}`} />
                                         <div>
-                                            <p className="text-sm font-medium text-foreground">Đã cho thuê</p>
-                                            <p className="text-xs text-muted-foreground">Tạm ẩn khỏi danh sách tìm kiếm</p>
+                                            <p className="text-sm font-medium text-foreground">{t('ll.editRoom.statusRented')}</p>
+                                            <p className="text-xs text-muted-foreground">{t('ll.editRoom.statusRentedDesc')}</p>
                                         </div>
                                     </button>
                                 </div>
@@ -412,16 +415,16 @@ export function EditRoomPostPage() {
                     </Section>
 
                     {/* Section 2: Giá & Diện tích */}
-                    <Section title="Giá & Diện tích" description="Mức giá và thông số phòng giúp người thuê lọc tìm kiếm.">
+                    <Section title={t('ll.editRoom.sections.pricingTitle')} description={t('ll.editRoom.sections.pricingDesc')}>
                         <div className="grid gap-4 sm:grid-cols-[3fr_2fr]">
                             <Field
-                                label="Giá phòng mỗi tháng"
+                                label={t('ll.editRoom.priceLabel')}
                                 required
                                 error={errors.price}
-                                hint={priceLabel ? `${priceLabel} / tháng` : 'Nhập số tiền theo VNĐ'}
+                                hint={priceLabel ? `${priceLabel} ${t('ll.shared.common.perMonth')}` : t('ll.editRoom.priceHint')}
                             >
                                 <UnitInput
-                                    unit="đ/tháng"
+                                    unit={t('ll.shared.common.currencyPerMonth')}
                                     type="text"
                                     inputMode="numeric"
                                     value={form.price}
@@ -431,7 +434,7 @@ export function EditRoomPostPage() {
                                 />
                             </Field>
 
-                            <Field label="Diện tích" required error={errors.area}>
+                            <Field label={t('ll.editRoom.areaLabel')} required error={errors.area}>
                                 <UnitInput
                                     unit="m²"
                                     min={1}
@@ -443,24 +446,26 @@ export function EditRoomPostPage() {
                             </Field>
                         </div>
 
-                        <Field label="Số người ở tối đa" required error={errors.max_occupants}>
+                        <Field label={t('ll.editRoom.maxOccupantsLabel')} required error={errors.max_occupants}>
                             <div className="inline-flex items-center rounded-md border border-input bg-card">
                                 <button
                                     type="button"
                                     onClick={() => stepOccupants(-1)}
                                     disabled={parsed.maxOccupants <= 1}
-                                    aria-label="Giảm số người"
+                                    aria-label={t('ll.createRoom.decreaseOccupants')}
                                     className="inline-flex h-8 w-9 items-center justify-center rounded-l-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
                                 >
                                     <Minus className="h-4 w-4" />
                                 </button>
                                 <span className="min-w-16 px-3 text-center text-sm font-medium tabular-nums text-foreground">
-                                    {Number.isFinite(parsed.maxOccupants) && parsed.maxOccupants > 0 ? parsed.maxOccupants : 1} người
+                                    {t('ll.shared.common.peopleUnit', {
+                                        count: Number.isFinite(parsed.maxOccupants) && parsed.maxOccupants > 0 ? parsed.maxOccupants : 1,
+                                    })}
                                 </span>
                                 <button
                                     type="button"
                                     onClick={() => stepOccupants(1)}
-                                    aria-label="Tăng số người"
+                                    aria-label={t('ll.createRoom.increaseOccupants')}
                                     className="inline-flex h-8 w-9 items-center justify-center rounded-r-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground cursor-pointer"
                                 >
                                     <Plus className="h-4 w-4" />
@@ -470,9 +475,9 @@ export function EditRoomPostPage() {
                     </Section>
 
                     {/* Section 3: Tiện ích */}
-                    <Section title="Tiện ích" description="Chọn các tiện ích có sẵn trong hoặc đi kèm phòng.">
+                    <Section title={t('ll.editRoom.sections.amenitiesTitle')} description={t('ll.editRoom.sections.amenitiesDesc')}>
                         {amenities.length > 0 ? (
-                            <div className="flex flex-wrap gap-2" role="group" aria-label="Tiện ích của phòng">
+                            <div className="flex flex-wrap gap-2" role="group" aria-label={t('ll.createRoom.amenitiesAriaLabel')}>
                                 {amenities.map((amenity) => {
                                     const selected = form.amenityIds.includes(amenity.id);
                                     return (
@@ -500,14 +505,14 @@ export function EditRoomPostPage() {
                                 })}
                             </div>
                         ) : (
-                            <p className="text-sm text-muted-foreground">Đang tải tiện ích...</p>
+                            <p className="text-sm text-muted-foreground">{t('ll.createRoom.loadingAmenities')}</p>
                         )}
                     </Section>
 
                     {/* Section 4: Ảnh phòng */}
                     <Section
-                        title="Ảnh phòng"
-                        description="Ảnh đầu tiên sẽ làm ảnh đại diện. Tối đa 10 ảnh, nên chọn ảnh rõ nét và đủ ánh sáng."
+                        title={t('ll.editRoom.sections.photosTitle')}
+                        description={t('ll.editRoom.sections.photosDesc')}
                     >
                         <MultiImageUpload
                             label=""
@@ -518,12 +523,12 @@ export function EditRoomPostPage() {
                     </Section>
 
                     {/* Section 5: Mô tả chi tiết */}
-                    <Section title="Mô tả chi tiết" description="Thông tin thêm về quy định giờ giấc, chi phí điện nước, nội thất...">
+                    <Section title={t('ll.editRoom.sections.descriptionTitle')} description={t('ll.editRoom.sections.descriptionDesc')}>
                         <textarea
                             value={form.description}
                             onChange={(e) => onChangeField('description')(e.target.value)}
                             rows={4}
-                            placeholder="Mô tả chi tiết về phòng, điện nước, chỗ để xe..."
+                            placeholder={t('ll.editRoom.descriptionPlaceholder')}
                             className={inputClass}
                         />
                     </Section>
@@ -535,7 +540,7 @@ export function EditRoomPostPage() {
                             onClick={() => navigate(`/rental-management/rentals/${rentalId}/room-posts/${roomPostId}`)}
                             className="inline-flex h-9 items-center rounded-md border border-input bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted cursor-pointer"
                         >
-                            Hủy
+                            {t('ll.shared.common.cancel')}
                         </button>
                         <button
                             type="submit"
@@ -547,16 +552,16 @@ export function EditRoomPostPage() {
                             }`}
                         >
                             {isSubmitting ? (
-                                'Đang lưu...'
+                                t('ll.shared.common.saving')
                             ) : isRejected ? (
                                 <>
                                     <Send className="h-4 w-4" />
-                                    Lưu & Gửi lại để duyệt
+                                    {t('ll.editRoom.submitResubmit')}
                                 </>
                             ) : (
                                 <>
                                     <Save className="h-4 w-4" />
-                                    Lưu thay đổi
+                                    {t('ll.editRoom.submitSave')}
                                 </>
                             )}
                         </button>
@@ -564,9 +569,9 @@ export function EditRoomPostPage() {
                 </form>
 
                 {/* Right: Preview Card */}
-                <aside className="hidden lg:sticky lg:top-20 lg:block" aria-label="Xem trước phòng">
+                <aside className="hidden lg:sticky lg:top-20 lg:block" aria-label={t('ll.editRoom.preview.title')}>
                     <p className="mb-2 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                        Xem trước phòng
+                        {t('ll.editRoom.preview.title')}
                     </p>
                     <div className="overflow-hidden rounded-lg border border-border bg-card shadow-xs">
                         <div className="relative aspect-[4/3] w-full bg-muted">
@@ -583,18 +588,18 @@ export function EditRoomPostPage() {
                                 {form.status === 'AVAILABLE' && (
                                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-medium text-white shadow-xs">
                                         <span className="h-1.5 w-1.5 rounded-full bg-white" />
-                                        Còn trống
+                                        {t('ll.editRoom.preview.available')}
                                     </span>
                                 )}
                                 {form.status === 'RENTED' && (
                                     <span className="inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-0.5 text-xs font-medium text-primary-foreground shadow-xs">
                                         <span className="h-1.5 w-1.5 rounded-full bg-white" />
-                                        Đã cho thuê
+                                        {t('ll.editRoom.preview.rented')}
                                     </span>
                                 )}
                                 {form.status === 'MAINTENANCE' && (
                                     <span className="inline-flex items-center rounded-full bg-amber-500 px-2.5 py-0.5 text-xs font-medium text-white shadow-xs">
-                                        Cần sửa
+                                        {t('ll.editRoom.preview.maintenance')}
                                     </span>
                                 )}
                             </div>
@@ -603,10 +608,10 @@ export function EditRoomPostPage() {
                         <div className="space-y-2.5 p-4">
                             <div>
                                 <h3 className={`text-base font-semibold line-clamp-1 ${form.title.trim() ? 'text-foreground' : 'text-muted-foreground'}`}>
-                                    {form.title.trim() || 'Tên phòng'}
+                                    {form.title.trim() || t('ll.createRoom.preview.defaultName')}
                                 </h3>
                                 <p className="mt-0.5 text-xs text-muted-foreground line-clamp-1">
-                                    {rentalTitle || 'Khu trọ'}
+                                    {rentalTitle || t('ll.createRoom.preview.defaultRental')}
                                 </p>
                             </div>
 
@@ -614,17 +619,19 @@ export function EditRoomPostPage() {
                                 {priceLabel ? (
                                     <>
                                         {priceLabel}
-                                        <span className="text-xs font-normal text-muted-foreground"> / tháng</span>
+                                        <span className="text-xs font-normal text-muted-foreground"> {t('ll.shared.common.perMonth')}</span>
                                     </>
                                 ) : (
-                                    <span className="text-sm font-normal text-muted-foreground">Chưa có giá</span>
+                                    <span className="text-sm font-normal text-muted-foreground">{t('ll.createRoom.preview.noPrice')}</span>
                                 )}
                             </p>
 
                             <p className="text-xs tabular-nums text-muted-foreground">
                                 {Number.isFinite(parsed.area) && parsed.area > 0 ? `${parsed.area} m²` : '— m²'}
                                 {' · '}
-                                tối đa {Number.isFinite(parsed.maxOccupants) && parsed.maxOccupants > 0 ? parsed.maxOccupants : 1} người
+                                {t('ll.createRoom.preview.maxOccupants', {
+                                    count: Number.isFinite(parsed.maxOccupants) && parsed.maxOccupants > 0 ? parsed.maxOccupants : 1,
+                                })}
                             </p>
 
                             {selectedAmenities.length > 0 && (

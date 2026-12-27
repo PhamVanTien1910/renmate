@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { X, Star } from 'lucide-react';
 import type { FeedbackStatus } from '../types';
 
@@ -15,12 +17,14 @@ interface ViewFeedbackModalProps {
     moderatorNote?: string | null;
 }
 
-const STATUS_CONFIG: Record<FeedbackStatus, { bg: string; text: string; label: string }> = {
-    PENDING: { bg: 'bg-amber-50', text: 'text-amber-800', label: 'Đang chờ duyệt' },
-    APPROVED: { bg: 'bg-emerald-50', text: 'text-emerald-800', label: 'Đã công khai' },
-    REJECTED: { bg: 'bg-red-50', text: 'text-red-800', label: 'Bị từ chối' },
-    HIDDEN: { bg: 'bg-muted', text: 'text-muted-foreground', label: 'Đã ẩn' },
-};
+function getStatusConfig(t: TFunction): Record<FeedbackStatus, { bg: string; text: string; label: string }> {
+    return {
+        PENDING: { bg: 'bg-amber-50', text: 'text-amber-800', label: t('ten.bookingHistory.feedbackStatus.PENDING') },
+        APPROVED: { bg: 'bg-emerald-50', text: 'text-emerald-800', label: t('ten.bookingHistory.feedbackStatus.APPROVED') },
+        REJECTED: { bg: 'bg-red-50', text: 'text-red-800', label: t('ten.bookingHistory.feedbackStatus.REJECTED') },
+        HIDDEN: { bg: 'bg-muted', text: 'text-muted-foreground', label: t('ten.bookingHistory.feedbackStatus.HIDDEN') },
+    };
+}
 
 export function ViewFeedbackModal({
     isOpen,
@@ -35,14 +39,16 @@ export function ViewFeedbackModal({
     status,
     moderatorNote,
 }: ViewFeedbackModalProps) {
+    const { t } = useTranslation();
     if (!isOpen) return null;
 
-    const sc = STATUS_CONFIG[status] || STATUS_CONFIG.HIDDEN;
+    const statusConfig = getStatusConfig(t);
+    const sc = statusConfig[status] || statusConfig.HIDDEN;
     const detailRatings = [
-        { label: 'Sạch sẽ', val: cleanlinessRating },
-        { label: 'Vị trí', val: locationRating },
-        { label: 'Giá trị', val: valueRating },
-        { label: 'Chủ trọ', val: landlordRating },
+        { label: t('ten.bookingHistory.review.criteria.cleanliness'), val: cleanlinessRating },
+        { label: t('ten.bookingHistory.review.criteria.location'), val: locationRating },
+        { label: t('ten.bookingHistory.review.criteria.value'), val: valueRating },
+        { label: t('ten.bookingHistory.review.criteria.landlord'), val: landlordRating },
     ].filter((r) => r.val != null);
 
     return (
@@ -55,13 +61,13 @@ export function ViewFeedbackModal({
             <div data-ui="dialog" className="relative bg-card rounded-lg shadow-xl w-full max-w-md my-6 animate-in fade-in zoom-in-95 duration-200">
                 <div className="flex items-center justify-between p-4 border-b border-border">
                     <div>
-                        <h2 className="text-lg font-semibold">Xem đánh giá</h2>
+                        <h2 className="text-lg font-semibold">{t('ten.bookingHistory.viewFeedback.title')}</h2>
                         <p className="text-sm text-muted-foreground mt-0.5">{propertyName}</p>
                     </div>
                     <button
                         onClick={onClose}
                         className="w-8 h-8 inline-flex items-center justify-center rounded-md hover:bg-muted transition-colors"
-                        aria-label="Đóng"
+                        aria-label={t('ten.bookingHistory.close')}
                     >
                         <X className="w-4 h-4" />
                     </button>
@@ -88,14 +94,18 @@ export function ViewFeedbackModal({
 
                     {comment && (
                         <div>
-                            <p className="text-sm text-foreground font-medium mb-1">Nhận xét</p>
+                            <p className="text-sm text-foreground font-medium mb-1">
+                                {t('ten.bookingHistory.viewFeedback.commentLabel')}
+                            </p>
                             <p className="text-sm text-foreground whitespace-pre-wrap">{comment}</p>
                         </div>
                     )}
 
                     {detailRatings.length > 0 && (
                         <div className="pt-2 border-t border-border">
-                            <p className="text-sm text-muted-foreground mb-2">Đánh giá chi tiết</p>
+                            <p className="text-sm text-muted-foreground mb-2">
+                                {t('ten.bookingHistory.viewFeedback.detailRatingsLabel')}
+                            </p>
                             <div className="flex flex-wrap gap-4">
                                 {detailRatings.map(({ label, val }) => (
                                     <div key={label} className="flex items-center gap-2">
@@ -109,7 +119,9 @@ export function ViewFeedbackModal({
 
                     {status === 'REJECTED' && moderatorNote && (
                         <div className="p-2.5 bg-red-50 rounded-md">
-                            <p className="text-sm font-medium text-red-800 mb-1">Lý do từ chối</p>
+                            <p className="text-sm font-medium text-red-800 mb-1">
+                                {t('ten.bookingHistory.viewFeedback.rejectionReason')}
+                            </p>
                             <p className="text-sm text-foreground">{moderatorNote}</p>
                         </div>
                     )}
@@ -120,7 +132,7 @@ export function ViewFeedbackModal({
                         onClick={onClose}
                         className="w-full h-8 px-3 border border-border rounded-md text-sm font-medium hover:bg-muted transition-colors"
                     >
-                        Đóng
+                        {t('ten.bookingHistory.close')}
                     </button>
                 </div>
             </div>

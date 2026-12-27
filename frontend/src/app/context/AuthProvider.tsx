@@ -5,6 +5,7 @@ import {
     useState,
     type ReactNode,
 } from 'react';
+import i18n from '@/i18n';
 import {
     authFetch,
     clearStoredAuth,
@@ -14,6 +15,7 @@ import {
     setStoredAuth,
 } from '@/lib/api';
 import { getGoogleAuthToken } from '@/lib/auth/googleAuth';
+import { disconnectChatSocket } from '@/lib/socket';
 import { AuthContext } from './auth-context';
 import type { AuthUser } from './auth-context';
 
@@ -156,7 +158,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             const backendUser = (res as Record<string, unknown>).user as Record<string, unknown> | undefined;
 
             if (!token || !backendUser) {
-                throw new Error('Phản hồi đăng nhập không hợp lệ từ máy chủ.');
+                throw new Error(i18n.t('shared.auth.invalidServerResponse'));
             }
 
             const mappedUser: AuthUser = {
@@ -243,6 +245,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } catch {
             // ignore
         }
+        await disconnectChatSocket();
         clearStoredAuth();
         setUser(null);
         setSession(null);

@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import i18n from '@/i18n';
 import { getPublicRentalsRequest, type PublicRental } from '@/lib/api';
 
 const HANOI_BOUNDS = { latMin: 20.8, latMax: 21.2, lngMin: 105.6, lngMax: 106.0 };
@@ -66,7 +67,7 @@ export function usePublicRentals(options?: { district?: string; city?: string; l
             homeCache.ts = Date.now();
             setRentals(data);
         } catch (e) {
-            const msg = e instanceof Error ? e.message : 'Lỗi tải dữ liệu';
+            const msg = e instanceof Error ? e.message : i18n.t('rentalDetail.loadError');
             console.error('[usePublicRentals]', msg, e);
             setError(msg);
             setRentals([]);

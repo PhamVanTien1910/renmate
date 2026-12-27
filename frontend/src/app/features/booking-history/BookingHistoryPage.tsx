@@ -1,5 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
     BookingCard,
     BookingTabs,
@@ -24,6 +25,7 @@ type ModalState = 'none' | 'review' | 'viewFeedback' | 'report';
 
 export function BookingHistoryPage() {
     const navigate = useNavigate();
+    const { t } = useTranslation();
 
     const [activeTab, setActiveTab] = React.useState<BookingTabValue>('all');
     const [bookings, setBookings] = React.useState<Booking[]>([]);
@@ -54,7 +56,7 @@ export function BookingHistoryPage() {
             })) as Booking[];
             setBookings(items);
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'Lỗi tải lịch sử thuê phòng');
+            setError(err instanceof Error ? err.message : t('ten.bookingHistory.loadError'));
         } finally {
             setLoading(false);
         }
@@ -131,7 +133,7 @@ export function BookingHistoryPage() {
             setSelectedBooking(null);
             fetchBookings();
         } catch (err) {
-            alert(err instanceof Error ? err.message : 'Gửi đánh giá thất bại');
+            alert(err instanceof Error ? err.message : t('ten.bookingHistory.submitReviewError'));
         }
     };
 
@@ -143,7 +145,7 @@ export function BookingHistoryPage() {
             setModalState('none');
             setSelectedBooking(null);
         } catch (err) {
-            alert(err instanceof Error ? err.message : 'Gửi báo cáo thất bại');
+            alert(err instanceof Error ? err.message : t('ten.bookingHistory.submitReportError'));
             throw err;
         }
     };
@@ -162,14 +164,14 @@ export function BookingHistoryPage() {
         <div className="min-h-dvh bg-background">
             <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6.5">
                 <div className="mb-6.5">
-                    <h1 className="text-2xl font-semibold mb-1">Lịch sử thuê phòng</h1>
-                    <p className="text-sm text-muted-foreground">Quản lý các booking và đánh giá của bạn</p>
+                    <h1 className="text-2xl font-semibold mb-1">{t('ten.bookingHistory.pageTitle')}</h1>
+                    <p className="text-sm text-muted-foreground">{t('ten.bookingHistory.pageSubtitle')}</p>
                 </div>
 
                 <BookingTabs activeTab={activeTab} onTabChange={setActiveTab} />
 
                 {loading ? (
-                    <div className="py-10.5 text-center text-sm text-muted-foreground">Đang tải...</div>
+                    <div className="py-10.5 text-center text-sm text-muted-foreground">{t('ten.bookingHistory.loading')}</div>
                 ) : error ? (
                     <div className="py-10.5 text-center text-sm text-red-700">{error}</div>
                 ) : filteredBookings.length > 0 ? (

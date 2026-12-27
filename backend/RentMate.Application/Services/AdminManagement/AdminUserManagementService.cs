@@ -10,6 +10,7 @@ using RentMate.Domain.Specifications;
 using RentMate.Domain.Specifications.Favorites;
 using RentMate.Domain.Specifications.Users;
 using Microsoft.AspNetCore.Http;
+using System.Globalization;
 
 namespace RentMate.Application.Services.AdminManagement
 {
@@ -37,7 +38,14 @@ namespace RentMate.Application.Services.AdminManagement
             _currentUserService = currentUserService;
         }
 
-        public async Task<ApiResponse<List<AdminUserItemDto>>> GetUsersAsync(int page, int limit, string? role, string? status, string? search)
+        public async Task<ApiResponse<List<AdminUserItemDto>>> GetUsersAsync(
+            int page,
+            int limit,
+            string? role,
+            string? status,
+            string? search,
+            string? createdFrom = null,
+            string? createdTo = null)
         {
             _currentUserService.EnsureRole(UserRoleEnum.ADMIN);
             (page, limit) = PaginationUtil.Normalize(page, limit);
@@ -55,6 +63,12 @@ namespace RentMate.Application.Services.AdminManagement
             if (!string.IsNullOrWhiteSpace(search))
             {
                 spec = Combine(spec, new UserKeywordSpecification(search.Trim()));
+            }
+            var fromUtc = TryParseUtc(createdFrom);
+            var toUtc = TryParseUtc(createdTo);
+            if (fromUtc.HasValue || toUtc.HasValue)
+            {
+                spec = Combine(spec, new UserCreatedRangeSpecification(fromUtc, toUtc));
             }
 
             var total = await _userRepository.CountAsync(spec);
@@ -162,6 +176,16 @@ namespace RentMate.Application.Services.AdminManagement
         private static Specification<User> Combine(Specification<User>? left, Specification<User> right)
         {
             return left == null ? right : left.And(right);
+        }
+
+        private static DateTime? TryParseUtc(string? raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) return null;
+            if (!DateTimeOffset.TryParse(raw.Trim(), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var dto))
+            {
+                return null;
+            }
+            return DateTime.SpecifyKind(dto.UtcDateTime, DateTimeKind.Unspecified);
         }
 
         private static AdminUserChangeResultDto ToChangeResult(User user)

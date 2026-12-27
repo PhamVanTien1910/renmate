@@ -1,6 +1,7 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { X, Star, AlertCircle } from 'lucide-react';
-import { RATING_LABELS, PROFANITY_WORDS } from '../constants';
+import { getRatingLabels, PROFANITY_WORDS } from '../constants';
 import type { ReviewData } from '../types';
 
 interface ReviewModalProps {
@@ -30,6 +31,8 @@ export function ReviewModal({
     existingLandlord,
     isEditMode = false,
 }: ReviewModalProps) {
+    const { t } = useTranslation();
+    const ratingLabels = React.useMemo(() => getRatingLabels(t), [t]);
     const [rating, setRating] = React.useState(existingRating || 0);
     const [hoveredRating, setHoveredRating] = React.useState(0);
     const [comment, setComment] = React.useState(existingComment || '');
@@ -54,15 +57,15 @@ export function ReviewModal({
         const newErrors: typeof errors = {};
 
         if (rating === 0) {
-            newErrors.rating = 'Vui lòng chọn số sao đánh giá';
+            newErrors.rating = t('ten.bookingHistory.review.ratingRequired');
         }
 
         if (!comment.trim()) {
-            newErrors.comment = 'Vui lòng nhập nhận xét của bạn';
+            newErrors.comment = t('ten.bookingHistory.review.commentRequired');
         } else if (comment.trim().length < 20) {
-            newErrors.comment = 'Nhận xét cần tối thiểu 20 ký tự';
+            newErrors.comment = t('ten.bookingHistory.review.commentMinLength');
         } else if (checkProfanity(comment)) {
-            newErrors.profanity = 'Nhận xét chứa từ ngữ không phù hợp.';
+            newErrors.profanity = t('ten.bookingHistory.review.profanityError');
         }
 
         if (Object.keys(newErrors).length > 0) {
@@ -107,14 +110,16 @@ export function ReviewModal({
                 <div className="flex items-center justify-between p-4 border-b border-border">
                     <div>
                         <h2 className="text-lg font-semibold">
-                            {isEditMode ? 'Chỉnh sửa đánh giá' : 'Viết đánh giá'}
+                            {isEditMode
+                                ? t('ten.bookingHistory.review.editTitle')
+                                : t('ten.bookingHistory.review.createTitle')}
                         </h2>
                         <p className="text-sm text-muted-foreground mt-0.5">{propertyName}</p>
                     </div>
                     <button
                         onClick={handleClose}
                         className="w-8 h-8 inline-flex items-center justify-center rounded-md hover:bg-muted transition-colors"
-                        aria-label="Đóng"
+                        aria-label={t('ten.bookingHistory.close')}
                     >
                         <X className="w-4 h-4" />
                     </button>
@@ -133,7 +138,7 @@ export function ReviewModal({
                     {/* Rating */}
                     <div className="space-y-2">
                         <label className="text-sm text-foreground font-medium">
-                            Đánh giá của bạn <span className="text-destructive">*</span>
+                            {t('ten.bookingHistory.yourRating')} <span className="text-destructive">*</span>
                         </label>
                         <div className="flex items-center gap-1">
                             {[1, 2, 3, 4, 5].map((star) => (
@@ -155,7 +160,7 @@ export function ReviewModal({
                             ))}
                             {(hoveredRating > 0 || rating > 0) && (
                                 <span className="ml-2 text-sm text-muted-foreground font-medium">
-                                    {RATING_LABELS[hoveredRating || rating]}
+                                    {ratingLabels[hoveredRating || rating]}
                                 </span>
                             )}
                         </div>
@@ -166,13 +171,15 @@ export function ReviewModal({
 
                     {/* Detail ratings (optional) */}
                     <div className="space-y-3">
-                        <label className="text-sm text-foreground font-medium">Đánh giá chi tiết (tùy chọn)</label>
+                        <label className="text-sm text-foreground font-medium">
+                            {t('ten.bookingHistory.review.detailRatingsLabel')}
+                        </label>
                         <div className="grid grid-cols-2 gap-4">
                             {[
-                                { val: cleanlinessRating, set: setCleanlinessRating, label: 'Sạch sẽ' },
-                                { val: locationRating, set: setLocationRating, label: 'Vị trí' },
-                                { val: valueRating, set: setValueRating, label: 'Giá trị' },
-                                { val: landlordRating, set: setLandlordRating, label: 'Chủ trọ' },
+                                { val: cleanlinessRating, set: setCleanlinessRating, label: t('ten.bookingHistory.review.criteria.cleanliness') },
+                                { val: locationRating, set: setLocationRating, label: t('ten.bookingHistory.review.criteria.location') },
+                                { val: valueRating, set: setValueRating, label: t('ten.bookingHistory.review.criteria.value') },
+                                { val: landlordRating, set: setLandlordRating, label: t('ten.bookingHistory.review.criteria.landlord') },
                             ].map(({ val, set, label }) => (
                                 <div key={label} className="flex items-center justify-between gap-2">
                                     <span className="text-sm text-muted-foreground">{label}</span>
@@ -198,7 +205,7 @@ export function ReviewModal({
                     {/* Comment */}
                     <div className="space-y-1.5">
                         <label htmlFor="comment" className="text-sm text-foreground font-medium">
-                            Nhận xét chi tiết <span className="text-destructive">*</span>
+                            {t('ten.bookingHistory.review.commentLabel')} <span className="text-destructive">*</span>
                         </label>
                         <textarea
                             id="comment"
@@ -210,7 +217,7 @@ export function ReviewModal({
                                     setErrors({ ...errors, comment: undefined, profanity: undefined });
                                 }
                             }}
-                            placeholder="Chia sẻ trải nghiệm của bạn..."
+                            placeholder={t('ten.bookingHistory.review.commentPlaceholder')}
                             className={`w-full px-3 py-2 bg-card border rounded-md resize-none focus:outline-none focus:ring-2 text-sm ${errors.comment || errors.profanity
                                     ? 'border-destructive focus:ring-destructive/20'
                                     : 'border-border focus:ring-primary/20 focus:border-primary'
@@ -222,7 +229,7 @@ export function ReviewModal({
                             ) : (
                                 <span />
                             )}
-                            <span>{comment.length} ký tự</span>
+                            <span>{t('ten.bookingHistory.charCount', { count: comment.length })}</span>
                         </div>
                     </div>
 
@@ -235,13 +242,15 @@ export function ReviewModal({
                             onClick={handleClose}
                             className="flex-1 h-8 px-3 border border-border rounded-md text-sm font-medium hover:bg-muted transition-colors"
                         >
-                            Hủy
+                            {t('ten.bookingHistory.cancel')}
                         </button>
                         <button
                             type="submit"
                             className="flex-1 h-8 px-3 bg-primary text-primary-foreground rounded-md text-sm font-medium hover:bg-primary-hover transition-colors"
                         >
-                            {isEditMode ? 'Cập nhật' : 'Gửi đánh giá'}
+                            {isEditMode
+                                ? t('ten.bookingHistory.review.updateBtn')
+                                : t('ten.bookingHistory.review.submitBtn')}
                         </button>
                     </div>
                 </form>

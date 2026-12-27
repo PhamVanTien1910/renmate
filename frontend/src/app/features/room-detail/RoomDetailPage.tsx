@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import i18n from '@/i18n';
 import { RoomDetail } from './components/RoomDetail';
 import { getRoomByIdForSearchRoomateRequest } from '@/lib/api';
 import type { RoomDetailData } from './types';
@@ -64,7 +65,7 @@ function mapApiToRoomDetailData(api: Record<string, unknown>): RoomDetailData {
 
   return {
     id: String(api.id ?? ''),
-    title: String(api.roomName ?? api.title ?? 'Phòng'),
+    title: String(api.roomName ?? api.title ?? i18n.t('roomDetail.defaultRoomTitle')),
     description: String(api.description ?? ''),
     price: Number(api.price ?? 0),
     area: Number(api.sizeM2 ?? api.area ?? 0),
@@ -78,12 +79,12 @@ function mapApiToRoomDetailData(api: Record<string, unknown>): RoomDetailData {
     longitude,
     images: images.length > 0 ? images : ['/placeholder-room.svg'],
     amenities,
-    rentalName: String(rental.title ?? api.rentalTitle ?? 'Nhà trọ'),
+    rentalName: String(rental.title ?? api.rentalTitle ?? i18n.t('roomDetail.defaultRentalTitle')),
     averageRating: typeof api.averageRating === 'number' ? api.averageRating : (typeof api.rating === 'number' ? api.rating : undefined),
     totalReviews: typeof api.totalReviews === 'number' ? api.totalReviews : (typeof api.reviewCount === 'number' ? api.reviewCount : undefined),
     landlord: {
       id: String(landlordObj.id ?? owner.id ?? ''),
-      name: String(landlordObj.fullName ?? owner.fullName ?? 'Chủ nhà'),
+      name: String(landlordObj.fullName ?? owner.fullName ?? i18n.t('roomDetail.defaultLandlordName')),
       phone: String(landlordObj.phone ?? owner.phone ?? ''),
       email: String(landlordObj.email ?? ''),
       avatar: String(landlordObj.avatarUrl ?? owner.avatarUrl ?? ''),

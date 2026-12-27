@@ -1,5 +1,7 @@
 using RentMate.Api;
 using RentMate.Api.Filters;
+using RentMate.Api.Hubs;
+using RentMate.Api.Json;
 using RentMate.Api.Middlewares;
 using RentMate.Api.Validators;
 using RentMate.Application.Dtos;
@@ -27,6 +29,9 @@ builder.Services.AddCors(options =>
 builder.Services.AddControllers(options =>
 {
     options.Filters.Add<ValidationFilter>();
+}).AddJsonOptions(options =>
+{
+    options.JsonSerializerOptions.Converters.Add(new UtcDateTimeJsonConverter());
 });
 
 // Add validators from the current assembly
@@ -74,6 +79,10 @@ builder.Services.AddHttpContextAccessor();
 
 // Add application DI for services
 builder.Services.AddAppDI(builder.Configuration);
+builder.Services.AddSignalR().AddJsonProtocol(options =>
+{
+    options.PayloadSerializerOptions.Converters.Add(new UtcDateTimeJsonConverter());
+});
 
 var app = builder.Build();
 
@@ -135,5 +144,6 @@ app.UseAuthentication();    // Enable authentication middleware
 app.UseAuthorization();     // Enable authorization middleware
 
 app.MapControllers();       // Map controller routes
+app.MapHub<ChatHub>("/hubs/chat");
 
 app.Run();  // Run the application

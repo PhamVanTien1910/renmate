@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import { DatePicker } from 'antd';
+import type { Dayjs } from 'dayjs';
 import {
     Crown,
     Wallet,
@@ -11,7 +15,6 @@ import {
     ArrowDownToLine,
     CreditCard,
     RotateCcw,
-    MoreHorizontal,
     Plus,
     ArrowUp,
     FileText,
@@ -36,29 +39,32 @@ import {
 import { useAuth } from '@/app/context/useAuth';
 import { trackEvent } from '@/lib/analytics';
 import { showToast } from '@/app/components/Toast';
+import { parseApiDate } from '@/lib/date';
 
 type ActionType = 'DEPOSIT' | 'WITHDRAW';
 type TransactionFilter = 'ALL' | WalletTransactionItem['type'];
 
-const transactionFilterOptions: Array<{ value: TransactionFilter; label: string }> = [
-    { value: 'ALL', label: 'Tất cả' },
-    { value: 'PREORDER', label: 'Đặt cọc' },
-    { value: 'DEPOSIT', label: 'Nạp tiền' },
-    { value: 'WITHDRAW', label: 'Rút tiền' },
-    { value: 'PAYMENT', label: 'Thanh toán' },
-    { value: 'REFUND', label: 'Hoàn tiền' },
-];
+function getTransactionFilterOptions(t: TFunction): Array<{ value: TransactionFilter; label: string }> {
+    return [
+        { value: 'ALL', label: t('ten.wallet.filters.ALL') },
+        { value: 'PREORDER', label: t('ten.wallet.filters.PREORDER') },
+        { value: 'DEPOSIT', label: t('ten.wallet.filters.DEPOSIT') },
+        { value: 'WITHDRAW', label: t('ten.wallet.filters.WITHDRAW') },
+        { value: 'PAYMENT', label: t('ten.wallet.filters.PAYMENT') },
+        { value: 'REFUND', label: t('ten.wallet.filters.REFUND') },
+    ];
+}
 
 function formatVnd(value: number): string {
     return `${new Intl.NumberFormat('vi-VN').format(value || 0)} đ`;
 }
 
-function txTypeLabel(type: WalletTransactionItem['type']): string {
-    if (type === 'DEPOSIT') return 'Nạp tiền';
-    if (type === 'WITHDRAW') return 'Rút tiền';
-    if (type === 'REFUND') return 'Hoàn tiền';
-    if (type === 'PAYMENT') return 'Thanh toán';
-    if (type === 'PREORDER') return 'Đặt cọc';
+function txTypeLabel(type: WalletTransactionItem['type'], t: TFunction): string {
+    if (type === 'DEPOSIT') return t('ten.wallet.txType.DEPOSIT');
+    if (type === 'WITHDRAW') return t('ten.wallet.txType.WITHDRAW');
+    if (type === 'REFUND') return t('ten.wallet.txType.REFUND');
+    if (type === 'PAYMENT') return t('ten.wallet.txType.PAYMENT');
+    if (type === 'PREORDER') return t('ten.wallet.txType.PREORDER');
     return type;
 }
 
@@ -78,10 +84,12 @@ function MiniRedTrend() {
 }
 
 export function WalletPage() {
+    const { t } = useTranslation();
     const navigate = useNavigate();
     const location = useLocation();
     const embeddedInRentalMgmt = location.pathname.startsWith('/rental-management');
     const { user } = useAuth();
+    const transactionFilterOptions = useMemo(() => getTransactionFilterOptions(t), [t]);
     const [wallet, setWallet] = useState<WalletSummary | null>(null);
     const [transactions, setTransactions] = useState<WalletTransactionItem[]>([]);
     const [loading, setLoading] = useState(true);
@@ -93,6 +101,7 @@ export function WalletPage() {
     const [description, setDescription] = useState('');
     const [paymentMethod, setPaymentMethod] = useState('VNPAY');
     const [dateRange, setDateRange] = useState('ALL');
+    const [selectedDate, setSelectedDate] = useState<Dayjs | null>(null);
     const [redirectingToPayOS, setRedirectingToPayOS] = useState(false);
     const [verifyingPayOS, setVerifyingPayOS] = useState(false);
     const [filterType, setFilterType] = useState<TransactionFilter>('ALL');
@@ -126,7 +135,7 @@ export function WalletPage() {
     useEffect(() => {
         setLoading(true);
         loadWallet(filterType)
-            .catch((e) => setError(e instanceof Error ? e.message : 'Không tải được ví'))
+            .catch((e) => setError(e instanceof Error ? e.message : t('ten.wallet.loadError')))
             .finally(() => setLoading(false));
     }, [filterType]);
 
@@ -141,14 +150,14 @@ export function WalletPage() {
                     setTransactions(snapshot.transactions);
 
                     if (snapshot.wallet.balance > currentBalance) {
-                        showToast('Ví đã được cập nhật: bạn vừa nhận thêm tiền.', 'success');
+                        showToast(t('ten.wallet.balanceUpdatedToast'), 'success');
                     }
                 })
                 .catch(() => {});
         }, pollIntervalMs);
 
         return () => window.clearInterval(intervalId);
-    }, [wallet?.balance, filterType]);
+    }, [wallet?.balance, filterType, t]);
 
     useEffect(() => {
         const params = new URLSearchParams(window.location.search);
@@ -159,13 +168,13 @@ export function WalletPage() {
         if (source !== 'payos') return;
 
         if (type === 'cancel') {
-            showToast('Bạn đã hủy giao dịch nạp tiền.', 'info');
+            showToast(t('ten.wallet.depositCancelledToast'), 'info');
             window.history.replaceState({}, document.title, window.location.pathname);
             return;
         }
 
         if (!orderCode) {
-            setError('Không nhận được mã giao dịch PayOS để xác minh nạp ví.');
+            setError(t('ten.wallet.missingOrderCodeError'));
             window.history.replaceState({}, document.title, window.location.pathname);
             return;
         }
@@ -177,15 +186,15 @@ export function WalletPage() {
                 const confirmed = Boolean(res.data?.confirmed || res.data?.alreadyConfirmed);
                 if (!confirmed) {
                     const payosStatus = res.data?.payosStatus || 'PENDING';
-                    showToast(`Giao dịch đang ${payosStatus}. Vui lòng kiểm tra lại sau.`, 'info');
+                    showToast(t('ten.wallet.txPendingToast', { status: payosStatus }), 'info');
                     return;
                 }
 
-                showToast('Nạp tiền thành công. Số dư ví đã được cập nhật.', 'success');
+                showToast(t('ten.wallet.depositSuccessToast'), 'success');
                 await loadWallet(filterType);
             })
             .catch((e) => {
-                setError(e instanceof Error ? e.message : 'Không thể xác minh giao dịch nạp ví');
+                setError(e instanceof Error ? e.message : t('ten.wallet.verifyDepositError'));
             })
             .finally(() => {
                 setVerifyingPayOS(false);
@@ -199,7 +208,7 @@ export function WalletPage() {
         setMessage(null);
 
         if (!Number.isFinite(amount) || amount <= 0) {
-            setError('Vui lòng nhập số tiền hợp lệ lớn hơn 0');
+            setError(t('ten.wallet.invalidAmountError'));
             return;
         }
 
@@ -211,21 +220,21 @@ export function WalletPage() {
             };
             if (actionType === 'DEPOSIT') {
                 if (paymentMethod === 'VNPAY') {
-                    showToast('Đang tạo liên kết thanh toán VNPay...', 'info');
+                    showToast(t('ten.wallet.creatingVnpayToast'), 'info');
                     setRedirectingToPayOS(true);
                     const vnpayRes = await createVNPayPaymentUrl({
                         amount,
-                        customer_name: user?.fullName || 'Khách hàng RentMate',
+                        customer_name: user?.fullName || t('ten.wallet.defaultCustomerName'),
                         customer_phone: user?.phone || '0901234567',
                         return_url: 'http://localhost:5283/vnpay/callback',
                     });
 
                     const paymentUrl = vnpayRes?.payment_url;
                     if (!paymentUrl) {
-                        throw new Error('Không nhận được liên kết thanh toán từ VNPay');
+                        throw new Error(t('ten.wallet.missingVnpayUrlError'));
                     }
 
-                    showToast('Đang chuyển hướng tới VNPay Sandbox...', 'success');
+                    showToast(t('ten.wallet.redirectingVnpayToast'), 'success');
                     window.setTimeout(() => {
                         window.location.href = paymentUrl;
                     }, 400);
@@ -235,10 +244,10 @@ export function WalletPage() {
                 const res = await depositWalletRequest(body);
                 const checkoutUrl = res?.data?.payment?.checkoutUrl;
                 if (!checkoutUrl) {
-                    throw new Error('Không nhận được link thanh toán cho nạp ví');
+                    throw new Error(t('ten.wallet.missingPayosUrlError'));
                 }
 
-                showToast('Đang chuyển tới cổng thanh toán để nạp ví...', 'info');
+                showToast(t('ten.wallet.redirectingPayosToast'), 'info');
                 setRedirectingToPayOS(true);
                 window.setTimeout(() => {
                     window.location.href = checkoutUrl;
@@ -246,13 +255,13 @@ export function WalletPage() {
                 return;
             } else {
                 const res = await withdrawWalletRequest(body);
-                showToast(res.message || 'Yêu cầu rút tiền đã được gửi và đang chờ Admin duyệt.', 'info');
+                showToast(res.message || t('ten.wallet.withdrawSubmittedToast'), 'info');
             }
             setAmountText('');
             setDescription('');
             await loadWallet(filterType);
         } catch (e) {
-            const errStr = e instanceof Error ? e.message : 'Thao tác thất bại';
+            const errStr = e instanceof Error ? e.message : t('ten.wallet.actionFailed');
             setError(errStr);
             showToast(errStr, 'error');
         } finally {
@@ -265,7 +274,8 @@ export function WalletPage() {
     // Format transaction timestamp: "HH:mm:ss dd/MM/yyyy"
     const formatTxDate = (isoStr: string) => {
         try {
-            const d = new Date(isoStr);
+            const d = parseApiDate(isoStr);
+            if (Number.isNaN(d.getTime())) return isoStr;
             const time = d.toTimeString().split(' ')[0];
             const date = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
             return `${time} ${date}`;
@@ -274,10 +284,44 @@ export function WalletPage() {
         }
     };
 
+    const filteredTransactions = useMemo(() => {
+        if (selectedDate) {
+            return transactions.filter((tx) => {
+                const d = parseApiDate(tx.createdAt);
+                return (
+                    !Number.isNaN(d.getTime()) &&
+                    d.getFullYear() === selectedDate.year() &&
+                    d.getMonth() === selectedDate.month() &&
+                    d.getDate() === selectedDate.date()
+                );
+            });
+        }
+        if (dateRange === 'ALL') return transactions;
+
+        const now = new Date();
+        let start: Date;
+        let end: Date | null = null;
+        if (dateRange === 'THIS_MONTH') {
+            start = new Date(now.getFullYear(), now.getMonth(), 1);
+        } else if (dateRange === 'LAST_MONTH') {
+            start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+            end = new Date(now.getFullYear(), now.getMonth(), 1);
+        } else {
+            // LAST_3_MONTHS
+            start = new Date(now.getFullYear(), now.getMonth() - 2, 1);
+        }
+
+        return transactions.filter((tx) => {
+            const d = parseApiDate(tx.createdAt);
+            if (Number.isNaN(d.getTime())) return false;
+            return d >= start && (!end || d < end);
+        });
+    }, [transactions, dateRange, selectedDate]);
+
     const handleCopyAccount = () => {
         navigator.clipboard.writeText('1029384756');
         setCopiedAccount(true);
-        showToast('Đã sao chép số tài khoản', 'success');
+        showToast(t('ten.wallet.copiedAccountToast'), 'success');
         setTimeout(() => setCopiedAccount(false), 2000);
     };
 
@@ -285,8 +329,8 @@ export function WalletPage() {
         <div className="space-y-5">
             {/* Header */}
             <div>
-                <h1 className="text-2xl font-bold tracking-tight text-slate-900">Ví tiền</h1>
-                <p className="mt-1 text-xs text-slate-500">Quản lý số dư và lịch sử giao dịch.</p>
+                <h1 className="text-2xl font-bold tracking-tight text-slate-900">{t('ten.wallet.title')}</h1>
+                <p className="mt-1 text-xs text-slate-500">{t('ten.wallet.subtitle')}</p>
 
                 {/* VIP Status Link */}
                 <div className="mt-2.5">
@@ -297,7 +341,7 @@ export function WalletPage() {
                             className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600 hover:text-emerald-700 transition-colors cursor-pointer"
                         >
                             <Crown className="h-3.5 w-3.5 text-emerald-600 fill-emerald-600/20" />
-                            <span>Tài khoản VIP đang hoạt động</span>
+                            <span>{t('ten.wallet.vipActive')}</span>
                             <ChevronRight className="h-3.5 w-3.5 text-emerald-600" />
                         </button>
                     ) : canUpgradeVip ? (
@@ -310,7 +354,7 @@ export function WalletPage() {
                             className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-600 hover:text-amber-700 transition-colors cursor-pointer"
                         >
                             <Crown className="h-3.5 w-3.5 text-amber-600 fill-amber-600/20" />
-                            <span>Nâng cấp VIP để nhận thêm ưu đãi</span>
+                            <span>{t('ten.wallet.upgradeVip')}</span>
                             <ChevronRight className="h-3.5 w-3.5 text-amber-600" />
                         </button>
                     ) : null}
@@ -319,63 +363,62 @@ export function WalletPage() {
 
             {redirectingToPayOS && (
                 <div className="rounded-xl border border-primary/20 bg-primary-soft px-4 py-2.5 text-xs text-primary">
-                    Đang chuyển tới cổng thanh toán PayOS...
+                    {t('ten.wallet.redirectingPayosBanner')}
                 </div>
             )}
 
             {verifyingPayOS && (
                 <div className="rounded-xl border border-primary/20 bg-primary-soft px-4 py-2.5 text-xs text-primary">
-                    Đang xác minh giao dịch nạp ví từ PayOS...
+                    {t('ten.wallet.verifyingPayosBanner')}
                 </div>
             )}
 
             {/* Top 3 Summary Cards */}
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                {/* 1. Số dư hiện tại */}
+                {/* 1. Current Balance */}
                 <div className="flex items-center justify-between rounded-2xl border border-slate-100 bg-white p-4.5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] transition-shadow hover:shadow-xs">
                     <div className="flex items-center gap-3.5">
                         <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-2xs">
                             <Wallet className="h-6 w-6" />
                         </div>
                         <div>
-                            <p className="text-xs font-normal text-slate-500">Số dư hiện tại</p>
+                            <p className="text-xs font-normal text-slate-500">{t('ten.wallet.currentBalance')}</p>
                             <p className="mt-0.5 text-xl sm:text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
                                 {formatVnd(wallet?.balance ?? 0)}
                             </p>
                         </div>
                     </div>
-                    <ChevronRight className="h-4 w-4 text-slate-400" />
                 </div>
 
-                {/* 2. Tổng nạp tiền */}
+                {/* 2. Total Deposited */}
                 <div className="flex items-center justify-between rounded-2xl border border-slate-100 bg-white p-4.5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] transition-shadow hover:shadow-xs">
                     <div className="flex items-center gap-3.5">
                         <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
                             <ArrowUpRight className="h-6 w-6" />
                         </div>
                         <div>
-                            <p className="text-xs font-normal text-slate-500">Tổng nạp tiền</p>
+                            <p className="text-xs font-normal text-slate-500">{t('ten.wallet.totalDeposited')}</p>
                             <p className="mt-0.5 text-xl sm:text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
                                 {formatVnd(wallet?.totalDeposited ?? 0)}
                             </p>
-                            <p className="mt-0.5 text-[11px] font-normal text-slate-400">+20% so với tháng trước</p>
+                            <p className="mt-0.5 text-[11px] font-normal text-slate-400">{t('ten.wallet.depositedTrend')}</p>
                         </div>
                     </div>
                     <MiniRedTrend />
                 </div>
 
-                {/* 3. Tổng rút tiền */}
+                {/* 3. Total Withdrawn */}
                 <div className="flex items-center justify-between rounded-2xl border border-slate-100 bg-white p-4.5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] transition-shadow hover:shadow-xs">
                     <div className="flex items-center gap-3.5">
                         <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
                             <ArrowDownLeft className="h-6 w-6" />
                         </div>
                         <div>
-                            <p className="text-xs font-normal text-slate-500">Tổng rút tiền</p>
+                            <p className="text-xs font-normal text-slate-500">{t('ten.wallet.totalWithdrawn')}</p>
                             <p className="mt-0.5 text-xl sm:text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
                                 {formatVnd(wallet?.totalWithdrawn ?? 0)}
                             </p>
-                            <p className="mt-0.5 text-[11px] font-normal text-slate-400">-10% so với tháng trước</p>
+                            <p className="mt-0.5 text-[11px] font-normal text-slate-400">{t('ten.wallet.withdrawnTrend')}</p>
                         </div>
                     </div>
                     <MiniRedTrend />
@@ -384,24 +427,40 @@ export function WalletPage() {
 
             {/* Main Content Split: Left (History) & Right (Quick actions + Form) */}
             <div className="grid grid-cols-1 items-start gap-4.5 lg:grid-cols-[1fr_320px]">
-                {/* Left: Lịch sử giao dịch */}
+                {/* Left: Transaction History */}
                 <div className="rounded-2xl border border-slate-100 bg-white p-4 sm:p-5 shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
                     {/* Header with Title and Date Dropdown */}
                     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
-                        <h2 className="text-sm sm:text-base font-bold text-slate-900">Lịch sử giao dịch</h2>
-                        <div className="relative">
-                            <select
-                                value={dateRange}
-                                onChange={(e) => setDateRange(e.target.value)}
-                                className="h-8 appearance-none rounded-xl border border-slate-200 bg-white pl-8 pr-7 text-xs font-medium text-slate-700 outline-none transition-colors hover:border-slate-300 focus:border-primary focus:ring-2 focus:ring-primary/10 cursor-pointer shadow-2xs"
-                            >
-                                <option value="ALL">Tất cả thời gian</option>
-                                <option value="THIS_MONTH">Tháng này</option>
-                                <option value="LAST_MONTH">Tháng trước</option>
-                                <option value="LAST_3_MONTHS">3 tháng gần đây</option>
-                            </select>
-                            <Calendar className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-500" />
-                            <ChevronDown className="pointer-events-none absolute right-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+                        <h2 className="text-sm sm:text-base font-bold text-slate-900">{t('ten.wallet.transactionHistory')}</h2>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <DatePicker
+                                value={selectedDate}
+                                onChange={(date) => {
+                                    setSelectedDate(date);
+                                    if (date) setDateRange('ALL');
+                                }}
+                                placeholder={t('ten.wallet.selectDate')}
+                                format="DD/MM/YYYY"
+                                allowClear
+                                className="h-8 w-36 rounded-xl text-xs"
+                            />
+                            <div className="relative">
+                                <select
+                                    value={dateRange}
+                                    onChange={(e) => {
+                                        setDateRange(e.target.value);
+                                        setSelectedDate(null);
+                                    }}
+                                    className="h-8 appearance-none rounded-xl border border-slate-200 bg-white pl-8 pr-7 text-xs font-medium text-slate-700 outline-none transition-colors hover:border-slate-300 focus:border-primary focus:ring-2 focus:ring-primary/10 cursor-pointer shadow-2xs"
+                                >
+                                    <option value="ALL">{t('ten.wallet.range.all')}</option>
+                                    <option value="THIS_MONTH">{t('ten.wallet.range.thisMonth')}</option>
+                                    <option value="LAST_MONTH">{t('ten.wallet.range.lastMonth')}</option>
+                                    <option value="LAST_3_MONTHS">{t('ten.wallet.range.last3Months')}</option>
+                                </select>
+                                <Calendar className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-500" />
+                                <ChevronDown className="pointer-events-none absolute right-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+                            </div>
                         </div>
                     </div>
 
@@ -428,14 +487,14 @@ export function WalletPage() {
                         {loading ? (
                             <div className="flex items-center justify-center py-10 text-xs text-slate-500">
                                 <div className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-                                Đang tải lịch sử giao dịch...
+                                {t('ten.wallet.loadingTransactions')}
                             </div>
-                        ) : transactions.length === 0 ? (
+                        ) : filteredTransactions.length === 0 ? (
                             <div className="py-10 text-center text-xs text-slate-500">
-                                Chưa có giao dịch nào trong danh mục này.
+                                {t('ten.wallet.emptyTransactions')}
                             </div>
                         ) : (
-                            transactions.map((tx) => {
+                            filteredTransactions.map((tx) => {
                                 const credit = isCredit(tx.type);
 
                                 // Icon styling per transaction type matching screenshot
@@ -470,10 +529,10 @@ export function WalletPage() {
                                             </div>
                                             <div className="min-w-0 flex-1">
                                                 <p className="text-xs sm:text-sm font-bold text-slate-900">
-                                                    {txTypeLabel(tx.type)}
+                                                    {txTypeLabel(tx.type, t)}
                                                 </p>
                                                 <p className="mt-0.5 truncate text-xs text-slate-500">
-                                                    {tx.description || 'Giao dịch ví điện tử'}
+                                                    {tx.description || t('ten.wallet.defaultTxDescription')}
                                                 </p>
                                                 <p className="mt-0.5 text-[11px] text-slate-400 tabular-nums">
                                                     {formatTxDate(tx.createdAt)}
@@ -497,27 +556,19 @@ export function WalletPage() {
                                                 <div className="mt-0.5">
                                                     {tx.status === 'PENDING' ? (
                                                         <span className="inline-flex rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700 border border-amber-200">
-                                                            Chờ duyệt
+                                                            {t('ten.wallet.txStatus.pending')}
                                                         </span>
                                                     ) : tx.status === 'CANCELLED' || tx.status === 'FAILED' ? (
                                                         <span className="inline-flex rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700 border border-rose-200">
-                                                            {tx.status === 'CANCELLED' ? 'Đã từ chối' : 'Thất bại'}
+                                                            {tx.status === 'CANCELLED' ? t('ten.wallet.txStatus.rejected') : t('ten.wallet.txStatus.failed')}
                                                         </span>
                                                     ) : (
                                                         <span className="inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 border border-emerald-200">
-                                                            Thành công
+                                                            {t('ten.wallet.txStatus.success')}
                                                         </span>
                                                     )}
                                                 </div>
                                             </div>
-
-                                            <button
-                                                type="button"
-                                                aria-label="Thao tác"
-                                                className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 text-slate-400 hover:text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer"
-                                            >
-                                                <MoreHorizontal className="h-3.5 w-3.5" />
-                                            </button>
                                         </div>
                                     </div>
                                 );
@@ -528,11 +579,11 @@ export function WalletPage() {
 
                 {/* Right Column: Quick Actions + Deposit / Withdraw Form */}
                 <div className="space-y-4.5">
-                    {/* Panel 1: Thao tác nhanh */}
+                    {/* Panel 1: Quick Actions */}
                     <div className="rounded-2xl border border-slate-100 bg-white p-4.5 shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
-                        <h2 className="mb-3 text-sm sm:text-base font-bold text-slate-900">Thao tác nhanh</h2>
+                        <h2 className="mb-3 text-sm sm:text-base font-bold text-slate-900">{t('ten.wallet.quickActions')}</h2>
                         <div className="grid grid-cols-2 gap-2.5">
-                            {/* Nạp tiền */}
+                            {/* Top up */}
                             <button
                                 type="button"
                                 onClick={() => {
@@ -545,10 +596,10 @@ export function WalletPage() {
                                 <div className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground">
                                     <Plus className="h-3.5 w-3.5" />
                                 </div>
-                                <span className="text-xs font-medium text-slate-700">Nạp tiền</span>
+                                <span className="text-xs font-medium text-slate-700">{t('ten.wallet.actions.deposit')}</span>
                             </button>
 
-                            {/* Rút tiền */}
+                            {/* Withdraw */}
                             <button
                                 type="button"
                                 onClick={() => {
@@ -561,20 +612,20 @@ export function WalletPage() {
                                 <div className="flex h-6 w-6 items-center justify-center rounded-full bg-rose-600 text-white">
                                     <ArrowUp className="h-3.5 w-3.5" />
                                 </div>
-                                <span className="text-xs font-medium text-slate-700">Rút tiền</span>
+                                <span className="text-xs font-medium text-slate-700">{t('ten.wallet.actions.withdraw')}</span>
                             </button>
 
-                            {/* Xem tài khoản */}
+                            {/* View account */}
                             <button
                                 type="button"
                                 onClick={() => setShowBankAccountModal(true)}
                                 className="flex flex-col items-center justify-center gap-1.5 rounded-xl bg-slate-50/70 border border-slate-100/80 p-3 transition-colors hover:bg-slate-100/70 cursor-pointer"
                             >
                                 <FileText className="h-5 w-5 text-primary" />
-                                <span className="text-xs font-medium text-slate-700">Xem tài khoản</span>
+                                <span className="text-xs font-medium text-slate-700">{t('ten.wallet.actions.viewAccount')}</span>
                             </button>
 
-                            {/* Lịch sử */}
+                            {/* History */}
                             <button
                                 type="button"
                                 onClick={() => {
@@ -584,14 +635,14 @@ export function WalletPage() {
                                 className="flex flex-col items-center justify-center gap-1.5 rounded-xl bg-slate-50/70 border border-slate-100/80 p-3 transition-colors hover:bg-slate-100/70 cursor-pointer"
                             >
                                 <Clock className="h-5 w-5 text-purple-500" />
-                                <span className="text-xs font-medium text-slate-700">Lịch sử</span>
+                                <span className="text-xs font-medium text-slate-700">{t('ten.wallet.actions.history')}</span>
                             </button>
                         </div>
                     </div>
 
-                    {/* Panel 2: Nạp / Rút tiền */}
+                    {/* Panel 2: Deposit / Withdraw */}
                     <div className="rounded-2xl border border-slate-100 bg-white p-4.5 shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
-                        <h2 className="mb-3 text-sm sm:text-base font-bold text-slate-900">Nạp / Rút tiền</h2>
+                        <h2 className="mb-3 text-sm sm:text-base font-bold text-slate-900">{t('ten.wallet.depositWithdrawTitle')}</h2>
 
                         {error && (
                             <div className="mb-3 rounded-xl border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-700">
@@ -616,7 +667,7 @@ export function WalletPage() {
                                             : 'text-slate-500 hover:text-slate-800'
                                     }`}
                                 >
-                                    Nạp tiền
+                                    {t('ten.wallet.actions.deposit')}
                                 </button>
                                 <button
                                     type="button"
@@ -627,14 +678,14 @@ export function WalletPage() {
                                             : 'text-slate-500 hover:text-slate-800'
                                     }`}
                                 >
-                                    Rút tiền
+                                    {t('ten.wallet.actions.withdraw')}
                                 </button>
                             </div>
 
-                            {/* Số tiền (VNĐ) */}
+                            {/* Amount (VND) */}
                             <div>
                                 <label className="mb-1 block text-xs font-medium text-slate-700">
-                                    Số tiền (VNĐ)
+                                    {t('ten.wallet.amountLabel')}
                                 </label>
                                 <div className="relative">
                                     <input
@@ -644,17 +695,17 @@ export function WalletPage() {
                                         step={10000}
                                         value={amountText}
                                         onChange={(e) => setAmountText(e.target.value)}
-                                        placeholder="Nhập số tiền"
+                                        placeholder={t('ten.wallet.amountPlaceholder')}
                                         className="h-9.5 w-full rounded-xl border border-slate-200 bg-white px-3 pr-9 text-xs tabular-nums text-slate-800 outline-none transition-colors placeholder:text-slate-400 focus:border-primary focus:ring-2 focus:ring-primary/10"
                                     />
                                     <Coins className="pointer-events-none absolute right-3 top-2.5 h-4 w-4 text-slate-400" />
                                 </div>
                             </div>
 
-                            {/* Phương thức nạp / rút */}
+                            {/* Method */}
                             <div>
                                 <label className="mb-1 block text-xs font-medium text-slate-700">
-                                    {actionType === 'DEPOSIT' ? 'Phương thức nạp' : 'Phương thức rút'}
+                                    {actionType === 'DEPOSIT' ? t('ten.wallet.depositMethodLabel') : t('ten.wallet.withdrawMethodLabel')}
                                 </label>
                                 <div className="relative">
                                     <select
@@ -663,9 +714,9 @@ export function WalletPage() {
                                         className="h-9.5 w-full appearance-none rounded-xl border border-slate-200 bg-white pl-8 pr-8 text-xs font-medium text-slate-800 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/10 cursor-pointer"
                                     >
                                         {actionType === 'DEPOSIT' ? (
-                                            <option value="VNPAY">Cổng VNPay QR (Sandbox)</option>
+                                            <option value="VNPAY">{t('ten.wallet.methodVnpay')}</option>
                                         ) : (
-                                            <option value="BANK">Tài khoản ngân hàng liên kết</option>
+                                            <option value="BANK">{t('ten.wallet.methodBank')}</option>
                                         )}
                                     </select>
                                     <Landmark className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-slate-500" />
@@ -673,10 +724,10 @@ export function WalletPage() {
                                 </div>
                             </div>
 
-                            {/* Ghi chú */}
+                            {/* Note */}
                             <div>
                                 <label className="mb-1 block text-xs font-medium text-slate-700">
-                                    {actionType === 'WITHDRAW' ? 'Thông tin nhận tiền / Ghi chú' : 'Ghi chú (không bắt buộc)'}
+                                    {actionType === 'WITHDRAW' ? t('ten.wallet.withdrawNoteLabel') : t('ten.wallet.depositNoteLabel')}
                                 </label>
                                 <input
                                     type="text"
@@ -684,8 +735,8 @@ export function WalletPage() {
                                     onChange={(e) => setDescription(e.target.value)}
                                     placeholder={
                                         actionType === 'WITHDRAW'
-                                            ? 'Ví dụ: Rút về STK 1903... Techcombank - NGUYEN VAN A'
-                                            : 'Ví dụ: Nạp tiền để thanh toán tiền phòng...'
+                                            ? t('ten.wallet.withdrawNotePlaceholder')
+                                            : t('ten.wallet.depositNotePlaceholder')
                                     }
                                     className="h-9.5 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-800 outline-none transition-colors placeholder:text-slate-400 focus:border-primary focus:ring-2 focus:ring-primary/10"
                                 />
@@ -696,7 +747,7 @@ export function WalletPage() {
                                 <div className="rounded-xl bg-amber-50/80 border border-amber-200/60 p-3 text-[11px] text-amber-800 flex items-start gap-2.5">
                                     <Clock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                                     <span className="leading-relaxed">
-                                        Yêu cầu rút tiền sẽ được gửi tới <strong>hàng đợi chờ Quản trị viên duyệt</strong>. Sau khi được duyệt, số tiền sẽ được chuyển vào tài khoản ngân hàng của bạn.
+                                        {t('ten.wallet.withdrawNoticePrefix')} <strong>{t('ten.wallet.withdrawNoticeStrong')}</strong>{t('ten.wallet.withdrawNoticeSuffix')}
                                     </span>
                                 </div>
                             )}
@@ -708,17 +759,17 @@ export function WalletPage() {
                                 className="mt-2 w-full h-10 rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground font-semibold text-xs transition-colors shadow-xs cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
                             >
                                 {submitting
-                                    ? 'Đang xử lý...'
+                                    ? t('ten.wallet.submitting')
                                     : actionType === 'DEPOSIT'
-                                      ? 'Xác nhận nạp tiền'
-                                      : 'Xác nhận rút tiền'}
+                                      ? t('ten.wallet.confirmDeposit')
+                                      : t('ten.wallet.confirmWithdraw')}
                             </button>
                         </form>
                     </div>
                 </div>
             </div>
 
-            {/* Bank Account Modal (Xem tài khoản) */}
+            {/* Bank Account Modal */}
             {showBankAccountModal && (
                 <div
                     className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
@@ -729,7 +780,7 @@ export function WalletPage() {
                         onClick={(e) => e.stopPropagation()}
                     >
                         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                            <h3 className="text-sm sm:text-base font-bold text-slate-900">Tài khoản ngân hàng liên kết</h3>
+                            <h3 className="text-sm sm:text-base font-bold text-slate-900">{t('ten.wallet.bankModal.title')}</h3>
                             <button
                                 type="button"
                                 onClick={() => setShowBankAccountModal(false)}
@@ -747,20 +798,20 @@ export function WalletPage() {
                                     </div>
                                     <div>
                                         <p className="font-bold text-slate-900 text-sm">Vietcombank</p>
-                                        <p className="text-xs text-slate-500">Ngân hàng TMCP Ngoại thương Việt Nam</p>
+                                        <p className="text-xs text-slate-500">{t('ten.wallet.bankModal.bankFullName')}</p>
                                     </div>
                                 </div>
 
                                 <div className="mt-3.5 space-y-2 border-t border-primary/10 pt-3 text-xs">
                                     <div className="flex items-center justify-between">
-                                        <span className="text-slate-500">Số tài khoản:</span>
+                                        <span className="text-slate-500">{t('ten.wallet.bankModal.accountNumberLabel')}</span>
                                         <div className="flex items-center gap-1.5 font-bold tabular-nums text-slate-900">
                                             <span>1029384756</span>
                                             <button
                                                 type="button"
                                                 onClick={handleCopyAccount}
                                                 className="rounded p-1 text-primary hover:bg-primary/10 cursor-pointer"
-                                                title="Sao chép"
+                                                title={t('ten.wallet.bankModal.copy')}
                                             >
                                                 {copiedAccount ? (
                                                     <Check className="h-3.5 w-3.5 text-emerald-600" />
@@ -771,22 +822,22 @@ export function WalletPage() {
                                         </div>
                                     </div>
                                     <div className="flex items-center justify-between">
-                                        <span className="text-slate-500">Chủ tài khoản:</span>
+                                        <span className="text-slate-500">{t('ten.wallet.bankModal.accountHolderLabel')}</span>
                                         <span className="font-semibold text-slate-900 uppercase">
-                                            {user?.fullName || 'NGUYEN VAN CHU TRO'}
+                                            {user?.fullName || t('ten.wallet.bankModal.defaultAccountHolder')}
                                         </span>
                                     </div>
                                     <div className="flex items-center justify-between">
-                                        <span className="text-slate-500">Trạng thái:</span>
+                                        <span className="text-slate-500">{t('ten.wallet.bankModal.statusLabel')}</span>
                                         <span className="inline-flex rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
-                                            Đã xác thực chính chủ
+                                            {t('ten.wallet.bankModal.verifiedBadge')}
                                         </span>
                                     </div>
                                 </div>
                             </div>
 
                             <p className="text-xs text-slate-500 leading-relaxed">
-                                Tiền rút từ ví sẽ được chuyển tự động về số tài khoản ngân hàng đã liên kết ở trên trong vòng 5-15 phút.
+                                {t('ten.wallet.bankModal.note')}
                             </p>
                         </div>
 
@@ -796,7 +847,7 @@ export function WalletPage() {
                                 onClick={() => setShowBankAccountModal(false)}
                                 className="h-8.5 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary-hover cursor-pointer shadow-2xs"
                             >
-                                Đóng
+                                {t('ten.wallet.bankModal.close')}
                             </button>
                         </div>
                     </div>

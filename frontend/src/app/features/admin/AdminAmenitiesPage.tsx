@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
     Table,
     Button,
@@ -27,6 +28,7 @@ import { PageHeader } from './shared/PageHeader';
 
 
 export function AdminAmenitiesPage() {
+    const { t } = useTranslation();
     const [amenities, setAmenities] = useState<Amenity[]>([]);
     const [loading, setLoading] = useState(true);
 
@@ -105,39 +107,39 @@ export function AdminAmenitiesPage() {
 
     const columns: ColumnsType<Amenity> = [
         {
-            title: 'Tên tiện nghi',
+            title: t('adm.amenities.table.name'),
             dataIndex: 'name',
             key: 'name',
         },
         {
-            title: 'Hành động',
+            title: t('adm.amenities.table.actions'),
             key: 'actions',
             width: 120,
             align: 'right',
             render: (_, record) => (
                 <Space size={4}>
-                    <Tooltip title="Sửa">
+                    <Tooltip title={t('adm.common.edit')}>
                         <Button
                             type="text"
                             icon={<EditOutlined />}
                             onClick={() => openEditModal(record)}
-                            aria-label="Sửa"
+                            aria-label={t('adm.common.edit')}
                         />
                     </Tooltip>
                     <Popconfirm
-                        title="Xóa tiện nghi này?"
-                        description={`Bạn có chắc muốn xóa "${record.name}"?`}
+                        title={t('adm.amenities.deleteConfirm.title')}
+                        description={t('adm.amenities.deleteConfirm.description', { name: record.name })}
                         onConfirm={() => handleDelete(record)}
-                        okText="Xóa"
-                        cancelText="Hủy"
+                        okText={t('adm.common.delete')}
+                        cancelText={t('adm.common.cancel')}
                         okButtonProps={{ danger: true }}
                     >
-                        <Tooltip title="Xóa">
+                        <Tooltip title={t('adm.common.delete')}>
                             <Button
                                 type="text"
                                 danger
                                 icon={<DeleteOutlined />}
-                                aria-label="Xóa"
+                                aria-label={t('adm.common.delete')}
                             />
                         </Tooltip>
                     </Popconfirm>
@@ -149,10 +151,10 @@ export function AdminAmenitiesPage() {
     return (
         <div>
             <PageHeader
-                title="Quản lý tiện nghi"
+                title={t('adm.amenities.title')}
                 actions={
                     <Button type="primary" icon={<PlusOutlined />} onClick={openCreateModal}>
-                        Thêm tiện nghi
+                        {t('adm.amenities.addBtn')}
                     </Button>
                 }
             />
@@ -164,13 +166,13 @@ export function AdminAmenitiesPage() {
                     loading={loading}
                     pagination={{
                         pageSize: 10,
-                        showTotal: (total) => `Tổng ${total} tiện nghi`,
+                        showTotal: (total) => t('adm.amenities.totalText', { total }),
                     }}
                 />
 
             {/* Create/Edit Modal */}
             <Modal
-                title={editingAmenity ? 'Sửa tiện nghi' : 'Thêm tiện nghi mới'}
+                title={editingAmenity ? t('adm.amenities.modal.editTitle') : t('adm.amenities.modal.createTitle')}
                 open={modalOpen}
                 onCancel={() => setModalOpen(false)}
                 footer={null}
@@ -183,17 +185,17 @@ export function AdminAmenitiesPage() {
                 >
                     <Form.Item
                         name="name"
-                        label="Tên tiện nghi"
-                        rules={[{ required: true, message: 'Vui lòng nhập tên tiện nghi' }]}
+                        label={t('adm.amenities.form.nameLabel')}
+                        rules={[{ required: true, message: t('adm.amenities.form.nameRequired') }]}
                     >
-                        <Input placeholder="VD: WiFi, Điều hòa, Máy giặt..." />
+                        <Input placeholder={t('adm.amenities.form.namePlaceholder')} />
                     </Form.Item>
 
                     <Form.Item style={{ marginBottom: 0, textAlign: 'right' }}>
                         <Space>
-                            <Button onClick={() => setModalOpen(false)}>Hủy</Button>
+                            <Button onClick={() => setModalOpen(false)}>{t('adm.common.cancel')}</Button>
                             <Button type="primary" htmlType="submit" loading={modalLoading}>
-                                {editingAmenity ? 'Cập nhật' : 'Tạo mới'}
+                                {editingAmenity ? t('adm.common.update') : t('adm.common.create')}
                             </Button>
                         </Space>
                     </Form.Item>

@@ -1,4 +1,5 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { Menu } from 'antd';
 import type { MenuProps } from 'antd';
 import {
@@ -31,6 +32,7 @@ export default function SidebarModerator({
     const navigate = useNavigate();
     const location = useLocation();
     const { user } = useAuth();
+    const { t } = useTranslation();
 
     const selectedKey = location.pathname.startsWith('/moderator/rentals')
         ? '/moderator/rentals'
@@ -44,22 +46,22 @@ export default function SidebarModerator({
         {
             key: '/moderator',
             icon: <HomeOutlined />,
-            label: 'Tổng quan',
+            label: t('mod.layout.nav.overview'),
         },
         {
             key: '/moderator/rentals',
             icon: <ApartmentOutlined />,
-            label: 'Duyệt khu trọ',
+            label: t('mod.layout.nav.rentals'),
         },
         {
             key: '/moderator/room-posts',
             icon: <AppstoreOutlined />,
-            label: 'Duyệt phòng',
+            label: t('mod.layout.nav.roomPosts'),
         },
         {
             key: '/moderator/reports',
             icon: <FlagOutlined />,
-            label: 'Báo cáo vi phạm',
+            label: t('mod.layout.nav.reports'),
         },
     ];
 
@@ -67,7 +69,7 @@ export default function SidebarModerator({
         menuItems.push({
             key: '/admin',
             icon: <SafetyCertificateOutlined />,
-            label: 'Trang quản trị',
+            label: t('mod.layout.adminPortal'),
         });
     }
 
@@ -134,7 +136,7 @@ export default function SidebarModerator({
                             className="h-7 w-auto object-contain shrink-0"
                         />
                         <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-50 text-[#1F3D99] border border-blue-100 shrink-0 uppercase tracking-wider whitespace-nowrap">
-                            Kiểm duyệt
+                            {t('mod.layout.brandRole')}
                         </span>
                     </div>
                 ) : (
@@ -168,14 +170,14 @@ export default function SidebarModerator({
                         type="button"
                         onClick={onToggle}
                         className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-sm text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-900 cursor-pointer"
-                        aria-label={open ? 'Thu gọn' : 'Mở rộng'}
+                        aria-label={open ? t('mod.layout.collapse') : t('mod.layout.expand')}
                     >
                         {open ? (
                             <MenuFoldOutlined className="text-base shrink-0" />
                         ) : (
                             <MenuUnfoldOutlined className="text-base mx-auto shrink-0" />
                         )}
-                        {open && <span className="whitespace-nowrap text-xs font-medium">Thu gọn</span>}
+                        {open && <span className="whitespace-nowrap text-xs font-medium">{t('mod.layout.collapse')}</span>}
                     </button>
                 </div>
             </nav>

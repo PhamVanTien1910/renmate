@@ -1,4 +1,6 @@
-import { BOOKING_TABS, type BookingTabValue } from '../constants';
+import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
+import { getBookingTabs, type BookingTabValue } from '../constants';
 
 interface BookingTabsProps {
     activeTab: BookingTabValue;
@@ -6,9 +8,12 @@ interface BookingTabsProps {
 }
 
 export function BookingTabs({ activeTab, onTabChange }: BookingTabsProps) {
+    const { t } = useTranslation();
+    const tabs = useMemo(() => getBookingTabs(t), [t]);
+
     return (
         <div className="flex gap-1 mb-6.5 border-b border-border">
-            {BOOKING_TABS.map((tab) => (
+            {tabs.map((tab) => (
                 <button
                     key={tab.value}
                     onClick={() => onTabChange(tab.value)}

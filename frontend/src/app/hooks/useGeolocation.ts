@@ -1,4 +1,5 @@
 import { useState, useCallback, useRef } from 'react';
+import i18n from '@/i18n';
 
 interface GeolocationState {
     latitude: number | null;
@@ -32,7 +33,7 @@ export function useGeolocation(): UseGeolocationReturn {
 
     const requestLocation = useCallback(() => {
         if (!supported) {
-            setState((prev) => ({ ...prev, error: 'Trình duyệt không hỗ trợ định vị', permitted: false }));
+            setState((prev) => ({ ...prev, error: i18n.t('shared.geo.unsupported'), permitted: false }));
             return;
         }
 
@@ -54,16 +55,16 @@ export function useGeolocation(): UseGeolocationReturn {
                 let errorMessage: string;
                 switch (err.code) {
                     case err.PERMISSION_DENIED:
-                        errorMessage = 'Bạn đã từ chối quyền truy cập vị trí. Vui lòng cho phép trong cài đặt trình duyệt.';
+                        errorMessage = i18n.t('shared.geo.denied');
                         break;
                     case err.POSITION_UNAVAILABLE:
-                        errorMessage = 'Không thể xác định vị trí của bạn.';
+                        errorMessage = i18n.t('shared.geo.unavailable');
                         break;
                     case err.TIMEOUT:
-                        errorMessage = 'Yêu cầu vị trí đã hết thời gian.';
+                        errorMessage = i18n.t('shared.geo.timeout');
                         break;
                     default:
-                        errorMessage = 'Lỗi xác định vị trí.';
+                        errorMessage = i18n.t('shared.geo.unknown');
                 }
                 setState((prev) => ({
                     ...prev,

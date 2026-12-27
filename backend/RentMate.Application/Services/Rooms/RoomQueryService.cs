@@ -52,10 +52,13 @@ namespace RentMate.Application.Services.Rooms
                 spec = spec.And(new RoomMinPriceSpecification(filter.MinPrice.Value));
             if (filter.MaxPrice.HasValue)
                 spec = spec.And(new RoomMaxPriceSpecification(filter.MaxPrice.Value));
-            if (!string.IsNullOrWhiteSpace(filter.District))
-                spec = spec.And(new RoomDistrictSpecification(filter.District));
-            if (!string.IsNullOrWhiteSpace(filter.City))
-                spec = spec.And(new RoomCitySpecification(filter.City));
+            var normalizedDistrict = LocationTextNormalizer.StripAdminPrefix(filter.District);
+            var normalizedCity = LocationTextNormalizer.StripAdminPrefix(filter.City);
+
+            if (!string.IsNullOrWhiteSpace(normalizedDistrict))
+                spec = spec.And(new RoomDistrictSpecification(normalizedDistrict));
+            if (!string.IsNullOrWhiteSpace(normalizedCity))
+                spec = spec.And(new RoomCitySpecification(normalizedCity));
             if (!string.IsNullOrWhiteSpace(filter.Keyword))
                 spec = spec.And(new RoomKeywordSpecification(filter.Keyword));
 

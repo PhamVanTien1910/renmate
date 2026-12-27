@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ChevronDown, Check } from 'lucide-react';
 import './CustomDropdown.css';
 
@@ -23,17 +24,18 @@ export function CustomDropdown<T extends string = string>({
     value,
     options,
     onChange,
-    placeholder = 'Chọn...',
+    placeholder,
     ariaLabel,
     className = '',
     align = 'left',
     prefix,
 }: CustomDropdownProps<T>) {
+    const { t } = useTranslation();
     const [isOpen, setIsOpen] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);
 
     const selectedOption = options.find((opt) => opt.value === value);
-    const displayLabel = selectedOption ? selectedOption.label : placeholder;
+    const displayLabel = selectedOption ? selectedOption.label : (placeholder ?? t('shared.selectPlaceholder'));
 
     useEffect(() => {
         function handleClickOutside(event: MouseEvent) {

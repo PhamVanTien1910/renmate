@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -31,6 +31,7 @@ import { VoiceSearchButton } from '@/app/components/VoiceSearchButton';
 import { useGeolocation } from '@/app/hooks/useGeolocation';
 import { useAuth } from '@/app/context/useAuth';
 import { Select } from '@/app/components/Select';
+import { T } from '@/app/components/T';
 import {
     useSearchAutocomplete,
     SearchAutocompleteDropdown,
@@ -73,22 +74,6 @@ const initialFormState: FormState = {
     roomType: '',
     selectedAmenities: [],
 };
-
-const PRICE_PRESETS = [
-    { label: 'Tất cả giá', min: '', max: '' },
-    { label: '< 2 triệu', min: '', max: '2000000' },
-    { label: '2 - 4 triệu', min: '2000000', max: '4000000' },
-    { label: '4 - 7 triệu', min: '4000000', max: '7000000' },
-    { label: '> 7 triệu', min: '7000000', max: '' },
-];
-
-const AREA_PRESETS = [
-    { label: 'Tất cả diện tích', min: '', max: '' },
-    { label: '< 20 m²', min: '', max: '20' },
-    { label: '20 - 35 m²', min: '20', max: '35' },
-    { label: '35 - 50 m²', min: '35', max: '50' },
-    { label: '> 50 m²', min: '50', max: '' },
-];
 
 function getAmenityIcon(name: string, id?: string) {
     const lower = (name + ' ' + (id || '')).toLowerCase();
@@ -197,6 +182,22 @@ export function SearchByText({ onSearch, isSearching, basicOnly = false, onVoice
 
     const amenitiesList = fetchedAmenities.map(a => ({ ...a, IconComponent: getAmenityIcon(a.name, a.id) }));
 
+    const pricePresets = useMemo(() => [
+        { label: t('pub.search.priceAll'), min: '', max: '' },
+        { label: t('pub.search.priceLt2m'), min: '', max: '2000000' },
+        { label: t('pub.search.price2to4m'), min: '2000000', max: '4000000' },
+        { label: t('pub.search.price4to7m'), min: '4000000', max: '7000000' },
+        { label: t('pub.search.priceGt7m'), min: '7000000', max: '' },
+    ], [t]);
+
+    const areaPresets = useMemo(() => [
+        { label: t('pub.search.areaAll'), min: '', max: '' },
+        { label: t('pub.search.areaLt20'), min: '', max: '20' },
+        { label: t('pub.search.area20to35'), min: '20', max: '35' },
+        { label: t('pub.search.area35to50'), min: '35', max: '50' },
+        { label: t('pub.search.areaGt50'), min: '50', max: '' },
+    ], [t]);
+
     const wardOptions = formState.city ? getWardsFor(formState.city) : [];
 
     const activeFilterCount = [
@@ -292,7 +293,7 @@ export function SearchByText({ onSearch, isSearching, basicOnly = false, onVoice
             const min = Number(formState.minPrice);
             const max = Number(formState.maxPrice);
             if (!Number.isNaN(min) && !Number.isNaN(max) && min > max) {
-                setError('Giá tối thiểu không được lớn hơn giá tối đa');
+                setError(t('search.errors.priceRange'));
                 return;
             }
         }
@@ -301,7 +302,7 @@ export function SearchByText({ onSearch, isSearching, basicOnly = false, onVoice
             const min = Number(formState.minArea);
             const max = Number(formState.maxArea);
             if (!Number.isNaN(min) && !Number.isNaN(max) && min > max) {
-                setError('Diện tích tối thiểu không được lớn hơn diện tích tối đa');
+                setError(t('search.errors.areaRange'));
                 return;
             }
         }
@@ -341,14 +342,24 @@ export function SearchByText({ onSearch, isSearching, basicOnly = false, onVoice
         [formState, basicOnly, onSearch, onVoiceResult, useMyLocation, geo.hasLocation, geo.latitude, geo.longitude]
     );
 
+    const roomTypeLabelFor = (val: string, fallback: string) => {
+        const lower = val.toLowerCase();
+        if (lower === 'single' || lower === 'private') return t('rooms.typeSingle');
+        if (lower === 'double') return t('pub.rooms.typeDouble');
+        if (lower === 'shared') return t('rooms.typeShared');
+        if (lower === 'studio') return t('rooms.typeStudio');
+        if (lower === 'apartment') return t('pub.rooms.typeApartment');
+        return fallback;
+    };
+
     const roomTypeOptionsFormatted = roomTypeOptions.length > 0
-        ? [{ value: '', label: 'Tất cả loại phòng' }, ...roomTypeOptions.map((o) => ({ value: o.value, label: o.label }))]
+        ? [{ value: '', label: t('pub.search.allRoomTypes') }, ...roomTypeOptions.map((o) => ({ value: o.value, label: roomTypeLabelFor(o.value, o.label) }))]
         : [
-            { value: '', label: 'Tất cả loại phòng' },
-            { value: 'single', label: 'Phòng đơn' },
-            { value: 'double', label: 'Phòng đôi' },
-            { value: 'studio', label: 'Studio' },
-            { value: 'apartment', label: 'Căn hộ' },
+            { value: '', label: t('pub.search.allRoomTypes') },
+            { value: 'single', label: t('rooms.typeSingle') },
+            { value: 'double', label: t('pub.rooms.typeDouble') },
+            { value: 'studio', label: t('rooms.typeStudio') },
+            { value: 'apartment', label: t('pub.rooms.typeApartment') },
         ];
 
     const chipClass = (selected: boolean) =>
@@ -381,14 +392,14 @@ export function SearchByText({ onSearch, isSearching, basicOnly = false, onVoice
                                 role="combobox"
                                 aria-expanded={autocomplete.isOpen}
                                 aria-autocomplete="list"
-                                aria-label="Tìm kiếm phòng trọ"
+                                aria-label={t('pub.rooms.searchAria')}
                                 onFocus={autocomplete.open}
                                 onKeyDown={autocomplete.handleKeyDown}
                                 onChange={(e) => {
                                     handleInputChange('q', e.target.value);
                                     autocomplete.open();
                                 }}
-                                placeholder="Nhập địa điểm, trường học, mô tả..."
+                                placeholder={t('pub.search.keywordPlaceholder')}
                                 disabled={isSearching}
                                 className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none disabled:opacity-50"
                             />
@@ -408,10 +419,10 @@ export function SearchByText({ onSearch, isSearching, basicOnly = false, onVoice
                             value={formState.city}
                             onChange={(e) => handleInputChange('city', e.target.value)}
                             disabled={isSearching || locationsLoading}
-                            aria-label="Tỉnh / Thành phố"
+                            aria-label={t('search.city')}
                             size="lg" className="min-w-[130px]"
                         >
-                            <option value="">Tỉnh / TP</option>
+                            <option value="">{t('pub.search.cityShort')}</option>
                             {provinces.map((p) => (
                                 <option key={p.code} value={p.name}>{p.name}</option>
                             ))}
@@ -422,10 +433,10 @@ export function SearchByText({ onSearch, isSearching, basicOnly = false, onVoice
                                 value={formState.district}
                                 onChange={(e) => handleInputChange('district', e.target.value)}
                                 disabled={isSearching || locationsLoading}
-                                aria-label="Quận / Huyện"
+                                aria-label={t('search.district')}
                                 size="lg" className="min-w-[120px]"
                             >
-                                <option value="">Quận / Huyện</option>
+                                <option value="">{t('search.district')}</option>
                                 {wardOptions.map((w) => (
                                     <option key={w.code} value={w.name}>{w.name}</option>
                                 ))}
@@ -440,10 +451,10 @@ export function SearchByText({ onSearch, isSearching, basicOnly = false, onVoice
                             {isSearching ? (
                                 <>
                                     <Loader2 className="w-4 h-4 animate-spin" />
-                                    <span className="hidden sm:inline">Đang tìm...</span>
+                                    <span className="hidden sm:inline">{t('pub.search.searchingShort')}</span>
                                 </>
                             ) : (
-                                <span>Tìm phòng</span>
+                                <span>{t('pub.rooms.findRoomBtn')}</span>
                             )}
                         </button>
                     </div>
@@ -462,7 +473,7 @@ export function SearchByText({ onSearch, isSearching, basicOnly = false, onVoice
                             }`}
                         >
                             <SlidersHorizontal className="w-3.5 h-3.5" />
-                            <span>Bộ lọc chi tiết</span>
+                            <span>{t('pub.search.detailedFilters')}</span>
                             {activeFilterCount > 0 && (
                                 <span className="ml-1 px-1.5 py-0.2 rounded-full text-xs font-semibold bg-primary text-primary-foreground tabular-nums">
                                     {activeFilterCount}
@@ -472,7 +483,7 @@ export function SearchByText({ onSearch, isSearching, basicOnly = false, onVoice
 
                         {/* Quick price presets */}
                         <div className="hidden sm:flex items-center gap-1">
-                            {PRICE_PRESETS.slice(1, 4).map((p, idx) => {
+                            {pricePresets.slice(1, 4).map((p, idx) => {
                                 const isSelected = formState.minPrice === p.min && formState.maxPrice === p.max;
                                 return (
                                     <button
@@ -495,7 +506,7 @@ export function SearchByText({ onSearch, isSearching, basicOnly = false, onVoice
                             className="h-8 px-2 text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer flex items-center gap-1"
                         >
                             <X className="w-3 h-3" />
-                            <span>Xóa bộ lọc</span>
+                            <span>{t('browse.clearFilters')}</span>
                         </button>
                     )}
                 </div>
@@ -507,19 +518,19 @@ export function SearchByText({ onSearch, isSearching, basicOnly = false, onVoice
                     {/* Price Range */}
                     <div>
                         <div className="flex items-center justify-between mb-2">
-                            <span className="text-sm font-medium text-foreground">Khoảng giá thuê (VNĐ / Tháng)</span>
+                            <span className="text-sm font-medium text-foreground">{t('pub.search.rentPriceLabel')}</span>
                             {(formState.minPrice || formState.maxPrice) && (
                                 <button
                                     type="button"
                                     onClick={() => applyPricePreset('', '')}
                                     className="text-xs text-muted-foreground hover:text-foreground cursor-pointer"
                                 >
-                                    Bỏ chọn giá
+                                    {t('pub.search.clearPriceSelection')}
                                 </button>
                             )}
                         </div>
                         <div className="flex flex-wrap gap-1.5 mb-2.5">
-                            {PRICE_PRESETS.map((p, idx) => {
+                            {pricePresets.map((p, idx) => {
                                 const isSelected = formState.minPrice === p.min && formState.maxPrice === p.max;
                                 return (
                                     <button
@@ -538,7 +549,7 @@ export function SearchByText({ onSearch, isSearching, basicOnly = false, onVoice
                                 type="number"
                                 value={formState.minPrice}
                                 onChange={(e) => handleInputChange('minPrice', e.target.value)}
-                                placeholder="Từ (vd: 2000000)"
+                                placeholder={t('pub.search.minPriceExample')}
                                 disabled={isSearching}
                                 className="h-8 px-2.5 bg-muted/60 focus:bg-background focus:ring-1 focus:ring-primary rounded-md text-xs sm:text-sm text-foreground tabular-nums disabled:opacity-50"
                             />
@@ -546,7 +557,7 @@ export function SearchByText({ onSearch, isSearching, basicOnly = false, onVoice
                                 type="number"
                                 value={formState.maxPrice}
                                 onChange={(e) => handleInputChange('maxPrice', e.target.value)}
-                                placeholder="Đến (vd: 5000000)"
+                                placeholder={t('pub.search.maxPriceExample')}
                                 disabled={isSearching}
                                 className="h-8 px-2.5 bg-muted/60 focus:bg-background focus:ring-1 focus:ring-primary rounded-md text-xs sm:text-sm text-foreground tabular-nums disabled:opacity-50"
                             />
@@ -557,19 +568,19 @@ export function SearchByText({ onSearch, isSearching, basicOnly = false, onVoice
                     {!basicOnly && (
                         <div>
                             <div className="flex items-center justify-between mb-2">
-                                <span className="text-sm font-medium text-foreground">Diện tích (m²)</span>
+                                <span className="text-sm font-medium text-foreground">{t('search.areaLabel')}</span>
                                 {(formState.minArea || formState.maxArea) && (
                                     <button
                                         type="button"
                                         onClick={() => applyAreaPreset('', '')}
                                         className="text-xs text-muted-foreground hover:text-foreground cursor-pointer"
                                     >
-                                        Bỏ chọn diện tích
+                                        {t('pub.search.clearAreaSelection')}
                                     </button>
                                 )}
                             </div>
                             <div className="flex flex-wrap gap-1.5 mb-2.5">
-                                {AREA_PRESETS.map((a, idx) => {
+                                {areaPresets.map((a, idx) => {
                                     const isSelected = formState.minArea === a.min && formState.maxArea === a.max;
                                     return (
                                         <button
@@ -588,7 +599,7 @@ export function SearchByText({ onSearch, isSearching, basicOnly = false, onVoice
                                     type="number"
                                     value={formState.minArea}
                                     onChange={(e) => handleInputChange('minArea', e.target.value)}
-                                    placeholder="Từ m²"
+                                    placeholder={t('pub.search.minAreaShort')}
                                     disabled={isSearching}
                                     className="h-8 px-2.5 bg-muted/60 focus:bg-background focus:ring-1 focus:ring-primary rounded-md text-xs sm:text-sm text-foreground tabular-nums disabled:opacity-50"
                                 />
@@ -596,7 +607,7 @@ export function SearchByText({ onSearch, isSearching, basicOnly = false, onVoice
                                     type="number"
                                     value={formState.maxArea}
                                     onChange={(e) => handleInputChange('maxArea', e.target.value)}
-                                    placeholder="Đến m²"
+                                    placeholder={t('pub.search.maxAreaShort')}
                                     disabled={isSearching}
                                     className="h-8 px-2.5 bg-muted/60 focus:bg-background focus:ring-1 focus:ring-primary rounded-md text-xs sm:text-sm text-foreground tabular-nums disabled:opacity-50"
                                 />
@@ -606,7 +617,7 @@ export function SearchByText({ onSearch, isSearching, basicOnly = false, onVoice
 
                     {/* Room Type */}
                     <div>
-                        <span className="block text-sm font-medium text-foreground mb-2">Loại phòng</span>
+                        <span className="block text-sm font-medium text-foreground mb-2">{t('search.roomTypeLabel')}</span>
                         <div className="flex flex-wrap gap-1.5">
                             {roomTypeOptionsFormatted.map((opt) => (
                                 <button
@@ -625,10 +636,10 @@ export function SearchByText({ onSearch, isSearching, basicOnly = false, onVoice
                     {!basicOnly && (
                         <div>
                             <div className="flex items-center justify-between mb-2">
-                                <span className="text-sm font-medium text-foreground">Tiện nghi</span>
+                                <span className="text-sm font-medium text-foreground">{t('search.amenitiesLabel')}</span>
                                 {formState.selectedAmenities.length > 0 && (
                                     <span className="text-xs text-muted-foreground tabular-nums">
-                                        Đã chọn {formState.selectedAmenities.length}
+                                        {t('pub.search.selectedCount', { count: formState.selectedAmenities.length })}
                                     </span>
                                 )}
                             </div>
@@ -654,7 +665,7 @@ export function SearchByText({ onSearch, isSearching, basicOnly = false, onVoice
                                             ) : (
                                                 <Icon className="w-3.5 h-3.5 shrink-0 text-muted-foreground" />
                                             )}
-                                            <span className="truncate">{amenity.name}</span>
+                                            <span className="truncate"><T>{amenity.name}</T></span>
                                         </button>
                                     );
                                 })}
@@ -664,12 +675,12 @@ export function SearchByText({ onSearch, isSearching, basicOnly = false, onVoice
 
                     {/* Street address & GPS */}
                     <div className="space-y-2.5">
-                        <span className="block text-sm font-medium text-foreground">Tuyến đường & Vị trí</span>
+                        <span className="block text-sm font-medium text-foreground">{t('pub.search.streetAndLocation')}</span>
                         <input
                             type="text"
                             value={formState.address}
                             onChange={(e) => handleInputChange('address', e.target.value)}
-                            placeholder="Tên đường hoặc số nhà cụ thể..."
+                            placeholder={t('pub.search.streetPlaceholder')}
                             disabled={isSearching}
                             className="w-full h-8 px-2.5 bg-muted/60 focus:bg-background focus:ring-1 focus:ring-primary rounded-md text-xs sm:text-sm text-foreground disabled:opacity-50"
                         />
@@ -692,7 +703,7 @@ export function SearchByText({ onSearch, isSearching, basicOnly = false, onVoice
                                 />
                                 <div className="flex items-center gap-1.5 text-xs sm:text-sm text-muted-foreground">
                                     <Navigation className={`w-3.5 h-3.5 ${useMyLocation ? 'text-primary' : ''}`} />
-                                    <span>Ưu tiên tìm phòng gần vị trí GPS của tôi</span>
+                                    <span>{t('pub.search.preferNearGps')}</span>
                                 </div>
                             </label>
                         )}
@@ -707,7 +718,7 @@ export function SearchByText({ onSearch, isSearching, basicOnly = false, onVoice
                             className="h-9 px-3 rounded-md text-xs sm:text-sm text-muted-foreground hover:text-foreground transition-colors cursor-pointer flex items-center gap-1"
                         >
                             <RotateCcw className="w-3.5 h-3.5" />
-                            <span>Đặt lại</span>
+                            <span>{t('search.reset')}</span>
                         </button>
                         <button
                             type="button"
@@ -718,7 +729,7 @@ export function SearchByText({ onSearch, isSearching, basicOnly = false, onVoice
                             disabled={isSearching}
                             className="h-9 px-4 rounded-md font-medium text-xs sm:text-sm text-primary-foreground bg-primary hover:bg-primary-hover active:scale-[0.98] transition-colors cursor-pointer"
                         >
-                            Áp dụng bộ lọc
+                            {t('pub.search.applyFilters')}
                         </button>
                     </div>
                 </div>

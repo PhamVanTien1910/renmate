@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
     X,
     Loader2,
@@ -28,6 +29,7 @@ interface RoommateProfileModalProps {
 }
 
 export function RoommateProfileModal({ userId, matchScore, onClose }: RoommateProfileModalProps) {
+    const { t, i18n } = useTranslation();
     const [profile, setProfile] = useState<RoommatePublicProfile | null>(null);
     const [loading, setLoading] = useState(!!userId);
     const [error, setError] = useState<string | null>(null);
@@ -44,7 +46,7 @@ export function RoommateProfileModal({ userId, matchScore, onClose }: RoommatePr
                 if (isMounted) setProfile(r.data);
             })
             .catch((e) => {
-                if (isMounted) setError(e instanceof Error ? e.message : 'Lỗi tải hồ sơ');
+                if (isMounted) setError(e instanceof Error ? e.message : t('ten.roommate.profileModal.loadError'));
             })
             .finally(() => {
                 if (isMounted) setLoading(false);
@@ -53,7 +55,7 @@ export function RoommateProfileModal({ userId, matchScore, onClose }: RoommatePr
         return () => {
             isMounted = false;
         };
-    }, [userId]);
+    }, [userId, t]);
 
     if (!userId) return null;
 
@@ -80,13 +82,13 @@ export function RoommateProfileModal({ userId, matchScore, onClose }: RoommatePr
                     <div className="flex items-center justify-between px-5 py-3.5 border-b border-border shrink-0">
                         <div className="flex items-center gap-2">
                             <Eye className="w-4 h-4 text-primary" />
-                            <h3 className="text-sm font-semibold text-foreground">Hồ sơ người tìm phòng</h3>
+                            <h3 className="text-sm font-semibold text-foreground">{t('ten.roommate.profileModal.title')}</h3>
                         </div>
                         <button
                             type="button"
                             onClick={onClose}
                             className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-                            title="Đóng"
+                            title={t('ten.roommate.profileModal.close')}
                         >
                             <X className="w-4 h-4" />
                         </button>
@@ -97,7 +99,7 @@ export function RoommateProfileModal({ userId, matchScore, onClose }: RoommatePr
                         {loading && (
                             <div className="flex flex-col items-center justify-center py-16 text-muted-foreground gap-2">
                                 <Loader2 className="w-6 h-6 animate-spin text-primary" />
-                                <span className="text-xs">Đang tải hồ sơ...</span>
+                                <span className="text-xs">{t('ten.roommate.profileModal.loading')}</span>
                             </div>
                         )}
 
@@ -128,14 +130,21 @@ export function RoommateProfileModal({ userId, matchScore, onClose }: RoommatePr
                                             {U?.memberSince && (
                                                 <>
                                                     <span>•</span>
-                                                    <span>Gia nhập {new Date(U.memberSince).toLocaleDateString('vi-VN', { month: '2-digit', year: 'numeric' })}</span>
+                                                    <span>
+                                                        {t('ten.roommate.profileModal.joinedDate', {
+                                                            date: new Date(U.memberSince).toLocaleDateString(
+                                                                i18n.language === 'en' ? 'en-US' : 'vi-VN',
+                                                                { month: '2-digit', year: 'numeric' }
+                                                            ),
+                                                        })}
+                                                    </span>
                                                 </>
                                             )}
                                         </div>
                                         {matchScore != null && (
                                             <div className="inline-flex items-center gap-1 mt-2 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-semibold tabular-nums">
                                                 <HeartHandshake className="w-3.5 h-3.5 text-emerald-600" />
-                                                <span>{matchScore}% tương thích</span>
+                                                <span>{t('ten.roommate.profileModal.matchPercent', { score: matchScore })}</span>
                                             </div>
                                         )}
                                     </div>
@@ -145,7 +154,7 @@ export function RoommateProfileModal({ userId, matchScore, onClose }: RoommatePr
                                 {L ? (
                                     <div className="space-y-3">
                                         <h4 className="text-xs font-semibold text-muted-foreground">
-                                            Lối sống & Thói quen
+                                            {t('ten.roommate.profileModal.lifestyleHeading')}
                                         </h4>
                                         <div className="grid grid-cols-2 gap-2">
                                             {/* Smoking */}
@@ -155,20 +164,32 @@ export function RoommateProfileModal({ userId, matchScore, onClose }: RoommatePr
                                                 ) : (
                                                     <Cigarette className="w-4 h-4 text-amber-600 shrink-0" />
                                                 )}
-                                                <span className="truncate">{L.smoking === false ? 'Không hút thuốc' : L.smoking ? 'Có hút thuốc' : 'Không hút'}</span>
+                                                <span className="truncate">
+                                                    {L.smoking === false
+                                                        ? t('ten.roommate.profileModal.nonSmoker')
+                                                        : L.smoking
+                                                            ? t('ten.roommate.profileModal.smoker')
+                                                            : t('ten.roommate.profileModal.noSmokeShort')}
+                                                </span>
                                             </div>
 
                                             {/* Pet */}
                                             <div className="flex items-center gap-2 p-2 rounded-lg bg-muted/60 text-xs text-foreground">
                                                 <PawPrint className="w-4 h-4 text-primary shrink-0" />
-                                                <span className="truncate">{L.pets_allowed ? 'Nuôi thú cưng' : 'Không thú cưng'}</span>
+                                                <span className="truncate">
+                                                    {L.pets_allowed
+                                                        ? t('ten.roommate.profileModal.hasPets')
+                                                        : t('ten.roommate.profileModal.noPets')}
+                                                </span>
                                             </div>
 
                                             {/* Sleep */}
                                             {L.sleep_schedule && (
                                                 <div className="flex items-center gap-2 p-2 rounded-lg bg-muted/60 text-xs text-foreground">
                                                     <Moon className="w-4 h-4 text-slate-500 shrink-0" />
-                                                    <span className="truncate">Ngủ {L.sleep_schedule}</span>
+                                                    <span className="truncate">
+                                                        {t('ten.roommate.profileModal.sleepPrefix', { value: L.sleep_schedule })}
+                                                    </span>
                                                 </div>
                                             )}
 
@@ -192,7 +213,9 @@ export function RoommateProfileModal({ userId, matchScore, onClose }: RoommatePr
                                             {L.guest_frequency && (
                                                 <div className="flex items-center gap-2 p-2 rounded-lg bg-muted/60 text-xs text-foreground">
                                                     <Users className="w-4 h-4 text-slate-500 shrink-0" />
-                                                    <span className="truncate">Khách: {L.guest_frequency}</span>
+                                                    <span className="truncate">
+                                                        {t('ten.roommate.profileModal.guestPrefix', { value: L.guest_frequency })}
+                                                    </span>
                                                 </div>
                                             )}
 
@@ -200,21 +223,29 @@ export function RoommateProfileModal({ userId, matchScore, onClose }: RoommatePr
                                             {L.cooking_frequency && (
                                                 <div className="flex items-center gap-2 p-2 rounded-lg bg-muted/60 text-xs text-foreground">
                                                     <UtensilsCrossed className="w-4 h-4 text-slate-500 shrink-0" />
-                                                    <span className="truncate">Nấu: {L.cooking_frequency}</span>
+                                                    <span className="truncate">
+                                                        {t('ten.roommate.profileModal.cookingPrefix', { value: L.cooking_frequency })}
+                                                    </span>
                                                 </div>
                                             )}
 
                                             {/* WFH */}
                                             <div className="flex items-center gap-2 p-2 rounded-lg bg-muted/60 text-xs text-foreground">
                                                 <Laptop className="w-4 h-4 text-slate-500 shrink-0" />
-                                                <span className="truncate">{L.work_from_home ? 'Làm việc WFH' : 'Đi làm bên ngoài'}</span>
+                                                <span className="truncate">
+                                                    {L.work_from_home
+                                                        ? t('ten.roommate.profileModal.wfh')
+                                                        : t('ten.roommate.profileModal.workOutside')}
+                                                </span>
                                             </div>
                                         </div>
 
                                         {/* Interests */}
                                         {L.interests && L.interests.length > 0 && (
                                             <div className="pt-2">
-                                                <span className="text-xs font-semibold text-muted-foreground block mb-1.5">Sở thích</span>
+                                                <span className="text-xs font-semibold text-muted-foreground block mb-1.5">
+                                                    {t('ten.roommate.profileModal.interests')}
+                                                </span>
                                                 <div className="flex flex-wrap gap-1.5">
                                                     {L.interests.map((item) => (
                                                         <span
@@ -233,7 +264,7 @@ export function RoommateProfileModal({ userId, matchScore, onClose }: RoommatePr
                                             <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-2">
                                                 <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
                                                 <div>
-                                                    <span className="font-semibold block">Điều kiêng kỵ:</span>
+                                                    <span className="font-semibold block">{t('ten.roommate.profileModal.dealBreakers')}</span>
                                                     <p className="text-rose-700 mt-0.5">{L.deal_breakers}</p>
                                                 </div>
                                             </div>
@@ -241,7 +272,7 @@ export function RoommateProfileModal({ userId, matchScore, onClose }: RoommatePr
                                     </div>
                                 ) : (
                                     <div className="text-center py-6 text-muted-foreground text-xs italic">
-                                        Chưa cập nhật chi tiết lối sống.
+                                        {t('ten.roommate.profileModal.noLifestyle')}
                                     </div>
                                 )}
                             </>
@@ -255,7 +286,7 @@ export function RoommateProfileModal({ userId, matchScore, onClose }: RoommatePr
                             onClick={onClose}
                             className="px-4 py-1.5 rounded-md border border-input text-xs font-medium text-foreground hover:bg-muted transition-colors"
                         >
-                            Đóng
+                            {t('ten.roommate.profileModal.close')}
                         </button>
                     </div>
                 </div>

@@ -20,7 +20,7 @@ import { RoomFavoriteButton } from '@/app/components/RoomFavoriteButton';
 import { T } from '@/app/components/T';
 import type { FavoriteRoom } from '@/app/context/favorites-context';
 import { MapPin, ChevronRight, ArrowRight, ShieldCheck, Clock, SlidersHorizontal } from 'lucide-react';
-import { buildSearchUrl } from '@/lib/utils/searchUrlBuilder';
+import { buildListingUrl } from '@/lib/utils/searchUrlBuilder';
 import { getPublicRoomsRequest, getPublicSiteConfigRequest, type PublicRoomItem, type PublicSiteConfig } from '@/lib/api';
 import { mapPublicRoomToFavorite } from '@/lib/utils/mapPublicRoomToFavorite';
 import { useAuth } from '@/app/context/useAuth';
@@ -102,17 +102,11 @@ export function HomePage() {
 
     const banner = siteConfig?.homeBanner;
     const bannerEnabled = banner?.enabled !== false;
-    const heroTitle = bannerEnabled && banner?.title?.trim() ? banner.title.trim() : t('home.heroTitle');
-    const heroSubtitle = bannerEnabled && banner?.subtitle?.trim() ? banner.subtitle.trim() : t('home.heroSubtitle');
+    const customTitle = bannerEnabled ? banner?.title?.trim() : '';
+    const customSubtitle = bannerEnabled ? banner?.subtitle?.trim() : '';
 
     const handleSearch = (query: string, filters: SearchFilters, activeTab: 'rooms' | 'rentals' = 'rooms') => {
-        const url = buildSearchUrl(query, filters);
-        // When the form is submitted with no criteria, go to the listing page (/rooms or /browse) instead of detailed search.
-        if (url === '/search') {
-            navigate(activeTab === 'rentals' ? '/browse' : '/rooms');
-            return;
-        }
-        navigate(url);
+        navigate(buildListingUrl(activeTab === 'rentals' ? 'browse' : 'rooms', query, filters));
     };
 
     const handleLogin = () => navigate('/login');
@@ -132,10 +126,10 @@ export function HomePage() {
                 >
                     <div className="text-center mb-2 max-w-3xl mx-auto">
                         <h1 className="text-white text-2xl lg:text-4xl font-semibold mb-2.5">
-                            {heroTitle}
+                            {customTitle ? <T>{customTitle}</T> : t('home.heroTitle')}
                         </h1>
                         <p className="text-white text-base max-w-xl mx-auto mb-0">
-                            {heroSubtitle}
+                            {customSubtitle ? <T>{customSubtitle}</T> : t('home.heroSubtitle')}
                         </p>
                     </div>
                     <div className="w-full max-w-4xl">
@@ -149,23 +143,23 @@ export function HomePage() {
                     <div data-ui className="bg-card border border-border/80 rounded-xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-5">
                         <div className="space-y-2 max-w-2xl">
                             <h2 className="text-lg sm:text-xl font-semibold tracking-tight text-foreground m-0">
-                                Tìm bạn ở ghép bằng hệ thống lọc hiện đại
+                                {t('home.aiTitle')}
                             </h2>
                             <p className="text-sm text-muted-foreground leading-relaxed m-0">
-                                Hệ thống hiện đại phân tích tính cách, thói quen sinh hoạt để tìm roommate phù hợp nhất với bạn.
+                                {t('home.aiDesc')}
                             </p>
                             <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
                                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-muted text-foreground font-medium">
                                     <Clock className="w-3.5 h-3.5 text-primary" />
-                                    Giờ giấc sinh hoạt
+                                    {t('pub.home.aiFeatureSchedule')}
                                 </span>
                                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-muted text-foreground font-medium">
                                     <SlidersHorizontal className="w-3.5 h-3.5 text-primary" />
-                                    Thói quen & Vệ sinh
+                                    {t('pub.home.aiFeatureHabits')}
                                 </span>
                                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-muted text-foreground font-medium">
                                     <ShieldCheck className="w-3.5 h-3.5 text-primary" />
-                                    Hồ sơ xác thực
+                                    {t('pub.home.aiFeatureVerified')}
                                 </span>
                             </div>
                         </div>
@@ -176,7 +170,7 @@ export function HomePage() {
                                 onClick={() => navigate('/roommate')}
                                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-medium transition-colors cursor-pointer"
                             >
-                                <span>Tìm bạn ở ghép ngay</span>
+                                <span>{t('pub.home.aiFindNow')}</span>
                                 <ArrowRight className="w-3.5 h-3.5" />
                             </button>
                         </div>
@@ -222,7 +216,7 @@ export function HomePage() {
                 <section className={SECTION_CLASS}>
                     <SectionHeader
                         title={isLoggedIn ? t('home.recommendedTitle') : t('home.recommendedLoginTitle')}
-                        subtitle={isLoggedIn ? (recommendHint || t('home.recommendedSubtitle')) : t('home.recommendedLoginSubtitle')}
+                        subtitle={isLoggedIn ? (recommendHint ? <T>{recommendHint}</T> : t('home.recommendedSubtitle')) : t('home.recommendedLoginSubtitle')}
                         action={isLoggedIn && recommendedRooms.length > 0
                             ? <ViewAllLink label={t('home.viewAll')} onClick={() => navigate('/search')} />
                             : undefined}
@@ -263,8 +257,8 @@ export function HomePage() {
             {isSectionEnabled('popularAreas') && (
                 <section className={SECTION_CLASS}>
                     <SectionHeader
-                        title="Khu vực cho thuê nổi bật"
-                        subtitle="Phòng trọ, chung cư mini và ở ghép tại Hải Châu, Thanh Khê, Sơn Trà, Liên Chiểu..."
+                        title={t('pub.home.popularAreasHighlightTitle')}
+                        subtitle={t('pub.home.popularAreasHighlightSubtitle')}
                     />
                     {popularAreas.length === 0 ? (
                         <EmptyBox message={t('home.noAreaData')} />
@@ -297,7 +291,7 @@ function formatPrice(price: number, t: TFunction) {
         : `${price.toLocaleString('vi-VN')} ${t('listing.pricePerDong')}`;
 }
 
-function SectionHeader({ title, subtitle, action }: { title: string; subtitle?: string; action?: ReactNode }) {
+function SectionHeader({ title, subtitle, action }: { title: string; subtitle?: ReactNode; action?: ReactNode }) {
     return (
         <div className="flex items-end justify-between gap-4 mb-4">
             <div className="min-w-0">

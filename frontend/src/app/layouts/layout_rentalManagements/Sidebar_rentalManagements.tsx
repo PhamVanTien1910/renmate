@@ -1,4 +1,6 @@
-﻿import { Link, NavLink } from 'react-router-dom';
+﻿import { useMemo } from 'react';
+import { Link, NavLink } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
     Building2,
     CirclePlus,
@@ -23,23 +25,28 @@ type SidebarProps = {
 const defaultSidebarWidth = 232;
 const defaultCollapsedWidth = 56;
 
-const items = [
-    { label: 'Tổng quan', path: '/rental-management/dashboard', Icon: LayoutDashboard },
-    { label: 'Khu trọ của tôi', path: '/rental-management/rentals', Icon: Building2 },
-    { label: 'Yêu cầu', path: '/rental-management/requests', Icon: FileText },
-    { label: 'Ví tiền', path: '/rental-management/wallet', Icon: Wallet },
-    { label: 'Đánh giá phòng', path: '/rental-management/reviews', Icon: Star },
-    { label: 'Tin nhắn', path: '/rental-management/messages', Icon: MessageSquare },
-    { label: 'Đăng ký VIP', path: '/vip-plans?source=landlord-sidebar', Icon: Crown },
-    { label: 'Thêm khu trọ', path: '/rental-management/rentals/create', Icon: CirclePlus },
-] as const;
-
 export default function SidebarRentalManagements({
     open,
     onToggle,
     sidebarWidth = defaultSidebarWidth,
     collapsedWidth = defaultCollapsedWidth,
 }: SidebarProps) {
+    const { t } = useTranslation();
+
+    const items = useMemo(
+        () => [
+            { label: t('ll.layout.sidebar.nav.dashboard'), path: '/rental-management/dashboard', Icon: LayoutDashboard },
+            { label: t('ll.layout.sidebar.nav.rentals'), path: '/rental-management/rentals', Icon: Building2 },
+            { label: t('ll.layout.sidebar.nav.requests'), path: '/rental-management/requests', Icon: FileText },
+            { label: t('ll.layout.sidebar.nav.wallet'), path: '/rental-management/wallet', Icon: Wallet },
+            { label: t('ll.layout.sidebar.nav.reviews'), path: '/rental-management/reviews', Icon: Star },
+            { label: t('ll.layout.sidebar.nav.messages'), path: '/rental-management/messages', Icon: MessageSquare },
+            { label: t('ll.layout.sidebar.nav.vip'), path: '/vip-plans?source=landlord-sidebar', Icon: Crown },
+            { label: t('ll.layout.sidebar.nav.createRental'), path: '/rental-management/rentals/create', Icon: CirclePlus },
+        ],
+        [t]
+    );
+
     return (
         <aside
             className="fixed inset-y-0 left-0 z-50 flex flex-col border-r border-border bg-card"
@@ -60,7 +67,7 @@ export default function SidebarRentalManagements({
                             className="h-8 w-auto object-contain shrink-0"
                         />
                         <span className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-muted text-muted-foreground shrink-0">
-                            Chủ nhà
+                            {t('ll.layout.sidebar.brandBadge')}
                         </span>
                     </div>
                 ) : (
@@ -108,7 +115,7 @@ export default function SidebarRentalManagements({
                         type="button"
                         onClick={onToggle}
                         className="flex h-9 w-full items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                        aria-label={open ? 'Thu gọn' : 'Mở rộng'}
+                        aria-label={open ? t('ll.layout.sidebar.collapseMenu') : t('ll.layout.sidebar.expandMenu')}
                     >
                         {open ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                     </button>

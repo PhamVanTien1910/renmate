@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { listRoomPostsByRentalId } from './room-post-storage';
@@ -17,6 +18,7 @@ export function RoomPostSiblingNavigation({
     mode,
     confirmNavigation,
 }: RoomPostSiblingNavigationProps) {
+    const { t } = useTranslation();
     const navigate = useNavigate();
     const [roomPosts, setRoomPosts] = useState<ManagedRoomPostItem[]>([]);
 
@@ -61,7 +63,7 @@ export function RoomPostSiblingNavigation({
     };
 
     return (
-        <nav aria-label="Điều hướng phòng trong khu trọ" className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-3 py-2.5 sm:px-4">
+        <nav aria-label={t('ll.shared.siblingNav.ariaLabel')} className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-3 py-2.5 sm:px-4">
             <button
                 type="button"
                 onClick={() => goToRoom(navigation.previous)}
@@ -70,8 +72,8 @@ export function RoomPostSiblingNavigation({
             >
                 <ArrowLeft className="h-4 w-4 shrink-0" />
                 <span className="min-w-0">
-                    <span className="block text-[11px] font-normal text-muted-foreground">Phòng trước</span>
-                    <span className="block max-w-28 truncate">{navigation.previous?.title || 'Không có'}</span>
+                    <span className="block text-[11px] font-normal text-muted-foreground">{t('ll.shared.siblingNav.previous')}</span>
+                    <span className="block max-w-28 truncate">{navigation.previous?.title || t('ll.shared.siblingNav.none')}</span>
                 </span>
             </button>
 
@@ -86,8 +88,8 @@ export function RoomPostSiblingNavigation({
                 className="inline-flex min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 text-right text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
             >
                 <span className="min-w-0">
-                    <span className="block text-[11px] font-normal text-muted-foreground">Phòng tiếp theo</span>
-                    <span className="block max-w-28 truncate">{navigation.next?.title || 'Không có'}</span>
+                    <span className="block text-[11px] font-normal text-muted-foreground">{t('ll.shared.siblingNav.next')}</span>
+                    <span className="block max-w-28 truncate">{navigation.next?.title || t('ll.shared.siblingNav.none')}</span>
                 </span>
                 <ArrowRight className="h-4 w-4 shrink-0" />
             </button>

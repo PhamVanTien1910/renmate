@@ -1,4 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { Heart } from 'lucide-react';
 import { useFavorites } from '@/app/context/useFavorites';
 import { Logo } from '@/app/components/Logo';
@@ -9,10 +10,11 @@ interface SearchHeaderProps {
 }
 
 export function SearchHeader({
-    title = 'Tìm kiếm phòng trọ',
-    subtitle = 'Tìm ngôi nhà lý tưởng cho bạn với công nghệ tìm kiếm thông minh',
+    title,
+    subtitle,
 }: SearchHeaderProps) {
     const navigate = useNavigate();
+    const { t } = useTranslation();
     const { favorites } = useFavorites();
 
     return (
@@ -26,7 +28,7 @@ export function SearchHeader({
                         type="button"
                         onClick={() => navigate('/favorites')}
                         className="relative h-8 w-8 inline-flex items-center justify-center hover:bg-muted rounded-md transition-colors text-foreground"
-                        title="Phòng yêu thích"
+                        title={t('nav.favorites')}
                     >
                         <Heart className="w-4 h-4" />
                         {favorites.length > 0 && (
@@ -36,8 +38,12 @@ export function SearchHeader({
                         )}
                     </button>
                 </div>
-                <h1 className="text-2xl font-semibold text-center text-foreground mb-1.5">{title}</h1>
-                <p className="text-base text-center text-muted-foreground mb-0">{subtitle}</p>
+                <h1 className="text-2xl font-semibold text-center text-foreground mb-1.5">
+                    {title ?? t('pub.search.headerDefaultTitle')}
+                </h1>
+                <p className="text-base text-center text-muted-foreground mb-0">
+                    {subtitle ?? t('pub.search.headerDefaultSubtitle')}
+                </p>
             </div>
         </header>
     );

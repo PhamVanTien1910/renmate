@@ -9,13 +9,6 @@ export function Footer() {
     const { user } = useAuth();
     const isLandlord = user?.role === 'LANDLORD';
 
-    // Helper to guarantee no raw i18n key strings ever appear
-    const getT = (key: string, fallback: string) => {
-        const res = t(key);
-        if (!res || res === key || res.includes('.')) return fallback;
-        return res;
-    };
-
     const linkClass = 'text-[13px] text-muted-foreground hover:text-foreground transition-colors no-underline block py-1';
 
     return (
@@ -25,24 +18,21 @@ export function Footer() {
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-10">
                     {/* Brand Column (5 cols) */}
                     <div className="lg:col-span-5">
-                        <Link to="/home" className="no-underline inline-block mb-3" aria-label="Trang chủ RentMate">
+                        <Link to="/home" className="no-underline inline-block mb-3" aria-label={t('pub.footer.homeAria')}>
                             <Logo size="md" />
                         </Link>
                         <p className="text-sm text-muted-foreground leading-relaxed max-w-sm mb-4">
-                            {getT(
-                                'home.whyRentMateSubtitle',
-                                'Nền tảng tìm kiếm phòng trọ và kết nối bạn cùng phòng an toàn, minh bạch tại các đô thị lớn.'
-                            )}
+                            {t('pub.footer.brandDesc')}
                         </p>
 
                         <div className="space-y-2 pt-1 text-[13px] text-muted-foreground">
                             <div className="flex items-center gap-2">
                                 <ShieldCheck className="w-4 h-4 text-primary shrink-0" aria-hidden />
-                                <span>Phòng trọ được xác thực địa chỉ và chủ nhà</span>
+                                <span>{t('pub.footer.verifiedAddress')}</span>
                             </div>
                             <div className="flex items-center gap-2">
                                 <MapPin className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden />
-                                <span>Đà Nẵng · TP. Hồ Chí Minh · Hà Nội</span>
+                                <span>{t('pub.footer.cities')}</span>
                             </div>
                         </div>
                     </div>
@@ -52,29 +42,29 @@ export function Footer() {
                         {/* Column 1: Dịch vụ */}
                         <div>
                             <h3 className="text-sm font-semibold text-foreground mb-3">
-                                {getT('footer.services', 'Dịch vụ')}
+                                {t('pub.footer.services')}
                             </h3>
                             <ul className="list-none p-0 m-0 space-y-0.5">
                                 <li>
                                     <Link to="/rooms" className={linkClass}>
-                                        {getT('footer.findRoom', 'Tìm phòng trọ')}
+                                        {t('pub.footer.findRoom')}
                                     </Link>
                                 </li>
                                 <li>
                                     <Link to="/search" className={linkClass}>
-                                        Tìm kiếm nâng cao
+                                        {t('search.advancedSearch')}
                                     </Link>
                                 </li>
                                 {!isLandlord && (
                                     <li>
                                         <Link to="/roommate" className={linkClass}>
-                                            {getT('footer.aiMatch', 'Ở ghép AI')}
+                                            {t('pub.footer.aiMatch')}
                                         </Link>
                                     </li>
                                 )}
                                 <li>
                                     <Link to="/vip-plans" className={linkClass}>
-                                        Gói VIP chủ nhà
+                                        {t('pub.footer.vipLandlord')}
                                     </Link>
                                 </li>
                             </ul>
@@ -83,29 +73,29 @@ export function Footer() {
                         {/* Column 2: Cẩm nang & Hướng dẫn */}
                         <div>
                             <h3 className="text-sm font-semibold text-foreground mb-3">
-                                Cẩm nang & Quy chế
+                                {t('pub.footer.guidesAndPolicies')}
                             </h3>
                             <ul className="list-none p-0 m-0 space-y-0.5">
                                 <li>
                                     <Link to="/blog" className={linkClass}>
-                                        Kinh nghiệm thuê trọ
+                                        {t('pub.footer.rentalTips')}
                                     </Link>
                                 </li>
                                 {!isLandlord && (
                                     <li>
                                         <Link to="/blog" className={linkClass}>
-                                            Bí quyết tìm bạn ở ghép
+                                            {t('pub.footer.roommateTips')}
                                         </Link>
                                     </li>
                                 )}
                                 <li>
                                     <Link to="/blog" className={linkClass}>
-                                        Quy định cộng đồng
+                                        {t('pub.footer.communityRules')}
                                     </Link>
                                 </li>
                                 <li>
                                     <Link to="/blog" className={linkClass}>
-                                        Chính sách bảo mật
+                                        {t('footer.privacy')}
                                     </Link>
                                 </li>
                             </ul>
@@ -114,7 +104,7 @@ export function Footer() {
                         {/* Column 3: Liên hệ & Hỗ trợ */}
                         <div>
                             <h3 className="text-sm font-semibold text-foreground mb-3">
-                                {getT('footer.contact', 'Hỗ trợ')}
+                                {t('footer.support')}
                             </h3>
                             <ul className="list-none p-0 m-0 space-y-2 text-[13px] text-muted-foreground">
                                 <li>
@@ -126,7 +116,7 @@ export function Footer() {
                                         <span>+84 355520704</span>
                                     </a>
                                     <div className="text-[11px] text-muted-foreground/80 pl-5.5 mt-0.5">
-                                        8:00 – 21:00 hàng ngày
+                                        {t('pub.footer.supportHours')}
                                     </div>
                                 </li>
                                 <li>
@@ -138,7 +128,7 @@ export function Footer() {
                                         <span>support@rentmate.vn</span>
                                     </a>
                                     <div className="text-[11px] text-muted-foreground/80 pl-5.5 mt-0.5">
-                                        Phản hồi trong 24 giờ
+                                        {t('pub.footer.responseTime')}
                                     </div>
                                 </li>
                             </ul>
@@ -150,20 +140,20 @@ export function Footer() {
                 <div data-ui className="pt-8 mt-10 border-t border-border flex flex-col md:flex-row items-start md:items-center justify-between gap-3 text-xs text-muted-foreground">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <span className="font-medium text-foreground">© {new Date().getFullYear()} RentMate.</span>
-                        <span>Tất cả quyền được bảo lưu.</span>
+                        <span>{t('pub.footer.allRightsReserved')}</span>
                         <span className="hidden sm:inline text-muted-foreground/60">·</span>
-                        <span>Hệ thống kết nối trực tiếp chủ trọ và người thuê phòng, không qua môi giới trung gian.</span>
+                        <span>{t('pub.footer.noBrokerNote')}</span>
                     </div>
                     <div className="flex items-center gap-3 shrink-0 text-xs">
                         <Link to="/blog" className="text-muted-foreground hover:text-foreground transition-colors no-underline">
-                            Điều khoản
+                            {t('pub.footer.termsShort')}
                         </Link>
                         <span>·</span>
                         <Link to="/blog" className="text-muted-foreground hover:text-foreground transition-colors no-underline">
-                            Bảo mật
+                            {t('pub.footer.privacyShort')}
                         </Link>
                         <span>·</span>
-                        <span>Việt Nam</span>
+                        <span>{t('pub.footer.country')}</span>
                     </div>
                 </div>
             </div>

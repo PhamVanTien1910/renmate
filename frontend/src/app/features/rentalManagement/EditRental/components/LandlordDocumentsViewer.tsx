@@ -1,4 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { getLandlordRentalDocumentsRequest } from '@/lib/api';
 import { Eye } from 'lucide-react';
 
@@ -14,28 +16,32 @@ interface Props {
     rentalId: string;
 }
 
-const DOCUMENT_LABELS = {
-    CCCD: { key: 'CCCD' as const, label: 'Căn cước công dân', description: 'Mặt trước và mặt sau' },
-    SO_DO: { key: 'SO_DO' as const, label: 'Sổ đỏ / GCN quyền sử dụng đất', description: 'Các trang cần thiết' },
-    GPKD: { key: 'GPKD' as const, label: 'Giấy phép kinh doanh', description: 'Ảnh chụp rõ nét' },
-    OTHER: { key: 'OTHER' as const, label: 'Giấy tờ khác', description: 'Hợp đồng thuê nhà, ủy quyền...' },
-};
-
-const getStatusBadge = (status: string) => {
+const getStatusBadge = (status: string, t: TFunction) => {
     switch (status) {
         case 'APPROVED':
-            return <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800">Đã duyệt</span>;
+            return <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800">{t('ll.documentsViewer.status.APPROVED')}</span>;
         case 'REJECTED':
-            return <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-800">Bị từ chối</span>;
+            return <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-800">{t('ll.documentsViewer.status.REJECTED')}</span>;
         default:
-            return <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800">Chờ duyệt</span>;
+            return <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800">{t('ll.documentsViewer.status.PENDING')}</span>;
     }
 };
 
 export function LandlordDocumentsViewer({ rentalId }: Props) {
+    const { t } = useTranslation();
     const [documents, setDocuments] = useState<DocumentInfo[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+
+    const documentCategories = useMemo(
+        () => [
+            { key: 'CCCD' as const, label: t('ll.shared.documents.cccdLabel'), description: t('ll.shared.documents.cccdDesc') },
+            { key: 'SO_DO' as const, label: t('ll.shared.documents.soDoLabel'), description: t('ll.shared.documents.soDoDesc') },
+            { key: 'GPKD' as const, label: t('ll.shared.documents.gpkdLabel'), description: t('ll.shared.documents.gpkdDesc') },
+            { key: 'OTHER' as const, label: t('ll.shared.documents.otherLabel'), description: t('ll.shared.documents.otherDesc') },
+        ],
+        [t]
+    );
 
     useEffect(() => {
         let active = true;
@@ -44,7 +50,7 @@ export function LandlordDocumentsViewer({ rentalId }: Props) {
                 const res = await getLandlordRentalDocumentsRequest(rentalId);
                 if (active) setDocuments(res.data.documents || []);
             } catch (err) {
-                if (active) setError(err instanceof Error ? err.message : 'Không thể tải tài liệu');
+                if (active) setError(err instanceof Error ? err.message : t('ll.documentsViewer.loadError'));
             } finally {
                 if (active) setLoading(false);
             }
@@ -53,7 +59,7 @@ export function LandlordDocumentsViewer({ rentalId }: Props) {
         if (rentalId) fetchDocs();
 
         return () => { active = false; };
-    }, [rentalId]);
+    }, [rentalId, t]);
 
     if (loading) return <div className="h-32 animate-pulse rounded-md bg-muted" />;
     if (error) return <div className="rounded-md bg-red-50 p-2.5 text-sm text-red-800">{error}</div>;
@@ -69,11 +75,11 @@ export function LandlordDocumentsViewer({ rentalId }: Props) {
         <div className="rounded-md border border-border bg-muted p-4">
             <h4 className="mb-2.5 flex items-center gap-1.5 text-sm font-semibold text-foreground">
                 <Eye size={16} className="text-muted-foreground" />
-                Giấy tờ xác minh đã nộp (không hiển thị công khai)
+                {t('ll.documentsViewer.heading')}
             </h4>
 
             <div className="grid gap-2.5 md:grid-cols-2">
-                {Object.values(DOCUMENT_LABELS).map((cat) => {
+                {documentCategories.map((cat) => {
                     const docs = groupedDocs[cat.key];
                     return (
                         <div key={cat.key} className="rounded-md border border-border bg-card p-2.5">
@@ -96,25 +102,25 @@ export function LandlordDocumentsViewer({ rentalId }: Props) {
                                                 />
                                             ) : null}
                                             <div className={`${doc.signedUrl ? 'hidden' : ''} flex h-24 w-full items-center justify-center bg-muted text-xs text-muted-foreground`}>
-                                                Không tải được ảnh
+                                                {t('ll.documentsViewer.imageLoadError')}
                                             </div>
 
                                             <div className="absolute inset-0 pointer-events-none bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center">
                                                 <a href={doc.signedUrl || '#'} target="_blank" rel="noreferrer" className="pointer-events-auto text-white text-xs font-medium opacity-0 group-hover:opacity-100 transition-opacity bg-black/50 px-2 py-1 rounded hover:bg-black/70">
-                                                    Xem ảnh gốc
+                                                    {t('ll.documentsViewer.viewOriginal')}
                                                 </a>
                                             </div>
 
                                             <div className="flex items-center justify-between border-t border-border px-2 py-1.5">
-                                                <span className="truncate pr-1 text-xs text-muted-foreground">Đã nộp</span>
-                                                {getStatusBadge(doc.status)}
+                                                <span className="truncate pr-1 text-xs text-muted-foreground">{t('ll.documentsViewer.submitted')}</span>
+                                                {getStatusBadge(doc.status, t)}
                                             </div>
                                         </div>
                                     ))}
                                 </div>
                             ) : (
                                 <div className="mt-2.5 flex h-24 items-center justify-center rounded-md border border-dashed border-border bg-muted">
-                                    <span className="text-xs text-muted-foreground">Không có giấy tờ</span>
+                                    <span className="text-xs text-muted-foreground">{t('ll.documentsViewer.noDocuments')}</span>
                                 </div>
                             )}
 

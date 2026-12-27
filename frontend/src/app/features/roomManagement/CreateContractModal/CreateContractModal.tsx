@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
     searchTenants,
     createRentalContract,
@@ -23,6 +24,8 @@ export function CreateContractModal({
     listedPrice,
     onSuccess,
 }: CreateContractModalProps) {
+    const { t, i18n } = useTranslation();
+    const locale = i18n.language === 'en' ? 'en-US' : 'vi-VN';
     const [step, setStep] = useState<1 | 2 | 3>(1);
     const [searchQuery, setSearchQuery] = useState('');
     const [searchResults, setSearchResults] = useState<TenantSearchResult[]>([]);
@@ -40,7 +43,7 @@ export function CreateContractModal({
     const handleSearch = useCallback(async () => {
         const q = searchQuery.trim();
         if (q.length < 2) {
-            setSearchError('Nhập ít nhất 2 ký tự (email hoặc số điện thoại)');
+            setSearchError(t('ll.contractModal.errors.minChars'));
             return;
         }
         setSearchError(null);
@@ -50,14 +53,14 @@ export function CreateContractModal({
             const results = await searchTenants(q);
             setSearchResults(results);
             if (results.length === 0) {
-                setSearchError('Người dùng chưa có tài khoản hoặc không tìm thấy');
+                setSearchError(t('ll.contractModal.errors.notFound'));
             }
         } catch {
-            setSearchError('Lỗi khi tìm kiếm');
+            setSearchError(t('ll.contractModal.errors.searchFailed'));
         } finally {
             setIsSearching(false);
         }
-    }, [searchQuery]);
+    }, [searchQuery, t]);
 
     const selectTenant = (tenant: TenantSearchResult) => {
         setSelectedTenant(tenant);
@@ -67,7 +70,7 @@ export function CreateContractModal({
 
     const validateStep2 = (): boolean => {
         const errs: Record<string, string> = {};
-        if (!startDate) errs.startDate = 'Chọn ngày bắt đầu thuê';
+        if (!startDate) errs.startDate = t('ll.contractModal.errors.startDateRequired');
         setFormErrors(errs);
         return Object.keys(errs).length === 0;
     };
@@ -92,7 +95,7 @@ export function CreateContractModal({
             onClose();
             resetForm();
         } catch (e: unknown) {
-            setSubmitError((e as Error)?.message || 'Thêm người ở thất bại');
+            setSubmitError((e as Error)?.message || t('ll.contractModal.errors.submitFailed'));
         } finally {
             setIsSubmitting(false);
         }
@@ -121,7 +124,7 @@ export function CreateContractModal({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
             <div className="mx-4 w-full max-w-lg rounded-2xl bg-white shadow-xl">
                 <div className="border-b border-slate-200 px-6 py-4">
-                    <h3 className="text-lg font-semibold text-slate-900">Thêm người ở</h3>
+                    <h3 className="text-lg font-semibold text-slate-900">{t('ll.contractModal.title')}</h3>
                     <p className="mt-0.5 text-sm text-slate-600">{roomTitle}</p>
                 </div>
 
@@ -134,7 +137,7 @@ export function CreateContractModal({
                                 className={`rounded-full px-3 py-1 text-xs font-medium ${step >= s ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-500'
                                     }`}
                             >
-                                Bước {s}
+                                {t('ll.contractModal.stepLabel', { step: s })}
                             </span>
                         ))}
                     </div>
@@ -144,7 +147,7 @@ export function CreateContractModal({
                         <div className="space-y-4">
                             <div>
                                 <label className="mb-1 block text-sm font-medium text-slate-700">
-                                    Tìm kiếm người thuê (email hoặc số điện thoại)
+                                    {t('ll.contractModal.searchLabel')}
                                 </label>
                                 <div className="flex gap-2">
                                     <input
@@ -152,7 +155,7 @@ export function CreateContractModal({
                                         value={searchQuery}
                                         onChange={(e) => setSearchQuery(e.target.value)}
                                         onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-                                        placeholder="VD: nguyenvana@gmail.com hoặc 0901234567"
+                                        placeholder={t('ll.contractModal.searchPlaceholder')}
                                         className="flex-1 rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
                                     />
                                     <button
@@ -161,7 +164,7 @@ export function CreateContractModal({
                                         disabled={isSearching}
                                         className="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
                                     >
-                                        {isSearching ? 'Đang tìm...' : 'Tìm'}
+                                        {isSearching ? t('ll.contractModal.searching') : t('ll.contractModal.searchButton')}
                                     </button>
                                 </div>
                                 {searchError && (
@@ -171,7 +174,7 @@ export function CreateContractModal({
 
                             {searchResults.length > 0 && (
                                 <div className="space-y-2">
-                                    <p className="text-xs font-medium text-slate-500">Chọn người thuê</p>
+                                    <p className="text-xs font-medium text-slate-500">{t('ll.contractModal.chooseTenant')}</p>
                                     <div className="space-y-2">
                                         {searchResults.map((u) => (
                                             <button
@@ -233,7 +236,7 @@ export function CreateContractModal({
 
                             <div>
                                 <label className="mb-1 block text-sm font-medium text-slate-700">
-                                    Ngày bắt đầu thuê *
+                                    {t('ll.contractModal.startDateLabel')}
                                 </label>
                                 <input
                                     type="date"
@@ -251,7 +254,7 @@ export function CreateContractModal({
 
                             <div>
                                 <label className="mb-1 block text-sm font-medium text-slate-700">
-                                    Ngày kết thúc dự kiến
+                                    {t('ll.contractModal.endDateLabel')}
                                 </label>
                                 <input
                                     type="date"
@@ -266,28 +269,28 @@ export function CreateContractModal({
                     {/* Step 3: Confirm */}
                     {step === 3 && (
                         <div className="space-y-4">
-                            <p className="text-sm text-slate-600">Xác nhận thông tin trước khi thêm người ở:</p>
+                            <p className="text-sm text-slate-600">{t('ll.contractModal.confirmHeading')}</p>
                             <dl className="space-y-2 rounded-xl bg-slate-50 p-4 text-sm">
                                 <div>
-                                    <dt className="text-slate-500">Người thuê</dt>
+                                    <dt className="text-slate-500">{t('ll.contractModal.confirmTenant')}</dt>
                                     <dd className="font-medium text-slate-900">{selectedTenant?.fullName}</dd>
                                     <dd className="text-slate-600">{selectedTenant?.email}</dd>
                                 </div>
                                 <div>
-                                    <dt className="text-slate-500">Phòng</dt>
+                                    <dt className="text-slate-500">{t('ll.contractModal.confirmRoom')}</dt>
                                     <dd className="font-medium text-slate-900">{roomTitle}</dd>
                                 </div>
                                 <div>
-                                    <dt className="text-slate-500">Ngày bắt đầu</dt>
+                                    <dt className="text-slate-500">{t('ll.contractModal.confirmStartDate')}</dt>
                                     <dd className="font-medium text-slate-900">
-                                        {new Date(startDate).toLocaleDateString('vi-VN')}
+                                        {new Date(startDate).toLocaleDateString(locale)}
                                     </dd>
                                 </div>
                                 {endDate && (
                                     <div>
-                                        <dt className="text-slate-500">Ngày kết thúc</dt>
+                                        <dt className="text-slate-500">{t('ll.contractModal.confirmEndDate')}</dt>
                                         <dd className="font-medium text-slate-900">
-                                            {new Date(endDate).toLocaleDateString('vi-VN')}
+                                            {new Date(endDate).toLocaleDateString(locale)}
                                         </dd>
                                     </div>
                                 )}
@@ -307,7 +310,7 @@ export function CreateContractModal({
                                 onClick={() => setStep((s) => (s - 1) as 1 | 2 | 3)}
                                 className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
                             >
-                                Quay lại
+                                {t('ll.shared.common.back')}
                             </button>
                         )}
                     </div>
@@ -317,11 +320,11 @@ export function CreateContractModal({
                             onClick={handleClose}
                             className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
                         >
-                            Hủy
+                            {t('ll.shared.common.cancel')}
                         </button>
                         {step === 1 && (
                             <span className="rounded-xl border border-slate-200 px-4 py-2 text-sm text-slate-500">
-                                Chọn người ở trước
+                                {t('ll.contractModal.selectTenantFirst')}
                             </span>
                         )}
                         {step === 2 && (
@@ -330,7 +333,7 @@ export function CreateContractModal({
                                 onClick={goToStep3}
                                 className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
                             >
-                                Tiếp tục
+                                {t('ll.contractModal.continue')}
                             </button>
                         )}
                         {step === 3 && (
@@ -340,7 +343,7 @@ export function CreateContractModal({
                                 disabled={isSubmitting}
                                 className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
                             >
-                                {isSubmitting ? 'Đang thêm...' : 'Thêm người ở'}
+                                {isSubmitting ? t('ll.contractModal.submitting') : t('ll.contractModal.submit')}
                             </button>
                         )}
                     </div>

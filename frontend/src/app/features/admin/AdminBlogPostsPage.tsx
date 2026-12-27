@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button, Form, Input, Modal, Select, Space, Table, Tooltip, message } from 'antd';
 import type { ColumnsType, TablePaginationConfig } from 'antd/es/table';
 import { EditOutlined, PlusOutlined, DeleteOutlined, EyeOutlined } from '@ant-design/icons';
@@ -14,12 +15,6 @@ import { PageHeader } from './shared/PageHeader';
 import { StatusPill } from './shared/StatusPill';
 
 const { TextArea } = Input;
-
-const STATUS_OPTIONS = [
-    { value: 'DRAFT', label: 'Bản nháp' },
-    { value: 'PUBLISHED', label: 'Đã xuất bản' },
-    { value: 'ARCHIVED', label: 'Lưu trữ' },
-] as const;
 
 const STATUS_COLOR: Record<string, string> = {
     DRAFT: 'default',
@@ -39,7 +34,19 @@ interface BlogFormValues {
 }
 
 export function AdminBlogPostsPage() {
+    const { t, i18n } = useTranslation();
+    const locale = i18n.resolvedLanguage === 'en' ? 'en-US' : 'vi-VN';
     const [form] = Form.useForm<BlogFormValues>();
+
+    const statusOptions = useMemo(
+        () =>
+            [
+                { value: 'DRAFT', label: t('adm.blogs.status.DRAFT') },
+                { value: 'PUBLISHED', label: t('adm.blogs.status.PUBLISHED') },
+                { value: 'ARCHIVED', label: t('adm.blogs.status.ARCHIVED') },
+            ] as const,
+        [t]
+    );
     const coverImageUrl = Form.useWatch('coverImageUrl', form) || '';
     const [posts, setPosts] = useState<BlogPostItem[]>([]);
     const [loading, setLoading] = useState(true);
@@ -110,10 +117,10 @@ export function AdminBlogPostsPage() {
 
             if (editingPost) {
                 await updateBlogPostRequest(editingPost.id, payload);
-                message.success('Đã cập nhật bài viết');
+                message.success(t('adm.blogs.messages.updated'));
             } else {
                 await createBlogPostRequest(payload);
-                message.success('Đã tạo bài viết');
+                message.success(t('adm.blogs.messages.created'));
             }
 
             setModalOpen(false);
@@ -131,18 +138,18 @@ export function AdminBlogPostsPage() {
 
     const handleDelete = async (post: BlogPostItem) => {
         Modal.confirm({
-            title: 'Xóa bài viết?',
-            content: `Bài viết "${post.title}" sẽ bị xóa vĩnh viễn.`,
-            okText: 'Xóa',
+            title: t('adm.blogs.deleteConfirm.title'),
+            content: t('adm.blogs.deleteConfirm.content', { title: post.title }),
+            okText: t('adm.common.delete'),
             okType: 'danger',
-            cancelText: 'Hủy',
+            cancelText: t('adm.common.cancel'),
             onOk: async () => {
                 try {
                     await deleteBlogPostRequest(post.id);
-                    message.success('Đã xóa bài viết');
+                    message.success(t('adm.blogs.messages.deleted'));
                     loadPosts(pagination.page || 1);
                 } catch (err) {
-                    message.error(err instanceof Error ? err.message : 'Xóa thất bại');
+                    message.error(err instanceof Error ? err.message : t('adm.blogs.messages.deleteFailed'));
                 }
             },
         });
@@ -150,7 +157,7 @@ export function AdminBlogPostsPage() {
 
     const columns = useMemo<ColumnsType<BlogPostItem>>(() => [
         {
-            title: 'Tiêu đề',
+            title: t('adm.blogs.table.title'),
             dataIndex: 'title',
             key: 'title',
             render: (value, record) => (
@@ -161,13 +168,13 @@ export function AdminBlogPostsPage() {
             ),
         },
         {
-            title: 'Danh mục',
+            title: t('adm.blogs.table.category'),
             dataIndex: 'category',
             key: 'category',
             render: (category: BlogPostItem['category']) => category?.name || '—',
         },
         {
-            title: 'Tags',
+            title: t('adm.blogs.table.tags'),
             dataIndex: 'tags',
             key: 'tags',
             render: (tags: BlogPostItem['tags']) => (
@@ -177,54 +184,54 @@ export function AdminBlogPostsPage() {
             ),
         },
         {
-            title: 'Trạng thái',
+            title: t('adm.blogs.table.status'),
             dataIndex: 'status',
             key: 'status',
             render: (status: BlogPostItem['status']) => (
                 <StatusPill tone={STATUS_COLOR[status] || 'default'}>
-                    {STATUS_OPTIONS.find((o) => o.value === status)?.label ?? status}
+                    {statusOptions.find((o) => o.value === status)?.label ?? status}
                 </StatusPill>
             ),
         },
         {
-            title: 'Cập nhật',
+            title: t('adm.blogs.table.updatedAt'),
             dataIndex: 'updatedAt',
             key: 'updatedAt',
             align: 'right',
             render: (value: string | null) => (
                 <span className="whitespace-nowrap tabular-nums">
-                    {value ? new Date(value).toLocaleDateString('vi-VN') : '—'}
+                    {value ? new Date(value).toLocaleDateString(locale) : '—'}
                 </span>
             ),
         },
         {
-            title: 'Hành động',
+            title: t('adm.blogs.table.actions'),
             key: 'actions',
             align: 'right',
             width: 120,
             render: (_, record) => (
                 <Space size={4}>
-                    <Tooltip title="Xem">
+                    <Tooltip title={t('adm.common.view')}>
                         <Button
                             type="text"
-                            aria-label="Xem"
+                            aria-label={t('adm.common.view')}
                             icon={<EyeOutlined />}
                             onClick={() => window.open(`/blog/${record.slug}`, '_blank')}
                         />
                     </Tooltip>
-                    <Tooltip title="Sửa">
+                    <Tooltip title={t('adm.common.edit')}>
                         <Button
                             type="text"
-                            aria-label="Sửa"
+                            aria-label={t('adm.common.edit')}
                             icon={<EditOutlined />}
                             onClick={() => openEditModal(record)}
                         />
                     </Tooltip>
-                    <Tooltip title="Xóa">
+                    <Tooltip title={t('adm.common.delete')}>
                         <Button
                             type="text"
                             danger
-                            aria-label="Xóa"
+                            aria-label={t('adm.common.delete')}
                             icon={<DeleteOutlined />}
                             onClick={() => handleDelete(record)}
                         />
@@ -232,7 +239,7 @@ export function AdminBlogPostsPage() {
                 </Space>
             ),
         },
-    ], [pagination.page]);
+    ], [pagination.page, t, statusOptions, locale]);
 
     const handleTableChange = (pag: TablePaginationConfig) => {
         loadPosts(pag.current || 1);
@@ -241,11 +248,11 @@ export function AdminBlogPostsPage() {
     return (
         <div>
             <PageHeader
-                title="Quản lý blog"
-                description="Tạo và cập nhật bài viết cho blog."
+                title={t('adm.blogs.title')}
+                description={t('adm.blogs.subtitle')}
                 actions={
                     <Button type="primary" icon={<PlusOutlined />} onClick={openCreateModal}>
-                        Tạo bài viết
+                        {t('adm.blogs.createBtn')}
                     </Button>
                 }
             />
@@ -254,17 +261,17 @@ export function AdminBlogPostsPage() {
                 <Input
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Tìm theo tiêu đề..."
+                    placeholder={t('adm.blogs.searchPlaceholder')}
                     style={{ width: 240 }}
                 />
-                <Button onClick={() => setAppliedSearch(search)}>Tìm kiếm</Button>
+                <Button onClick={() => setAppliedSearch(search)}>{t('adm.common.search')}</Button>
                 <Select
                     allowClear
-                    placeholder="Trạng thái"
+                    placeholder={t('adm.blogs.statusPlaceholder')}
                     style={{ width: 180 }}
                     value={statusFilter}
                     onChange={(value) => setStatusFilter(value)}
-                    options={STATUS_OPTIONS.map((s) => ({ value: s.value, label: s.label }))}
+                    options={statusOptions.map((s) => ({ value: s.value, label: s.label }))}
                 />
             </div>
 
@@ -284,41 +291,42 @@ export function AdminBlogPostsPage() {
             />
 
             <Modal
-                title={editingPost ? 'Cập nhật bài viết' : 'Tạo bài viết'}
+                title={editingPost ? t('adm.blogs.modal.editTitle') : t('adm.blogs.modal.createTitle')}
                 open={modalOpen}
                 onOk={handleModalOk}
                 onCancel={() => setModalOpen(false)}
                 confirmLoading={modalLoading}
-                okText={editingPost ? 'Lưu' : 'Tạo'}
+                okText={editingPost ? t('adm.common.save') : t('adm.common.createShort')}
+                cancelText={t('adm.common.cancel')}
                 width={720}
             >
                 <Form form={form} layout="vertical" initialValues={{ status: 'DRAFT' }}>
-                    <Form.Item name="title" label="Tiêu đề" rules={[{ required: true, message: 'Nhập tiêu đề' }]}>
+                    <Form.Item name="title" label={t('adm.blogs.form.titleLabel')} rules={[{ required: true, message: t('adm.blogs.form.titleRequired') }]}>
                         <Input />
                     </Form.Item>
-                    <Form.Item name="slug" label="Slug (tùy chọn)">
+                    <Form.Item name="slug" label={t('adm.blogs.form.slugLabel')}>
                         <Input />
                     </Form.Item>
-                    <Form.Item name="excerpt" label="Tóm tắt">
+                    <Form.Item name="excerpt" label={t('adm.blogs.form.excerptLabel')}>
                         <TextArea rows={2} />
                     </Form.Item>
-                    <Form.Item name="content" label="Nội dung" rules={[{ required: true, message: 'Nhập nội dung' }]}>
+                    <Form.Item name="content" label={t('adm.blogs.form.contentLabel')} rules={[{ required: true, message: t('adm.blogs.form.contentRequired') }]}>
                         <TextArea rows={6} />
                     </Form.Item>
-                    <Form.Item name="coverImageUrl" label="Ảnh bìa">
+                    <Form.Item name="coverImageUrl" label={t('adm.blogs.form.coverImageLabel')}>
                         <ImageUpload
                             value={coverImageUrl}
                             onChange={(url) => form.setFieldValue('coverImageUrl', url)}
                         />
                     </Form.Item>
-                    <Form.Item name="status" label="Trạng thái" rules={[{ required: true }]}>
-                        <Select options={STATUS_OPTIONS.map((s) => ({ value: s.value, label: s.label }))} />
+                    <Form.Item name="status" label={t('adm.blogs.form.statusLabel')} rules={[{ required: true }]}>
+                        <Select options={statusOptions.map((s) => ({ value: s.value, label: s.label }))} />
                     </Form.Item>
-                    <Form.Item name="categoryName" label="Danh mục">
-                        <Input placeholder="VD: Kinh nghiem thue tro" />
+                    <Form.Item name="categoryName" label={t('adm.blogs.form.categoryLabel')}>
+                        <Input placeholder={t('adm.blogs.form.categoryPlaceholder')} />
                     </Form.Item>
-                    <Form.Item name="tagNames" label="Tags (ngan cach boi dau phay)">
-                        <Input placeholder="VD: nha tro, kinh nghiem, cam nang" />
+                    <Form.Item name="tagNames" label={t('adm.blogs.form.tagsLabel')}>
+                        <Input placeholder={t('adm.blogs.form.tagsPlaceholder')} />
                     </Form.Item>
                 </Form>
             </Modal>

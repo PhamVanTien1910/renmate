@@ -1,6 +1,8 @@
 import { ShareModal } from '@/app/components/ShareModal';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { useAuth } from '@/app/context/useAuth';
 import { Avatar, Button, Dropdown, Modal, Tooltip, message } from 'antd';
 import {
@@ -34,30 +36,31 @@ interface LandlordProfileHeaderProps {
     };
 }
 
-function getJoinDuration(createdAt: string): string {
+function getJoinDuration(createdAt: string, t: TFunction): string {
     const created = new Date(createdAt);
     const now = new Date();
     const diffMs = now.getTime() - created.getTime();
     const years = Math.floor(diffMs / (365.25 * 24 * 60 * 60 * 1000));
     const months = Math.floor((diffMs % (365.25 * 24 * 60 * 60 * 1000)) / (30.44 * 24 * 60 * 60 * 1000));
     const parts: string[] = [];
-    if (years > 0) parts.push(`${years} năm`);
-    if (months > 0) parts.push(`${months} tháng`);
-    return parts.length > 0 ? parts.join(' ') : 'Mới tham gia';
+    if (years > 0) parts.push(t('pub.landlord.years', { count: years }));
+    if (months > 0) parts.push(t('pub.landlord.months', { count: months }));
+    return parts.length > 0 ? parts.join(' ') : t('pub.landlord.justJoined');
 }
 
-function getSatisfactionLabel(avg: number): string {
-    if (avg >= 4.5) return 'Rất hài lòng';
-    if (avg >= 3.5) return 'Hài lòng';
-    if (avg >= 2.5) return 'Bình thường';
-    if (avg >= 1.5) return 'Không hài lòng';
-    return 'Rất không hài lòng';
+function getSatisfactionLabel(avg: number, t: TFunction): string {
+    if (avg >= 4.5) return t('pub.landlord.satisfaction.verySatisfied');
+    if (avg >= 3.5) return t('pub.landlord.satisfaction.satisfied');
+    if (avg >= 2.5) return t('pub.landlord.satisfaction.neutral');
+    if (avg >= 1.5) return t('pub.landlord.satisfaction.dissatisfied');
+    return t('pub.landlord.satisfaction.veryDissatisfied');
 }
 
 export function LandlordProfileHeader({ landlordId, user, stats }: LandlordProfileHeaderProps) {
+    const { t } = useTranslation();
     const { user: currentUser } = useAuth();
     const navigate = useNavigate();
-    const joinDuration = getJoinDuration(user.createdAt);
+    const joinDuration = getJoinDuration(user.createdAt, t);
     const [reportModalOpen, setReportModalOpen] = useState(false);
     const [shareModalOpen, setShareModalOpen] = useState(false);
     const [reportStep, setReportStep] = useState<1 | 2>(1);
@@ -66,12 +69,12 @@ export function LandlordProfileHeader({ landlordId, user, stats }: LandlordProfi
     const [isSubmittingReport, setIsSubmittingReport] = useState(false);
     const [messageApi, contextHolder] = message.useMessage();
 
-    const VIOLATION_OPTIONS = [
-        'Hình đại diện sai phạm',
-        'Thông tin cá nhân sai phạm',
-        'Người bán có dấu hiệu lừa đảo',
-        'Lý do khác',
-    ];
+    const violationOptions = useMemo(() => [
+        t('pub.landlord.reportReasons.avatar'),
+        t('pub.landlord.reportReasons.profile'),
+        t('pub.landlord.reportReasons.scam'),
+        t('pub.landlord.reportReasons.other'),
+    ], [t]);
 
     const resetReport = () => {
         setReportStep(1);
@@ -86,7 +89,7 @@ export function LandlordProfileHeader({ landlordId, user, stats }: LandlordProfi
 
     const handleSubmitReport = async () => {
         if (!reportDesc.trim()) {
-            messageApi.warning('Vui lòng mô tả dấu hiệu sai phạm');
+            messageApi.warning(t('pub.landlord.reportDescRequired'));
             return;
         }
 
@@ -100,9 +103,9 @@ export function LandlordProfileHeader({ landlordId, user, stats }: LandlordProfi
             });
             setReportModalOpen(false);
             resetReport();
-            messageApi.success('Đã gửi báo cáo vi phạm. Cảm ơn bạn!');
+            messageApi.success(t('pub.landlord.reportSuccess'));
         } catch (err) {
-            const msg = err instanceof Error ? err.message : 'Gửi báo cáo thất bại';
+            const msg = err instanceof Error ? err.message : t('pub.landlord.reportFailed');
             messageApi.error(msg);
         } finally {
             setIsSubmittingReport(false);
@@ -126,15 +129,15 @@ export function LandlordProfileHeader({ landlordId, user, stats }: LandlordProfi
                     </h1>
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
                         {stats.totalReviews > 0 ? (
-                            <Tooltip title={`${stats.avgRating} / 5 (${stats.totalReviews} đánh giá)`}>
+                            <Tooltip title={t('pub.landlord.ratingTooltip', { avg: stats.avgRating, count: stats.totalReviews })}>
                                 <span className="flex items-center gap-1 cursor-default">
                                     <StarFilled className="text-amber-500" />
                                     <span className="font-medium text-foreground tabular-nums">{stats.avgRating}</span>
-                                    <span className="tabular-nums">({stats.totalReviews} đánh giá)</span>
+                                    <span className="tabular-nums">{t('pub.roomDetail.reviewCountParens', { count: stats.totalReviews })}</span>
                                 </span>
                             </Tooltip>
                         ) : (
-                            <span>Chưa có đánh giá</span>
+                            <span>{t('pub.roomDetail.noReviewsYet')}</span>
                         )}
                         {user.phone && (
                             currentUser ? (
@@ -146,7 +149,7 @@ export function LandlordProfileHeader({ landlordId, user, stats }: LandlordProfi
                                     {user.phone}
                                 </a>
                             ) : (
-                                <Tooltip title="Đăng nhập để xem số điện thoại">
+                                <Tooltip title={t('pub.roomDetail.loginToViewPhone')}>
                                     <button
                                         type="button"
                                         onClick={() => navigate('/login')}
@@ -154,14 +157,14 @@ export function LandlordProfileHeader({ landlordId, user, stats }: LandlordProfi
                                     >
                                         <PhoneOutlined className="text-xs" />
                                         <span className="filter blur-[3px] select-none">{user.phone.slice(0, 4)}••••••</span>
-                                        <span className="text-[11px] text-primary underline underline-offset-2 ml-0.5">Hiện số</span>
+                                        <span className="text-[11px] text-primary underline underline-offset-2 ml-0.5">{t('pub.roomDetail.showPhone')}</span>
                                     </button>
                                 </Tooltip>
                             )
                         )}
                         <span className="flex items-center gap-1">
                             <CalendarOutlined className="text-xs" />
-                            Đã tham gia: {joinDuration}
+                            {t('pub.landlord.joined')} {joinDuration}
                         </span>
                     </div>
                 </div>
@@ -171,10 +174,10 @@ export function LandlordProfileHeader({ landlordId, user, stats }: LandlordProfi
                         icon={<ShareAltOutlined />}
                         onClick={() => setShareModalOpen(true)}
                     >
-                        Chia sẻ
+                        {t('pub.common.share')}
                     </Button>
                     <Button type="primary" icon={<PlusOutlined />}>
-                        Theo dõi
+                        {t('pub.landlord.follow')}
                     </Button>
                     <Dropdown
                         menu={{
@@ -182,7 +185,7 @@ export function LandlordProfileHeader({ landlordId, user, stats }: LandlordProfi
                                 {
                                     key: 'report',
                                     icon: <WarningOutlined />,
-                                    label: 'Báo cáo vi phạm',
+                                    label: t('pub.landlord.reportViolation'),
                                     onClick: () => setReportModalOpen(true),
                                 },
                             ],
@@ -190,31 +193,39 @@ export function LandlordProfileHeader({ landlordId, user, stats }: LandlordProfi
                         placement="bottomRight"
                         trigger={['click']}
                     >
-                        <Button icon={<MoreOutlined />} aria-label="Thêm" />
+                        <Button icon={<MoreOutlined />} aria-label={t('pub.common.more')} />
                     </Dropdown>
                 </div>
             </div>
 
             <dl className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6.5">
                 <div>
-                    <dt className="text-sm text-muted-foreground">Dự án</dt>
+                    <dt className="text-sm text-muted-foreground">{t('pub.landlord.projects')}</dt>
                     <dd className="text-xl font-semibold text-foreground tabular-nums">{stats.activeRentals}</dd>
                 </div>
                 <div>
-                    <dt className="text-sm text-muted-foreground">Phòng trống</dt>
+                    <dt className="text-sm text-muted-foreground">{t('pub.landlord.availableRooms')}</dt>
                     <dd className="text-xl font-semibold text-foreground tabular-nums">{stats.availableRooms}</dd>
                 </div>
                 <div>
-                    <dt className="text-sm text-muted-foreground">Đánh giá</dt>
+                    <dt className="text-sm text-muted-foreground">{t('pub.landlord.reviews')}</dt>
                     <dd className="text-xl font-semibold text-foreground tabular-nums">{stats.totalReviews}</dd>
                 </div>
                 {stats.totalReviews > 0 && (
                     <div>
-                        <dt className="text-sm text-muted-foreground">{getSatisfactionLabel(stats.avgRating)}</dt>
+                        <dt className="text-sm text-muted-foreground">{getSatisfactionLabel(stats.avgRating, t)}</dt>
                         <dd className="text-xl font-semibold text-foreground tabular-nums">{stats.avgRating} / 5</dd>
                     </div>
                 )}
             </dl>
+
+            <ShareModal
+                isOpen={shareModalOpen}
+                onClose={() => setShareModalOpen(false)}
+                title={user.fullName}
+                description={t('pub.landlord.ratingTooltip', { avg: stats.avgRating, count: stats.totalReviews })}
+                image={user.avatarUrl || undefined}
+            />
 
             {/* Report Violation Modal */}
             {contextHolder}
@@ -224,7 +235,7 @@ export function LandlordProfileHeader({ landlordId, user, stats }: LandlordProfi
                 footer={null}
                 title={
                     <div className="text-base font-semibold">
-                        Báo cáo vi phạm
+                        {t('pub.landlord.reportViolation')}
                     </div>
                 }
                 centered
@@ -235,9 +246,9 @@ export function LandlordProfileHeader({ landlordId, user, stats }: LandlordProfi
                     // Step 1: Pick violation reason
                     <div className="space-y-1.5">
                         <p className="text-sm font-medium text-foreground mb-2.5">
-                            Người bán này có vấn đề gì
+                            {t('pub.landlord.reportPrompt')}
                         </p>
-                        {VIOLATION_OPTIONS.map((opt) => (
+                        {violationOptions.map((opt) => (
                             <button
                                 key={opt}
                                 type="button"
@@ -253,7 +264,7 @@ export function LandlordProfileHeader({ landlordId, user, stats }: LandlordProfi
                     <div className="space-y-4">
                         {/* Selected reason badge */}
                         <div className="flex items-center gap-2">
-                            <span className="text-xs text-muted-foreground">Lý do:</span>
+                            <span className="text-xs text-muted-foreground">{t('pub.landlord.reportReasonLabel')}</span>
                             <span className="text-xs font-medium bg-amber-50 text-amber-800 px-2 py-0.5 rounded-full">
                                 {selectedReason}
                             </span>
@@ -262,7 +273,7 @@ export function LandlordProfileHeader({ landlordId, user, stats }: LandlordProfi
                         {/* Description */}
                         <div>
                             <textarea
-                                placeholder="Mô tả chi tiết dấu hiệu sai phạm *"
+                                placeholder={t('pub.landlord.reportDescPlaceholder')}
                                 value={reportDesc}
                                 onChange={(e) => setReportDesc(e.target.value)}
                                 rows={4}
@@ -272,7 +283,7 @@ export function LandlordProfileHeader({ landlordId, user, stats }: LandlordProfi
 
                         {/* Privacy note */}
                         <div className="bg-muted rounded-md p-2.5 text-sm text-muted-foreground">
-                            Thông tin của bạn được bảo mật, chủ nhà sẽ không biết ai đã báo cáo.
+                            {t('pub.landlord.reportPrivacyNote')}
                         </div>
 
                         {/* Submit button */}
@@ -283,7 +294,7 @@ export function LandlordProfileHeader({ landlordId, user, stats }: LandlordProfi
                             className="w-full h-10 rounded-md bg-primary hover:bg-primary-hover disabled:opacity-60 disabled:cursor-not-allowed text-white font-medium text-sm transition-colors flex items-center justify-center gap-2"
                         >
                             {isSubmittingReport && <LoadingOutlined />}
-                            {isSubmittingReport ? 'Đang gửi...' : 'Báo cáo vi phạm'}
+                            {isSubmittingReport ? t('pub.common.submitting') : t('pub.landlord.reportViolation')}
                         </button>
                     </div>
                 )}

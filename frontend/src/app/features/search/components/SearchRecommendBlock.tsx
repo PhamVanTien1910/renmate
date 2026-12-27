@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { getRecommendRequest } from '@/lib/api';
 import { useAuth } from '@/app/context/useAuth';
 import { SearchResultCard } from './SearchResultCard';
+import { T } from '@/app/components/T';
 import type { Room } from '../types';
 
 function recommendItemToRoom(r: {
@@ -37,6 +39,7 @@ function recommendItemToRoom(r: {
 
 export function SearchRecommendBlock() {
     const navigate = useNavigate();
+    const { t } = useTranslation();
     const { accessToken, authVerified } = useAuth();
     const [rooms, setRooms] = useState<Room[]>([]);
     const [loading, setLoading] = useState(!!accessToken);
@@ -69,9 +72,9 @@ export function SearchRecommendBlock() {
         <div className="mb-8">
             <div className="flex items-baseline gap-2 mb-4">
                 <h2 className="text-lg sm:text-xl font-semibold text-foreground mb-0">
-                    Gợi ý dành cho bạn
+                    {t('home.recommendedTitle')}
                 </h2>
-                {hint && <span className="text-xs sm:text-sm font-normal text-muted-foreground">({hint})</span>}
+                {hint && <span className="text-xs sm:text-sm font-normal text-muted-foreground">(<T>{hint}</T>)</span>}
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
                 {rooms.slice(0, 6).map((room) => (

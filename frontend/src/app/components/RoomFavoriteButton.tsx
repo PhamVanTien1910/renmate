@@ -25,7 +25,7 @@ export function RoomFavoriteButton({ favoritePayload, className }: Props) {
         e.preventDefault();
 
         if (!user || !accessToken) {
-            message.warning('Vui lòng đăng nhập để lưu tin yêu thích');
+            message.warning(t('shared.favorite.loginToSave'));
             navigate('/login');
             return;
         }
@@ -42,8 +42,8 @@ export function RoomFavoriteButton({ favoritePayload, className }: Props) {
             type="button"
             onClick={handleClick}
             className={`w-8 h-8 rounded-full bg-white/90 dark:bg-card/90 hover:bg-white dark:hover:bg-card border border-border/40 shadow-xs inline-flex items-center justify-center transition-transform active:scale-90 touch-manipulation cursor-pointer ${className ?? ''}`}
-            title={!user ? 'Đăng nhập để lưu tin yêu thích' : (favorited ? t('listing.unfavorite') : t('listing.favorite'))}
-            aria-label={!user ? 'Đăng nhập để lưu tin yêu thích' : (favorited ? t('listing.unfavorite') : t('listing.favorite'))}
+            title={!user ? t('shared.favorite.loginToSaveTitle') : (favorited ? t('listing.unfavorite') : t('listing.favorite'))}
+            aria-label={!user ? t('shared.favorite.loginToSaveTitle') : (favorited ? t('listing.unfavorite') : t('listing.favorite'))}
         >
             <HeartIcon
                 style={{ color: favorited ? '#ef4444' : undefined }}

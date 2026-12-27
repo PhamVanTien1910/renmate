@@ -1,24 +1,25 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { FileText, Clock, CheckCircle2, XCircle, BadgeCheck, Search, CalendarDays } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import { DatePicker } from 'antd';
+import type { Dayjs } from 'dayjs';
+import { FileText, Clock, CheckCircle2, XCircle, BadgeCheck, Search } from 'lucide-react';
 import { getLandlordRentalRequests, confirmRentalRequest, rejectRentalRequest, type RentalRequest } from './requests-storage';
 import { Select } from '@/app/components/Select';
 import { showToast } from '@/app/components/Toast';
+import { parseApiDate } from '@/lib/date';
 
-function formatCurrency(value: number) {
-    return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value);
+function formatCurrency(value: number, locale: string) {
+    return new Intl.NumberFormat(locale, { style: 'currency', currency: 'VND' }).format(value);
 }
 
-function formatDateTime(dateString: string) {
-    const d = new Date(dateString);
-    const date = d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
-    const time = d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+function formatDateTime(dateString: string, locale: string) {
+    const d = parseApiDate(dateString);
+    if (Number.isNaN(d.getTime())) return { date: '—', time: '' };
+    const date = d.toLocaleDateString(locale, { day: '2-digit', month: '2-digit', year: 'numeric' });
+    const time = d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
     return { date, time };
-}
-
-function getMonthKey(dateString: string) {
-    const d = new Date(dateString);
-    return `${d.getMonth() + 1}/${d.getFullYear()}`;
 }
 
 type DisplayStatus = 'PENDING' | 'CONFIRMED' | 'CANCELLED' | 'EXPIRED';
@@ -27,30 +28,35 @@ function getDisplayStatus(r: RentalRequest): DisplayStatus {
     return r.status as DisplayStatus;
 }
 
-const statusConfig: Record<DisplayStatus, { label: string; pill: string; icon: React.ReactNode }> = {
-    PENDING: {
-        label: 'Chờ xác nhận',
-        pill: 'bg-amber-50 text-amber-600 border border-amber-200/60',
-        icon: <Clock className="h-3 w-3 text-amber-500" />,
-    },
-    CONFIRMED: {
-        label: 'Đã đặt cọc',
-        pill: 'bg-emerald-50 text-emerald-600 border border-emerald-200/60',
-        icon: <CheckCircle2 className="h-3 w-3 text-emerald-500" />,
-    },
-    CANCELLED: {
-        label: 'Đã từ chối',
-        pill: 'bg-rose-50 text-rose-500 border border-rose-200/60',
-        icon: <XCircle className="h-3 w-3 text-rose-500" />,
-    },
-    EXPIRED: {
-        label: 'Hết hạn',
-        pill: 'bg-slate-100 text-slate-400 border border-slate-200/60',
-        icon: null,
-    },
-};
+function getStatusConfig(t: TFunction): Record<DisplayStatus, { label: string; pill: string; icon: React.ReactNode }> {
+    return {
+        PENDING: {
+            label: t('ll.requests.status.PENDING'),
+            pill: 'bg-amber-50 text-amber-600 border border-amber-200/60',
+            icon: <Clock className="h-3 w-3 text-amber-500" />,
+        },
+        CONFIRMED: {
+            label: t('ll.requests.status.CONFIRMED'),
+            pill: 'bg-emerald-50 text-emerald-600 border border-emerald-200/60',
+            icon: <CheckCircle2 className="h-3 w-3 text-emerald-500" />,
+        },
+        CANCELLED: {
+            label: t('ll.requests.status.CANCELLED'),
+            pill: 'bg-rose-50 text-rose-500 border border-rose-200/60',
+            icon: <XCircle className="h-3 w-3 text-rose-500" />,
+        },
+        EXPIRED: {
+            label: t('ll.requests.status.EXPIRED'),
+            pill: 'bg-slate-100 text-slate-400 border border-slate-200/60',
+            icon: null,
+        },
+    };
+}
 
 export function RequestsPage() {
+    const { t, i18n } = useTranslation();
+    const locale = i18n.language === 'en' ? 'en-US' : 'vi-VN';
+    const statusConfig = useMemo(() => getStatusConfig(t), [t]);
     const location = useLocation();
     const navigate = useNavigate();
     const [requests, setRequests] = useState<RentalRequest[]>([]);
@@ -58,7 +64,7 @@ export function RequestsPage() {
     const [keyword, setKeyword] = useState('');
     const [statusFilter, setStatusFilter] = useState('all');
     const [rentalFilter, setRentalFilter] = useState('all');
-    const [monthFilter, setMonthFilter] = useState('all');
+    const [dateFilter, setDateFilter] = useState<Dayjs | null>(null);
     const [selected, setSelected] = useState<Set<string>>(new Set());
     const [actioningId, setActioningId] = useState<string | null>(null);
 
@@ -85,18 +91,21 @@ export function RequestsPage() {
         return Array.from(map.entries());
     }, [requests]);
 
-    const months = useMemo(() => {
-        const s = new Set<string>();
-        requests.forEach((r) => s.add(getMonthKey(r.createdAt)));
-        return Array.from(s).sort().reverse();
-    }, [requests]);
-
     const filtered = useMemo(() => {
         return requests.filter((r) => {
-            const ds = getDisplayStatus(r);
             if (statusFilter !== 'all' && r.status !== statusFilter) return false;
             if (rentalFilter !== 'all' && r.rental.id !== rentalFilter) return false;
-            if (monthFilter !== 'all' && getMonthKey(r.createdAt) !== monthFilter) return false;
+            if (dateFilter) {
+                const created = parseApiDate(r.createdAt);
+                if (
+                    Number.isNaN(created.getTime()) ||
+                    created.getFullYear() !== dateFilter.year() ||
+                    created.getMonth() !== dateFilter.month() ||
+                    created.getDate() !== dateFilter.date()
+                ) {
+                    return false;
+                }
+            }
             if (keyword) {
                 const kw = keyword.toLowerCase();
                 if (
@@ -108,7 +117,7 @@ export function RequestsPage() {
             }
             return true;
         });
-    }, [requests, statusFilter, rentalFilter, monthFilter, keyword]);
+    }, [requests, statusFilter, rentalFilter, dateFilter, keyword]);
 
     const stats = useMemo(() => ({
         total: requests.length,
@@ -135,9 +144,9 @@ export function RequestsPage() {
         const ok = await confirmRentalRequest(id);
         if (ok) {
             setRequests((prev) => prev.map((r) => r.id === id ? { ...r, status: 'CONFIRMED' } : r));
-            showToast('Chấp nhận yêu cầu đặt cọc thành công!', 'success');
+            showToast(t('ll.requests.toast.confirmSuccess'), 'success');
         } else {
-            showToast('Không thể chấp nhận yêu cầu đặt cọc. Vui lòng thử lại!', 'error');
+            showToast(t('ll.requests.toast.confirmError'), 'error');
         }
         setActioningId(null);
     };
@@ -147,9 +156,9 @@ export function RequestsPage() {
         const ok = await rejectRentalRequest(id);
         if (ok) {
             setRequests((prev) => prev.map((r) => r.id === id ? { ...r, status: 'CANCELLED' } : r));
-            showToast('Đã từ chối yêu cầu đặt cọc.', 'info');
+            showToast(t('ll.requests.toast.rejectSuccess'), 'info');
         } else {
-            showToast('Không thể từ chối yêu cầu đặt cọc. Vui lòng thử lại!', 'error');
+            showToast(t('ll.requests.toast.rejectError'), 'error');
         }
         setActioningId(null);
     };
@@ -162,8 +171,8 @@ export function RequestsPage() {
         <div className="flex flex-col gap-4 max-w-full">
             {/* Page header */}
             <div>
-                <h1 className="text-xl font-semibold text-foreground">Yêu cầu đặt cọc</h1>
-                <p className="mt-0.5 text-xs text-muted-foreground">Quản lý các yêu cầu đặt cọc từ người thuê cho tất cả phòng của bạn</p>
+                <h1 className="text-xl font-semibold text-foreground">{t('ll.requests.title')}</h1>
+                <p className="mt-0.5 text-xs text-muted-foreground">{t('ll.requests.subtitle')}</p>
             </div>
 
             {/* Stat cards - compact */}
@@ -174,9 +183,9 @@ export function RequestsPage() {
                         <FileText className="h-4 w-4 text-blue-500" />
                     </div>
                     <div className="min-w-0">
-                        <p className="text-[11px] text-muted-foreground">Tổng yêu cầu</p>
+                        <p className="text-[11px] text-muted-foreground">{t('ll.requests.stats.total')}</p>
                         <p className="text-lg font-bold tabular-nums text-foreground">{stats.total}</p>
-                        <p className="text-[10px] text-muted-foreground">so với tháng trước</p>
+                        <p className="text-[10px] text-muted-foreground">{t('ll.requests.stats.comparedLastMonth')}</p>
                     </div>
                 </div>
 
@@ -186,14 +195,14 @@ export function RequestsPage() {
                         <Clock className="h-4 w-4 text-amber-500" />
                     </div>
                     <div className="min-w-0">
-                        <p className="text-[11px] text-muted-foreground">Chờ xác nhận</p>
+                        <p className="text-[11px] text-muted-foreground">{t('ll.requests.stats.pending')}</p>
                         <div className="flex items-baseline gap-1">
                             <p className="text-lg font-bold tabular-nums text-foreground">{stats.pending}</p>
                             {stats.total > 0 && (
                                 <span className="text-[10px] text-amber-600">{((stats.pending / stats.total) * 100).toFixed(1)}%</span>
                             )}
                         </div>
-                        <p className="text-[10px] text-muted-foreground">cần xử lý</p>
+                        <p className="text-[10px] text-muted-foreground">{t('ll.requests.stats.needAction')}</p>
                     </div>
                 </div>
 
@@ -203,14 +212,14 @@ export function RequestsPage() {
                         <CheckCircle2 className="h-4 w-4 text-emerald-500" />
                     </div>
                     <div className="min-w-0">
-                        <p className="text-[11px] text-muted-foreground">Đã đặt cọc</p>
+                        <p className="text-[11px] text-muted-foreground">{t('ll.requests.stats.confirmed')}</p>
                         <div className="flex items-baseline gap-1">
                             <p className="text-lg font-bold tabular-nums text-foreground">{stats.confirmed}</p>
                             {stats.total > 0 && (
                                 <span className="text-[10px] text-emerald-600">{((stats.confirmed / stats.total) * 100).toFixed(1)}%</span>
                             )}
                         </div>
-                        <p className="text-[10px] text-muted-foreground">hoàn thành</p>
+                        <p className="text-[10px] text-muted-foreground">{t('ll.requests.stats.completed')}</p>
                     </div>
                 </div>
 
@@ -220,14 +229,14 @@ export function RequestsPage() {
                         <XCircle className="h-4 w-4 text-rose-500" />
                     </div>
                     <div className="min-w-0">
-                        <p className="text-[11px] text-muted-foreground">Đã từ chối</p>
+                        <p className="text-[11px] text-muted-foreground">{t('ll.requests.stats.cancelled')}</p>
                         <div className="flex items-baseline gap-1">
                             <p className="text-lg font-bold tabular-nums text-foreground">{stats.cancelled}</p>
                             {stats.total > 0 && (
                                 <span className="text-[10px] text-rose-500">{((stats.cancelled / stats.total) * 100).toFixed(1)}%</span>
                             )}
                         </div>
-                        <p className="text-[10px] text-muted-foreground">tổng từ chối</p>
+                        <p className="text-[10px] text-muted-foreground">{t('ll.requests.stats.totalRejected')}</p>
                     </div>
                 </div>
             </div>
@@ -238,7 +247,7 @@ export function RequestsPage() {
                     <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
                     <input
                         type="text"
-                        placeholder="Tìm kiếm theo tên, email, phòng..."
+                        placeholder={t('ll.requests.filters.searchPlaceholder')}
                         value={keyword}
                         onChange={(e) => setKeyword(e.target.value)}
                         className="h-8 w-full rounded-md border border-input bg-card pl-8 pr-2.5 text-xs outline-none focus:border-primary focus:ring-1 focus:ring-primary/20"
@@ -252,10 +261,10 @@ export function RequestsPage() {
                         size="sm"
                         className="h-8 text-xs w-full"
                     >
-                        <option value="all">Tất cả trạng thái</option>
-                        <option value="PENDING">Chờ xác nhận</option>
-                        <option value="CONFIRMED">Đã đặt cọc</option>
-                        <option value="CANCELLED">Đã từ chối</option>
+                        <option value="all">{t('ll.requests.filters.allStatuses')}</option>
+                        <option value="PENDING">{t('ll.requests.status.PENDING')}</option>
+                        <option value="CONFIRMED">{t('ll.requests.status.CONFIRMED')}</option>
+                        <option value="CANCELLED">{t('ll.requests.status.CANCELLED')}</option>
                     </Select>
                 </div>
 
@@ -266,7 +275,7 @@ export function RequestsPage() {
                         size="sm"
                         className="h-8 text-xs w-full"
                     >
-                        <option value="all">Tất cả khu trọ</option>
+                        <option value="all">{t('ll.requests.filters.allRentals')}</option>
                         {rentals.map(([id, title]) => (
                             <option key={id} value={id}>{title}</option>
                         ))}
@@ -274,18 +283,14 @@ export function RequestsPage() {
                 </div>
 
                 <div className="sm:col-span-2 lg:col-span-2">
-                    <Select
-                        value={monthFilter}
-                        onChange={(e) => setMonthFilter(e.target.value)}
-                        size="sm"
-                        prefix={<CalendarDays className="h-3.5 w-3.5 mr-1" />}
-                        className="h-8 text-xs w-full"
-                    >
-                        <option value="all">Tất cả tháng</option>
-                        {months.map((m) => (
-                            <option key={m} value={m}>Tháng {m}</option>
-                        ))}
-                    </Select>
+                    <DatePicker
+                        value={dateFilter}
+                        onChange={(date) => setDateFilter(date)}
+                        placeholder={t('ll.requests.filters.datePlaceholder')}
+                        format="DD/MM/YYYY"
+                        allowClear
+                        className="h-8 w-full rounded-md text-xs"
+                    />
                 </div>
             </div>
 
@@ -297,7 +302,7 @@ export function RequestsPage() {
                     </div>
                 ) : filtered.length === 0 ? (
                     <div className="py-12 text-center text-xs text-muted-foreground">
-                        Không có yêu cầu nào
+                        {t('ll.requests.empty')}
                     </div>
                 ) : (
                     <div className="overflow-x-auto">
@@ -312,20 +317,20 @@ export function RequestsPage() {
                                             className="h-3.5 w-3.5 rounded border-slate-300 accent-primary cursor-pointer"
                                         />
                                     </th>
-                                    <th className="px-3 py-2.5 whitespace-nowrap">Người thuê</th>
-                                    <th className="px-3 py-2.5 whitespace-nowrap">Phòng</th>
-                                    <th className="px-3 py-2.5 whitespace-nowrap">Khu trọ</th>
-                                    <th className="px-3 py-2.5 whitespace-nowrap">Số tiền đặt cọc</th>
-                                    <th className="px-3 py-2.5 whitespace-nowrap">Trạng thái</th>
-                                    <th className="px-3 py-2.5 whitespace-nowrap">Ngày yêu cầu</th>
-                                    <th className="px-3 py-2.5 text-right whitespace-nowrap">Hành động</th>
+                                    <th className="px-3 py-2.5 whitespace-nowrap">{t('ll.requests.table.tenant')}</th>
+                                    <th className="px-3 py-2.5 whitespace-nowrap">{t('ll.requests.table.room')}</th>
+                                    <th className="px-3 py-2.5 whitespace-nowrap">{t('ll.requests.table.rental')}</th>
+                                    <th className="px-3 py-2.5 whitespace-nowrap">{t('ll.requests.table.depositAmount')}</th>
+                                    <th className="px-3 py-2.5 whitespace-nowrap">{t('ll.requests.table.status')}</th>
+                                    <th className="px-3 py-2.5 whitespace-nowrap">{t('ll.requests.table.requestDate')}</th>
+                                    <th className="px-3 py-2.5 text-right whitespace-nowrap">{t('ll.requests.table.actions')}</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100 text-[12px]">
                                 {filtered.map((r) => {
                                     const ds = getDisplayStatus(r);
                                     const cfg = statusConfig[ds];
-                                    const { date, time } = formatDateTime(r.createdAt);
+                                    const { date, time } = formatDateTime(r.createdAt, locale);
                                     const isPending = r.status === 'PENDING';
                                     const isActioning = actioningId === r.id;
                                     const isHighlighted = r.id === preorderIdFromNav;
@@ -362,7 +367,7 @@ export function RequestsPage() {
                                                     {r.room.room_name || r.room.id}
                                                 </p>
                                                 <p className="truncate text-[11px] text-slate-400 font-normal leading-tight">
-                                                    {formatCurrency(r.room.price)}/tháng
+                                                    {formatCurrency(r.room.price, locale)}{t('ll.shared.common.perMonthShort')}
                                                 </p>
                                             </td>
 
@@ -376,7 +381,7 @@ export function RequestsPage() {
                                             {/* Số tiền đặt cọc */}
                                             <td className="px-3 py-2.5 whitespace-nowrap">
                                                 <span className="text-[12px] font-bold tabular-nums text-slate-800">
-                                                    {r.depositAmount > 0 ? formatCurrency(r.depositAmount) : '—'}
+                                                    {r.depositAmount > 0 ? formatCurrency(r.depositAmount, locale) : '—'}
                                                 </span>
                                             </td>
 
@@ -404,14 +409,14 @@ export function RequestsPage() {
                                                                 disabled={isActioning}
                                                                 className="h-7 px-2.5 text-[11px] font-medium rounded border border-blue-400 text-blue-600 bg-white hover:bg-blue-50 transition-colors disabled:cursor-not-allowed disabled:opacity-60"
                                                             >
-                                                                {isActioning ? '...' : 'Chấp nhận'}
+                                                                {isActioning ? '...' : t('ll.requests.table.accept')}
                                                             </button>
                                                             <button
                                                                 onClick={() => handleReject(r.id)}
                                                                 disabled={isActioning}
                                                                 className="h-7 px-2.5 text-[11px] font-medium rounded border border-rose-300 text-rose-500 bg-white hover:bg-rose-50 transition-colors disabled:cursor-not-allowed disabled:opacity-60"
                                                             >
-                                                                {isActioning ? '...' : 'Từ chối'}
+                                                                {isActioning ? '...' : t('ll.requests.table.reject')}
                                                             </button>
                                                         </>
                                                     ) : (
@@ -419,7 +424,7 @@ export function RequestsPage() {
                                                             onClick={() => handleView(r)}
                                                             className="h-7 px-2.5 text-[11px] font-medium rounded border border-blue-400 text-blue-600 bg-white hover:bg-blue-50 transition-colors"
                                                         >
-                                                            Xem
+                                                            {t('ll.requests.table.view')}
                                                         </button>
                                                     )}
                                                 </div>

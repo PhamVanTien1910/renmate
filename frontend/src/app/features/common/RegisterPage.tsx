@@ -86,7 +86,7 @@ export function RegisterPage() {
             setShowProfileReminder(true);
         } catch (err: unknown) {
             const e = err as Error & { errors?: unknown[] };
-            setError(e.message || t('auth.registerError', 'Đăng ký thất bại'));
+            setError(e.message || t('pub.auth.registerError'));
             if (Array.isArray(e.errors)) setFieldErrors(e.errors as string[]);
         } finally {
             setLoading(false);
@@ -104,7 +104,7 @@ export function RegisterPage() {
         setFieldErrors([]);
         signInWithGoogle(form.role).catch((err) => {
             console.error('Google sign-up error:', err);
-            setError(err instanceof Error ? err.message : t('auth.googleError', 'Đăng ký với Google thất bại. Vui lòng thử lại.'));
+            setError(err instanceof Error ? err.message : t('auth.googleError'));
         });
     };
 
@@ -115,7 +115,7 @@ export function RegisterPage() {
             const { suggestedPassword } = await suggestPasswordRequest();
             setForm((f) => ({ ...f, password: suggestedPassword, confirmPassword: suggestedPassword }));
         } catch {
-            setError(t('auth.suggestPasswordError', 'Không thể tạo mật khẩu gợi ý. Thử lại sau.'));
+            setError(t('pub.auth.suggestPasswordError'));
         } finally {
             setSuggestLoading(false);
         }
@@ -231,21 +231,21 @@ export function RegisterPage() {
                         {/* Pill Tag */}
                         <div className="mb-3.5">
                             <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-[#EBF0FF] text-[#1F3D99] border border-blue-200/60 shadow-xs">
-                                {t('auth.easyRoomFinding', 'Tìm trọ dễ dàng hơn')}
+                                {t('auth.easyRoomFinding')}
                             </span>
                         </div>
 
                         {/* Headline */}
                         <h1 className="text-2xl sm:text-3xl lg:text-[34px] font-extrabold text-slate-900 tracking-tight leading-[1.22] mb-3">
-                            {t('auth.registerHeroTitle1', 'Gia nhập cộng đồng')}{' '}
+                            {t('pub.auth.registerHeroTitle1')}{' '}
                             <br />
-                            {t('auth.registerHeroTitle2', 'cùng')}{' '}
+                            {t('pub.auth.registerHeroTitle2')}{' '}
                             <span className="text-[#1F3D99]">RentMate</span>
                         </h1>
 
                         {/* Subtitle */}
                         <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-[340px] mb-6">
-                            {t('auth.registerHeroDesc', 'Đăng ký tài khoản để tìm kiếm phòng trọ ưng ý hoặc đăng tin cho thuê phòng nhanh chóng, an toàn và tiện lợi.')}
+                            {t('pub.auth.registerHeroDesc')}
                         </p>
 
                         {/* 3 Value Proposition Bullets */}
@@ -257,10 +257,10 @@ export function RegisterPage() {
                                 </div>
                                 <div>
                                     <h4 className="text-xs sm:text-sm font-bold text-slate-900 leading-snug">
-                                        {t('auth.featureSmartSearch', 'Tìm kiếm thông minh')}
+                                        {t('auth.featureSmartSearch')}
                                     </h4>
                                     <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">
-                                        {t('auth.featureSmartSearchDesc', 'Lọc theo vị trí, giá, tiện ích dễ dàng')}
+                                        {t('auth.featureSmartSearchDesc')}
                                     </p>
                                 </div>
                             </div>
@@ -272,10 +272,10 @@ export function RegisterPage() {
                                 </div>
                                 <div>
                                     <h4 className="text-xs sm:text-sm font-bold text-slate-900 leading-snug">
-                                        {t('auth.featureTransparent', 'Thông tin minh bạch')}
+                                        {t('auth.featureTransparent')}
                                     </h4>
                                     <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">
-                                        {t('auth.featureTransparentDesc', 'Hình ảnh, giá cả và đánh giá thực tế')}
+                                        {t('auth.featureTransparentDesc')}
                                     </p>
                                 </div>
                             </div>
@@ -287,10 +287,10 @@ export function RegisterPage() {
                                 </div>
                                 <div>
                                     <h4 className="text-xs sm:text-sm font-bold text-slate-900 leading-snug">
-                                        {t('auth.featureQuickConnect', 'Kết nối nhanh chóng')}
+                                        {t('auth.featureQuickConnect')}
                                     </h4>
                                     <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">
-                                        {t('auth.featureQuickConnectDesc', 'Liên hệ trực tiếp với chủ trọ')}
+                                        {t('auth.featureQuickConnectDesc')}
                                     </p>
                                 </div>
                             </div>
@@ -302,7 +302,7 @@ export function RegisterPage() {
                         <div className="relative rounded-xl overflow-hidden aspect-[4/3] mb-1.5 bg-slate-100">
                             <img
                                 src="/login-room-thumb.jpg"
-                                alt={t('auth.sampleRoomTitle', 'Phòng trọ cao cấp')}
+                                alt={t('auth.sampleRoomTitle')}
                                 className="w-full h-full object-cover"
                             />
                             <div className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-white/90 backdrop-blur-xs flex items-center justify-center shadow-xs">
@@ -311,14 +311,14 @@ export function RegisterPage() {
                         </div>
                         <div className="px-0.5">
                             <p className="text-xs font-bold text-slate-900 truncate">
-                                {t('auth.sampleRoomTitle', 'Phòng trọ cao cấp')}
+                                {t('auth.sampleRoomTitle')}
                             </p>
                             <div className="flex items-center gap-1 text-[11px] text-slate-500 mt-0.5">
                                 <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
-                                <span className="truncate">{t('auth.sampleRoomCity', 'Đà Nẵng')}</span>
+                                <span className="truncate">{t('auth.sampleRoomCity')}</span>
                             </div>
                             <p className="text-xs sm:text-sm font-bold text-[#1F3D99] mt-1">
-                                {t('auth.sampleRoomPrice', '3.500.000đ/tháng')}
+                                {t('auth.sampleRoomPrice')}
                             </p>
                         </div>
                     </div>
@@ -328,7 +328,7 @@ export function RegisterPage() {
                         <div className="relative rounded-tl-3xl overflow-hidden shadow-2xl border-t-2 border-l-2 border-white/90">
                             <img
                                 src="/login-room-hero.jpg"
-                                alt="Phòng trọ RentMate"
+                                alt={t('pub.auth.heroRoomAlt')}
                                 className="w-full h-auto object-cover block"
                             />
                         </div>
@@ -341,10 +341,10 @@ export function RegisterPage() {
                         </div>
                         <div>
                             <p className="text-xs font-bold text-slate-900 leading-tight">
-                                {t('auth.ratingScore', 'Đánh giá 4.8/5')}
+                                {t('auth.ratingScore')}
                             </p>
                             <p className="text-[11px] text-slate-500 mt-0.5">
-                                {t('auth.ratingSource', 'Từ người thuê thực tế')}
+                                {t('auth.ratingSource')}
                             </p>
                             <img
                                 src="/login-avatars.png"
@@ -382,10 +382,10 @@ export function RegisterPage() {
                     <div className="my-auto w-full max-w-[360px] mx-auto py-2">
                         <div className="text-center mb-5">
                             <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mb-1.5">
-                                {t('auth.register', 'Đăng ký')}
+                                {t('pub.auth.registerTitle')}
                             </h2>
                             <p className="text-xs sm:text-sm text-slate-500">
-                                {t('auth.registerSubtitle', 'Tạo tài khoản mới để bắt đầu khám phá RentMate')}
+                                {t('pub.auth.registerSubtitle')}
                             </p>
                         </div>
 
@@ -406,7 +406,7 @@ export function RegisterPage() {
                             {/* Full Name */}
                             <div>
                                 <label className="block text-xs font-semibold text-slate-800 mb-1">
-                                    {t('auth.fullName', 'Họ và tên')}
+                                    {t('pub.auth.fullName')}
                                 </label>
                                 <div className={inputWrapClass}>
                                     <User className="w-4 h-4 text-slate-400 mr-2 shrink-0" />
@@ -415,7 +415,7 @@ export function RegisterPage() {
                                         name="fullName"
                                         value={form.fullName}
                                         onChange={handleChange}
-                                        placeholder="Nguyễn Văn A"
+                                        placeholder={t('pub.auth.fullNameExample')}
                                         className={textInputClass}
                                         required
                                         autoComplete="off"
@@ -426,7 +426,7 @@ export function RegisterPage() {
                             {/* Email */}
                             <div>
                                 <label className="block text-xs font-semibold text-slate-800 mb-1">
-                                    {t('auth.email', 'Email')}
+                                    {t('auth.email')}
                                 </label>
                                 <div className={inputWrapClass}>
                                     <Mail className="w-4 h-4 text-slate-400 mr-2 shrink-0" />
@@ -446,7 +446,7 @@ export function RegisterPage() {
                             {/* Phone */}
                             <div>
                                 <label className="block text-xs font-semibold text-slate-800 mb-1">
-                                    {t('auth.phone', 'Số điện thoại')}
+                                    {t('pub.auth.phone')}
                                 </label>
                                 <div className={inputWrapClass}>
                                     <Phone className="w-4 h-4 text-slate-400 mr-2 shrink-0" />
@@ -465,7 +465,7 @@ export function RegisterPage() {
                             {/* Role selection */}
                             <div>
                                 <label className="block text-xs font-semibold text-slate-800 mb-1">
-                                    {t('auth.accountRole', 'Vai trò tài khoản')}
+                                    {t('pub.auth.accountRole')}
                                 </label>
                                 <div className="grid grid-cols-2 gap-2">
                                     <button
@@ -477,7 +477,7 @@ export function RegisterPage() {
                                                 : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                                         }`}
                                     >
-                                        <span>{t('auth.roleTenant', 'Người thuê')}</span>
+                                        <span>{t('pub.auth.roleTenant')}</span>
                                     </button>
                                     <button
                                         type="button"
@@ -488,7 +488,7 @@ export function RegisterPage() {
                                                 : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                                         }`}
                                     >
-                                        <span>{t('auth.roleLandlord', 'Chủ nhà')}</span>
+                                        <span>{t('pub.auth.roleLandlordLabel')}</span>
                                     </button>
                                 </div>
                             </div>
@@ -497,7 +497,7 @@ export function RegisterPage() {
                             <div>
                                 <div className="flex items-center justify-between gap-2 mb-1">
                                     <label className="block text-xs font-semibold text-slate-800">
-                                        {t('auth.password', 'Mật khẩu')}
+                                        {t('auth.password')}
                                     </label>
                                     <button
                                         type="button"
@@ -506,7 +506,7 @@ export function RegisterPage() {
                                         className="flex items-center gap-1 text-[11px] font-semibold text-[#1F3D99] hover:underline disabled:opacity-50 cursor-pointer"
                                     >
                                         {suggestLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}
-                                        {t('auth.suggestPassword', 'Gợi ý mật khẩu')}
+                                        {t('pub.auth.suggestPassword')}
                                     </button>
                                 </div>
                                 <div className={inputWrapClass}>
@@ -526,7 +526,7 @@ export function RegisterPage() {
                                         type="button"
                                         onClick={() => setShowPassword(!showPassword)}
                                         className="text-slate-400 hover:text-slate-600 ml-1.5 shrink-0"
-                                        aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                                        aria-label={showPassword ? t('pub.auth.hidePassword') : t('pub.auth.showPassword')}
                                     >
                                         {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                                     </button>
@@ -536,19 +536,19 @@ export function RegisterPage() {
                                 <ul className="mt-1.5 grid grid-cols-2 gap-1 text-[11px] text-slate-500">
                                     <li className={pwdReqs.length ? 'text-emerald-700 font-medium' : ''}>
                                         {pwdReqs.length ? <Check className="w-3 h-3 inline mr-1 text-emerald-600" /> : <Circle className="w-3 h-3 inline mr-1 text-slate-300" />}
-                                        Ít nhất 8 ký tự
+                                        {t('pub.auth.pwdReqLength')}
                                     </li>
                                     <li className={pwdReqs.upper ? 'text-emerald-700 font-medium' : ''}>
                                         {pwdReqs.upper ? <Check className="w-3 h-3 inline mr-1 text-emerald-600" /> : <Circle className="w-3 h-3 inline mr-1 text-slate-300" />}
-                                        1 chữ in hoa
+                                        {t('pub.auth.pwdReqUpper')}
                                     </li>
                                     <li className={pwdReqs.number ? 'text-emerald-700 font-medium' : ''}>
                                         {pwdReqs.number ? <Check className="w-3 h-3 inline mr-1 text-emerald-600" /> : <Circle className="w-3 h-3 inline mr-1 text-slate-300" />}
-                                        1 chữ số
+                                        {t('pub.auth.pwdReqNumber')}
                                     </li>
                                     <li className={pwdReqs.special ? 'text-emerald-700 font-medium' : ''}>
                                         {pwdReqs.special ? <Check className="w-3 h-3 inline mr-1 text-emerald-600" /> : <Circle className="w-3 h-3 inline mr-1 text-slate-300" />}
-                                        1 ký tự đặc biệt
+                                        {t('pub.auth.pwdReqSpecial')}
                                     </li>
                                 </ul>
                             </div>
@@ -556,7 +556,7 @@ export function RegisterPage() {
                             {/* Confirm Password */}
                             <div>
                                 <label className="block text-xs font-semibold text-slate-800 mb-1">
-                                    {t('auth.confirmPassword', 'Xác nhận mật khẩu')}
+                                    {t('pub.auth.confirmPassword')}
                                 </label>
                                 <div className={inputWrapClass}>
                                     <Lock className="w-4 h-4 text-slate-400 mr-2 shrink-0" />
@@ -574,7 +574,7 @@ export function RegisterPage() {
                                         type="button"
                                         onClick={() => setShowConfirm(!showConfirm)}
                                         className="text-slate-400 hover:text-slate-600 ml-1.5 shrink-0"
-                                        aria-label={showConfirm ? 'Ẩn' : 'Hiện'}
+                                        aria-label={showConfirm ? t('resetPassword.hidePassword') : t('resetPassword.showPassword')}
                                     >
                                         {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                                     </button>
@@ -588,7 +588,7 @@ export function RegisterPage() {
                                 className="w-full h-11 bg-[#1F3D99] hover:bg-[#142966] text-white rounded-xl text-sm font-semibold flex items-center justify-center gap-2 shadow-md shadow-[#1F3D99]/25 transition-all cursor-pointer disabled:opacity-50 mt-4"
                             >
                                 {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-                                <span>{loading ? t('auth.processing', 'Đang xử lý...') : t('auth.registerNow', 'Đăng ký')}</span>
+                                <span>{loading ? t('pub.auth.processing') : t('auth.registerNow')}</span>
                                 {!loading && <ArrowRight className="w-4 h-4 shrink-0" />}
                             </button>
                         </form>
@@ -597,7 +597,7 @@ export function RegisterPage() {
                         <div className="relative flex items-center justify-center my-4">
                             <div className="border-t border-slate-200 w-full" />
                             <span className="bg-white px-3 text-xs text-slate-400">
-                                {t('auth.or', 'hoặc')}
+                                {t('auth.or')}
                             </span>
                         </div>
 
@@ -626,14 +626,14 @@ export function RegisterPage() {
                                     fill="#EA4335"
                                 />
                             </svg>
-                            <span>{t('auth.registerWithGoogle', 'Đăng ký với Google')}</span>
+                            <span>{t('pub.auth.registerWithGoogle')}</span>
                         </button>
 
                         {/* Login Link */}
                         <p className="text-center text-xs text-slate-500 mt-5 !mb-0">
-                            {t('auth.haveAccount', 'Đã có tài khoản?')}{' '}
+                            {t('pub.auth.haveAccount')}{' '}
                             <Link to="/login" className="text-[#1F3D99] font-bold hover:underline ml-1">
-                                {t('auth.submitLogin', 'Đăng nhập ngay')}
+                                {t('auth.submitLogin')}
                             </Link>
                         </p>
                     </div>
@@ -655,12 +655,12 @@ export function RegisterPage() {
                             <Check className="w-6 h-6 text-[#1F3D99]" />
                         </div>
                         <h3 className="text-lg font-bold text-slate-900 mb-2">
-                            {t('auth.welcomeRentMate', 'Hoan nghênh bạn đến RentMate')}
+                            {t('pub.auth.welcomeRentMate')}
                         </h3>
                         <p className="text-xs text-slate-600 leading-relaxed mb-6">
-                            Tài khoản của bạn đã được tạo với vai trò{' '}
-                            <strong className="text-[#1F3D99]">{form.role === 'LANDLORD' ? 'Chủ trọ (Landlord)' : 'Người thuê (Tenant)'}</strong>.
-                            Bạn có thể đăng nhập ngay để bắt đầu sử dụng đầy đủ các tính năng.
+                            {t('pub.auth.registerModalPrefix')}{' '}
+                            <strong className="text-[#1F3D99]">{form.role === 'LANDLORD' ? t('pub.auth.roleLandlordFull') : t('pub.auth.roleTenantFull')}</strong>
+                            {t('pub.auth.registerModalSuffix')}
                         </p>
                         <div className="flex flex-col sm:flex-row gap-2.5">
                             <button
@@ -668,14 +668,14 @@ export function RegisterPage() {
                                 onClick={() => goToLogin(false)}
                                 className="flex-1 h-10 px-4 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
                             >
-                                {t('auth.skip', 'Bỏ qua')}
+                                {t('pub.auth.skip')}
                             </button>
                             <button
                                 type="button"
                                 onClick={() => goToLogin(true)}
                                 className="flex-1 h-10 px-4 rounded-xl bg-[#1F3D99] hover:bg-[#142966] text-white text-xs font-semibold shadow-md shadow-[#1F3D99]/20 transition-all cursor-pointer"
                             >
-                                {t('auth.loginAndUpdate', 'Đăng nhập ngay')}
+                                {t('pub.auth.loginAndUpdate')}
                             </button>
                         </div>
                     </div>

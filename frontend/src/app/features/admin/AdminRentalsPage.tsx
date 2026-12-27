@@ -29,6 +29,7 @@ import {
     DownOutlined,
     CalendarOutlined,
     SlidersOutlined,
+    FilterOutlined,
 } from '@ant-design/icons';
 import {
     getRentals,
@@ -44,7 +45,8 @@ import { useTranslation } from 'react-i18next';
 import { MapPin } from 'lucide-react';
 
 export function AdminRentalsPage() {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
+    const locale = i18n.resolvedLanguage === 'en' ? 'en-US' : 'vi-VN';
     const [rentals, setRentals] = useState<Rental[]>([]);
     const [stats, setStats] = useState<RentalStats | null>(null);
     const [pagination, setPagination] = useState<PaginationInfo>({
@@ -211,42 +213,42 @@ export function AdminRentalsPage() {
 
     const kpiCards = [
         {
-            title: 'Tổng bài đăng',
+            title: t('adm.rentals.kpis.total'),
             value: totalCount,
             change: '14%',
             icon: <HomeOutlined className="text-base text-blue-600" />,
             iconBg: 'bg-blue-50 text-blue-600',
         },
         {
-            title: 'Đang hiển thị',
+            title: t('adm.rentals.status.AVAILABLE'),
             value: availableCount,
             change: '14%',
             icon: <EyeOutlined className="text-base text-emerald-600" />,
             iconBg: 'bg-emerald-50 text-emerald-600',
         },
         {
-            title: 'Tạm ngưng',
+            title: t('adm.rentals.status.SUSPEND'),
             value: suspendCount,
             change: '0%',
             icon: <PauseCircleOutlined className="text-base text-rose-500" />,
             iconBg: 'bg-rose-50 text-rose-500',
         },
         {
-            title: 'Chờ duyệt',
+            title: t('adm.rentals.status.PENDING'),
             value: pendingCount,
             change: '0%',
             icon: <ClockCircleOutlined className="text-base text-amber-500" />,
             iconBg: 'bg-amber-50 text-amber-500',
         },
         {
-            title: 'Vi phạm',
+            title: t('adm.rentals.status.VIOLATE'),
             value: violateCount,
             change: '0%',
             icon: <SafetyCertificateOutlined className="text-base text-red-500" />,
             iconBg: 'bg-red-50 text-red-500',
         },
         {
-            title: 'Đã ẩn',
+            title: t('adm.rentals.status.HIDDEN'),
             value: hiddenCount,
             change: '0%',
             icon: <EyeInvisibleOutlined className="text-base text-rose-500" />,
@@ -257,7 +259,7 @@ export function AdminRentalsPage() {
     // Table Columns
     const columns: ColumnsType<Rental> = [
         {
-            title: 'Phòng trọ',
+            title: t('adm.rentals.table.rental'),
             key: 'rental',
             render: (_, record: any) => {
                 const firstRoom = record.rooms?.[0];
@@ -284,7 +286,7 @@ export function AdminRentalsPage() {
                                 {record.title}
                             </div>
                             <div className="text-[11px] text-slate-400 mt-0.5 tabular-nums">
-                                {area} m² · {Number(price).toLocaleString('vi-VN')} đ
+                                {area} m² · {Number(price).toLocaleString(locale)} {t('adm.common.currency')}
                             </div>
                         </div>
                     </div>
@@ -292,10 +294,10 @@ export function AdminRentalsPage() {
             },
         },
         {
-            title: 'Chủ trọ',
+            title: t('adm.rentals.table.owner'),
             key: 'owner',
             render: (_, record: any) => {
-                const ownerName = record.landlord?.fullName || record.owner?.fullName || 'Nguyễn Thị Bích Ngọc';
+                const ownerName = record.landlord?.fullName || record.owner?.fullName || t('adm.rentals.defaultOwner');
                 const initial = ownerName.charAt(0).toUpperCase();
                 const isC = initial === 'C';
                 const avatarBg = isC ? 'bg-sky-100 text-sky-700' : 'bg-blue-100 text-blue-700';
@@ -310,14 +312,14 @@ export function AdminRentalsPage() {
                                 <span>{ownerName}</span>
                                 <CheckCircleFilled className="text-emerald-500 text-[11px] shrink-0" />
                             </div>
-                            <div className="text-[10px] text-slate-400">Chủ nhà đã xác thực</div>
+                            <div className="text-[10px] text-slate-400">{t('adm.rentals.verifiedLandlord')}</div>
                         </div>
                     </div>
                 );
             },
         },
         {
-            title: 'Số phòng',
+            title: t('adm.rentals.table.roomCount'),
             key: 'roomCount',
             align: 'center',
             width: 85,
@@ -327,14 +329,14 @@ export function AdminRentalsPage() {
             },
         },
         {
-            title: 'Địa chỉ',
+            title: t('adm.rentals.table.address'),
             key: 'address',
             render: (_, record: any) => {
                 const loc = record.location || record;
                 const fullAddress =
                     loc.address && loc.district
-                        ? `${loc.address}, ${loc.district}, ${loc.city || 'Đà Nẵng'}`
-                        : record.address || '68 Cách Mạng Tháng Tám, P. Khuê Trung, Cẩm Lệ, Đà Nẵng';
+                        ? `${loc.address}, ${loc.district}, ${loc.city || t('adm.rentals.defaultCity')}`
+                        : record.address || t('adm.rentals.defaultAddress');
 
                 return (
                     <div className="flex items-start gap-1 text-xs text-slate-600 line-clamp-2 max-w-[240px]">
@@ -345,7 +347,7 @@ export function AdminRentalsPage() {
             },
         },
         {
-            title: 'Trạng thái',
+            title: t('adm.rentals.table.status'),
             dataIndex: 'status',
             key: 'status',
             render: (status) => {
@@ -353,34 +355,34 @@ export function AdminRentalsPage() {
                 if (upper === 'AVAILABLE') {
                     return (
                         <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-100 whitespace-nowrap">
-                            Đang hiển thị
+                            {t('adm.rentals.status.AVAILABLE')}
                         </span>
                     );
                 }
                 if (upper === 'SUSPEND') {
                     return (
                         <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-50 text-rose-700 border border-rose-100 whitespace-nowrap">
-                            Tạm ngưng
+                            {t('adm.rentals.status.SUSPEND')}
                         </span>
                     );
                 }
                 if (upper === 'PENDING') {
                     return (
                         <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-100 whitespace-nowrap">
-                            Chờ duyệt
+                            {t('adm.rentals.status.PENDING')}
                         </span>
                     );
                 }
                 if (upper === 'VIOLATE') {
                     return (
                         <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-50 text-red-700 border border-red-100 whitespace-nowrap">
-                            Vi phạm
+                            {t('adm.rentals.status.VIOLATE')}
                         </span>
                     );
                 }
                 return (
                     <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-50 text-slate-600 border border-slate-100 whitespace-nowrap">
-                        Đã ẩn
+                        {t('adm.rentals.status.HIDDEN')}
                     </span>
                 );
             },
@@ -388,7 +390,7 @@ export function AdminRentalsPage() {
         {
             title: (
                 <span className="inline-flex items-center gap-1 cursor-pointer">
-                    Ngày tạo <span className="text-[10px] text-slate-400">↕</span>
+                    {t('adm.rentals.table.createdAt')} <span className="text-[10px] text-slate-400">↕</span>
                 </span>
             ),
             dataIndex: 'createdAt',
@@ -407,7 +409,7 @@ export function AdminRentalsPage() {
             },
         },
         {
-            title: 'Lượt xem',
+            title: t('adm.rentals.table.views'),
             key: 'views',
             align: 'center',
             width: 100,
@@ -424,13 +426,13 @@ export function AdminRentalsPage() {
             },
         },
         {
-            title: 'Hành động',
+            title: t('adm.rentals.table.actions'),
             key: 'actions',
             align: 'right',
             width: 120,
             render: (_, record) => (
                 <div className="flex items-center justify-end gap-1.5">
-                    <Tooltip title="Xem chi tiết">
+                    <Tooltip title={t('adm.rentals.actions.viewDetail')}>
                         <button
                             type="button"
                             onClick={() => handleViewDetail(record)}
@@ -440,7 +442,7 @@ export function AdminRentalsPage() {
                         </button>
                     </Tooltip>
 
-                    <Tooltip title="Cập nhật trạng thái">
+                    <Tooltip title={t('adm.rentals.actions.updateStatus')}>
                         <button
                             type="button"
                             onClick={() => {
@@ -454,14 +456,14 @@ export function AdminRentalsPage() {
                     </Tooltip>
 
                     <Popconfirm
-                        title="Xóa bài đăng phòng trọ"
-                        description={`Bạn có chắc muốn xóa bài đăng "${record.title}"?`}
+                        title={t('adm.rentals.actions.deleteTitle')}
+                        description={t('adm.rentals.actions.deleteDesc', { title: record.title })}
                         onConfirm={() => handleDelete(record)}
-                        okText="Xóa"
-                        cancelText="Hủy"
+                        okText={t('adm.common.delete')}
+                        cancelText={t('adm.common.cancel')}
                         okButtonProps={{ danger: true }}
                     >
-                        <Tooltip title="Xóa bài đăng">
+                        <Tooltip title={t('adm.rentals.actions.deleteTooltip')}>
                             <button
                                 type="button"
                                 className="w-7 h-7 rounded-lg border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-300 hover:text-rose-600 flex items-center justify-center text-rose-500 transition-colors cursor-pointer"
@@ -509,20 +511,45 @@ export function AdminRentalsPage() {
                 .admin-custom-rentals-table .ant-table-tbody > tr:hover > td {
                     background: #F8FAFC/60 !important;
                 }
+                .admin-custom-select.ant-select {
+                    height: 36px !important;
+                    border-radius: 12px !important;
+                }
                 .admin-custom-select.ant-select .ant-select-selector {
                     border-radius: 12px !important;
                     border-color: #E2E8F0 !important;
                     height: 36px !important;
                     display: flex !important;
                     align-items: center !important;
-                    font-size: 12px !important;
+                    font-size: 12.5px !important;
                     background-color: #FFFFFF !important;
+                    box-shadow: none !important;
+                    transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+                }
+                .admin-custom-select.ant-select:hover .ant-select-selector {
+                    border-color: #CBD5E1 !important;
+                }
+                .admin-custom-select.ant-select-focused .ant-select-selector {
+                    border-color: #1F3D99 !important;
+                    box-shadow: 0 0 0 2px rgba(31, 61, 153, 0.12) !important;
+                }
+                .admin-custom-select .ant-select-selection-placeholder {
+                    color: #64748B !important;
+                    font-weight: 500 !important;
                 }
                 .admin-custom-date.ant-picker {
                     border-radius: 12px !important;
                     border-color: #E2E8F0 !important;
                     height: 36px !important;
-                    font-size: 12px !important;
+                    font-size: 12.5px !important;
+                    box-shadow: none !important;
+                }
+                .admin-custom-date.ant-picker:hover {
+                    border-color: #CBD5E1 !important;
+                }
+                .admin-custom-date.ant-picker-focused {
+                    border-color: #1F3D99 !important;
+                    box-shadow: 0 0 0 2px rgba(31, 61, 153, 0.12) !important;
                 }
                 /* System Blue Pagination */
                 .admin-custom-pagination .ant-pagination-item {
@@ -547,9 +574,9 @@ export function AdminRentalsPage() {
 
             {/* Header: Title & Description (No Add Button as instructed) */}
             <div>
-                <h1 className="text-2xl font-bold tracking-tight text-slate-900 m-0">Quản lý phòng trọ</h1>
+                <h1 className="text-2xl font-bold tracking-tight text-slate-900 m-0">{t('adm.rentals.title')}</h1>
                 <p className="text-xs sm:text-sm text-slate-500 mt-1 mb-0">
-                    Quản lý tất cả bài đăng phòng trọ trên hệ thống.
+                    {t('adm.rentals.subtitle')}
                 </p>
             </div>
 
@@ -587,7 +614,7 @@ export function AdminRentalsPage() {
                 <div className="flex flex-wrap items-center gap-2.5">
                     {/* Search Input */}
                     <Input
-                        placeholder="Tìm theo tiêu đề, địa chỉ, chủ trọ..."
+                        placeholder={t('adm.rentals.filters.searchPlaceholder')}
                         prefix={<SearchOutlined className="text-slate-400 text-xs mr-1" />}
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
@@ -598,50 +625,92 @@ export function AdminRentalsPage() {
 
                     {/* Status Filter */}
                     <Select
-                        placeholder="Lọc theo Status"
+                        placeholder={t('adm.rentals.filters.statusPlaceholder')}
                         value={statusFilter}
                         onChange={setStatusFilter}
                         allowClear
-                        className="admin-custom-select w-36"
+                        prefix={!statusFilter ? <FilterOutlined className="text-slate-400 text-xs mr-1" /> : undefined}
+                        suffixIcon={<DownOutlined className="text-[10px] text-slate-400" />}
+                        className="admin-custom-select w-44"
                         options={[
-                            { value: 'AVAILABLE', label: 'Đang hiển thị' },
-                            { value: 'SUSPEND', label: 'Tạm ngưng' },
-                            { value: 'PENDING', label: 'Chờ duyệt' },
-                            { value: 'VIOLATE', label: 'Vi phạm' },
-                            { value: 'HIDDEN', label: 'Đã ẩn' },
+                            {
+                                value: 'AVAILABLE',
+                                label: (
+                                    <span className="inline-flex items-center gap-1.5 text-emerald-700 font-medium">
+                                        <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+                                        <span>{t('adm.rentals.status.AVAILABLE')}</span>
+                                    </span>
+                                ),
+                            },
+                            {
+                                value: 'SUSPEND',
+                                label: (
+                                    <span className="inline-flex items-center gap-1.5 text-amber-700 font-medium">
+                                        <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" />
+                                        <span>{t('adm.rentals.status.SUSPEND')}</span>
+                                    </span>
+                                ),
+                            },
+                            {
+                                value: 'PENDING',
+                                label: (
+                                    <span className="inline-flex items-center gap-1.5 text-blue-700 font-medium">
+                                        <span className="w-2 h-2 rounded-full bg-blue-500 shrink-0" />
+                                        <span>{t('adm.rentals.status.PENDING')}</span>
+                                    </span>
+                                ),
+                            },
+                            {
+                                value: 'VIOLATE',
+                                label: (
+                                    <span className="inline-flex items-center gap-1.5 text-rose-700 font-medium">
+                                        <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
+                                        <span>{t('adm.rentals.status.VIOLATE')}</span>
+                                    </span>
+                                ),
+                            },
+                            {
+                                value: 'HIDDEN',
+                                label: (
+                                    <span className="inline-flex items-center gap-1.5 text-slate-600 font-medium">
+                                        <span className="w-2 h-2 rounded-full bg-slate-400 shrink-0" />
+                                        <span>{t('adm.rentals.status.HIDDEN')}</span>
+                                    </span>
+                                ),
+                            },
                         ]}
                     />
 
                     {/* Owner Filter */}
                     <Select
-                        placeholder="Lọc theo Chủ trọ"
+                        placeholder={t('adm.rentals.filters.ownerPlaceholder')}
                         value={ownerFilter}
                         onChange={setOwnerFilter}
                         allowClear
-                        className="admin-custom-select w-36"
+                        className="admin-custom-select w-40"
                         options={uniqueOwners.map((owner) => ({ value: owner, label: owner }))}
                     />
 
                     {/* Sort Filter */}
                     <Select
-                        placeholder="Sắp xếp"
+                        placeholder={t('adm.rentals.filters.sortPlaceholder')}
                         value={sortBy}
                         onChange={setSortBy}
                         allowClear
                         prefix={<SlidersOutlined className="text-slate-400 text-xs mr-1" />}
                         className="admin-custom-select w-32"
                         options={[
-                            { value: 'newest', label: 'Mới nhất' },
-                            { value: 'oldest', label: 'Cũ nhất' },
-                            { value: 'price_asc', label: 'Giá tăng dần' },
-                            { value: 'price_desc', label: 'Giá giảm dần' },
+                            { value: 'newest', label: t('adm.rentals.sort.newest') },
+                            { value: 'oldest', label: t('adm.rentals.sort.oldest') },
+                            { value: 'price_asc', label: t('adm.rentals.sort.priceAsc') },
+                            { value: 'price_desc', label: t('adm.rentals.sort.priceDesc') },
                         ]}
                     />
 
                     {/* Date Picker Filter */}
                     <DatePicker
-                        placeholder="Chọn ngày tạo"
-                        className="admin-custom-date w-36"
+                        placeholder={t('adm.rentals.filters.datePlaceholder')}
+                        className="admin-custom-date w-40"
                         format="DD/MM/YYYY"
                         prefix={<CalendarOutlined className="text-slate-400 text-xs mr-1" />}
                         suffixIcon={<DownOutlined className="text-[10px] text-slate-400" />}
@@ -655,7 +724,7 @@ export function AdminRentalsPage() {
                         className="h-9 px-4 rounded-xl bg-primary hover:bg-[#142966] text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
                     >
                         <SearchOutlined className="text-xs" />
-                        <span>Tìm kiếm</span>
+                        <span>{t('adm.common.search')}</span>
                     </button>
                 </div>
             </div>
@@ -676,7 +745,10 @@ export function AdminRentalsPage() {
                 {/* Table Footer with custom pagination styled in System Blue #1F3D99 */}
                 <div className="p-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-slate-500">
                     <div>
-                        Hiển thị {currentCount > 0 ? `${startIdx} - ${endIdx}` : '0'} trong tổng số {totalCountAll} bài đăng
+                        {t('adm.rentals.paginationSummary', {
+                            range: currentCount > 0 ? `${startIdx} - ${endIdx}` : '0',
+                            total: totalCountAll,
+                        })}
                     </div>
 
                     <div className="flex items-center gap-3">
@@ -695,9 +767,9 @@ export function AdminRentalsPage() {
                             onChange={(val) => loadRentals(1, val)}
                             className="admin-custom-select w-28 text-xs"
                             options={[
-                                { value: 10, label: '10 / trang' },
-                                { value: 20, label: '20 / trang' },
-                                { value: 50, label: '50 / trang' },
+                                { value: 10, label: t('adm.common.perPage', { count: 10 }) },
+                                { value: 20, label: t('adm.common.perPage', { count: 20 }) },
+                                { value: 50, label: t('adm.common.perPage', { count: 50 }) },
                             ]}
                         />
                     </div>
@@ -706,27 +778,27 @@ export function AdminRentalsPage() {
 
             {/* Edit Status Modal */}
             <Modal
-                title={`Cập nhật trạng thái: ${editingRental?.title || ''}`}
+                title={t('adm.rentals.statusModal.title', { title: editingRental?.title || '' })}
                 open={!!editingRental}
                 onOk={handleStatusSave}
                 onCancel={() => setEditingRental(null)}
                 confirmLoading={modalLoading}
-                okText="Lưu trạng thái"
-                cancelText="Hủy"
+                okText={t('adm.rentals.statusModal.save')}
+                cancelText={t('adm.common.cancel')}
             >
                 <div className="mt-4 space-y-2">
-                    <p className="text-sm font-medium text-slate-700">Chọn trạng thái bài đăng:</p>
+                    <p className="text-sm font-medium text-slate-700">{t('adm.rentals.statusModal.selectStatus')}</p>
                     <Select
                         value={newStatus}
                         onChange={setNewStatus}
                         style={{ width: '100%' }}
                         className="admin-custom-select"
                         options={[
-                            { value: 'AVAILABLE', label: 'Đang hiển thị (AVAILABLE)' },
-                            { value: 'SUSPEND', label: 'Tạm ngưng (SUSPEND)' },
-                            { value: 'PENDING', label: 'Chờ duyệt (PENDING)' },
-                            { value: 'VIOLATE', label: 'Vi phạm (VIOLATE)' },
-                            { value: 'HIDDEN', label: 'Đã ẩn (HIDDEN)' },
+                            { value: 'AVAILABLE', label: t('adm.rentals.statusModal.optAvailable') },
+                            { value: 'SUSPEND', label: t('adm.rentals.statusModal.optSuspend') },
+                            { value: 'PENDING', label: t('adm.rentals.statusModal.optPending') },
+                            { value: 'VIOLATE', label: t('adm.rentals.statusModal.optViolate') },
+                            { value: 'HIDDEN', label: t('adm.rentals.statusModal.optHidden') },
                         ]}
                     />
                 </div>
@@ -734,7 +806,7 @@ export function AdminRentalsPage() {
 
             {/* Detail Drawer */}
             <Drawer
-                title="Chi tiết phòng trọ"
+                title={t('adm.rentals.drawer.title')}
                 open={drawerOpen}
                 onClose={() => {
                     setDrawerOpen(false);
@@ -752,7 +824,7 @@ export function AdminRentalsPage() {
                         <div>
                             <h2 className="text-lg font-bold text-slate-900 m-0">{viewingRental.title}</h2>
                             <p className="text-xs text-slate-500 mt-1">
-                                {viewingRental.location?.address || viewingRental.address || 'Đà Nẵng'}
+                                {viewingRental.location?.address || viewingRental.address || t('adm.rentals.defaultCity')}
                             </p>
                         </div>
 
@@ -771,13 +843,13 @@ export function AdminRentalsPage() {
                         )}
 
                         {/* Descriptions */}
-                        <Descriptions title="Thông tin cơ bản" bordered column={1} size="small">
-                            <Descriptions.Item label="Mã bài đăng">{viewingRental.id}</Descriptions.Item>
-                            <Descriptions.Item label="Chủ trọ">{viewingRental.owner?.fullName || viewingRental.landlord?.fullName || '-'}</Descriptions.Item>
-                            <Descriptions.Item label="Số điện thoại">{viewingRental.owner?.phone || viewingRental.landlord?.phone || '-'}</Descriptions.Item>
-                            <Descriptions.Item label="Trạng thái">{viewingRental.status}</Descriptions.Item>
-                            <Descriptions.Item label="Số phòng">{viewingRental.rooms?.length || viewingRental.roomCount || 1}</Descriptions.Item>
-                            <Descriptions.Item label="Mô tả">{viewingRental.description || 'Không có mô tả'}</Descriptions.Item>
+                        <Descriptions title={t('adm.rentals.drawer.basicInfo')} bordered column={1} size="small">
+                            <Descriptions.Item label={t('adm.rentals.drawer.id')}>{viewingRental.id}</Descriptions.Item>
+                            <Descriptions.Item label={t('adm.rentals.table.owner')}>{viewingRental.owner?.fullName || viewingRental.landlord?.fullName || '-'}</Descriptions.Item>
+                            <Descriptions.Item label={t('adm.rentals.drawer.phone')}>{viewingRental.owner?.phone || viewingRental.landlord?.phone || '-'}</Descriptions.Item>
+                            <Descriptions.Item label={t('adm.rentals.table.status')}>{viewingRental.status}</Descriptions.Item>
+                            <Descriptions.Item label={t('adm.rentals.table.roomCount')}>{viewingRental.rooms?.length || viewingRental.roomCount || 1}</Descriptions.Item>
+                            <Descriptions.Item label={t('adm.rentals.drawer.description')}>{viewingRental.description || t('adm.rentals.drawer.noDescription')}</Descriptions.Item>
                         </Descriptions>
                     </div>
                 ) : null}

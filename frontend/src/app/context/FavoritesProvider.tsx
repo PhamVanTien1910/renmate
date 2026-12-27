@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import i18n from '@/i18n';
 import { getMyFavoritesRequest, addFavoriteRequest, removeFavoriteRequest } from '@/lib/api';
 import { useAuth } from './useAuth';
 import { FavoritesContext } from './favorites-context';
@@ -16,7 +17,7 @@ function mapApiRoomToFavorite(api: {
 }): FavoriteRoom {
     return {
         id: api.id,
-        name: api.title || api.roomName || 'Phòng trọ',
+        name: api.title || api.roomName || i18n.t('shared.roomFallback'),
         price: api.price,
         area: api.area ?? 0,
         address: api.address ?? '',

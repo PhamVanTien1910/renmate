@@ -7,7 +7,7 @@ const memCache = new Map<string, string>();
 
 const SESSION_KEY = 'ez_tx_cache';
 const CACHE_VERSION_KEY = 'ez_tx_cache_v';
-const CACHE_VERSION = '3'; // bump this when translation logic changes to clear stale data
+const CACHE_VERSION = '4'; // bump this when translation logic changes to clear stale data
 const MAX_SESSION_ENTRIES = 8000;
 
 function loadSessionCache() {
@@ -108,12 +108,17 @@ export async function translateBatch(
         const data: { success: boolean; translations?: string[]; message?: string } = await res.json().catch(() => ({ success: false }));
 
         if (data.success && Array.isArray(data.translations)) {
+            let savedAny = false;
             for (let j = 0; j < data.translations.length; j++) {
-                const tr = data.translations[j] || pending[j];
-                setCached(pending[j], from, to, tr);
+                const raw = data.translations[j];
+                const tr = raw || pending[j];
+                if (raw && raw !== pending[j]) {
+                    setCached(pending[j], from, to, tr);
+                    savedAny = true;
+                }
                 results[pendingIdx[j]] = tr;
             }
-            saveSessionCache();
+            if (savedAny) saveSessionCache();
         } else {
             // Fallback — return originals on API error
             for (let j = 0; j < pending.length; j++) {

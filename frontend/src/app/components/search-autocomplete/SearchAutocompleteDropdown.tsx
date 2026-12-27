@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
     History,
     MapPin,
@@ -83,6 +84,7 @@ export function SearchAutocompleteDropdown({
     onClearRecent,
     className = '',
 }: SearchAutocompleteDropdownProps) {
+    const { t } = useTranslation();
     const indexById = useMemo(() => {
         const map = new Map<string, number>();
         flatItems.forEach((item, idx) => map.set(item.id, idx));
@@ -97,21 +99,21 @@ export function SearchAutocompleteDropdown({
     return (
         <div
             role="listbox"
-            aria-label="Gợi ý tìm kiếm"
+            aria-label={t('shared.autocomplete.ariaLabel')}
             className={`absolute left-0 right-0 top-full mt-1.5 bg-popover text-popover-foreground border border-border rounded-xl shadow-xl overflow-hidden z-50 max-h-[380px] overflow-y-auto text-left ${className}`}
         >
             {/* 1. Recent Searches */}
             {recentSuggestions.length > 0 && (
                 <div className="py-1.5 border-b border-border/70">
                     <div className="px-3.5 py-1 flex items-center justify-between text-[11px] font-semibold text-muted-foreground">
-                        <span>Tìm kiếm gần đây</span>
+                        <span>{t('shared.autocomplete.recentSearches')}</span>
                         <button
                             type="button"
                             onMouseDown={(e) => e.preventDefault()}
                             onClick={onClearRecent}
                             className="text-[11px] font-medium text-muted-foreground hover:text-foreground cursor-pointer"
                         >
-                            Xóa tất cả
+                            {t('shared.autocomplete.clearAll')}
                         </button>
                     </div>
                     {recentSuggestions.map((item) => {
@@ -145,7 +147,7 @@ export function SearchAutocompleteDropdown({
                                         e.stopPropagation();
                                         onRemoveRecent(item.label);
                                     }}
-                                    aria-label={`Xóa "${item.label}"`}
+                                    aria-label={t('shared.autocomplete.removeRecentAria', { label: item.label })}
                                     className="p-1 text-muted-foreground hover:text-foreground rounded cursor-pointer shrink-0"
                                 >
                                     <X className="w-3.5 h-3.5" />
@@ -160,7 +162,7 @@ export function SearchAutocompleteDropdown({
             {locationSuggestions.length > 0 && (
                 <div className="py-1.5 border-b border-border/70">
                     <div className="px-3.5 py-1 text-[11px] font-semibold text-muted-foreground">
-                        Khu vực & Địa điểm
+                        {t('shared.autocomplete.areasAndLocations')}
                     </div>
                     {locationSuggestions.map((item) => {
                         const idx = indexById.get(item.id) ?? -1;
@@ -200,7 +202,7 @@ export function SearchAutocompleteDropdown({
             {keywordSuggestions.length > 0 && (
                 <div className="py-1.5 border-b border-border/70 last:border-b-0">
                     <div className="px-3.5 py-1 text-[11px] font-semibold text-muted-foreground">
-                        Gợi ý từ khóa
+                        {t('shared.autocomplete.keywordSuggestions')}
                     </div>
                     {keywordSuggestions.map((item) => {
                         const idx = indexById.get(item.id) ?? -1;
@@ -235,7 +237,7 @@ export function SearchAutocompleteDropdown({
             {(roomSuggestions.length > 0 || (query.trim().length >= 2 && loadingRooms)) && (
                 <div className="py-1.5">
                     <div className="px-3.5 py-1 flex items-center justify-between text-[11px] font-semibold text-muted-foreground">
-                        <span>Phòng trọ phù hợp</span>
+                        <span>{t('shared.autocomplete.matchingRooms')}</span>
                         {loadingRooms && (
                             <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />
                         )}

@@ -91,10 +91,10 @@ const SYSTEM_BLUE = '#1F3D99';
 function getWalletAvatarStyle(name?: string, role?: string): string {
     if (role === 'ADMIN') return 'bg-[#2563EB] text-white';
     if (!name) return 'bg-slate-100 text-slate-700';
-    if (name.includes('Tuyết')) return 'bg-blue-100 text-blue-700';
-    if (name.includes('Trọng')) return 'bg-emerald-100 text-emerald-700';
-    if (name.includes('Ngọc')) return 'bg-amber-100 text-amber-700';
-    if (name.includes('Cộng')) return 'bg-teal-100 text-teal-700';
+    if (name.includes('Tuy\u1ebft')) return 'bg-blue-100 text-blue-700';
+    if (name.includes('Tr\u1ecdng')) return 'bg-emerald-100 text-emerald-700';
+    if (name.includes('Ng\u1ecdc')) return 'bg-amber-100 text-amber-700';
+    if (name.includes('C\u1ed9ng')) return 'bg-teal-100 text-teal-700';
     if (name.includes('Nam')) return 'bg-purple-100 text-purple-700';
     if (name.includes('Duy')) return 'bg-purple-100 text-purple-700';
     const colors = [
@@ -110,6 +110,8 @@ function getWalletAvatarStyle(name?: string, role?: string): string {
 
 export function AdminWalletsPage() {
     const { t, i18n } = useTranslation();
+    const locale = i18n.resolvedLanguage === 'en' ? 'en-US' : 'vi-VN';
+    const currencySuffix = t('adm.common.currency');
     const [activeTab, setActiveTab] = useState('overview');
     const [distributionMode, setDistributionMode] = useState<'balance' | 'role' | 'status'>('balance');
     const [drawerTab, setDrawerTab] = useState<'all' | 'pending_withdraw'>('all');
@@ -748,7 +750,7 @@ export function AdminWalletsPage() {
                         <div className="w-5 h-5 rounded-full bg-[#1F3D99] text-white flex items-center justify-center text-[10px] font-bold shrink-0">
                             i
                         </div>
-                        <span className="font-medium">Đây là luồng chính để duyệt/từ chối rút tiền toàn hệ thống trên một màn hình.</span>
+                        <span className="font-medium">{t('admin.wallets.queue.notice')}</span>
                     </div>
                     <button
                         type="button"
@@ -762,52 +764,52 @@ export function AdminWalletsPage() {
 
             {/* 4 KPI Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {/* 1. Số yêu cầu chờ duyệt */}
+                {/* 1. Pending count */}
                 <div className="bg-white rounded-2xl border border-slate-100 p-5 flex items-center gap-4 shadow-2xs">
                     <div className="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600 shrink-0">
                         <FileTextOutlined className="text-xl text-[#1F3D99]" />
                     </div>
                     <div>
-                        <div className="text-xs font-medium text-slate-400 mb-1">Số yêu cầu chờ duyệt</div>
+                        <div className="text-xs font-medium text-slate-400 mb-1">{t('admin.wallets.queue.kpis.pendingCount')}</div>
                         <div className="text-2xl font-bold text-slate-900 tracking-tight tabular-nums">
                             {queueSummary.pendingCount}
                         </div>
                     </div>
                 </div>
 
-                {/* 2. Tổng tiền chờ duyệt */}
+                {/* 2. Pending amount */}
                 <div className="bg-white rounded-2xl border border-slate-100 p-5 flex items-center gap-4 shadow-2xs">
                     <div className="w-12 h-12 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600 shrink-0">
                         <DollarCircleOutlined className="text-xl text-emerald-500" />
                     </div>
                     <div>
-                        <div className="text-xs font-medium text-slate-400 mb-1">Tổng tiền chờ duyệt</div>
+                        <div className="text-xs font-medium text-slate-400 mb-1">{t('admin.wallets.queue.kpis.pendingAmount')}</div>
                         <div className="text-2xl font-bold text-slate-900 tracking-tight tabular-nums">
-                            {Number(queueSummary.pendingAmount || 0).toLocaleString('vi-VN')} đ
+                            {Number(queueSummary.pendingAmount || 0).toLocaleString(locale)} {currencySuffix}
                         </div>
                     </div>
                 </div>
 
-                {/* 3. Thời gian chờ trung bình */}
+                {/* 3. Average waiting time */}
                 <div className="bg-white rounded-2xl border border-slate-100 p-5 flex items-center gap-4 shadow-2xs">
                     <div className="w-12 h-12 rounded-xl bg-amber-50 flex items-center justify-center text-amber-600 shrink-0">
                         <ClockCircleOutlined className="text-xl text-amber-500" />
                     </div>
                     <div>
-                        <div className="text-xs font-medium text-slate-400 mb-1">Thời gian chờ trung bình</div>
+                        <div className="text-xs font-medium text-slate-400 mb-1">{t('admin.wallets.queue.kpis.avgWaiting')}</div>
                         <div className="text-2xl font-bold text-slate-900 tracking-tight">
                             {formatAge(queueSummary.avgWaitingHours)}
                         </div>
                     </div>
                 </div>
 
-                {/* 4. Số đơn quá SLA (>12h) */}
+                {/* 4. Overdue SLA (>12h) */}
                 <div className="bg-white rounded-2xl border border-slate-100 p-5 flex items-center gap-4 shadow-2xs">
                     <div className="w-12 h-12 rounded-xl bg-rose-50 flex items-center justify-center text-rose-600 shrink-0">
                         <WarningOutlined className="text-xl text-rose-500" />
                     </div>
                     <div>
-                        <div className="text-xs font-medium text-slate-400 mb-1">Số đơn quá SLA (&gt;12h)</div>
+                        <div className="text-xs font-medium text-slate-400 mb-1">{t('admin.wallets.queue.kpis.overdueCount', { sla: queueSummary.slaHours || 12 })}</div>
                         <div className="text-2xl font-bold text-slate-900 tracking-tight tabular-nums">
                             {queueSummary.overdueCount}
                         </div>
@@ -818,12 +820,14 @@ export function AdminWalletsPage() {
             {/* Quick Filter Chips */}
             <div className="flex flex-wrap items-center gap-2 pt-1">
                 {[
-                    { key: 'ALL', label: 'Tất cả' },
-                    { key: 'LT24', label: 'Chờ < 24h' },
-                    { key: 'GT24', label: 'Chờ > 24h' },
+                    { key: 'ALL', label: t('admin.wallets.queue.quickFilters.all') },
+                    { key: 'LT24', label: t('admin.wallets.queue.quickFilters.lt24h') },
+                    { key: 'GT24', label: t('admin.wallets.queue.quickFilters.gt24h') },
                     {
                         key: 'AMOUNT_HIGH',
-                        label: `Số tiền > ${Number(queueSummary.priorityAmountThreshold || 3000000).toLocaleString('vi-VN')} đ`,
+                        label: t('admin.wallets.queue.quickFilters.amountOver', {
+                            amount: `${Number(queueSummary.priorityAmountThreshold || 3000000).toLocaleString(locale)} ${currencySuffix}`,
+                        }),
                     },
                 ].map((chip) => {
                     const isActive = queueQuickFilter === chip.key;
@@ -849,7 +853,7 @@ export function AdminWalletsPage() {
                 {/* Search Input */}
                 <Input
                     prefix={<SearchOutlined className="text-slate-400 text-xs mr-1" />}
-                    placeholder="Tìm theo tên, email, số điện..."
+                    placeholder={t('admin.wallets.queue.searchPlaceholder')}
                     value={queueSearch}
                     onChange={(e) => setQueueSearch(e.target.value)}
                     onPressEnter={handleQueueSearch}
@@ -865,7 +869,7 @@ export function AdminWalletsPage() {
                     style={{ backgroundColor: SYSTEM_BLUE }}
                 >
                     <SearchOutlined className="text-xs" />
-                    <span>Tìm trong queue</span>
+                    <span>{t('admin.wallets.queue.searchButton')}</span>
                 </button>
 
                 {/* Sort Dropdown */}
@@ -874,10 +878,10 @@ export function AdminWalletsPage() {
                     onChange={(val) => setQueueSort(val)}
                     className="h-10 w-40 text-xs [&_.ant-select-selector]:!rounded-xl shadow-2xs"
                     options={[
-                        { value: 'createdAt_desc', label: 'Mới nhất trước' },
-                        { value: 'createdAt_asc', label: 'Cũ nhất trước' },
-                        { value: 'amount_desc', label: 'Số tiền: Cao đến thấp' },
-                        { value: 'amount_asc', label: 'Số tiền: Thấp đến cao' },
+                        { value: 'createdAt_desc', label: t('admin.wallets.queue.sort.newest') },
+                        { value: 'createdAt_asc', label: t('admin.wallets.queue.sort.oldest') },
+                        { value: 'amount_desc', label: t('admin.wallets.queue.sort.amountDesc') },
+                        { value: 'amount_asc', label: t('admin.wallets.queue.sort.amountAsc') },
                     ]}
                 />
 
@@ -885,7 +889,7 @@ export function AdminWalletsPage() {
                 <RangePicker
                     value={queueDateRange}
                     onChange={(range) => setQueueDateRange(range)}
-                    placeholder={['Ngày bắt đầu', 'Ngày kết thúc']}
+                    placeholder={[t('adm.wallets.queue.startDate'), t('adm.wallets.queue.endDate')]}
                     format="DD/MM/YYYY"
                     className="h-10 rounded-xl [&_.ant-picker-input>input]:text-xs shadow-2xs border-slate-200"
                     prefix={<CalendarOutlined className="text-slate-400 text-xs mr-1" />}
@@ -905,7 +909,7 @@ export function AdminWalletsPage() {
                     className="h-10 px-4 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer shrink-0 ml-auto"
                 >
                     <ReloadOutlined className="text-xs" />
-                    <span>Đặt lại bộ lọc</span>
+                    <span>{t('admin.wallets.queue.resetFilters')}</span>
                 </button>
             </div>
 
@@ -929,13 +933,13 @@ export function AdminWalletsPage() {
                                         className="rounded border-slate-300 text-[#1F3D99] focus:ring-[#1F3D99] cursor-pointer"
                                     />
                                 </th>
-                                <th className="py-3.5 px-4 font-semibold text-slate-700">Người dùng</th>
-                                <th className="py-3.5 px-4 font-semibold text-slate-700">Số tiền</th>
-                                <th className="py-3.5 px-4 font-semibold text-slate-700">Trạng thái</th>
-                                <th className="py-3.5 px-4 font-semibold text-slate-700">Chờ bao lâu</th>
-                                <th className="py-3.5 px-4 font-semibold text-slate-700">Ưu tiên</th>
-                                <th className="py-3.5 px-4 font-semibold text-slate-700">Ghi chú</th>
-                                <th className="py-3.5 px-4 font-semibold text-slate-700 text-right">Hành động</th>
+                                <th className="py-3.5 px-4 font-semibold text-slate-700">{t('admin.wallets.queue.table.user')}</th>
+                                <th className="py-3.5 px-4 font-semibold text-slate-700">{t('admin.wallets.queue.table.amount')}</th>
+                                <th className="py-3.5 px-4 font-semibold text-slate-700">{t('admin.wallets.queue.table.status')}</th>
+                                <th className="py-3.5 px-4 font-semibold text-slate-700">{t('admin.wallets.queue.table.waitingAge')}</th>
+                                <th className="py-3.5 px-4 font-semibold text-slate-700">{t('admin.wallets.queue.table.priority')}</th>
+                                <th className="py-3.5 px-4 font-semibold text-slate-700">{t('admin.wallets.queue.table.description')}</th>
+                                <th className="py-3.5 px-4 font-semibold text-slate-700 text-right">{t('admin.wallets.queue.table.actions')}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -966,10 +970,10 @@ export function AdminWalletsPage() {
                                                 </svg>
                                             </div>
                                             <h4 className="text-base font-bold text-slate-800 m-0 mb-1.5">
-                                                Không có yêu cầu rút tiền chờ duyệt
+                                                {t('admin.wallets.queue.empty')}
                                             </h4>
                                             <p className="text-xs text-slate-400 m-0 mb-4">
-                                                Các yêu cầu mới sẽ xuất hiện tại đây khi người dùng gửi lệnh rút tiền.
+                                                {t('adm.wallets.queue.emptyDesc')}
                                             </p>
                                             <button
                                                 type="button"
@@ -977,7 +981,7 @@ export function AdminWalletsPage() {
                                                 className="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-2xs transition-colors"
                                             >
                                                 <ReloadOutlined className="text-xs" />
-                                                <span>Làm mới danh sách</span>
+                                                <span>{t('adm.wallets.queue.refreshBtn')}</span>
                                             </button>
                                         </div>
                                     </td>
@@ -1022,7 +1026,7 @@ export function AdminWalletsPage() {
                                                 </div>
                                             </td>
                                             <td className="py-3.5 px-4 whitespace-nowrap font-bold tabular-nums text-slate-900">
-                                                {Number(item.amount).toLocaleString('vi-VN')} đ
+                                                {Number(item.amount).toLocaleString(locale)} {currencySuffix}
                                             </td>
                                             <td className="py-3.5 px-4 whitespace-nowrap">
                                                 <span
@@ -1032,7 +1036,7 @@ export function AdminWalletsPage() {
                                                             : 'bg-amber-50 text-amber-700 border border-amber-100'
                                                     }`}
                                                 >
-                                                    {item.isOverdue ? 'Quá hạn SLA' : 'Chờ duyệt'}
+                                                    {item.isOverdue ? t('adm.wallets.queue.overdueSla') : t('adm.wallets.queue.pendingApproval')}
                                                 </span>
                                             </td>
                                             <td className="py-3.5 px-4 whitespace-nowrap tabular-nums text-xs">
@@ -1048,7 +1052,7 @@ export function AdminWalletsPage() {
                                                             : 'bg-slate-100 text-slate-600'
                                                     }`}
                                                 >
-                                                    {item.priority === 'HIGH' ? 'Cao' : 'Bình thường'}
+                                                    {item.priority === 'HIGH' ? t('adm.wallets.queue.priorityHigh') : t('adm.wallets.queue.priorityNormal')}
                                                 </span>
                                             </td>
                                             <td className="py-3.5 px-4 text-slate-500 text-xs truncate max-w-[180px]" title={item.description || ''}>
@@ -1062,7 +1066,7 @@ export function AdminWalletsPage() {
                                                         onClick={() => handleApproveWithdrawal(item.id)}
                                                         className="px-3 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 text-xs font-semibold cursor-pointer transition-colors"
                                                     >
-                                                        Duyệt
+                                                        {t('admin.wallets.actions.approve')}
                                                     </button>
                                                     <button
                                                         type="button"
@@ -1070,7 +1074,7 @@ export function AdminWalletsPage() {
                                                         onClick={() => openRejectModalForIds([item.id])}
                                                         className="px-3 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 text-xs font-semibold cursor-pointer transition-colors"
                                                     >
-                                                        Từ chối
+                                                        {t('admin.wallets.actions.reject')}
                                                     </button>
                                                 </div>
                                             </td>
@@ -1085,7 +1089,7 @@ export function AdminWalletsPage() {
                 {/* Batch action banner if any selected */}
                 {selectedQueueIds.length > 0 && (
                     <div className="p-3 bg-amber-50 border-t border-amber-100 flex items-center justify-between text-xs text-amber-900">
-                        <span>Đã chọn <strong>{selectedQueueIds.length}</strong> yêu cầu</span>
+                        <span>{t('adm.wallets.queue.selectedCount', { count: selectedQueueIds.length })}</span>
                         <div className="flex items-center gap-2">
                             <button
                                 type="button"
@@ -1094,7 +1098,7 @@ export function AdminWalletsPage() {
                                 className="px-3 py-1.5 rounded-lg text-white font-semibold cursor-pointer hover:opacity-95"
                                 style={{ backgroundColor: SYSTEM_BLUE }}
                             >
-                                Duyệt tất cả
+                                {t('adm.wallets.queue.approveAll')}
                             </button>
                             <button
                                 type="button"
@@ -1102,7 +1106,7 @@ export function AdminWalletsPage() {
                                 disabled={actionLoadingId === 'batch-reject'}
                                 className="px-3 py-1.5 rounded-lg bg-rose-600 text-white font-semibold cursor-pointer hover:opacity-95"
                             >
-                                Từ chối tất cả
+                                {t('adm.wallets.queue.rejectAll')}
                             </button>
                         </div>
                     </div>
@@ -1111,7 +1115,7 @@ export function AdminWalletsPage() {
 
             {/* Pagination Bar */}
             <div className="flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500 pt-1">
-                <div>{queuePagination.total} yêu cầu</div>
+                <div>{t('adm.wallets.queue.requestsCount', { count: queuePagination.total })}</div>
 
                 <div className="flex items-center gap-2">
                     <div className="flex items-center gap-1">
@@ -1167,9 +1171,9 @@ export function AdminWalletsPage() {
                         }}
                         className="w-28 text-xs [&_.ant-select-selector]:!rounded-lg shadow-2xs"
                         options={[
-                            { value: 10, label: '10 / trang' },
-                            { value: 20, label: '20 / trang' },
-                            { value: 50, label: '50 / trang' },
+                            { value: 10, label: t('adm.common.perPage', { count: 10 }) },
+                            { value: 20, label: t('adm.common.perPage', { count: 20 }) },
+                            { value: 50, label: t('adm.common.perPage', { count: 50 }) },
                         ]}
                     />
                 </div>
@@ -1178,9 +1182,9 @@ export function AdminWalletsPage() {
     );
 
     const distributionOptions = [
-        { key: 'balance', label: 'Theo số dư' },
-        { key: 'role', label: 'Theo vai trò' },
-        { key: 'status', label: 'Theo trạng thái' },
+        { key: 'balance', label: t('adm.wallets.distribution.byBalance') },
+        { key: 'role', label: t('adm.wallets.distribution.byRole') },
+        { key: 'status', label: t('adm.wallets.distribution.byStatus') },
     ];
 
     const currentDistribution = useMemo(() => {
@@ -1192,13 +1196,13 @@ export function AdminWalletsPage() {
             const tenantCount = wallets.length > 0 ? wallets.filter((w) => w.user?.role === 'TENANT').length : 3;
             const adminCount = wallets.length > 0 ? wallets.filter((w) => w.user?.role === 'ADMIN').length : 1;
             return {
-                label: 'Theo vai trò',
-                title: 'Phân bố ví theo vai trò',
-                centerSub: 'Tổng số ví',
+                label: t('adm.wallets.distribution.byRole'),
+                title: t('adm.wallets.distribution.roleTitle'),
+                centerSub: t('adm.wallets.distribution.totalWallets'),
                 data: [
-                    { name: 'Chủ trọ', count: landlordCount, pct: formatPct(landlordCount), color: '#1F3D99' },
-                    { name: 'Người thuê', count: tenantCount, pct: formatPct(tenantCount), color: '#0284C7' },
-                    { name: 'Quản trị viên', count: adminCount, pct: formatPct(adminCount), color: '#10B981' },
+                    { name: t('adm.users.roles.LANDLORD'), count: landlordCount, pct: formatPct(landlordCount), color: '#1F3D99' },
+                    { name: t('adm.users.roles.TENANT'), count: tenantCount, pct: formatPct(tenantCount), color: '#0284C7' },
+                    { name: t('adm.wallets.distribution.adminRole'), count: adminCount, pct: formatPct(adminCount), color: '#10B981' },
                 ],
             };
         }
@@ -1207,12 +1211,12 @@ export function AdminWalletsPage() {
             const activeCount = total;
             const lockedCount = 0;
             return {
-                label: 'Theo trạng thái',
-                title: 'Phân bố ví theo trạng thái',
-                centerSub: 'Tổng số ví',
+                label: t('adm.wallets.distribution.byStatus'),
+                title: t('adm.wallets.distribution.statusTitle'),
+                centerSub: t('adm.wallets.distribution.totalWallets'),
                 data: [
-                    { name: 'Đang hoạt động', count: activeCount, pct: '100%', color: '#10B981' },
-                    { name: 'Tạm khóa', count: lockedCount, pct: '0%', color: '#EF4444' },
+                    { name: t('adm.wallets.distribution.activeStatus'), count: activeCount, pct: '100%', color: '#10B981' },
+                    { name: t('adm.wallets.distribution.lockedStatus'), count: lockedCount, pct: '0%', color: '#EF4444' },
                 ],
             };
         }
@@ -1229,75 +1233,78 @@ export function AdminWalletsPage() {
             g4 = wallets.filter((w) => Number(w.balance) < 1000000).length;
         }
         return {
-            label: 'Theo số dư',
-            title: 'Phân bố số dư ví',
-            centerSub: 'Tổng số ví',
+            label: t('adm.wallets.distribution.byBalance'),
+            title: t('adm.wallets.distribution.balanceTitle'),
+            centerSub: t('adm.wallets.distribution.totalWallets'),
             data: [
-                { name: '≥ 50.000.000 đ', count: g1, pct: formatPct(g1), color: '#10B981' },
-                { name: '10.000.000 - 50.000.000 đ', count: g2, pct: formatPct(g2), color: '#1F3D99' },
-                { name: '1.000.000 - 10.000.000 đ', count: g3, pct: formatPct(g3), color: '#0284C7' },
-                { name: '< 1.000.000 đ', count: g4, pct: formatPct(g4), color: '#8B5CF6' },
+                { name: `≥ 50.000.000 ${currencySuffix}`, count: g1, pct: formatPct(g1), color: '#10B981' },
+                { name: `10.000.000 - 50.000.000 ${currencySuffix}`, count: g2, pct: formatPct(g2), color: '#1F3D99' },
+                { name: `1.000.000 - 10.000.000 ${currencySuffix}`, count: g3, pct: formatPct(g3), color: '#0284C7' },
+                { name: `< 1.000.000 ${currencySuffix}`, count: g4, pct: formatPct(g4), color: '#8B5CF6' },
             ],
         };
-    }, [distributionMode, wallets, stats?.totalWallets]);
+    }, [distributionMode, wallets, stats?.totalWallets, t, currencySuffix]);
 
-    const recentWalletActivities = [
-        {
-            time: '30/10/2026 12:21',
-            user: 'Nguyễn Văn Duy',
-            initial: 'N',
-            avatarBg: 'bg-emerald-100 text-emerald-700',
-            type: 'Nạp tiền',
-            typeColor: 'bg-emerald-50 text-emerald-700 border border-emerald-100',
-            amount: '-',
-            status: 'Thành công',
-            statusColor: 'bg-emerald-50 text-emerald-700 border border-emerald-100',
-        },
-        {
-            time: '30/10/2026 10:15',
-            user: 'Trần Thị Mai',
-            initial: 'T',
-            avatarBg: 'bg-blue-100 text-blue-700',
-            type: 'Rút tiền',
-            typeColor: 'bg-amber-50 text-amber-700 border border-amber-100',
-            amount: '-',
-            status: 'Chờ duyệt',
-            statusColor: 'bg-amber-50 text-amber-700 border border-amber-100',
-        },
-        {
-            time: '29/10/2026 18:40',
-            user: 'Nguyễn Văn A',
-            initial: 'N',
-            avatarBg: 'bg-teal-100 text-teal-700',
-            type: 'Nạp tiền',
-            typeColor: 'bg-emerald-50 text-emerald-700 border border-emerald-100',
-            amount: '-',
-            status: 'Thành công',
-            statusColor: 'bg-emerald-50 text-emerald-700 border border-emerald-100',
-        },
-        {
-            time: '29/10/2026 16:22',
-            user: 'Lê Minh Đức',
-            initial: 'L',
-            avatarBg: 'bg-sky-100 text-sky-700',
-            type: 'Chuyển tiền',
-            typeColor: 'bg-blue-50 text-blue-700 border border-blue-100',
-            amount: '-',
-            status: 'Thành công',
-            statusColor: 'bg-emerald-50 text-emerald-700 border border-emerald-100',
-        },
-        {
-            time: '28/10/2026 13:11',
-            user: 'Phạm Thị Hằng',
-            initial: 'P',
-            avatarBg: 'bg-purple-100 text-purple-700',
-            type: 'Rút tiền',
-            typeColor: 'bg-rose-50 text-rose-700 border border-rose-100',
-            amount: '-',
-            status: 'Thành công',
-            statusColor: 'bg-emerald-50 text-emerald-700 border border-emerald-100',
-        },
-    ];
+    const recentWalletActivities = useMemo(
+        () => [
+            {
+                time: '30/10/2026 12:21',
+                user: t('adm.wallets.recentActivities.a1.user'),
+                initial: 'N',
+                avatarBg: 'bg-emerald-100 text-emerald-700',
+                type: t('admin.wallets.txType.DEPOSIT'),
+                typeColor: 'bg-emerald-50 text-emerald-700 border border-emerald-100',
+                amount: '-',
+                status: t('admin.wallets.txStatus.SUCCESS'),
+                statusColor: 'bg-emerald-50 text-emerald-700 border border-emerald-100',
+            },
+            {
+                time: '30/10/2026 10:15',
+                user: t('adm.wallets.recentActivities.a2.user'),
+                initial: 'T',
+                avatarBg: 'bg-blue-100 text-blue-700',
+                type: t('admin.wallets.txType.WITHDRAW'),
+                typeColor: 'bg-amber-50 text-amber-700 border border-amber-100',
+                amount: '-',
+                status: t('adm.wallets.queue.pendingApproval'),
+                statusColor: 'bg-amber-50 text-amber-700 border border-amber-100',
+            },
+            {
+                time: '29/10/2026 18:40',
+                user: t('adm.wallets.recentActivities.a3.user'),
+                initial: 'N',
+                avatarBg: 'bg-teal-100 text-teal-700',
+                type: t('admin.wallets.txType.DEPOSIT'),
+                typeColor: 'bg-emerald-50 text-emerald-700 border border-emerald-100',
+                amount: '-',
+                status: t('admin.wallets.txStatus.SUCCESS'),
+                statusColor: 'bg-emerald-50 text-emerald-700 border border-emerald-100',
+            },
+            {
+                time: '29/10/2026 16:22',
+                user: t('adm.wallets.recentActivities.a4.user'),
+                initial: 'L',
+                avatarBg: 'bg-sky-100 text-sky-700',
+                type: t('admin.wallets.txType.TRANSFER'),
+                typeColor: 'bg-blue-50 text-blue-700 border border-blue-100',
+                amount: '-',
+                status: t('admin.wallets.txStatus.SUCCESS'),
+                statusColor: 'bg-emerald-50 text-emerald-700 border border-emerald-100',
+            },
+            {
+                time: '28/10/2026 13:11',
+                user: t('adm.wallets.recentActivities.a5.user'),
+                initial: 'P',
+                avatarBg: 'bg-purple-100 text-purple-700',
+                type: t('admin.wallets.txType.WITHDRAW'),
+                typeColor: 'bg-rose-50 text-rose-700 border border-rose-100',
+                amount: '-',
+                status: t('admin.wallets.txStatus.SUCCESS'),
+                statusColor: 'bg-emerald-50 text-emerald-700 border border-emerald-100',
+            },
+        ],
+        [t]
+    );
 
     const overviewTab = (
         <div className="space-y-4">
@@ -1308,7 +1315,7 @@ export function AdminWalletsPage() {
                         <FileTextOutlined className="text-lg" />
                     </div>
                     <div>
-                        <div className="text-xs font-medium text-slate-500">Số yêu cầu chờ duyệt</div>
+                        <div className="text-xs font-medium text-slate-500">{t('admin.wallets.queue.kpis.pendingCount')}</div>
                         <div className="text-2xl font-bold text-slate-900 tracking-tight mt-0.5 tabular-nums">
                             {queueSummary.pendingCount}
                         </div>
@@ -1320,9 +1327,9 @@ export function AdminWalletsPage() {
                         <DollarCircleOutlined className="text-lg" />
                     </div>
                     <div>
-                        <div className="text-xs font-medium text-slate-500">Tổng tiền chờ duyệt</div>
+                        <div className="text-xs font-medium text-slate-500">{t('admin.wallets.queue.kpis.pendingAmount')}</div>
                         <div className="text-2xl font-bold text-slate-900 tracking-tight mt-0.5 tabular-nums">
-                            {Number(queueSummary.pendingAmount || 0).toLocaleString('vi-VN')} đ
+                            {Number(queueSummary.pendingAmount || 0).toLocaleString(locale)} {currencySuffix}
                         </div>
                     </div>
                 </div>
@@ -1332,9 +1339,11 @@ export function AdminWalletsPage() {
                         <ClockCircleOutlined className="text-lg" />
                     </div>
                     <div>
-                        <div className="text-xs font-medium text-slate-500">Thời gian chờ trung bình</div>
+                        <div className="text-xs font-medium text-slate-500">{t('admin.wallets.queue.kpis.avgWaiting')}</div>
                         <div className="text-2xl font-bold text-slate-900 tracking-tight mt-0.5 tabular-nums">
-                            {queueSummary.avgWaitingHours > 0 ? `${queueSummary.avgWaitingHours.toFixed(1)} giờ` : '< 1 giờ'}
+                            {queueSummary.avgWaitingHours > 0
+                                ? t('admin.wallets.queue.age.hours', { value: queueSummary.avgWaitingHours.toFixed(1) })
+                                : t('admin.wallets.queue.age.lessThanHour')}
                         </div>
                     </div>
                 </div>
@@ -1344,7 +1353,7 @@ export function AdminWalletsPage() {
                         <WarningOutlined className="text-lg" />
                     </div>
                     <div>
-                        <div className="text-xs font-medium text-slate-500">Số đơn quá SLA ({'>'}12h)</div>
+                        <div className="text-xs font-medium text-slate-500">{t('admin.wallets.queue.kpis.overdueCount', { sla: queueSummary.slaHours || 12 })}</div>
                         <div className="text-2xl font-bold text-slate-900 tracking-tight mt-0.5 tabular-nums">
                             {queueSummary.overdueCount}
                         </div>
@@ -1358,10 +1367,10 @@ export function AdminWalletsPage() {
                     <InfoCircleFilled className="text-blue-500 text-2xl shrink-0 mt-0.5 sm:mt-0" />
                     <div>
                         <div className="text-xs font-semibold text-slate-800">
-                            Tập trung theo dõi các yêu cầu rút tiền và xử lý nhanh chóng để đảm bảo trải nghiệm người dùng.
+                            {t('adm.wallets.overview.bannerTitle')}
                         </div>
                         <div className="text-xs text-slate-500 mt-0.5">
-                            Kiểm tra và phê duyệt các yêu cầu rút tiền trong queue chờ duyệt.
+                            {t('adm.wallets.overview.bannerSubtitle')}
                         </div>
                     </div>
                 </div>
@@ -1372,7 +1381,7 @@ export function AdminWalletsPage() {
                     className="h-9 px-4 rounded-xl bg-primary hover:bg-[#142966] text-white text-xs font-semibold flex items-center gap-2 shadow-xs transition-colors cursor-pointer shrink-0"
                 >
                     <UnorderedListOutlined className="text-xs" />
-                    <span>Mở queue chờ duyệt</span>
+                    <span>{t('admin.wallets.overview.goToQueue')}</span>
                 </button>
             </div>
 
@@ -1383,7 +1392,7 @@ export function AdminWalletsPage() {
                         <WalletOutlined className="text-lg" />
                     </div>
                     <div>
-                        <div className="text-xs font-medium text-slate-500">Tổng số ví</div>
+                        <div className="text-xs font-medium text-slate-500">{t('admin.wallets.stats.totalWallets')}</div>
                         <div className="text-2xl font-bold text-slate-900 tracking-tight mt-0.5 tabular-nums">
                             {stats?.totalWallets ?? 7}
                         </div>
@@ -1395,9 +1404,9 @@ export function AdminWalletsPage() {
                         <BankOutlined className="text-lg" />
                     </div>
                     <div>
-                        <div className="text-xs font-medium text-slate-500">Tổng số dư hệ thống</div>
+                        <div className="text-xs font-medium text-slate-500">{t('admin.wallets.stats.totalBalance')}</div>
                         <div className="text-2xl font-bold text-slate-900 tracking-tight mt-0.5 tabular-nums">
-                            {Number(stats?.totalBalance ?? 207500000).toLocaleString('vi-VN')} đ
+                            {Number(stats?.totalBalance ?? 207500000).toLocaleString(locale)} {currencySuffix}
                         </div>
                     </div>
                 </div>
@@ -1407,9 +1416,9 @@ export function AdminWalletsPage() {
                         <BarChartOutlined className="text-lg" />
                     </div>
                     <div>
-                        <div className="text-xs font-medium text-slate-500">Số dư trung bình</div>
+                        <div className="text-xs font-medium text-slate-500">{t('admin.wallets.stats.avgBalance')}</div>
                         <div className="text-2xl font-bold text-slate-900 tracking-tight mt-0.5 tabular-nums">
-                            {Number(stats?.avgBalance ?? 29642857).toLocaleString('vi-VN')} đ
+                            {Number(stats?.avgBalance ?? 29642857).toLocaleString(locale)} {currencySuffix}
                         </div>
                     </div>
                 </div>
@@ -1419,9 +1428,9 @@ export function AdminWalletsPage() {
                         <CrownFilled className="text-lg text-amber-500" />
                     </div>
                     <div>
-                        <div className="text-xs font-medium text-slate-500">Số dư cao nhất</div>
+                        <div className="text-xs font-medium text-slate-500">{t('admin.wallets.stats.maxBalance')}</div>
                         <div className="text-2xl font-bold text-slate-900 tracking-tight mt-0.5 tabular-nums">
-                            {Number(stats?.maxBalance ?? 100000000).toLocaleString('vi-VN')} đ
+                            {Number(stats?.maxBalance ?? 100000000).toLocaleString(locale)} {currencySuffix}
                         </div>
                     </div>
                 </div>
@@ -1429,13 +1438,16 @@ export function AdminWalletsPage() {
 
             {/* Bottom Row: 2 Cards */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                {/* Left Card: Phân bố số dư ví */}
+                {/* Left Card: Balance distribution */}
                 <div className="bg-white rounded-2xl border border-slate-100 p-5 shadow-xs">
                     <div className="flex items-center justify-between mb-4">
                         <div>
                             <h2 className="text-base font-bold text-slate-900 m-0 tracking-tight">{currentDistribution.title}</h2>
                             <p className="text-xs text-slate-400 mt-0.5 mb-0">
-                                Tổng số dư: {Number(stats?.totalBalance ?? 207500000).toLocaleString('vi-VN')} đ · {stats?.totalWallets ?? 7} ví đang hoạt động
+                                {t('adm.wallets.distribution.summary', {
+                                    balance: `${Number(stats?.totalBalance ?? 207500000).toLocaleString(locale)} ${currencySuffix}`,
+                                    count: stats?.totalWallets ?? 7,
+                                })}
                             </p>
                         </div>
 
@@ -1498,7 +1510,7 @@ export function AdminWalletsPage() {
                                         <span className="font-medium text-xs text-slate-800">{item.name}</span>
                                     </div>
                                     <span className="text-xs text-slate-500 font-medium tabular-nums">
-                                        {item.count} ví ({item.pct})
+                                        {t('adm.wallets.distribution.countPct', { count: item.count, pct: item.pct })}
                                     </span>
                                 </div>
                             ))}
@@ -1506,15 +1518,15 @@ export function AdminWalletsPage() {
                     </div>
                 </div>
 
-                {/* Right Card: Hoạt động ví gần đây */}
+                {/* Right Card: Recent wallet activity */}
                 <div className="bg-white rounded-2xl border border-slate-100 p-5 shadow-xs">
                     <div className="flex items-center justify-between mb-4">
-                        <h2 className="text-base font-bold text-slate-900 m-0 tracking-tight">Hoạt động ví gần đây</h2>
+                        <h2 className="text-base font-bold text-slate-900 m-0 tracking-tight">{t('adm.wallets.recentActivities.title')}</h2>
                         <span
                             onClick={() => setActiveTab('explorer')}
                             className="text-xs font-semibold text-primary hover:underline flex items-center gap-1 transition-colors cursor-pointer"
                         >
-                            <span>Xem tất cả</span>
+                            <span>{t('adm.dashboard.viewAll')}</span>
                             <ArrowRightOutlined className="text-[10px]" />
                         </span>
                     </div>
@@ -1523,11 +1535,11 @@ export function AdminWalletsPage() {
                         <table className="w-full text-left text-xs">
                             <thead>
                                 <tr className="text-slate-400 border-b border-slate-100">
-                                    <th className="pb-2.5 font-medium">Thời gian</th>
-                                    <th className="pb-2.5 font-medium">Người dùng</th>
-                                    <th className="pb-2.5 font-medium">Loại hoạt động</th>
-                                    <th className="pb-2.5 font-medium">Số tiền</th>
-                                    <th className="pb-2.5 font-medium text-right">Trạng thái</th>
+                                    <th className="pb-2.5 font-medium">{t('adm.wallets.recentActivities.cols.time')}</th>
+                                    <th className="pb-2.5 font-medium">{t('adm.wallets.recentActivities.cols.user')}</th>
+                                    <th className="pb-2.5 font-medium">{t('adm.wallets.recentActivities.cols.type')}</th>
+                                    <th className="pb-2.5 font-medium">{t('adm.wallets.recentActivities.cols.amount')}</th>
+                                    <th className="pb-2.5 font-medium text-right">{t('adm.wallets.recentActivities.cols.status')}</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-50">
@@ -1567,113 +1579,116 @@ export function AdminWalletsPage() {
         </div>
     );
 
-    const defaultWallets: WalletInfo[] = [
-        {
-            id: 'w-1',
-            userId: 'u-1',
-            balance: '25000000',
-            createdAt: '2026-10-30T15:23:00Z',
-            user: {
-                id: 'u-1',
-                fullName: 'Trần Thị Ánh Tuyết',
-                email: 'landlord@rentMate.vn',
-                phone: '0905232777',
-                avatarUrl: null,
-                role: 'LANDLORD',
-                status: 'ACTIVE',
+    const defaultWallets: WalletInfo[] = useMemo(
+        () => [
+            {
+                id: 'w-1',
+                userId: 'u-1',
+                balance: '25000000',
+                createdAt: '2026-10-30T15:23:00Z',
+                user: {
+                    id: 'u-1',
+                    fullName: t('adm.wallets.mockWallets.u1'),
+                    email: 'landlord@rentMate.vn',
+                    phone: '0905232777',
+                    avatarUrl: null,
+                    role: 'LANDLORD',
+                    status: 'ACTIVE',
+                },
             },
-        },
-        {
-            id: 'w-2',
-            userId: 'u-2',
-            balance: '100000000',
-            createdAt: '2026-10-30T15:23:00Z',
-            user: {
-                id: 'u-2',
-                fullName: 'Nguyễn Hữu Thắng',
-                email: 'admin@rentMate.vn',
-                phone: '0905899888',
-                avatarUrl: null,
-                role: 'ADMIN',
-                status: 'ACTIVE',
+            {
+                id: 'w-2',
+                userId: 'u-2',
+                balance: '100000000',
+                createdAt: '2026-10-30T15:23:00Z',
+                user: {
+                    id: 'u-2',
+                    fullName: t('adm.wallets.mockWallets.u2'),
+                    email: 'admin@rentMate.vn',
+                    phone: '0905899888',
+                    avatarUrl: null,
+                    role: 'ADMIN',
+                    status: 'ACTIVE',
+                },
             },
-        },
-        {
-            id: 'w-3',
-            userId: 'u-3',
-            balance: '5000000',
-            createdAt: '2026-10-30T15:23:00Z',
-            user: {
-                id: 'u-3',
-                fullName: 'Hoàng Nam',
-                email: 'hoang.nam.fpt@danang.vn',
-                phone: '0905555666',
-                avatarUrl: null,
-                role: 'TENANT',
-                status: 'ACTIVE',
+            {
+                id: 'w-3',
+                userId: 'u-3',
+                balance: '5000000',
+                createdAt: '2026-10-30T15:23:00Z',
+                user: {
+                    id: 'u-3',
+                    fullName: t('adm.wallets.mockWallets.u3'),
+                    email: 'hoang.nam.fpt@danang.vn',
+                    phone: '0905555666',
+                    avatarUrl: null,
+                    role: 'TENANT',
+                    status: 'ACTIVE',
+                },
             },
-        },
-        {
-            id: 'w-4',
-            userId: 'u-4',
-            balance: '6000000',
-            createdAt: '2026-10-30T15:23:00Z',
-            user: {
-                id: 'u-4',
-                fullName: 'Trần Đình Trọng',
-                email: 'user@rentMate.vn',
-                phone: '0905111222',
-                avatarUrl: null,
-                role: 'TENANT',
-                status: 'ACTIVE',
+            {
+                id: 'w-4',
+                userId: 'u-4',
+                balance: '6000000',
+                createdAt: '2026-10-30T15:23:00Z',
+                user: {
+                    id: 'u-4',
+                    fullName: t('adm.wallets.mockWallets.u4'),
+                    email: 'user@rentMate.vn',
+                    phone: '0905111222',
+                    avatarUrl: null,
+                    role: 'TENANT',
+                    status: 'ACTIVE',
+                },
             },
-        },
-        {
-            id: 'w-5',
-            userId: 'u-5',
-            balance: '28000000',
-            createdAt: '2026-10-30T15:23:00Z',
-            user: {
-                id: 'u-5',
-                fullName: 'Nguyễn Thị Bích Ngọc',
-                email: 'bich.ngoc.landlord@danang.vn',
-                phone: '0905234567',
-                avatarUrl: null,
-                role: 'LANDLORD',
-                status: 'ACTIVE',
+            {
+                id: 'w-5',
+                userId: 'u-5',
+                balance: '28000000',
+                createdAt: '2026-10-30T15:23:00Z',
+                user: {
+                    id: 'u-5',
+                    fullName: t('adm.wallets.mockWallets.u5'),
+                    email: 'bich.ngoc.landlord@danang.vn',
+                    phone: '0905234567',
+                    avatarUrl: null,
+                    role: 'LANDLORD',
+                    status: 'ACTIVE',
+                },
             },
-        },
-        {
-            id: 'w-6',
-            userId: 'u-6',
-            balance: '35000000',
-            createdAt: '2026-10-30T15:23:00Z',
-            user: {
-                id: 'u-6',
-                fullName: 'Đoàn Ngọc Cường',
-                email: 'cuongngocdoan@gmail.com',
-                phone: '0905678901',
-                avatarUrl: null,
-                role: 'LANDLORD',
-                status: 'ACTIVE',
+            {
+                id: 'w-6',
+                userId: 'u-6',
+                balance: '35000000',
+                createdAt: '2026-10-30T15:23:00Z',
+                user: {
+                    id: 'u-6',
+                    fullName: t('adm.wallets.mockWallets.u6'),
+                    email: 'cuongngocdoan@gmail.com',
+                    phone: '0905678901',
+                    avatarUrl: null,
+                    role: 'LANDLORD',
+                    status: 'ACTIVE',
+                },
             },
-        },
-        {
-            id: 'w-7',
-            userId: 'u-7',
-            balance: '8500000',
-            createdAt: '2026-10-30T15:23:00Z',
-            user: {
-                id: 'u-7',
-                fullName: 'Nguyễn Văn Duy',
-                email: 'duynguyen@gmail.com',
-                phone: '0905999888',
-                avatarUrl: null,
-                role: 'TENANT',
-                status: 'ACTIVE',
+            {
+                id: 'w-7',
+                userId: 'u-7',
+                balance: '8500000',
+                createdAt: '2026-10-30T15:23:00Z',
+                user: {
+                    id: 'u-7',
+                    fullName: t('adm.wallets.mockWallets.u7'),
+                    email: 'duynguyen@gmail.com',
+                    phone: '0905999888',
+                    avatarUrl: null,
+                    role: 'TENANT',
+                    status: 'ACTIVE',
+                },
             },
-        },
-    ];
+        ],
+        [t]
+    );
 
         const renderRoleBadge = (role: string) => {
         if (role === 'LANDLORD') {
@@ -1745,45 +1760,45 @@ export function AdminWalletsPage() {
         <div className="space-y-4">
             {/* Top KPI Strip: 3 Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-                {/* Card 1: Tổng số ví */}
+                {/* Card 1: Total wallets */}
                 <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-xs flex items-center gap-3.5">
                     <div className="w-11 h-11 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
                         <WalletOutlined className="text-lg text-purple-600" />
                     </div>
                     <div>
-                        <div className="text-xs font-medium text-slate-500">Tổng số ví</div>
+                        <div className="text-xs font-medium text-slate-500">{t('admin.wallets.stats.totalWallets')}</div>
                         <div className="text-2xl font-bold text-slate-900 tracking-tight mt-0.5 tabular-nums">
                             {stats?.totalWallets ?? displayWallets.length}
                         </div>
-                        <div className="text-xs text-slate-400 mt-0.5">ví đang hoạt động</div>
+                        <div className="text-xs text-slate-400 mt-0.5">{t('adm.wallets.explorer.activeWalletsSub')}</div>
                     </div>
                 </div>
 
-                {/* Card 2: Tổng số dư */}
+                {/* Card 2: Total balance */}
                 <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-xs flex items-center gap-3.5">
                     <div className="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
                         <BankOutlined className="text-lg text-emerald-600" />
                     </div>
                     <div>
-                        <div className="text-xs font-medium text-slate-500">Tổng số dư</div>
+                        <div className="text-xs font-medium text-slate-500">{t('adm.wallets.explorer.totalBalance')}</div>
                         <div className="text-2xl font-bold text-slate-900 tracking-tight mt-0.5 tabular-nums">
-                            {Number(stats?.totalBalance ?? 207500000).toLocaleString('vi-VN')} đ
+                            {Number(stats?.totalBalance ?? 207500000).toLocaleString(locale)} {currencySuffix}
                         </div>
-                        <div className="text-xs text-slate-400 mt-0.5">Tổng số dư trong hệ thống</div>
+                        <div className="text-xs text-slate-400 mt-0.5">{t('adm.wallets.explorer.totalBalanceSub')}</div>
                     </div>
                 </div>
 
-                {/* Card 3: Số dư trung bình */}
+                {/* Card 3: Average balance */}
                 <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-xs flex items-center gap-3.5">
                     <div className="w-11 h-11 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center shrink-0">
                         <BarChartOutlined className="text-lg text-amber-500" />
                     </div>
                     <div>
-                        <div className="text-xs font-medium text-slate-500">Số dư trung bình</div>
+                        <div className="text-xs font-medium text-slate-500">{t('admin.wallets.stats.avgBalance')}</div>
                         <div className="text-2xl font-bold text-slate-900 tracking-tight mt-0.5 tabular-nums">
-                            {Number(stats?.avgBalance ?? 29642857).toLocaleString('vi-VN')} đ
+                            {Number(stats?.avgBalance ?? 29642857).toLocaleString(locale)} {currencySuffix}
                         </div>
-                        <div className="text-xs text-slate-400 mt-0.5">Trên mỗi ví</div>
+                        <div className="text-xs text-slate-400 mt-0.5">{t('adm.wallets.explorer.avgBalanceSub')}</div>
                     </div>
                 </div>
             </div>
@@ -1795,7 +1810,7 @@ export function AdminWalletsPage() {
                     <SearchOutlined className="text-slate-400 absolute left-3.5 z-10 pointer-events-none text-xs" />
                     <input
                         type="text"
-                        placeholder="Tìm theo tên, email..."
+                        placeholder={t('admin.wallets.searchPlaceholder')}
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                         onKeyDown={(e) => e.key === 'Enter' && setAppliedSearch(search.trim())}
@@ -1809,10 +1824,10 @@ export function AdminWalletsPage() {
                     onChange={setWalletRoleFilter}
                     className="h-10 !rounded-lg min-w-[170px] [&_.ant-select-selector]:!h-10 [&_.ant-select-selector]:!rounded-lg [&_.ant-select-selection-item]:!leading-[38px] shadow-2xs"
                     options={[
-                        { value: 'ALL', label: 'Lọc theo Role' },
-                        { value: 'LANDLORD', label: 'Chủ trọ (Landlord)' },
-                        { value: 'TENANT', label: 'Người thuê (Tenant)' },
-                        { value: 'ADMIN', label: 'Quản trị viên (Admin)' },
+                        { value: 'ALL', label: t('adm.wallets.explorer.filterRole') },
+                        { value: 'LANDLORD', label: t('adm.wallets.explorer.roleLandlord') },
+                        { value: 'TENANT', label: t('adm.wallets.explorer.roleTenant') },
+                        { value: 'ADMIN', label: t('adm.wallets.explorer.roleAdmin') },
                     ]}
                 />
 
@@ -1822,10 +1837,10 @@ export function AdminWalletsPage() {
                     onChange={setWalletSort}
                     className="h-10 !rounded-lg min-w-[190px] [&_.ant-select-selector]:!h-10 [&_.ant-select-selector]:!rounded-lg [&_.ant-select-selection-item]:!leading-[38px] shadow-2xs"
                     options={[
-                        { value: 'balance_desc', label: 'Sắp xếp theo số dư' },
-                        { value: 'balance_asc', label: 'Số dư: Thấp đến cao' },
-                        { value: 'newest', label: 'Mới nhất' },
-                        { value: 'oldest', label: 'Cũ nhất' },
+                        { value: 'balance_desc', label: t('adm.wallets.explorer.sortByBalance') },
+                        { value: 'balance_asc', label: t('adm.wallets.explorer.sortBalanceAsc') },
+                        { value: 'newest', label: t('adm.wallets.explorer.sortNewest') },
+                        { value: 'oldest', label: t('adm.wallets.explorer.sortOldest') },
                     ]}
                 />
 
@@ -1837,7 +1852,7 @@ export function AdminWalletsPage() {
                     style={{ backgroundColor: SYSTEM_BLUE }}
                 >
                     <SearchOutlined className="text-xs" />
-                    <span>Tìm kiếm</span>
+                    <span>{t('admin.wallets.searchButton')}</span>
                 </button>
             </div>
 
@@ -1847,26 +1862,26 @@ export function AdminWalletsPage() {
                     <table className="w-full text-left text-xs">
                         <thead>
                             <tr className="text-slate-600 font-semibold border-b border-slate-100 bg-white">
-                                <th className="py-3.5 px-4 font-semibold text-slate-700">User</th>
-                                <th className="py-3.5 px-4 font-semibold text-slate-700">Role</th>
+                                <th className="py-3.5 px-4 font-semibold text-slate-700">{t('admin.wallets.table.user')}</th>
+                                <th className="py-3.5 px-4 font-semibold text-slate-700">{t('admin.wallets.table.role')}</th>
                                 <th
                                     className="py-3.5 px-4 font-semibold text-slate-700 cursor-pointer select-none hover:text-[#1F3D99]"
                                     onClick={() => setWalletSort((prev) => (prev === 'balance_desc' ? 'balance_asc' : 'balance_desc'))}
                                 >
                                     <div className="flex items-center gap-1">
-                                        <span>Số dư</span>
+                                        <span>{t('admin.wallets.table.balance')}</span>
                                         <span className="text-[10px] text-slate-400">↕</span>
                                     </div>
                                 </th>
-                                <th className="py-3.5 px-4 font-semibold text-slate-700">Ngày tạo</th>
-                                <th className="py-3.5 px-4 font-semibold text-slate-700 text-right">Hành động</th>
+                                <th className="py-3.5 px-4 font-semibold text-slate-700">{t('admin.wallets.table.createdAt')}</th>
+                                <th className="py-3.5 px-4 font-semibold text-slate-700 text-right">{t('admin.wallets.txTable.actions')}</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
                             {paginatedWallets.length === 0 ? (
                                 <tr>
                                     <td colSpan={5} className="py-8 text-center text-slate-400">
-                                        Không tìm thấy ví phù hợp
+                                        {t('adm.wallets.explorer.empty')}
                                     </td>
                                 </tr>
                             ) : (
@@ -1899,21 +1914,21 @@ export function AdminWalletsPage() {
                                             {renderRoleBadge(wallet.user.role)}
                                         </td>
 
-                                        {/* Số dư */}
+                                        {/* Balance */}
                                         <td className="py-3 px-4 whitespace-nowrap">
                                             <span className="text-sm font-semibold text-slate-900 tabular-nums">
-                                                {Number(wallet.balance).toLocaleString('vi-VN')} đ
+                                                {Number(wallet.balance).toLocaleString(locale)} {currencySuffix}
                                             </span>
                                         </td>
 
-                                        {/* Ngày tạo */}
+                                        {/* CreatedAt */}
                                         <td className="py-3 px-4 whitespace-nowrap">
                                             <span className="text-xs text-slate-500 tabular-nums">
                                                 {dayjs(wallet.createdAt).format('HH:mm DD/MM/YYYY')}
                                             </span>
                                         </td>
 
-                                        {/* Hành động */}
+                                        {/* Actions */}
                                         <td className="py-3 px-4 whitespace-nowrap text-right">
                                             <button
                                                 type="button"
@@ -1921,7 +1936,7 @@ export function AdminWalletsPage() {
                                                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-blue-200 text-[#1F3D99] hover:bg-blue-50/70 hover:border-[#1F3D99] text-xs font-medium transition-all cursor-pointer shadow-2xs"
                                             >
                                                 <EyeOutlined className="text-xs text-[#1F3D99]" />
-                                                <span>Xem giao dịch</span>
+                                                <span>{t('admin.wallets.actions.viewTransactions')}</span>
                                             </button>
                                         </td>
                                     </tr>
@@ -1934,7 +1949,7 @@ export function AdminWalletsPage() {
                 {/* Table Footer with custom pagination style matching screenshot */}
                 <div className="p-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-slate-500 bg-white">
                     <div>
-                        Tổng {displayWallets.length} ví
+                        {t('admin.wallets.totalWalletsText', { total: displayWallets.length })}
                     </div>
 
                     <div className="flex items-center gap-3">
@@ -1959,9 +1974,9 @@ export function AdminWalletsPage() {
                             }}
                             className="w-28 text-xs [&_.ant-select-selector]:!rounded-lg shadow-2xs"
                             options={[
-                                { value: 10, label: '10 / trang' },
-                                { value: 20, label: '20 / trang' },
-                                { value: 50, label: '50 / trang' },
+                                { value: 10, label: t('adm.common.perPage', { count: 10 }) },
+                                { value: 20, label: t('adm.common.perPage', { count: 20 }) },
+                                { value: 50, label: t('adm.common.perPage', { count: 50 }) },
                             ]}
                         />
                     </div>
@@ -1973,8 +1988,8 @@ export function AdminWalletsPage() {
     return (
         <div>
             <PageHeader
-                title="Quản lý ví"
-                description="Quản lý ví điện tử của người dùng trên hệ thống."
+                title={t('admin.wallets.title')}
+                description={t('adm.wallets.subtitle')}
             />
 
             <Tabs
@@ -2000,7 +2015,7 @@ export function AdminWalletsPage() {
                     },
                     {
                         key: 'explorer',
-                        label: 'Danh sách ví',
+                        label: t('admin.wallets.tabs.walletExplorer'),
                         children: explorerTab,
                     },
                 ]}
@@ -2020,7 +2035,7 @@ export function AdminWalletsPage() {
             >
                 {selectedWallet && (
                     <div className="flex flex-col h-full bg-[#FAFAFA] text-slate-800">
-                        {/* Drawer Header: ✕  Lịch sử giao dịch */}
+                        {/* Drawer Header */}
                         <div className="flex items-center gap-3 px-6 py-4 bg-white border-b border-slate-100">
                             <button
                                 type="button"
@@ -2032,7 +2047,7 @@ export function AdminWalletsPage() {
                             >
                                 <CloseOutlined className="text-sm" />
                             </button>
-                            <h2 className="text-lg font-bold text-slate-900 m-0">Lịch sử giao dịch</h2>
+                            <h2 className="text-lg font-bold text-slate-900 m-0">{t('admin.wallets.drawer.title')}</h2>
                         </div>
 
                         <div className="p-6 space-y-4 flex-1 overflow-y-auto">
@@ -2061,14 +2076,14 @@ export function AdminWalletsPage() {
                                 {/* Right: Role & Current Balance */}
                                 <div className="flex items-center gap-8 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
                                     <div>
-                                        <div className="text-xs font-medium text-slate-400 mb-1">Role</div>
+                                        <div className="text-xs font-medium text-slate-400 mb-1">{t('admin.wallets.drawer.role')}</div>
                                         <div>{renderRoleBadge(selectedWallet.user.role)}</div>
                                     </div>
 
                                     <div>
-                                        <div className="text-xs font-medium text-slate-400 mb-1">Số dư hiện tại</div>
+                                        <div className="text-xs font-medium text-slate-400 mb-1">{t('admin.wallets.drawer.currentBalance')}</div>
                                         <div className="text-xl font-bold text-slate-900 tracking-tight tabular-nums">
-                                            {Number(selectedWallet.balance).toLocaleString('vi-VN')} đ
+                                            {Number(selectedWallet.balance).toLocaleString(locale)} {currencySuffix}
                                         </div>
                                     </div>
                                 </div>
@@ -2091,7 +2106,7 @@ export function AdminWalletsPage() {
                                                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
                                         }`}
                                     >
-                                        Tất cả giao dịch
+                                        {t('admin.wallets.filters.allTransactions')}
                                     </button>
                                     <button
                                         type="button"
@@ -2106,7 +2121,7 @@ export function AdminWalletsPage() {
                                                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
                                         }`}
                                     >
-                                        Chờ duyệt rút tiền
+                                        {t('admin.wallets.filters.pendingWithdraw')}
                                     </button>
                                 </div>
 
@@ -2117,13 +2132,13 @@ export function AdminWalletsPage() {
                                         onChange={(val) => setTxTypeFilter(val === 'ALL' ? undefined : val)}
                                         className="w-36 text-xs [&_.ant-select-selector]:!rounded-lg shadow-2xs"
                                         options={[
-                                            { value: 'ALL', label: 'Loại giao dịch' },
-                                            { value: 'DEPOSIT', label: 'Nạp tiền' },
-                                            { value: 'WITHDRAW', label: 'Rút tiền' },
-                                            { value: 'TRANSFER', label: 'Chuyển tiền' },
-                                            { value: 'PREORDER', label: 'Đặt cọc' },
-                                            { value: 'REFUND', label: 'Hoàn tiền' },
-                                            { value: 'PAYMENT', label: 'Thanh toán' },
+                                            { value: 'ALL', label: t('adm.wallets.drawer.txTypeLabel') },
+                                            { value: 'DEPOSIT', label: t('admin.wallets.txType.DEPOSIT') },
+                                            { value: 'WITHDRAW', label: t('admin.wallets.txType.WITHDRAW') },
+                                            { value: 'TRANSFER', label: t('admin.wallets.txType.TRANSFER') },
+                                            { value: 'PREORDER', label: t('admin.wallets.txType.PREORDER') },
+                                            { value: 'REFUND', label: t('admin.wallets.txType.REFUND') },
+                                            { value: 'PAYMENT', label: t('admin.wallets.txType.PAYMENT') },
                                         ]}
                                     />
 
@@ -2132,11 +2147,11 @@ export function AdminWalletsPage() {
                                         onChange={(val) => setTxStatusFilter(val === 'ALL' ? undefined : val)}
                                         className="w-32 text-xs [&_.ant-select-selector]:!rounded-lg shadow-2xs"
                                         options={[
-                                            { value: 'ALL', label: 'Trạng thái' },
-                                            { value: 'PENDING', label: 'Chờ duyệt' },
-                                            { value: 'SUCCESS', label: 'Thành công' },
-                                            { value: 'FAILED', label: 'Thất bại' },
-                                            { value: 'CANCELLED', label: 'Đã hủy' },
+                                            { value: 'ALL', label: t('admin.wallets.txTable.status') },
+                                            { value: 'PENDING', label: t('adm.wallets.queue.pendingApproval') },
+                                            { value: 'SUCCESS', label: t('admin.wallets.txStatus.SUCCESS') },
+                                            { value: 'FAILED', label: t('admin.wallets.txStatus.FAILED') },
+                                            { value: 'CANCELLED', label: t('admin.wallets.txStatus.CANCELLED') },
                                         ]}
                                     />
                                 </div>
@@ -2153,11 +2168,11 @@ export function AdminWalletsPage() {
                                         <table className="w-full text-left text-xs">
                                             <thead>
                                                 <tr className="text-slate-500 font-medium border-b border-slate-100 bg-white">
-                                                    <th className="py-3 px-4 font-medium text-slate-600">Loại giao dịch</th>
-                                                    <th className="py-3 px-4 font-medium text-slate-600">Số tiền</th>
-                                                    <th className="py-3 px-4 font-medium text-slate-600">Trạng thái</th>
-                                                    <th className="py-3 px-4 font-medium text-slate-600">Thời gian</th>
-                                                    <th className="py-3 px-4 font-medium text-slate-600">Mô tả</th>
+                                                    <th className="py-3 px-4 font-medium text-slate-600">{t('adm.wallets.drawer.txTypeLabel')}</th>
+                                                    <th className="py-3 px-4 font-medium text-slate-600">{t('admin.wallets.txTable.amount')}</th>
+                                                    <th className="py-3 px-4 font-medium text-slate-600">{t('admin.wallets.txTable.status')}</th>
+                                                    <th className="py-3 px-4 font-medium text-slate-600">{t('admin.wallets.txTable.time')}</th>
+                                                    <th className="py-3 px-4 font-medium text-slate-600">{t('admin.wallets.txTable.description')}</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
@@ -2179,10 +2194,10 @@ export function AdminWalletsPage() {
                                                                     </svg>
                                                                 </div>
                                                                 <h4 className="text-base font-bold text-slate-800 m-0 mb-1.5">
-                                                                    Chưa có giao dịch
+                                                                    {t('adm.wallets.drawer.emptyTitle')}
                                                                 </h4>
                                                                 <p className="text-xs text-slate-400 m-0">
-                                                                    Các giao dịch của ví sẽ được hiển thị tại đây.
+                                                                    {t('adm.wallets.drawer.emptyDesc')}
                                                                 </p>
                                                             </div>
                                                         </td>
@@ -2198,11 +2213,13 @@ export function AdminWalletsPage() {
                                                                         ? 'bg-amber-50 text-amber-700 border border-amber-100'
                                                                         : 'bg-blue-50 text-blue-700 border border-blue-100'
                                                                 }`}>
-                                                                    {tx.transaction_type === 'DEPOSIT' ? 'Nạp tiền' : tx.transaction_type === 'WITHDRAW' ? 'Rút tiền' : tx.transaction_type}
+                                                                    {TX_TYPE_MAP[tx.transaction_type]
+                                                                        ? t(`admin.wallets.txType.${tx.transaction_type}`)
+                                                                        : tx.transaction_type}
                                                                 </span>
                                                             </td>
                                                             <td className="py-3 px-4 whitespace-nowrap font-semibold tabular-nums text-slate-900">
-                                                                {Number(tx.amount).toLocaleString('vi-VN')} đ
+                                                                {Number(tx.amount).toLocaleString(locale)} {currencySuffix}
                                                             </td>
                                                             <td className="py-3 px-4 whitespace-nowrap">
                                                                 <span className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-medium ${
@@ -2212,7 +2229,11 @@ export function AdminWalletsPage() {
                                                                         ? 'bg-amber-50 text-amber-700 border border-amber-100'
                                                                         : 'bg-rose-50 text-rose-700 border border-rose-100'
                                                                 }`}>
-                                                                    {tx.status === 'SUCCESS' ? 'Thành công' : tx.status === 'PENDING' ? 'Chờ duyệt' : tx.status}
+                                                                    {tx.status === 'PENDING'
+                                                                        ? t('adm.wallets.queue.pendingApproval')
+                                                                        : TX_STATUS_MAP[tx.status]
+                                                                        ? t(`admin.wallets.txStatus.${tx.status}`)
+                                                                        : tx.status}
                                                                 </span>
                                                             </td>
                                                             <td className="py-3 px-4 whitespace-nowrap text-slate-500 tabular-nums">
@@ -2232,7 +2253,7 @@ export function AdminWalletsPage() {
 
                             {/* Table Footer: outside container */}
                             <div className="text-xs text-slate-400 font-medium px-1">
-                                {displayTransactions.length} giao dịch
+                                {t('adm.wallets.drawer.txCount', { count: displayTransactions.length })}
                             </div>
                         </div>
                     </div>

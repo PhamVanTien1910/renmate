@@ -52,7 +52,7 @@ export function SearchResultCard({
                         type="button"
                         onClick={() => onToggleFavorite(room.id)}
                         className="absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-background/80 hover:bg-background flex items-center justify-center transition-colors cursor-pointer"
-                        aria-label="Lưu phòng yêu thích"
+                        aria-label={t('pub.search.saveFavoriteAria')}
                     >
                         <Heart
                             className={`w-3.5 h-3.5 transition-colors ${
@@ -74,7 +74,9 @@ export function SearchResultCard({
                         }`}
                     >
                         {room.isNearlyAvailable
-                            ? `Sắp trống${room.daysUntilAvailable != null ? ` (${room.daysUntilAvailable} ngày)` : ''}`
+                            ? (room.daysUntilAvailable != null
+                                ? t('pub.search.nearlyAvailableDays', { days: room.daysUntilAvailable })
+                                : t('pub.search.nearlyAvailable'))
                             : room.available
                                 ? t('listing.available')
                                 : t('listing.rented')}
@@ -82,7 +84,7 @@ export function SearchResultCard({
 
                     {matchPercent != null && (
                         <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-background/90 text-foreground tabular-nums">
-                            Khớp {matchPercent}%
+                            {t('pub.search.matchPercent', { percent: matchPercent })}
                         </span>
                     )}
                 </div>
@@ -169,7 +171,7 @@ export function SearchResultCard({
                                         to={`/rental/${room.rentalId}?room=${r.id}`}
                                         className="shrink-0 flex items-center gap-1.5 p-1 rounded-md bg-muted/40 hover:bg-muted transition-colors no-underline text-foreground"
                                     >
-                                        <ImageWithFallback src={r.image} alt={r.roomName || 'Phòng'} className="w-7 h-7 rounded-sm object-cover" />
+                                        <ImageWithFallback src={r.image} alt={r.roomName || t('roomDetail.defaultRoomTitle')} className="w-7 h-7 rounded-sm object-cover" />
                                         <span className="text-xs font-medium tabular-nums pr-1">{formatPrice(r.price)}</span>
                                     </Link>
                                 ))}

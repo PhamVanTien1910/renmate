@@ -1,3 +1,5 @@
+import type { TFunction } from 'i18next';
+import i18n from '@/i18n';
 import type { RentalStatus } from '@/lib/models/rental.model';
 
 export type PropertyType = 'boarding_house' | 'apartment' | 'house' | 'studio';
@@ -32,18 +34,26 @@ export interface CreateManagedRentalInput {
     thumbnail_url?: string;
 }
 
-export const PROPERTY_TYPE_OPTIONS: Array<{ value: PropertyType; label: string }> = [
-    { value: 'boarding_house', label: 'Nhà trọ / Dãy trọ' },
-    { value: 'apartment', label: 'Căn hộ / Chung cư mini' },
-    { value: 'house', label: 'Nhà nguyên căn' },
-    { value: 'studio', label: 'Căn hộ studio' },
-];
+export function getPropertyTypeOptions(
+    t: TFunction = i18n.t.bind(i18n)
+): Array<{ value: PropertyType; label: string }> {
+    return [
+        { value: 'boarding_house', label: t('ll.shared.propertyTypes.boarding_house') },
+        { value: 'apartment', label: t('ll.shared.propertyTypes.apartment') },
+        { value: 'house', label: t('ll.shared.propertyTypes.house') },
+        { value: 'studio', label: t('ll.shared.propertyTypes.studio') },
+    ];
+}
 
-export const RENTAL_STATUS_OPTIONS: Array<{ value: RentalStatus; label: string }> = [
-    { value: 'AVAILABLE', label: 'Còn phòng' },
-    { value: 'UNAVAILABLE', label: 'Hết phòng' },
-    { value: 'HIDDEN', label: 'Đang ẩn' },
-    { value: 'VIOLATE', label: 'Vi phạm' },
-    { value: 'PENDING', label: 'Chờ duyệt' },
-    { value: 'SUSPEND', label: 'Tạm ngưng' },
-];
+export function getRentalStatusOptions(
+    t: TFunction = i18n.t.bind(i18n)
+): Array<{ value: RentalStatus; label: string }> {
+    return [
+        { value: 'AVAILABLE', label: t('ll.shared.rentalStatuses.AVAILABLE') },
+        { value: 'UNAVAILABLE', label: t('ll.shared.rentalStatuses.UNAVAILABLE') },
+        { value: 'HIDDEN', label: t('ll.shared.rentalStatuses.HIDDEN') },
+        { value: 'VIOLATE', label: t('ll.shared.rentalStatuses.VIOLATE') },
+        { value: 'PENDING', label: t('ll.shared.rentalStatuses.PENDING') },
+        { value: 'SUSPEND', label: t('ll.shared.rentalStatuses.SUSPEND') },
+    ];
+}

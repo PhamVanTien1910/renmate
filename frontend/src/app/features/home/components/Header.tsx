@@ -3,15 +3,19 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { LoginOutlined, HeartOutlined, LogoutOutlined, UserOutlined, MenuOutlined, MessageOutlined, WalletOutlined, EnvironmentOutlined, TeamOutlined, CheckOutlined, FileTextOutlined } from '@ant-design/icons';
 import { Globe, MessageSquare, Bell } from 'lucide-react';
-import { Button, Avatar, Dropdown, Drawer, Modal, Spin } from 'antd';
+import { Button, Dropdown, Drawer, Modal, Spin } from 'antd';
 import type { MenuProps } from 'antd';
 import { useFavorites } from '@/app/context/useFavorites';
 import { useAuth } from '@/app/context/useAuth';
 import { useChatBox } from '@/app/context/useChatBox';
-import { supportedLngs, type SupportedLng } from '@/i18n';
+import { useChatRealtime } from '@/app/context/useChatRealtime';
+import i18n, { supportedLngs, type SupportedLng } from '@/i18n';
 import { trackEvent } from '@/lib/analytics';
 import { useAppLanguage, type AppLanguage } from '@/app/context/useAppLanguage';
 import { Logo } from '@/app/components/Logo';
+import { UserAvatar } from '@/app/components/UserAvatar';
+import { T } from '@/app/components/T';
+import { formatRelativeTimeVi } from '@/lib/date';
 import {
     getNotificationsRequest,
     getUnreadCountRequest,
@@ -30,15 +34,7 @@ const langLabels: Record<SupportedLng, string> = { en: 'English', vi: 'Tiếng V
 
 // Format relative time in Vietnamese
 function timeAgo(dateStr: string): string {
-    const diff = Date.now() - new Date(dateStr).getTime();
-    const mins = Math.floor(diff / 60000);
-    if (mins < 1) return 'Vừa xong';
-    if (mins < 60) return `${mins} phút trước`;
-    const hours = Math.floor(mins / 60);
-    if (hours < 24) return `${hours} giờ trước`;
-    const days = Math.floor(hours / 24);
-    if (days < 7) return `${days} ngày trước`;
-    return new Date(dateStr).toLocaleDateString('vi-VN');
+    return formatRelativeTimeVi(dateStr, 7);
 }
 
 // Parsed room data for modal
@@ -65,7 +61,7 @@ function parseRoomPreview(data: Record<string, unknown>): RoomPreview {
         : [];
     return {
         id: String(data.id ?? ''),
-        name: String(data.roomName ?? data.title ?? 'Phòng'),
+        name: String(data.roomName ?? data.title ?? i18n.t('roomDetail.defaultRoomTitle')),
         price: Number(data.price ?? 0),
         area: Number(data.sizeM2 ?? data.area ?? 0),
         maxPeople: Number(data.maxPeople ?? 1),
@@ -84,6 +80,7 @@ export function Header({ onLogin, onRegister }: HeaderProps) {
     const { favorites } = useFavorites();
     const { user, signOut } = useAuth();
     const chatBox = useChatBox();
+    const { totalUnread: chatUnreadCount } = useChatRealtime();
     const { language, isTranslating, switchLanguage } = useAppLanguage();
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const showVipNav =
@@ -227,13 +224,14 @@ export function Header({ onLogin, onRegister }: HeaderProps) {
             key: 'user-info',
             label: (
                 <div data-ui className="px-2 py-1.5 flex items-center gap-2.5 border-b border-border pb-2.5 mb-1 min-w-[210px]" onClick={() => navigate('/profile')}>
-                    {user?.avatarUrl ? (
-                        <Avatar src={user.avatarUrl} size={32} className="shrink-0" />
-                    ) : (
-                        <Avatar icon={<UserOutlined />} size={32} className="bg-muted text-muted-foreground shrink-0" />
-                    )}
+                    <UserAvatar
+                        avatarUrl={user?.avatarUrl}
+                        fullName={user?.fullName}
+                        email={user?.email}
+                        size={32}
+                    />
                     <div className="min-w-0 flex-1">
-                        <p className="font-semibold text-sm text-foreground truncate m-0">{user?.fullName || 'Người dùng'}</p>
+                        <p className="font-semibold text-sm text-foreground truncate m-0">{user?.fullName || t('pub.header.defaultUser')}</p>
                         <p className="text-xs text-muted-foreground truncate m-0">{user?.email}</p>
                     </div>
                 </div>
@@ -242,7 +240,7 @@ export function Header({ onLogin, onRegister }: HeaderProps) {
         {
             key: 'profile',
             icon: <UserOutlined />,
-            label: <span className="font-medium text-sm">{t('nav.account') || 'Tài khoản cá nhân'}</span>,
+            label: <span className="font-medium text-sm">{t('nav.account')}</span>,
             onClick: () => navigate('/profile'),
         },
         {
@@ -250,7 +248,7 @@ export function Header({ onLogin, onRegister }: HeaderProps) {
             icon: <HeartOutlined />,
             label: (
                 <div className="flex items-center justify-between w-full font-medium text-sm gap-4">
-                    <span>{t('nav.favorites') || 'Danh sách yêu thích'}</span>
+                    <span>{t('nav.favorites')}</span>
                     {favorites.length > 0 && (
                         <span className="bg-muted text-muted-foreground text-xs font-medium px-2 py-0.5 rounded-full tabular-nums">
                             {favorites.length}
@@ -263,13 +261,13 @@ export function Header({ onLogin, onRegister }: HeaderProps) {
         {
             key: 'bookings',
             icon: <FileTextOutlined />,
-            label: <span className="font-medium text-sm">Phòng đã cọc & thuê</span>,
+            label: <span className="font-medium text-sm">{t('pub.header.bookings')}</span>,
             onClick: () => navigate('/profile?tab=bookings'),
         },
         ...(showConsumerWallet ? [{
             key: 'wallet',
             icon: <WalletOutlined />,
-            label: <span className="font-medium text-sm">{t('nav.wallet') || 'Ví cá nhân'}</span>,
+            label: <span className="font-medium text-sm">{t('nav.wallet')}</span>,
             onClick: () => navigate('/wallet'),
         }] : []),
         {
@@ -279,7 +277,7 @@ export function Header({ onLogin, onRegister }: HeaderProps) {
             key: 'logout',
             icon: <LogoutOutlined />,
             danger: true,
-            label: <span className="font-medium text-sm">{t('nav.logout') || 'Đăng xuất'}</span>,
+            label: <span className="font-medium text-sm">{t('nav.logout')}</span>,
             onClick: () => signOut(),
         },
     ];
@@ -357,14 +355,21 @@ export function Header({ onLogin, onRegister }: HeaderProps) {
                             </button>
                         </Dropdown>
                         {user && (
-                            <button
-                                type="button"
-                                onClick={() => (chatBox ? chatBox.openChat() : navigate('/chat'))}
-                                title={t('nav.chat')}
-                                className="w-8 h-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors touch-manipulation outline-none"
-                            >
-                                <MessageSquare size={16} />
-                            </button>
+                            <div className="relative">
+                                <button
+                                    type="button"
+                                    onClick={() => (chatBox ? chatBox.openChat() : navigate('/chat'))}
+                                    title={t('nav.chat')}
+                                    className="w-8 h-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors touch-manipulation outline-none"
+                                >
+                                    <MessageSquare size={16} />
+                                </button>
+                                {chatUnreadCount > 0 && (
+                                    <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center leading-none pointer-events-none">
+                                        {chatUnreadCount > 9 ? '9+' : chatUnreadCount}
+                                    </span>
+                                )}
+                            </div>
                         )}
 
                         {/* Notification Bell */}
@@ -431,11 +436,11 @@ export function Header({ onLogin, onRegister }: HeaderProps) {
                                                         <div className="min-w-0 flex-1">
                                                             <p className={`text-sm leading-snug ${notif.status === 'UNREAD' ? 'font-semibold text-foreground' : 'text-muted-foreground'
                                                                 }`}>
-                                                                {notif.title || t('nav.notifications')}
+                                                                {notif.title ? <T>{notif.title}</T> : t('nav.notifications')}
                                                             </p>
                                                             {notif.body && (
                                                                 <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">
-                                                                    {notif.body}
+                                                                    <T>{notif.body}</T>
                                                                 </p>
                                                             )}
                                                             <p className="text-xs text-muted-foreground mt-1">
@@ -462,21 +467,15 @@ export function Header({ onLogin, onRegister }: HeaderProps) {
                                 <button
                                     type="button"
                                     title={user.fullName || user.email}
-                                    aria-label="Tai khoan"
-                                    className="relative w-8 h-8 rounded-full overflow-hidden hover:ring-2 hover:ring-primary/50 transition-all touch-manipulation cursor-pointer outline-none flex-shrink-0"
+                                    aria-label={t('nav.account')}
+                                    className="relative w-8 h-8 rounded-full hover:ring-2 hover:ring-primary/50 transition-all touch-manipulation cursor-pointer outline-none flex-shrink-0 flex items-center justify-center p-0 border-0 bg-transparent"
                                 >
-                                    {user.avatarUrl ? (
-                                        <img src={user.avatarUrl} alt="" className="w-full h-full object-cover" />
-                                    ) : (
-                                        <span className="w-full h-full bg-primary/10 flex items-center justify-center">
-                                            <UserOutlined className="text-primary text-sm" />
-                                        </span>
-                                    )}
-                                    {favorites.length > 0 && (
-                                        <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center leading-none">
-                                            {favorites.length > 9 ? '9+' : favorites.length}
-                                        </span>
-                                    )}
+                                    <UserAvatar
+                                        avatarUrl={user.avatarUrl}
+                                        fullName={user.fullName}
+                                        email={user.email}
+                                        size={32}
+                                    />
                                 </button>
                             </Dropdown>
                         ) : (
@@ -534,16 +533,16 @@ export function Header({ onLogin, onRegister }: HeaderProps) {
 
                         {/* Content */}
                         <div className="p-5">
-                            <h3 className="text-lg font-semibold text-foreground mb-1">{roomPreview.name}</h3>
+                            <h3 className="text-lg font-semibold text-foreground mb-1"><T>{roomPreview.name}</T></h3>
                             {roomPreview.rentalName && (
-                                <p className="text-sm text-muted-foreground mb-3">{roomPreview.rentalName}</p>
+                                <p className="text-sm text-muted-foreground mb-3"><T>{roomPreview.rentalName}</T></p>
                             )}
 
                             <div className="space-y-2.5 mb-4">
                                 {roomPreview.address && (
                                     <div className="flex items-start gap-2 text-sm">
                                         <EnvironmentOutlined className="text-muted-foreground mt-1 shrink-0" />
-                                        <span className="text-muted-foreground">{roomPreview.address}</span>
+                                        <span className="text-muted-foreground"><T>{roomPreview.address}</T></span>
                                     </div>
                                 )}
                                 <div className="flex items-center gap-4">
@@ -568,7 +567,7 @@ export function Header({ onLogin, onRegister }: HeaderProps) {
                                 <div className="flex flex-wrap gap-1.5 mb-5">
                                     {roomPreview.amenities.slice(0, 6).map((a) => (
                                         <span key={a} className="text-xs bg-muted text-muted-foreground px-2 py-0.5 rounded-full">
-                                            {a}
+                                            <T>{a}</T>
                                         </span>
                                     ))}
                                     {roomPreview.amenities.length > 6 && (

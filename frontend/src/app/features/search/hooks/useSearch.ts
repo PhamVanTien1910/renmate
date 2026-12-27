@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import i18n from '@/i18n';
 import type { Room, SearchCriteria } from '../types';
 import { smartSearchRequest, advancedSearchRequest, searchByImageRequest, nearbySearchRequest } from '@/lib/api';
 import type { SmartSearchRoomItem } from '@/lib/api';
@@ -37,7 +38,7 @@ function smartSearchItemToRoom(r: SmartSearchRoomItem): Room {
     const locationStr = [loc?.district, loc?.city].filter(Boolean).join(', ') || 'N/A';
     return {
         id: r.id,
-        title: r.title || r.roomName || 'Phòng trọ',
+        title: r.title || r.roomName || i18n.t('pub.common.roomFallback'),
         location: locationStr,
         price: r.price ?? 0,
         area: r.area ?? 0,
@@ -126,7 +127,7 @@ export function useSearch(isLoggedIn = false): UseSearchReturn {
                     // Fallback to public smart search when auth token is stale or advanced search is unavailable.
                     res = await smartSearchRequest(params);
                     setSearchMode('basic');
-                    setSearchError('Tìm kiếm nâng cao tạm thời không khả dụng, đã chuyển sang tìm kiếm thường.');
+                    setSearchError(i18n.t('pub.search.advancedFallbackNotice'));
                 }
             } else {
                 res = await smartSearchRequest(params);
@@ -135,7 +136,7 @@ export function useSearch(isLoggedIn = false): UseSearchReturn {
             setResults((res.data || []).map(smartSearchItemToRoom));
             setLastCriteria(criteria);
         } catch (err) {
-            const message = err instanceof Error ? err.message : 'Lỗi tìm kiếm';
+            const message = err instanceof Error ? err.message : i18n.t('pub.search.searchError');
             setSearchError(message);
             setResults([]);
         } finally {
@@ -156,7 +157,7 @@ export function useSearch(isLoggedIn = false): UseSearchReturn {
             setSearchMode('nearby');
             setResults((res.data || []).map(smartSearchItemToRoom));
         } catch (err) {
-            const message = err instanceof Error ? err.message : 'Lỗi tìm kiếm gần bạn';
+            const message = err instanceof Error ? err.message : i18n.t('pub.search.nearbyError');
             setSearchError(message);
             setResults([]);
         } finally {
@@ -230,7 +231,7 @@ export function useSearch(isLoggedIn = false): UseSearchReturn {
                     );
                 })
                 .catch((err) => {
-                    const message = err instanceof Error ? err.message : 'Lỗi tìm kiếm ảnh';
+                    const message = err instanceof Error ? err.message : i18n.t('pub.search.imageError');
                     setImageSearchError(message);
                     setSearchError(message);
                     setResults([]);

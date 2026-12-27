@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
     Search,
     Filter,
@@ -25,40 +26,35 @@ import { useAuth } from '@/app/context/useAuth';
 import { listRoomPostModerationItems, moderateRoomPost } from '../shared/moderator-storage';
 import { useModeratorFeedback } from '../shared/feedback-context';
 import type { ModerationDecision, RoomPostModerationItem } from '../shared/types';
+import {
+    formatModerationDateTime as formatDateTime,
+    matchesCreatedDateFilter,
+    sortByCreatedAt,
+} from '../shared/moderation-filters';
 import { CustomDropdown } from '@/app/components/CustomDropdown';
 
 const SYSTEM_BLUE = '#1F3D99';
 
-function formatVND(value: number) {
-    return new Intl.NumberFormat('vi-VN').format(value) + '\u00A0đ';
+function formatVND(value: number, locale: string, currencySuffix: string) {
+    return `${new Intl.NumberFormat(locale).format(value)}\u00A0${currencySuffix}`;
 }
-
-function formatDateTime(dateString?: string) {
-    if (!dateString) return '—';
-    const d = new Date(dateString);
-    if (isNaN(d.getTime())) return dateString;
-    const time = d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false });
-    const date = d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
-    return `${time} ${date}`;
-}
-
-const statusBadgeMap: Record<string, { label: string; className: string }> = {
-    AVAILABLE: { label: 'Đang hiển thị', className: 'bg-emerald-50 text-emerald-600 border border-emerald-200/60' },
-    PENDING: { label: 'Chờ duyệt', className: 'bg-amber-50 text-amber-600 border border-amber-200/60' },
-    MAINTENANCE: { label: 'Từ chối', className: 'bg-rose-50 text-rose-600 border border-rose-200/60' },
-    UNAVAILABLE: { label: 'Hết phòng', className: 'bg-slate-50 text-slate-600 border border-slate-200/60' },
-};
-
-const moderationBadgeMap: Record<ModerationDecision, { label: string; className: string }> = {
-    approved: { label: 'Đã duyệt', className: 'bg-emerald-50 text-emerald-600' },
-    pending_review: { label: 'Chờ duyệt', className: 'bg-amber-50 text-amber-600' },
-    rejected: { label: 'Từ chối', className: 'bg-rose-50 text-rose-600' },
-};
 
 type TabType = 'overview' | 'media' | 'map';
 
 export function ModerateRoomPostListPage() {
+    const { t, i18n } = useTranslation();
+    const locale = i18n.resolvedLanguage === 'en' ? 'en-US' : 'vi-VN';
+    const currencySuffix = t('mod.common.currency');
     const { toast, confirm } = useModeratorFeedback();
+
+    const moderationBadgeMap = useMemo<Record<ModerationDecision, { label: string; className: string }>>(
+        () => ({
+            approved: { label: t('mod.common.decisionBadge.approved'), className: 'bg-emerald-50 text-emerald-600' },
+            pending_review: { label: t('mod.common.decisionBadge.pending_review'), className: 'bg-amber-50 text-amber-600' },
+            rejected: { label: t('mod.common.decisionBadge.rejected'), className: 'bg-rose-50 text-rose-600' },
+        }),
+        [t]
+    );
     const { user } = useAuth();
     const [searchParams] = useSearchParams();
     const highlightId = searchParams.get('highlight');
@@ -105,10 +101,10 @@ export function ModerateRoomPostListPage() {
         void loadData();
     }, []);
 
-    // Filter items
+    // Filter & sort items
     const filteredItems = useMemo(() => {
         const query = keyword.trim().toLowerCase();
-        return items.filter((item) => {
+        const filtered = items.filter((item) => {
             const matchesQuery =
                 !query ||
                 item.title.toLowerCase().includes(query) ||
@@ -118,9 +114,13 @@ export function ModerateRoomPostListPage() {
             const matchesStatus =
                 statusFilter === 'all' || item.moderation_status === statusFilter;
 
-            return matchesQuery && matchesStatus;
+            const matchesDate = matchesCreatedDateFilter(item.created_at, dateOption);
+
+            return matchesQuery && matchesStatus && matchesDate;
         });
-    }, [items, keyword, statusFilter]);
+
+        return sortByCreatedAt(filtered, sortOption);
+    }, [items, keyword, statusFilter, dateOption, sortOption]);
 
     // Keep active selection in sync
     useEffect(() => {
@@ -162,21 +162,21 @@ export function ModerateRoomPostListPage() {
         const ok = await confirm({
             title: approve
                 ? selectedItem.moderation_status === 'rejected'
-                    ? 'Duyệt lại phòng này?'
-                    : 'Duyệt phòng này?'
+                    ? t('mod.roomPosts.confirm.reapproveTitle')
+                    : t('mod.roomPosts.confirm.approveTitle')
                 : selectedItem.moderation_status === 'approved'
-                ? 'Gỡ duyệt phòng này?'
-                : 'Từ chối phòng này?',
+                ? t('mod.roomPosts.confirm.unapproveTitle')
+                : t('mod.roomPosts.confirm.rejectTitle'),
             description: approve
-                ? `"${selectedItem.title}" sẽ được phê duyệt và hiển thị công khai trên hệ thống.`
-                : `"${selectedItem.title}" sẽ bị từ chối và chủ nhà sẽ nhận được thông báo kiểm duyệt.`,
+                ? t('mod.roomPosts.confirm.approveDesc', { title: selectedItem.title })
+                : t('mod.roomPosts.confirm.rejectDesc', { title: selectedItem.title }),
             confirmLabel: approve
                 ? selectedItem.moderation_status === 'rejected'
-                    ? 'Duyệt lại'
-                    : 'Duyệt phòng'
+                    ? t('mod.roomPosts.confirm.reapproveBtn')
+                    : t('mod.roomPosts.confirm.approveBtn')
                 : selectedItem.moderation_status === 'approved'
-                ? 'Gỡ duyệt'
-                : 'Từ chối',
+                ? t('mod.roomPosts.confirm.unapproveBtn')
+                : t('mod.roomPosts.confirm.rejectBtn'),
             danger: !approve,
         });
 
@@ -207,14 +207,14 @@ export function ModerateRoomPostListPage() {
             setNote('');
             toast(
                 approve
-                    ? 'Đã duyệt phòng thành công'
+                    ? t('mod.roomPosts.toast.approved')
                     : wasApproved
-                    ? 'Đã gỡ duyệt phòng'
-                    : 'Đã từ chối phòng',
+                    ? t('mod.roomPosts.toast.unapproved')
+                    : t('mod.roomPosts.toast.rejected'),
                 'success'
             );
         } catch (err) {
-            toast(err instanceof Error ? err.message : 'Thao tác thất bại', 'error');
+            toast(err instanceof Error ? err.message : t('mod.common.actionFailed'), 'error');
         } finally {
             setIsSubmitting(false);
         }
@@ -233,10 +233,10 @@ export function ModerateRoomPostListPage() {
             {/* Page Header */}
             <div>
                 <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 m-0">
-                    Duyệt phòng trọ
+                    {t('mod.roomPosts.title')}
                 </h1>
                 <p className="text-xs sm:text-sm text-slate-500 mt-1 m-0">
-                    Kiểm tra và phê duyệt các bài đăng phòng trọ mới từ chủ trọ trước khi hiển thị công khai.
+                    {t('mod.roomPosts.subtitle')}
                 </p>
             </div>
 
@@ -257,14 +257,14 @@ export function ModerateRoomPostListPage() {
                                     setKeyword(e.target.value);
                                     setCurrentPage(1);
                                 }}
-                                placeholder="Tìm theo tên phòng, khu trọ, chủ trọ, địa chỉ..."
+                                placeholder={t('mod.roomPosts.searchPlaceholder')}
                                 className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-slate-50/80 hover:bg-slate-50 focus:bg-white rounded-xl border border-transparent focus:border-[#1F3D99] transition-all outline-none text-slate-800 placeholder:text-slate-400"
                             />
                         </div>
                         <button
                             type="button"
                             className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
-                            aria-label="Lọc nâng cao"
+                            aria-label={t('mod.common.advancedFilter')}
                         >
                             <Filter size={17} />
                         </button>
@@ -273,10 +273,10 @@ export function ModerateRoomPostListPage() {
                     {/* Status Filter Tabs */}
                     <div className="px-3.5 pt-3 pb-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                         {[
-                            { key: 'all', label: 'Tất cả', count: counts.total },
-                            { key: 'pending_review', label: 'Chờ duyệt', count: counts.pending },
-                            { key: 'approved', label: 'Đã duyệt', count: counts.approved },
-                            { key: 'rejected', label: 'Từ chối', count: counts.rejected },
+                            { key: 'all', label: t('mod.common.filterTabs.all'), count: counts.total },
+                            { key: 'pending_review', label: t('mod.common.filterTabs.pending'), count: counts.pending },
+                            { key: 'approved', label: t('mod.common.filterTabs.approved'), count: counts.approved },
+                            { key: 'rejected', label: t('mod.common.filterTabs.rejected'), count: counts.rejected },
                         ].map((tab) => {
                             const active = statusFilter === tab.key;
                             return (
@@ -304,22 +304,28 @@ export function ModerateRoomPostListPage() {
                         <div className="w-40">
                             <CustomDropdown
                                 value={sortOption}
-                                onChange={setSortOption}
+                                onChange={(val) => {
+                                    setSortOption(val);
+                                    setCurrentPage(1);
+                                }}
                                 options={[
-                                    { value: 'newest', label: 'Sắp xếp: Mới nhất' },
-                                    { value: 'oldest', label: 'Sắp xếp: Cũ nhất' },
+                                    { value: 'newest', label: t('mod.common.sort.newest') },
+                                    { value: 'oldest', label: t('mod.common.sort.oldest') },
                                 ]}
                             />
                         </div>
                         <div className="flex-1">
                             <CustomDropdown
                                 value={dateOption}
-                                onChange={setDateOption}
+                                onChange={(val) => {
+                                    setDateOption(val);
+                                    setCurrentPage(1);
+                                }}
                                 options={[
-                                    { value: 'all', label: 'Ngày tạo: Tất cả thời gian' },
-                                    { value: 'today', label: 'Ngày tạo: Hôm nay' },
-                                    { value: 'this_week', label: 'Ngày tạo: Tuần này' },
-                                    { value: 'this_month', label: 'Ngày tạo: Tháng này' },
+                                    { value: 'all', label: t('mod.common.dateFilter.all') },
+                                    { value: 'today', label: t('mod.common.dateFilter.today') },
+                                    { value: 'this_week', label: t('mod.common.dateFilter.thisWeek') },
+                                    { value: 'this_month', label: t('mod.common.dateFilter.thisMonth') },
                                 ]}
                             />
                         </div>
@@ -328,12 +334,12 @@ export function ModerateRoomPostListPage() {
                     {/* Room Post Cards List */}
                     <div className="divide-y divide-slate-100 max-h-[640px] overflow-y-auto">
                         {isLoading ? (
-                            <div className="p-8 text-center text-slate-400 text-xs">Đang tải danh sách bài đăng phòng từ hệ thống...</div>
+                            <div className="p-8 text-center text-slate-400 text-xs">{t('mod.roomPosts.loading')}</div>
                         ) : filteredItems.length === 0 ? (
                             <div className="py-16 px-4 text-center text-slate-500">
                                 <Home className="w-10 h-10 mx-auto text-slate-300 mb-2" />
-                                <p className="text-sm font-semibold text-slate-700">Không có bài đăng phòng nào</p>
-                                <p className="text-xs text-slate-400 mt-1">Không tìm thấy dữ liệu phù hợp với bộ lọc hiện tại.</p>
+                                <p className="text-sm font-semibold text-slate-700">{t('mod.roomPosts.emptyTitle')}</p>
+                                <p className="text-xs text-slate-400 mt-1">{t('mod.roomPosts.emptyDesc')}</p>
                             </div>
                         ) : (
                             paginatedItems.map((item) => {
@@ -383,13 +389,13 @@ export function ModerateRoomPostListPage() {
                                             <div className="flex items-center gap-1 text-[11px] text-slate-500 mt-1 truncate">
                                                 <MapPin size={12} className="shrink-0 text-slate-400" />
                                                 <span className="truncate">
-                                                    {item.rental_title || 'Khu trọ'}
+                                                    {item.rental_title || t('mod.roomPosts.fallbackRental')}
                                                 </span>
                                             </div>
 
                                             <div className="flex items-center gap-3 text-[11px] text-slate-400 mt-1">
                                                 <span className="font-semibold text-slate-800">
-                                                    {formatVND(item.price)}
+                                                    {formatVND(item.price, locale, currencySuffix)}
                                                 </span>
                                                 <span>•</span>
                                                 <span>{item.area} m²</span>
@@ -411,7 +417,7 @@ export function ModerateRoomPostListPage() {
                     {/* Pagination Footer */}
                     <div className="p-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 bg-slate-50/50">
                         <div className="flex items-center gap-1.5">
-                            <span>Hiển thị</span>
+                            <span>{t('mod.common.show')}</span>
                             <div className="w-24">
                                 <CustomDropdown
                                     value={pageSize}
@@ -420,9 +426,9 @@ export function ModerateRoomPostListPage() {
                                         setCurrentPage(1);
                                     }}
                                     options={[
-                                        { value: '5', label: '5 / trang' },
-                                        { value: '10', label: '10 / trang' },
-                                        { value: '20', label: '20 / trang' },
+                                        { value: '5', label: t('mod.common.perPage', { count: 5 }) },
+                                        { value: '10', label: t('mod.common.perPage', { count: 10 }) },
+                                        { value: '20', label: t('mod.common.perPage', { count: 20 }) },
                                     ]}
                                 />
                             </div>
@@ -434,7 +440,7 @@ export function ModerateRoomPostListPage() {
                                 disabled={currentPage <= 1}
                                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                                 className="w-7 h-7 rounded-lg border border-slate-200 flex items-center justify-center hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                                aria-label="Trang trước"
+                                aria-label={t('mod.common.prevPage')}
                             >
                                 <ChevronLeft size={14} />
                             </button>
@@ -459,13 +465,13 @@ export function ModerateRoomPostListPage() {
                                 disabled={currentPage >= totalPages}
                                 onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                                 className="w-7 h-7 rounded-lg border border-slate-200 flex items-center justify-center hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                                aria-label="Trang kế tiếp"
+                                aria-label={t('mod.common.nextPage')}
                             >
                                 <ChevronRight size={14} />
                             </button>
                         </div>
 
-                        <span className="font-medium text-slate-600">Tổng {filteredItems.length} phòng</span>
+                        <span className="font-medium text-slate-600">{t('mod.roomPosts.totalCount', { count: filteredItems.length })}</span>
                     </div>
                 </div>
 
@@ -476,7 +482,7 @@ export function ModerateRoomPostListPage() {
                     {!selectedItem ? (
                         <div className="bg-white rounded-2xl border border-slate-100 p-12 text-center text-slate-400 shadow-2xs min-h-[450px] flex flex-col items-center justify-center">
                             <Home className="w-14 h-14 text-slate-200 mb-3" />
-                            <p className="text-sm font-medium text-slate-600">Vui lòng chọn một phòng trọ từ danh sách để xem chi tiết</p>
+                            <p className="text-sm font-medium text-slate-600">{t('mod.roomPosts.selectPrompt')}</p>
                         </div>
                     ) : (
                         <div className="bg-white rounded-2xl border border-slate-100 shadow-2xs overflow-hidden p-5 space-y-5">
@@ -511,7 +517,7 @@ export function ModerateRoomPostListPage() {
                                                     )
                                                 }
                                                 className="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 text-slate-700 shadow-md flex items-center justify-center hover:bg-white transition-all cursor-pointer"
-                                                aria-label="Ảnh trước"
+                                                aria-label={t('mod.common.prevImage')}
                                             >
                                                 <ChevronLeft size={18} />
                                             </button>
@@ -523,7 +529,7 @@ export function ModerateRoomPostListPage() {
                                                     )
                                                 }
                                                 className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 text-slate-700 shadow-md flex items-center justify-center hover:bg-white transition-all cursor-pointer"
-                                                aria-label="Ảnh kế tiếp"
+                                                aria-label={t('mod.common.nextImage')}
                                             >
                                                 <ChevronRight size={18} />
                                             </button>
@@ -531,7 +537,7 @@ export function ModerateRoomPostListPage() {
                                     )}
                                 </div>
 
-                                {/* Thumbnails Grid (3 cols: 4 small photos with "+ N ảnh") */}
+                                {/* Thumbnails Grid (3 cols: 4 small photos with "+ N photos") */}
                                 <div className="md:col-span-3 grid grid-cols-2 gap-2">
                                     {selectedImages.slice(0, 3).map((img, idx) => (
                                         <div
@@ -570,13 +576,13 @@ export function ModerateRoomPostListPage() {
                                                 }}
                                             />
                                             <span className="absolute text-white font-bold text-sm tracking-wide">
-                                                + {selectedImages.length - 3} ảnh
+                                                {t('mod.roomPosts.morePhotos', { count: selectedImages.length - 3 })}
                                             </span>
                                         </div>
                                     ) : (
                                         selectedImages.length === 0 && (
                                             <div className="col-span-2 rounded-xl overflow-hidden aspect-[4/3] bg-slate-50 border border-dashed border-slate-200 flex items-center justify-center text-slate-400 text-xs">
-                                                Không có ảnh
+                                                {t('mod.common.noImages')}
                                             </div>
                                         )
                                     )}
@@ -611,16 +617,16 @@ export function ModerateRoomPostListPage() {
                                     rel="noreferrer"
                                     className="shrink-0 inline-flex items-center gap-1.5 py-2 px-3.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 transition-colors shadow-2xs self-start"
                                 >
-                                    Xem trên trang chủ <ExternalLink size={13} />
+                                    {t('mod.common.viewOnHome')} <ExternalLink size={13} />
                                 </a>
                             </div>
 
                             {/* Detail Tabs Navigation (Removed history tab) */}
                             <div className="border-b border-slate-100 flex items-center gap-6">
                                 {[
-                                    { id: 'overview', label: 'Thông tin chung' },
-                                    { id: 'media', label: 'Ảnh & Tiện ích' },
-                                    { id: 'map', label: 'Vị trí trên bản đồ' },
+                                    { id: 'overview', label: t('mod.common.tabs.overview') },
+                                    { id: 'media', label: t('mod.common.tabs.media') },
+                                    { id: 'map', label: t('mod.common.tabs.map') },
                                 ].map((tab) => {
                                     const isActive = activeTab === tab.id;
                                     return (
@@ -643,34 +649,34 @@ export function ModerateRoomPostListPage() {
                                 })}
                             </div>
 
-                            {/* Tab Content: Thông tin chung */}
+                            {/* Tab Content: Overview */}
                             {activeTab === 'overview' && (
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     {/* ── LEFT COLUMN ── */}
                                     <div className="space-y-4">
-                                        {/* Card 1: Mô tả */}
+                                        {/* Card 1: Description */}
                                         <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-xs">
                                             <div className="flex items-center gap-2 mb-2.5">
                                                 <div className="w-6 h-6 rounded-lg bg-blue-50 text-[#1F3D99] flex items-center justify-center">
                                                     <FileText size={14} />
                                                 </div>
                                                 <h3 className="font-semibold text-xs sm:text-sm text-slate-800 m-0">
-                                                    Mô tả
+                                                    {t('mod.common.description')}
                                                 </h3>
                                             </div>
                                             <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-line m-0">
-                                                {selectedItem.description || 'Chưa có thông tin mô tả chi tiết.'}
+                                                {selectedItem.description || t('mod.common.noDescription')}
                                             </p>
                                         </div>
 
-                                        {/* Card 2: Tiện ích */}
+                                        {/* Card 2: Amenities */}
                                         <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-xs">
                                             <div className="flex items-center gap-2 mb-2.5">
                                                 <div className="w-6 h-6 rounded-lg bg-blue-50 text-[#1F3D99] flex items-center justify-center">
                                                     <Tag size={14} />
                                                 </div>
                                                 <h3 className="font-semibold text-xs sm:text-sm text-slate-800 m-0">
-                                                    Tiện ích
+                                                    {t('mod.roomPosts.amenitiesTitle')}
                                                 </h3>
                                             </div>
                                             {selectedItem.amenities && selectedItem.amenities.length > 0 ? (
@@ -685,35 +691,35 @@ export function ModerateRoomPostListPage() {
                                                     ))}
                                                 </div>
                                             ) : (
-                                                <p className="text-xs text-slate-400 m-0">Chưa cập nhật tiện ích.</p>
+                                                <p className="text-xs text-slate-400 m-0">{t('mod.roomPosts.noAmenities')}</p>
                                             )}
                                         </div>
 
-                                        {/* Card 3: Thông tin chủ trọ */}
+                                        {/* Card 3: Landlord info */}
                                         <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-xs">
                                             <div className="flex items-center gap-2 mb-2.5">
                                                 <div className="w-6 h-6 rounded-lg bg-blue-50 text-[#1F3D99] flex items-center justify-center">
                                                     <User size={14} />
                                                 </div>
                                                 <h3 className="font-semibold text-xs sm:text-sm text-slate-800 m-0">
-                                                    Thông tin chủ trọ
+                                                    {t('mod.common.landlordInfo')}
                                                 </h3>
                                             </div>
                                             <div className="divide-y divide-slate-100 text-xs">
                                                 <div className="py-2 flex items-center justify-between">
-                                                    <span className="text-slate-500">Họ tên</span>
+                                                    <span className="text-slate-500">{t('mod.common.fullName')}</span>
                                                     <span className="text-slate-800 font-medium">
                                                         {selectedItem.owner_name || '—'}
                                                     </span>
                                                 </div>
                                                 <div className="py-2 flex items-center justify-between">
-                                                    <span className="text-slate-500">Email</span>
+                                                    <span className="text-slate-500">{t('mod.common.email')}</span>
                                                     <span className="text-slate-800 font-medium">
                                                         {selectedItem.owner_email || '—'}
                                                     </span>
                                                 </div>
                                                 <div className="py-2 flex items-center justify-between">
-                                                    <span className="text-slate-500">Số điện thoại</span>
+                                                    <span className="text-slate-500">{t('mod.common.phone')}</span>
                                                     <span className="text-slate-800 font-medium">
                                                         {selectedItem.owner_phone || '—'}
                                                     </span>
@@ -724,37 +730,37 @@ export function ModerateRoomPostListPage() {
 
                                     {/* ── RIGHT COLUMN ── */}
                                     <div className="space-y-4">
-                                        {/* Card 4: Thông tin phòng */}
+                                        {/* Card 4: Room info */}
                                         <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-xs">
                                             <div className="flex items-center gap-2 mb-2.5">
                                                 <div className="w-6 h-6 rounded-lg bg-blue-50 text-[#1F3D99] flex items-center justify-center">
                                                     <Home size={14} />
                                                 </div>
                                                 <h3 className="font-semibold text-xs sm:text-sm text-slate-800 m-0">
-                                                    Thông tin phòng
+                                                    {t('mod.roomPosts.roomInfoTitle')}
                                                 </h3>
                                             </div>
                                             <div className="divide-y divide-slate-100 text-xs">
                                                 <div className="py-2 flex items-center justify-between">
-                                                    <span className="text-slate-500">Giá thuê</span>
+                                                    <span className="text-slate-500">{t('mod.roomPosts.price')}</span>
                                                     <span className="text-[#1F3D99] font-bold">
-                                                        {formatVND(selectedItem.price)}
+                                                        {formatVND(selectedItem.price, locale, currencySuffix)}
                                                     </span>
                                                 </div>
                                                 <div className="py-2 flex items-center justify-between">
-                                                    <span className="text-slate-500">Diện tích</span>
+                                                    <span className="text-slate-500">{t('mod.roomPosts.area')}</span>
                                                     <span className="text-slate-800 font-medium">
                                                         {selectedItem.area} m²
                                                     </span>
                                                 </div>
                                                 <div className="py-2 flex items-center justify-between">
-                                                    <span className="text-slate-500">Số người tối đa</span>
+                                                    <span className="text-slate-500">{t('mod.roomPosts.maxOccupants')}</span>
                                                     <span className="text-slate-800 font-medium">
                                                         {selectedItem.max_occupants}
                                                     </span>
                                                 </div>
                                                 <div className="py-2 flex items-center justify-between">
-                                                    <span className="text-slate-500">Ngày tạo</span>
+                                                    <span className="text-slate-500">{t('mod.common.createdAt')}</span>
                                                     <span className="text-slate-800 font-medium">
                                                         {formatDateTime(selectedItem.created_at)}
                                                     </span>
@@ -762,19 +768,19 @@ export function ModerateRoomPostListPage() {
                                             </div>
                                         </div>
 
-                                        {/* Card 5: Trạng thái duyệt */}
+                                        {/* Card 5: Moderation status */}
                                         <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-xs">
                                             <div className="flex items-center gap-2 mb-2.5">
                                                 <div className="w-6 h-6 rounded-lg bg-blue-50 text-[#1F3D99] flex items-center justify-center">
                                                     <ShieldCheck size={14} />
                                                 </div>
                                                 <h3 className="font-semibold text-xs sm:text-sm text-slate-800 m-0">
-                                                    Trạng thái duyệt
+                                                    {t('mod.roomPosts.moderationStatusTitle')}
                                                 </h3>
                                             </div>
                                             <div className="divide-y divide-slate-100 text-xs">
                                                 <div className="py-2 flex items-center justify-between">
-                                                    <span className="text-slate-500">Trạng thái hiện tại</span>
+                                                    <span className="text-slate-500">{t('mod.roomPosts.currentStatus')}</span>
                                                     <span
                                                         className={`font-semibold px-2 py-0.5 rounded-full text-[11px] ${
                                                             moderationBadgeMap[selectedItem.moderation_status]?.className
@@ -784,28 +790,28 @@ export function ModerateRoomPostListPage() {
                                                     </span>
                                                 </div>
                                                 <div className="py-2 flex items-center justify-between">
-                                                    <span className="text-slate-500">Duyệt lần cuối</span>
+                                                    <span className="text-slate-500">{t('mod.roomPosts.lastModerated')}</span>
                                                     <span className="text-slate-800 font-medium">
                                                         {formatDateTime(selectedItem.last_moderated_at || selectedItem.created_at)}
                                                     </span>
                                                 </div>
                                                 <div className="py-2 flex items-center justify-between">
-                                                    <span className="text-slate-500">Người duyệt</span>
+                                                    <span className="text-slate-500">{t('mod.roomPosts.moderator')}</span>
                                                     <span className="text-slate-800 font-medium">
-                                                        {user?.fullName || 'Hệ thống'}
+                                                        {user?.fullName || t('mod.common.systemUser')}
                                                     </span>
                                                 </div>
                                             </div>
                                         </div>
 
-                                        {/* Card 6: Ghi chú */}
+                                        {/* Card 6: Note */}
                                         <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-xs">
                                             <div className="flex items-center gap-2 mb-2.5">
                                                 <div className="w-6 h-6 rounded-lg bg-blue-50 text-[#1F3D99] flex items-center justify-center">
                                                     <FileText size={14} />
                                                 </div>
                                                 <h3 className="font-semibold text-xs sm:text-sm text-slate-800 m-0">
-                                                    Ghi chú
+                                                    {t('mod.roomPosts.noteTitle')}
                                                 </h3>
                                             </div>
                                             <div className="w-full min-h-[46px] rounded-xl bg-slate-50 border border-slate-100 p-2.5 text-xs text-slate-500">
@@ -816,11 +822,11 @@ export function ModerateRoomPostListPage() {
                                 </div>
                             )}
 
-                            {/* Tab Content: Ảnh & Tiện ích */}
+                            {/* Tab Content: Photos & Amenities */}
                             {activeTab === 'media' && (
                                 <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-xs">
                                     <h3 className="font-semibold text-sm text-slate-800 mb-3">
-                                        Tất cả hình ảnh phòng trọ ({selectedImages.length})
+                                        {t('mod.roomPosts.allPhotosTitle', { count: selectedImages.length })}
                                     </h3>
                                     {selectedImages.length > 0 ? (
                                         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
@@ -835,7 +841,7 @@ export function ModerateRoomPostListPage() {
                                                 >
                                                     <img
                                                         src={img}
-                                                        alt={`Ảnh phòng ${idx + 1}`}
+                                                        alt={t('mod.roomPosts.photoAlt', { index: idx + 1 })}
                                                         crossOrigin="anonymous"
                                                         className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                                                         onError={(e) => {
@@ -846,33 +852,33 @@ export function ModerateRoomPostListPage() {
                                             ))}
                                         </div>
                                     ) : (
-                                        <p className="text-xs text-slate-500">Chưa có hình ảnh nào được tải lên.</p>
+                                        <p className="text-xs text-slate-500">{t('mod.common.noUploadedImages')}</p>
                                     )}
                                 </div>
                             )}
 
-                            {/* Tab Content: Vị trí trên bản đồ */}
+                            {/* Tab Content: Map location */}
                             {activeTab === 'map' && (
                                 <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-xs">
-                                    <h3 className="font-semibold text-sm text-slate-800 mb-2">Vị trí khu trọ</h3>
+                                    <h3 className="font-semibold text-sm text-slate-800 mb-2">{t('mod.roomPosts.rentalLocationTitle')}</h3>
                                     <p className="text-xs text-slate-500 mb-3">
-                                        Khu trọ: {selectedItem.rental_title}
+                                        {t('mod.roomPosts.rentalLabel', { title: selectedItem.rental_title })}
                                     </p>
                                     <div className="w-full h-64 rounded-xl overflow-hidden bg-slate-100 border border-slate-200">
                                         <iframe
-                                            title="Bản đồ vị trí"
+                                            title={t('mod.common.mapTitle')}
                                             width="100%"
                                             height="100%"
                                             frameBorder="0"
                                             src={`https://maps.google.com/maps?q=${encodeURIComponent(
-                                                `${selectedItem.rental_title}, Đà Nẵng`
+                                                `${selectedItem.rental_title}, ${t('mod.roomPosts.mapCitySuffix')}`
                                             )}&output=embed`}
                                         />
                                     </div>
                                 </div>
                             )}
 
-                            {/* ─── Bottom Box: Quyết định kiểm duyệt ─── */}
+                            {/* ─── Bottom Box: Moderation decision ─── */}
                             <div className="bg-slate-50/70 rounded-2xl border border-slate-100 p-4.5 mt-4 flex flex-col md:flex-row items-center justify-between gap-4">
                                 <div className="min-w-0 flex-1 flex items-center gap-3">
                                     <div className="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0">
@@ -880,10 +886,10 @@ export function ModerateRoomPostListPage() {
                                     </div>
                                     <div>
                                         <span className="font-bold text-sm text-slate-900 block">
-                                            Quyết định kiểm duyệt
+                                            {t('mod.common.decisionTitle')}
                                         </span>
                                         <p className="text-xs text-slate-500 mt-0.5 m-0">
-                                            Kiểm tra thông tin và hình ảnh trước khi công khai phòng.
+                                            {t('mod.roomPosts.decisionDesc')}
                                         </p>
                                     </div>
                                 </div>
@@ -894,7 +900,7 @@ export function ModerateRoomPostListPage() {
                                             type="text"
                                             value={note}
                                             onChange={(e) => setNote(e.target.value)}
-                                            placeholder="Ghi chú (không bắt buộc)..."
+                                            placeholder={t('mod.common.notePlaceholder')}
                                             className="w-full sm:w-56 px-3 py-2 text-xs bg-white rounded-xl border border-slate-200 focus:border-[#1F3D99] outline-none text-slate-800 placeholder:text-slate-400"
                                         />
                                     )}
@@ -904,7 +910,7 @@ export function ModerateRoomPostListPage() {
                                             <>
                                                 <div className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-semibold border border-emerald-200">
                                                     <Check size={14} />
-                                                    <span>Đã được duyệt</span>
+                                                    <span>{t('mod.common.approvedTag')}</span>
                                                 </div>
                                                 <button
                                                     type="button"
@@ -912,14 +918,14 @@ export function ModerateRoomPostListPage() {
                                                     onClick={() => handleDecision('rejected')}
                                                     className="px-4 py-2 rounded-xl text-xs font-semibold border border-rose-200 text-rose-600 hover:bg-rose-50 transition-colors disabled:opacity-50 cursor-pointer"
                                                 >
-                                                    ✕ Gỡ duyệt
+                                                    {t('mod.common.unapproveBtn')}
                                                 </button>
                                             </>
                                         ) : selectedItem.moderation_status === 'rejected' ? (
                                             <>
                                                 <div className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-50 text-rose-700 text-xs font-semibold border border-rose-200">
                                                     <X size={14} />
-                                                    <span>Đã bị từ chối</span>
+                                                    <span>{t('mod.common.rejectedTag')}</span>
                                                 </div>
                                                 <button
                                                     type="button"
@@ -928,7 +934,7 @@ export function ModerateRoomPostListPage() {
                                                     className="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-[#1F3D99] hover:bg-[#18317a] transition-all shadow-xs disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
                                                 >
                                                     <Check size={14} />
-                                                    <span>Duyệt lại</span>
+                                                    <span>{t('mod.common.reapproveBtn')}</span>
                                                 </button>
                                             </>
                                         ) : (
@@ -939,7 +945,7 @@ export function ModerateRoomPostListPage() {
                                                     onClick={() => handleDecision('rejected')}
                                                     className="px-4 py-2 rounded-xl text-xs font-semibold border border-rose-200 text-rose-600 hover:bg-rose-50 transition-colors disabled:opacity-50 cursor-pointer"
                                                 >
-                                                    ✕ Từ chối
+                                                    {t('mod.common.rejectBtn')}
                                                 </button>
                                                 <button
                                                     type="button"
@@ -948,7 +954,7 @@ export function ModerateRoomPostListPage() {
                                                     className="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-[#1F3D99] hover:bg-[#18317a] transition-all shadow-xs disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
                                                 >
                                                     <Check size={14} />
-                                                    <span>Duyệt phòng</span>
+                                                    <span>{t('mod.roomPosts.approveBtn')}</span>
                                                 </button>
                                             </>
                                         )}
@@ -969,7 +975,7 @@ export function ModerateRoomPostListPage() {
                     <div className="relative max-h-[90vh] max-w-[90vw]" onClick={(e) => e.stopPropagation()}>
                         <img
                             src={lightboxUrl}
-                            alt="Phóng to ảnh"
+                            alt={t('mod.common.zoomImage')}
                             crossOrigin="anonymous"
                             className="max-h-[85vh] max-w-full rounded-2xl object-contain shadow-2xl"
                             onError={(e) => {
@@ -979,7 +985,7 @@ export function ModerateRoomPostListPage() {
                         <button
                             type="button"
                             onClick={() => setLightboxUrl(null)}
-                            aria-label="Đóng"
+                            aria-label={t('mod.common.close')}
                             className="absolute -right-3 -top-3 flex h-8 w-8 items-center justify-center rounded-full bg-white text-slate-800 shadow-xl hover:bg-slate-100 transition-colors cursor-pointer"
                         >
                             <X size={16} />

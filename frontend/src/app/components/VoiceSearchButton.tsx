@@ -1,4 +1,5 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Mic, MicOff, Loader2 } from 'lucide-react';
 import { transcribeSearchVoiceRequest } from '@/lib/api';
 
@@ -56,11 +57,13 @@ export function VoiceSearchButton({
     onResult,
     onInterim,
     disabled = false,
-    lang = 'vi-VN',
+    lang,
     size = 'md',
     className = '',
     getAccessToken,
 }: VoiceSearchButtonProps) {
+    const { t, i18n } = useTranslation();
+    const effectiveLang = lang ?? (i18n.language.startsWith('en') ? 'en-US' : 'vi-VN');
     const [state, setState] = useState<'idle' | 'listening' | 'processing'>('idle');
     const [error, setError] = useState<string | null>(null);
     const [supported, setSupported] = useState(true);
@@ -108,14 +111,14 @@ export function VoiceSearchButton({
 
         const Rec = getSpeechRecognition();
         if (!Rec) {
-            setError('Trình duyệt không hỗ trợ. Hãy dùng Chrome hoặc Edge.');
+            setError(t('shared.voice.unsupported'));
             return;
         }
 
         stopBrowserListening();
 
         const rec = new Rec();
-        rec.lang = lang;
+        rec.lang = effectiveLang;
         rec.continuous = false;
         rec.interimResults = true;
         rec.maxAlternatives = 1;
@@ -160,18 +163,18 @@ export function VoiceSearchButton({
             switch (e.error) {
                 case 'not-allowed':
                 case 'service-not-allowed':
-                    setError('Vui lòng cho phép quyền truy cập micro');
+                    setError(t('shared.voice.micDenied'));
                     break;
                 case 'no-speech':
-                    setError('Không nhận được giọng nói. Thử lại?');
+                    setError(t('shared.voice.noSpeech'));
                     break;
                 case 'network':
-                    setError('Lỗi mạng. Kiểm tra kết nối internet');
+                    setError(t('shared.voice.networkError'));
                     break;
                 case 'aborted':
                     break;
                 default:
-                    setError('Lỗi nhận diện giọng nói');
+                    setError(t('shared.voice.recognitionError'));
             }
         };
 
@@ -186,14 +189,14 @@ export function VoiceSearchButton({
 
         setState('listening');
         rec.start();
-    }, [lang, onResult, onInterim, stopBrowserListening]);
+    }, [effectiveLang, onResult, onInterim, stopBrowserListening, t]);
 
     const startServerRecording = useCallback(async () => {
         setError(null);
         setInterimText('');
         const token = (await getAccessToken?.())?.trim();
         if (!token) {
-            setError('Cần đăng nhập để dùng nhận diện qua server');
+            setError(t('shared.voice.loginRequired'));
             return;
         }
         try {
@@ -213,11 +216,11 @@ export function VoiceSearchButton({
             };
             mr.start();
             setState('listening');
-            setInterimText('Đang ghi… nhấn lại để gửi');
+            setInterimText(t('shared.voice.recordingInterim'));
         } catch {
-            setError('Không thể truy cập micro');
+            setError(t('shared.voice.micAccessError'));
         }
-    }, [getAccessToken]);
+    }, [getAccessToken, t]);
 
     const finishServerRecording = useCallback(async () => {
         const mr = mediaRecRef.current;
@@ -246,13 +249,13 @@ export function VoiceSearchButton({
         chunksRef.current = [];
 
         if (!token) {
-            setError('Phiên đăng nhập hết hạn');
+            setError(t('shared.voice.sessionExpired'));
             setState('idle');
             return;
         }
 
         if (blob.size < 64) {
-            setError('Âm thanh quá ngắn');
+            setError(t('shared.voice.audioTooShort'));
             setState('idle');
             return;
         }
@@ -263,15 +266,15 @@ export function VoiceSearchButton({
             if (text) {
                 onResult(text);
             } else {
-                setError('Không nhận được văn bản');
+                setError(t('shared.voice.noTranscript'));
             }
         } catch (err) {
-            const msg = err instanceof Error ? err.message : 'Lỗi chuyển giọng nói';
+            const msg = err instanceof Error ? err.message : t('shared.voice.transcribeError');
             setError(msg);
         } finally {
             setState('idle');
         }
-    }, [getAccessToken, onResult, stopServerCapture]);
+    }, [getAccessToken, onResult, stopServerCapture, t]);
 
     const handleClick = useCallback(async () => {
         if (state === 'processing') return;
@@ -337,11 +340,11 @@ export function VoiceSearchButton({
                 title={
                     useServerPipeline
                         ? isListening
-                            ? 'Nhấn để gửi và nhận diện (Whisper)'
-                            : 'Ghi âm, nhận diện qua server'
+                            ? t('shared.voice.sendAndRecognize')
+                            : t('shared.voice.recordServer')
                         : isListening
-                          ? 'Nhấn để dừng'
-                          : 'Tìm kiếm bằng giọng nói'
+                          ? t('shared.voice.clickToStop')
+                          : t('shared.voice.voiceSearch')
                 }
                 className={`
                     ${sizeClasses[size]}

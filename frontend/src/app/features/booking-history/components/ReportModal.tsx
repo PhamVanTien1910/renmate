@@ -1,6 +1,7 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { X, Flag, AlertTriangle } from 'lucide-react';
-import { REPORT_REASONS } from '../constants';
+import { getReportReasons } from '../constants';
 import type { ReportData } from '../types';
 
 interface ReportModalProps {
@@ -11,6 +12,8 @@ interface ReportModalProps {
 }
 
 export function ReportModal({ isOpen, onClose, onSubmit, propertyName }: ReportModalProps) {
+    const { t } = useTranslation();
+    const reportReasons = React.useMemo(() => getReportReasons(t), [t]);
     const [selectedReason, setSelectedReason] = React.useState('');
     const [details, setDetails] = React.useState('');
     const [errors, setErrors] = React.useState<{ reason?: string; details?: string }>({});
@@ -22,13 +25,13 @@ export function ReportModal({ isOpen, onClose, onSubmit, propertyName }: ReportM
         const newErrors: typeof errors = {};
 
         if (!selectedReason) {
-            newErrors.reason = 'Vui lòng chọn lý do báo cáo';
+            newErrors.reason = t('ten.bookingHistory.report.reasonRequired');
         }
 
         if (!details.trim()) {
-            newErrors.details = 'Vui lòng mô tả chi tiết';
+            newErrors.details = t('ten.bookingHistory.report.detailsRequired');
         } else if (details.trim().length < 20) {
-            newErrors.details = 'Mô tả phải có ít nhất 20 ký tự';
+            newErrors.details = t('ten.bookingHistory.report.detailsMinLength');
         }
 
         if (Object.keys(newErrors).length > 0) {
@@ -69,14 +72,14 @@ export function ReportModal({ isOpen, onClose, onSubmit, propertyName }: ReportM
                 <div className="flex items-center justify-between p-4 border-b border-border">
                     <div className="flex items-center gap-2.5">
                         <div>
-                            <h2 className="text-lg font-semibold">Báo cáo tin đăng</h2>
+                            <h2 className="text-lg font-semibold">{t('ten.bookingHistory.report.title')}</h2>
                             <p className="text-xs text-muted-foreground">{propertyName}</p>
                         </div>
                     </div>
                     <button
                         onClick={handleClose}
                         className="w-8 h-8 inline-flex items-center justify-center rounded-md hover:bg-muted transition-colors"
-                        aria-label="Đóng"
+                        aria-label={t('ten.bookingHistory.close')}
                     >
                         <X className="w-4 h-4" />
                     </button>
@@ -88,18 +91,18 @@ export function ReportModal({ isOpen, onClose, onSubmit, propertyName }: ReportM
                     <div className="flex gap-2 p-2.5 bg-amber-50 rounded-md">
                         <AlertTriangle className="w-4 h-4 text-amber-800 mt-0.5 shrink-0" />
                         <p className="text-sm text-amber-800">
-                            Báo cáo sẽ được kiểm duyệt trong 24–48 giờ.
+                            {t('ten.bookingHistory.report.moderationNotice')}
                         </p>
                     </div>
 
                     {/* Reasons */}
                     <div className="space-y-2">
                         <label className="text-sm text-foreground">
-                            Lý do báo cáo <span className="text-destructive">*</span>
+                            {t('ten.bookingHistory.report.reasonLabel')} <span className="text-destructive">*</span>
                         </label>
 
                         <div className="space-y-1.5">
-                            {REPORT_REASONS.map((reason) => (
+                            {reportReasons.map((reason) => (
                                 <label
                                     key={reason.value}
                                     className={`flex items-start gap-2 p-2.5 border rounded-md cursor-pointer transition-colors ${selectedReason === reason.value
@@ -137,7 +140,7 @@ export function ReportModal({ isOpen, onClose, onSubmit, propertyName }: ReportM
                     {/* Details */}
                     <div className="space-y-1.5">
                         <label htmlFor="details" className="text-sm text-foreground">
-                            Mô tả chi tiết <span className="text-destructive">*</span>
+                            {t('ten.bookingHistory.report.detailsLabel')} <span className="text-destructive">*</span>
                         </label>
                         <textarea
                             id="details"
@@ -147,7 +150,7 @@ export function ReportModal({ isOpen, onClose, onSubmit, propertyName }: ReportM
                                 setDetails(e.target.value);
                                 if (errors.details) setErrors({ ...errors, details: undefined });
                             }}
-                            placeholder="Mô tả cụ thể vấn đề bạn gặp phải..."
+                            placeholder={t('ten.bookingHistory.report.detailsPlaceholder')}
                             className={`w-full px-3 py-2 bg-card border rounded-md resize-none focus:outline-none focus:ring-2 text-sm ${errors.details
                                     ? 'border-destructive focus:ring-destructive/20'
                                     : 'border-border focus:ring-primary/20 focus:border-primary'
@@ -159,13 +162,13 @@ export function ReportModal({ isOpen, onClose, onSubmit, propertyName }: ReportM
                             ) : (
                                 <span />
                             )}
-                            <span>{details.length} ký tự</span>
+                            <span>{t('ten.bookingHistory.charCount', { count: details.length })}</span>
                         </div>
                     </div>
 
                     {/* Privacy */}
                     <div className="bg-muted rounded-md p-2.5 text-sm text-muted-foreground">
-                        Thông tin của bạn được bảo mật, chủ nhà sẽ không biết ai đã báo cáo.
+                        {t('ten.bookingHistory.report.privacyNote')}
                     </div>
 
                     {/* Actions */}
@@ -175,7 +178,7 @@ export function ReportModal({ isOpen, onClose, onSubmit, propertyName }: ReportM
                             onClick={handleClose}
                             className="flex-1 h-8 px-3 border border-border rounded-md text-sm font-medium hover:bg-muted transition-colors"
                         >
-                            Hủy
+                            {t('ten.bookingHistory.cancel')}
                         </button>
                         <button
                             type="submit"
@@ -183,7 +186,7 @@ export function ReportModal({ isOpen, onClose, onSubmit, propertyName }: ReportM
                             className="flex-1 h-8 px-3 bg-destructive text-destructive-foreground rounded-md text-sm font-medium hover:bg-destructive/90 transition-colors flex items-center justify-center gap-1.5 disabled:opacity-60"
                         >
                             <Flag className="w-3.5 h-3.5" />
-                            {submitting ? 'Đang gửi…' : 'Gửi báo cáo'}
+                            {submitting ? t('ten.bookingHistory.submitting') : t('ten.bookingHistory.report.submit')}
                         </button>
                     </div>
                 </form>

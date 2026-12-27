@@ -1,3 +1,4 @@
+import i18n from '@/i18n';
 import type { Booking, BookingStatus, ReportData } from './types';
 
 // Payload for POST /reports from a rental booking context.
@@ -13,7 +14,7 @@ export function buildBookingReportPayload(
     if (bookingId) {
         return { targetType: 'BOOKING', targetId: bookingId, reason: data.reason, description };
     }
-    throw new Error('Thiếu thông tin phòng hoặc booking để gửi báo cáo');
+    throw new Error(i18n.t('ten.bookingHistory.missingReportTarget'));
 }
 
 export function filterBookings(

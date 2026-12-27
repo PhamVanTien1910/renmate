@@ -20,9 +20,9 @@ import { getMyVipStatusRequest, getVipPackagesRequest, createVipPurchaseRequest,
 import { useAuth } from '@/app/context/useAuth';
 import { Header } from '@/app/features/home/components';
 
-function formatDate(dateStr: string | null | undefined): string {
+function formatDate(dateStr: string | null | undefined, lang: string): string {
     if (!dateStr) return '—';
-    return new Date(dateStr).toLocaleDateString('vi-VN', {
+    return new Date(dateStr).toLocaleDateString(lang === 'en' ? 'en-US' : 'vi-VN', {
         day: '2-digit',
         month: '2-digit',
         year: 'numeric',
@@ -34,8 +34,8 @@ function formatPrice(amount: number): string {
 }
 
 function formatDuration(days: number, t: (k: string, o?: Record<string, unknown>) => string): string {
-    if (days % 30 === 0) return `${days / 30} ${t('vip.months', { defaultValue: 'tháng' })}`;
-    return `${days} ${t('vip.days', { defaultValue: 'ngày' })}`;
+    if (days % 30 === 0) return `${days / 30} ${t('vip.months')}`;
+    return `${days} ${t('vip.days')}`;
 }
 
 const TENANT_BENEFIT_KEYS = [
@@ -78,7 +78,7 @@ function PackageCard({ pkg, onBuy, loading, isRenewal }: PackageCardProps) {
                 <h3 className="text-base font-semibold text-foreground m-0">{pkg.name}</h3>
                 {isRenewal && (
                     <span className="shrink-0 bg-primary-soft text-primary text-xs font-semibold px-2.5 py-0.5 rounded-full">
-                        {t('vip.popularRenewal') || 'Khuyên dùng'}
+                        {t('vip.popularRenewal')}
                     </span>
                 )}
             </div>
@@ -95,7 +95,7 @@ function PackageCard({ pkg, onBuy, loading, isRenewal }: PackageCardProps) {
                     <span>{formatDuration(pkg.durationDays, t)}</span>
                     {pkg.durationDays >= 60 && (
                         <span className="tabular-nums">
-                            ≈ {formatPrice(pricePerMonth)}{t('vip.perMonth') || '/tháng'}
+                            ≈ {formatPrice(pricePerMonth)}{t('vip.perMonth')}
                         </span>
                     )}
                 </div>
@@ -113,10 +113,10 @@ function PackageCard({ pkg, onBuy, loading, isRenewal }: PackageCardProps) {
                 {loading ? (
                     <span className="inline-flex items-center justify-center gap-2">
                         <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                        {t('vip.processing') || 'Đang xử lý...'}
+                        {t('vip.processing')}
                     </span>
                 ) : (
-                    t('vip.renewNowBtn') || 'Gia hạn ngay'
+                    t('vip.renewNowBtn')
                 )}
             </button>
         </div>
@@ -129,20 +129,20 @@ function PurchaseStatusBadge({ isActive }: { isActive: boolean }) {
         <span className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${
             isActive ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400' : 'bg-muted text-muted-foreground'
         }`}>
-            {isActive ? (t('vip.currentPackage') || 'Đang sử dụng') : (t('vip.expiredPackage') || 'Đã hết hạn')}
+            {isActive ? t('vip.currentPackage') : t('vip.expiredPackage')}
         </span>
     );
 }
 
 function PurchaseRow({ p }: { p: VipPurchaseHistory }) {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const isActive = new Date(p.endDate) > new Date();
     return (
         <div data-ui className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-lg bg-muted/40 hover:bg-muted/60 transition-colors">
             <div className="min-w-0">
                 <p className="text-sm font-semibold text-foreground truncate m-0">{p.packageName}</p>
                 <p className="text-xs text-muted-foreground tabular-nums mt-0.5 mb-0">
-                    {formatDate(p.startDate)} → {formatDate(p.endDate)}
+                    {formatDate(p.startDate, i18n.language)} → {formatDate(p.endDate, i18n.language)}
                     <span className="ml-1.5">· {formatDuration(p.durationDays, t)}</span>
                 </p>
             </div>
@@ -158,7 +158,7 @@ function PurchaseRow({ p }: { p: VipPurchaseHistory }) {
 
 export function VipManagementPage() {
     const navigate = useNavigate();
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const { user, refreshUser } = useAuth();
 
     const [status, setStatus] = useState<VipStatusData | null>(null);
@@ -223,10 +223,10 @@ export function VipManagementPage() {
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
                     <div>
                         <h1 className="text-xl sm:text-[1.375rem] font-semibold tracking-tight text-foreground m-0">
-                            {t('vip.managementTitle') || 'Quản Lý Quyền Lợi & Gói VIP'}
+                            {t('vip.managementTitle')}
                         </h1>
                         <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 mb-0 max-w-xl">
-                            {t('vip.managementSubtitle') || 'Theo dõi trạng thái VIP, thời hạn sử dụng và kích hoạt các đặc quyền cao cấp nhất.'}
+                            {t('vip.managementSubtitle')}
                         </p>
                     </div>
 
@@ -243,7 +243,7 @@ export function VipManagementPage() {
                             className="inline-flex items-center gap-1.5 h-8 px-3 text-xs sm:text-sm font-medium text-foreground bg-card hover:bg-muted rounded-md border border-border transition-colors cursor-pointer"
                         >
                             <RefreshCw className="w-3.5 h-3.5" />
-                            <span>{t('vip.refreshStatus') || 'Làm mới'}</span>
+                            <span>{t('vip.refreshStatus')}</span>
                         </button>
                         <button
                             type="button"
@@ -251,7 +251,7 @@ export function VipManagementPage() {
                             className="inline-flex items-center gap-1.5 h-8 px-3 text-xs sm:text-sm font-medium text-foreground bg-card hover:bg-muted rounded-md border border-border transition-colors cursor-pointer"
                         >
                             <Wallet className="w-3.5 h-3.5" />
-                            <span>{t('vip.viewWallet') || 'Ví tiền của tôi'}</span>
+                            <span>{t('vip.viewWallet')}</span>
                             <ChevronRight className="w-3.5 h-3.5" />
                         </button>
                     </div>
@@ -268,31 +268,31 @@ export function VipManagementPage() {
                             {loadingStatus ? (
                                 <div className="h-16 flex items-center justify-center text-sm text-muted-foreground gap-2">
                                     <RefreshCw className="w-4 h-4 animate-spin" />
-                                    <span>{t('vip.loading') || 'Đang tải trạng thái VIP...'}</span>
+                                    <span>{t('vip.loading')}</span>
                                 </div>
                             ) : isVipActive ? (
                                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                                     <div className="space-y-1">
                                         <div className="flex items-center gap-2">
                                             <span className="text-base sm:text-lg font-semibold text-foreground">
-                                                {t('vip.activeStatus') || 'Tài khoản VIP Đang Hoạt Động'}
+                                                {t('vip.activeStatus')}
                                             </span>
                                             <span className="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 text-xs font-semibold px-2.5 py-0.5 rounded-full">
                                                 VIP Active
                                             </span>
                                         </div>
                                         <p className="text-xs sm:text-sm text-muted-foreground m-0">
-                                            {t('vip.expiresOn') || 'Hạn dùng đến:'}{' '}
+                                            {t('vip.expiresOn')}{' '}
                                             <span className="font-semibold text-foreground tabular-nums">
-                                                {formatDate(status?.vipExpiresAt)}
+                                                {formatDate(status?.vipExpiresAt, i18n.language)}
                                             </span>
                                         </p>
                                         <p className={`text-xs sm:text-sm m-0 pt-0.5 flex items-center gap-1.5 ${daysLeft <= 7 ? 'text-amber-700 dark:text-amber-400 font-semibold' : 'text-muted-foreground'}`}>
                                             <Clock className="w-3.5 h-3.5" />
                                             <span>
                                                 {daysLeft <= 7
-                                                    ? (t('vip.expiringSoonWarning', { n: daysLeft }) || `Chỉ còn ${daysLeft} ngày sử dụng!`)
-                                                    : (t('vip.daysOk', { n: daysLeft }) || `Còn lại ${daysLeft} ngày sử dụng`)}
+                                                    ? t('vip.expiringSoonWarning', { n: daysLeft })
+                                                    : t('vip.daysOk', { n: daysLeft })}
                                             </span>
                                         </p>
                                     </div>
@@ -302,7 +302,7 @@ export function VipManagementPage() {
                                         className="shrink-0 inline-flex items-center gap-1.5 h-9 px-4 bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-semibold rounded-lg transition-colors no-underline cursor-pointer"
                                     >
                                         <RefreshCw className="w-3.5 h-3.5" />
-                                        <span>Gia hạn VIP</span>
+                                        <span>{t('ten.vipPlans.renewVipBtn')}</span>
                                     </Link>
                                 </div>
                             ) : (
@@ -310,7 +310,7 @@ export function VipManagementPage() {
                                     <div className="space-y-1">
                                         <div className="flex items-center gap-2">
                                             <span className="text-base sm:text-lg font-semibold text-foreground">
-                                                {status?.purchases?.length ? (t('vip.expiredStatus') || 'Gói VIP Đã Hết Hạn') : (t('vip.noVipStatus') || 'Chưa Kích Hoạt VIP')}
+                                                {status?.purchases?.length ? t('vip.expiredStatus') : t('vip.noVipStatus')}
                                             </span>
                                             <span className="bg-muted text-muted-foreground text-xs font-semibold px-2.5 py-0.5 rounded-full">
                                                 Standard
@@ -318,8 +318,8 @@ export function VipManagementPage() {
                                         </div>
                                         <p className="text-xs sm:text-sm text-muted-foreground m-0 max-w-lg leading-relaxed">
                                             {status?.purchases?.length
-                                                ? (t('vip.expiredOn', { date: formatDate(status.vipExpiresAt) }) || `VIP đã hết hạn ngày ${formatDate(status?.vipExpiresAt)}. Gia hạn ngay để duy trì đặc quyền.`)
-                                                : (t('vip.upgradeDesc') || 'Nâng cấp VIP để tìm kiếm AI thông minh, xem liên hệ chính chủ và ưu tiên hiển thị.')}
+                                                ? t('vip.expiredOn', { date: formatDate(status.vipExpiresAt, i18n.language) })
+                                                : t('vip.upgradeDesc')}
                                         </p>
                                     </div>
                                     <Link
@@ -327,7 +327,7 @@ export function VipManagementPage() {
                                         className="shrink-0 inline-flex items-center gap-1.5 h-9 px-4 bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-semibold rounded-lg transition-colors no-underline cursor-pointer"
                                     >
                                         <Crown className="w-4 h-4" />
-                                        <span>{t('vip.buyVip') || 'Nâng cấp VIP ngay'}</span>
+                                        <span>{t('vip.buyVip')}</span>
                                     </Link>
                                 </div>
                             )}
@@ -337,13 +337,13 @@ export function VipManagementPage() {
                         <div>
                             <div className="flex items-center justify-between mb-3.5">
                                 <h2 className="text-base sm:text-lg font-semibold tracking-tight text-foreground m-0">
-                                    {isVipActive ? (t('vip.renewVip') || 'Gia Hạn Gói VIP') : (t('vip.choosePackage') || 'Chọn Gói VIP RentMate')}
+                                    {isVipActive ? t('vip.renewVip') : t('vip.choosePackage')}
                                 </h2>
                                 <Link
                                     to="/vip-plans"
                                     className="text-xs sm:text-sm font-medium text-primary hover:text-primary-hover flex items-center gap-1 no-underline"
                                 >
-                                    <span>{t('vip.viewAll') || 'Xem tất cả'}</span>
+                                    <span>{t('vip.viewAll')}</span>
                                     <ChevronRight className="w-3.5 h-3.5" />
                                 </Link>
                             </div>
@@ -358,11 +358,11 @@ export function VipManagementPage() {
                             {loadingPackages ? (
                                 <div data-ui className="py-8 bg-card rounded-xl border border-border text-muted-foreground text-sm flex items-center justify-center gap-2">
                                     <RefreshCw className="w-4 h-4 animate-spin" />
-                                    <span>{t('vip.loadingPackages') || 'Đang tải gói VIP...'}</span>
+                                    <span>{t('vip.loadingPackages')}</span>
                                 </div>
                             ) : packages.length === 0 ? (
                                 <div data-ui className="py-8 text-center bg-card rounded-xl border border-border text-muted-foreground text-sm">
-                                    {t('vip.noPackages') || 'Chưa có gói VIP phù hợp.'}
+                                    {t('vip.noPackages')}
                                 </div>
                             ) : (
                                 <div className="grid sm:grid-cols-2 gap-4">
@@ -382,16 +382,16 @@ export function VipManagementPage() {
                         {/* Purchase History */}
                         <div data-ui className="bg-card rounded-xl border border-border p-5">
                             <h2 className="text-base sm:text-lg font-semibold tracking-tight text-foreground mb-3.5 m-0">
-                                {t('vip.purchaseHistory') || 'Lịch Sử Mua Gói VIP'}
+                                {t('vip.purchaseHistory')}
                             </h2>
                             {loadingStatus ? (
                                 <div className="py-4 text-muted-foreground text-sm flex items-center gap-2">
                                     <RefreshCw className="w-4 h-4 animate-spin" />
-                                    <span>{t('vip.loadingHistory') || 'Đang tải lịch sử...'}</span>
+                                    <span>{t('vip.loadingHistory')}</span>
                                 </div>
                             ) : !status?.purchases?.length ? (
                                 <p className="py-4 text-muted-foreground text-xs sm:text-sm m-0">
-                                    {t('vip.noHistory') || 'Bạn chưa có lịch sử mua gói VIP.'}
+                                    {t('vip.noHistory')}
                                 </p>
                             ) : (
                                 <div className="space-y-2">
@@ -410,7 +410,7 @@ export function VipManagementPage() {
                             <div className="grid grid-cols-2 gap-3">
                                 <div className="p-3.5 rounded-lg bg-muted/40">
                                     <div className="text-xs text-muted-foreground mb-1">
-                                        {t('vip.daysLeft') || 'Ngày còn lại'}
+                                        {t('vip.daysLeft')}
                                     </div>
                                     <div className={`text-2xl font-bold tabular-nums tracking-tight ${isVipActive ? urgencyColor : 'text-foreground'}`}>
                                         {isVipActive ? daysLeft : 0}
@@ -418,7 +418,7 @@ export function VipManagementPage() {
                                 </div>
                                 <div className="p-3.5 rounded-lg bg-muted/40">
                                     <div className="text-xs text-muted-foreground mb-1">
-                                        {t('vip.purchaseCount') || 'Lần đăng ký'}
+                                        {t('vip.purchaseCount')}
                                     </div>
                                     <div className="text-2xl font-bold text-foreground tabular-nums tracking-tight">
                                         {status?.purchases?.length ?? 0}
@@ -430,8 +430,8 @@ export function VipManagementPage() {
                                 <div className="bg-amber-500/10 rounded-lg p-3 flex items-start gap-2.5">
                                     <AlertCircle className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
                                     <div className="text-xs text-amber-800 dark:text-amber-300 space-y-0.5">
-                                        <p className="font-semibold m-0">{t('vip.expiringSoon') || 'Sắp hết hạn VIP'}</p>
-                                        <p className="m-0 leading-normal">{t('vip.expiringSoonDesc') || 'Gia hạn sớm để duy trì liên tục các tính năng ưu tiên RentMate.'}</p>
+                                        <p className="font-semibold m-0">{t('vip.expiringSoon')}</p>
+                                        <p className="m-0 leading-normal">{t('vip.expiringSoonDesc')}</p>
                                     </div>
                                 </div>
                             )}
@@ -440,7 +440,7 @@ export function VipManagementPage() {
                         {/* Benefits Checklist */}
                         <div data-ui className="bg-card rounded-xl border border-border p-5">
                             <h2 className="text-base font-semibold tracking-tight text-foreground mb-3 m-0">
-                                {t('vip.yourBenefits') || 'Đặc Quyền Tài Khoản VIP'}
+                                {t('vip.yourBenefits')}
                             </h2>
                             <ul className="space-y-1.5 p-0 m-0 list-none">
                                 {benefitKeys.map(({ icon: Icon, key }) => (

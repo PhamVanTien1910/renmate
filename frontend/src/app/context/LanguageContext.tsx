@@ -28,6 +28,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
     useEffect(() => {
         i18n.changeLanguage(language);
+        document.documentElement.lang = language;
     }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
     const bump = useCallback(() => setEpoch((e) => e + 1), []);
@@ -78,6 +79,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
             await i18n.changeLanguage(lang);
             localStorage.setItem('ez_lang', lang);
+            document.documentElement.lang = lang;
 
             if (lang === 'vi') {
                 setLanguage('vi');
