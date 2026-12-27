@@ -1,0 +1,800 @@
+{
+  "mod": {
+    "layout": {
+      "brandRole": "Kiểm duyệt",
+      "collapseMenu": "Thu gọn menu",
+      "expandMenu": "Mở rộng menu",
+      "collapse": "Thu gọn",
+      "expand": "Mở rộng",
+      "home": "Trang chủ",
+      "switchLang": "Đổi ngôn ngữ / Switch language",
+      "notifications": "Thông báo",
+      "accountMenu": "Menu tài khoản",
+      "adminPortal": "Trang quản trị",
+      "profile": "Hồ sơ cá nhân",
+      "logout": "Đăng xuất",
+      "nav": {
+        "overview": "Tổng quan",
+        "rentals": "Duyệt khu trọ",
+        "roomPosts": "Duyệt phòng",
+        "reports": "Báo cáo vi phạm"
+      }
+    },
+    "feedback": {
+      "close": "Đóng",
+      "cancel": "Hủy",
+      "confirm": "Xác nhận"
+    },
+    "dashboard": {
+      "title": "Tổng quan kiểm duyệt",
+      "subtitle": "Những việc đang chờ xử lý và các thao tác gần đây.",
+      "pendingSection": "Đang chờ xử lý",
+      "pendingRentals": "Khu trọ chờ duyệt",
+      "pendingRooms": "Phòng chờ duyệt",
+      "openReports": "Báo cáo vi phạm đang mở",
+      "processedSection": "Đã xử lý",
+      "approvedRentals": "Khu trọ đã duyệt",
+      "approvedRooms": "Phòng đã duyệt",
+      "resolvedReports": "Báo cáo đã xử lý",
+      "recentHistoryTitle": "Lịch sử kiểm duyệt gần đây",
+      "viewAll": "Xem tất cả",
+      "actionApprove": "Duyệt",
+      "actionReject": "Từ chối",
+      "onTarget": "trên",
+      "byModerator": "Bởi {{moderator}} · {{time}}",
+      "progressByType": "Tiến độ theo loại",
+      "chartPending": "Chờ xử lý",
+      "chartProcessed": "Đã xử lý",
+      "fallbackModName": "Phạm Văn Tiến",
+      "targetType": {
+        "rental": "Khu trọ",
+        "room_post": "Phòng",
+        "report": "Báo cáo",
+        "review": "Đánh giá",
+        "user": "Người dùng"
+      }
+    },
+    "common": {
+      "currency": "đ",
+      "statusBadge": {
+        "AVAILABLE": "Đang hiển thị",
+        "PENDING": "Chờ duyệt",
+        "VIOLATE": "Vi phạm",
+        "HIDDEN": "Đang ẩn",
+        "MAINTENANCE": "Từ chối",
+        "UNAVAILABLE": "Hết phòng"
+      },
+      "decisionBadge": {
+        "approved": "Đã duyệt",
+        "pending_review": "Chờ duyệt",
+        "rejected": "Từ chối"
+      },
+      "filterTabs": {
+        "all": "Tất cả",
+        "pending": "Chờ duyệt",
+        "approved": "Đã duyệt",
+        "rejected": "Từ chối"
+      },
+      "sort": {
+        "newest": "Sắp xếp: Mới nhất",
+        "oldest": "Sắp xếp: Cũ nhất"
+      },
+      "dateFilter": {
+        "all": "Ngày tạo: Tất cả thời gian",
+        "today": "Ngày tạo: Hôm nay",
+        "thisWeek": "Ngày tạo: Tuần này",
+        "thisMonth": "Ngày tạo: Tháng này"
+      },
+      "advancedFilter": "Lọc nâng cao",
+      "show": "Hiển thị",
+      "perPage": "{{count}} / trang",
+      "prevPage": "Trang trước",
+      "nextPage": "Trang kế tiếp",
+      "prevImage": "Ảnh trước",
+      "nextImage": "Ảnh kế tiếp",
+      "viewOnHome": "Xem trên trang chủ",
+      "tabs": {
+        "overview": "Thông tin chung",
+        "media": "Ảnh & Tiện ích",
+        "map": "Vị trí trên bản đồ"
+      },
+      "description": "Mô tả",
+      "landlordInfo": "Thông tin chủ trọ",
+      "fullName": "Họ tên",
+      "email": "Email",
+      "phone": "Số điện thoại",
+      "createdAt": "Ngày tạo",
+      "mapTitle": "Bản đồ vị trí",
+      "notePlaceholder": "Ghi chú (không bắt buộc)...",
+      "decisionTitle": "Quyết định kiểm duyệt",
+      "approvedTag": "Đã được duyệt",
+      "rejectedTag": "Đã bị từ chối",
+      "unapproveBtn": "✕ Gỡ duyệt",
+      "reapproveBtn": "Duyệt lại",
+      "rejectBtn": "✕ Từ chối",
+      "actionFailed": "Thao tác thất bại",
+      "zoomImage": "Phóng to ảnh",
+      "close": "Đóng",
+      "noImages": "Không có ảnh",
+      "noUploadedImages": "Chưa có hình ảnh nào được tải lên.",
+      "noDescription": "Chưa có thông tin mô tả chi tiết.",
+      "systemUser": "Hệ thống"
+    },
+    "rentals": {
+      "title": "Duyệt khu trọ",
+      "subtitle": "Kiểm tra và phê duyệt các khu trọ mới hoặc cập nhật từ chủ trọ trước khi hiển thị công khai.",
+      "searchPlaceholder": "Tìm theo tiêu đề, thành phố, quận, địa chỉ, chủ trọ...",
+      "loading": "Đang tải danh sách khu trọ từ hệ thống...",
+      "emptyTitle": "Không có khu trọ nào",
+      "emptyDesc": "Không tìm thấy dữ liệu phù hợp với bộ lọc hiện tại.",
+      "totalCount": "Tổng {{count}} khu trọ",
+      "selectPrompt": "Vui lòng chọn một khu trọ từ danh sách để xem chi tiết",
+      "noExtraPhotos": "Không có ảnh phụ",
+      "morePhotos": "+ {{count}} ảnh",
+      "noDescription": "Chủ trọ chưa cập nhật mô tả chi tiết cho khu trọ này.",
+      "infoTitle": "Thông tin khu trọ",
+      "rentalId": "Mã khu trọ",
+      "roomsCount": "Số phòng",
+      "photosCount": "Số ảnh",
+      "verificationDocs": "Giấy tờ xác minh",
+      "docStatus": "Trạng thái: {{status}}",
+      "viewPhoto": "Xem ảnh",
+      "noDocs": "Chủ trọ chưa cung cấp giấy tờ xác minh cho khu trọ này.",
+      "allPhotosTitle": "Tất cả hình ảnh khu trọ ({{count}})",
+      "photoAlt": "Ảnh {{index}}",
+      "actualLocation": "Vị trí thực tế",
+      "addressLabel": "Địa chỉ: {{address}}",
+      "decisionApprovedDesc": "Khu trọ này đã được phê duyệt và đang hiển thị công khai trên hệ thống.",
+      "decisionRejectedDesc": "Khu trọ này đã bị từ chối và đang ẩn khỏi hệ thống.",
+      "decisionPendingDesc": "Kiểm tra thông tin và hình ảnh trước khi công khai khu trọ.",
+      "approveBtn": "Duyệt khu trọ",
+      "confirm": {
+        "reapproveTitle": "Duyệt lại khu trọ này?",
+        "approveTitle": "Duyệt khu trọ này?",
+        "unapproveTitle": "Gỡ duyệt khu trọ này?",
+        "rejectTitle": "Từ chối khu trọ này?",
+        "approveDesc": "\"{{title}}\" sẽ được phê duyệt và hiển thị công khai trên hệ thống.",
+        "rejectDesc": "\"{{title}}\" sẽ bị từ chối và chủ nhà sẽ nhận được thông báo kiểm duyệt.",
+        "reapproveBtn": "Duyệt lại",
+        "approveBtn": "Duyệt khu trọ",
+        "unapproveBtn": "Gỡ duyệt",
+        "rejectBtn": "Từ chối"
+      },
+      "toast": {
+        "approved": "Đã duyệt khu trọ thành công",
+        "unapproved": "Đã gỡ duyệt khu trọ",
+        "rejected": "Đã từ chối khu trọ"
+      }
+    },
+    "roomPosts": {
+      "title": "Duyệt phòng trọ",
+      "subtitle": "Kiểm tra và phê duyệt các bài đăng phòng trọ mới từ chủ trọ trước khi hiển thị công khai.",
+      "searchPlaceholder": "Tìm theo tên phòng, khu trọ, chủ trọ, địa chỉ...",
+      "loading": "Đang tải danh sách bài đăng phòng từ hệ thống...",
+      "emptyTitle": "Không có bài đăng phòng nào",
+      "emptyDesc": "Không tìm thấy dữ liệu phù hợp với bộ lọc hiện tại.",
+      "fallbackRental": "Khu trọ",
+      "totalCount": "Tổng {{count}} phòng",
+      "selectPrompt": "Vui lòng chọn một phòng trọ từ danh sách để xem chi tiết",
+      "morePhotos": "+ {{count}} ảnh",
+      "amenitiesTitle": "Tiện ích",
+      "noAmenities": "Chưa cập nhật tiện ích.",
+      "roomInfoTitle": "Thông tin phòng",
+      "price": "Giá thuê",
+      "area": "Diện tích",
+      "maxOccupants": "Số người tối đa",
+      "moderationStatusTitle": "Trạng thái duyệt",
+      "currentStatus": "Trạng thái hiện tại",
+      "lastModerated": "Duyệt lần cuối",
+      "moderator": "Người duyệt",
+      "noteTitle": "Ghi chú",
+      "allPhotosTitle": "Tất cả hình ảnh phòng trọ ({{count}})",
+      "photoAlt": "Ảnh phòng {{index}}",
+      "rentalLocationTitle": "Vị trí khu trọ",
+      "rentalLabel": "Khu trọ: {{title}}",
+      "mapCitySuffix": "Đà Nẵng",
+      "decisionDesc": "Kiểm tra thông tin và hình ảnh trước khi công khai phòng.",
+      "approveBtn": "Duyệt phòng",
+      "confirm": {
+        "reapproveTitle": "Duyệt lại phòng này?",
+        "approveTitle": "Duyệt phòng này?",
+        "unapproveTitle": "Gỡ duyệt phòng này?",
+        "rejectTitle": "Từ chối phòng này?",
+        "approveDesc": "\"{{title}}\" sẽ được phê duyệt và hiển thị công khai trên hệ thống.",
+        "rejectDesc": "\"{{title}}\" sẽ bị từ chối và chủ nhà sẽ nhận được thông báo kiểm duyệt.",
+        "reapproveBtn": "Duyệt lại",
+        "approveBtn": "Duyệt phòng",
+        "unapproveBtn": "Gỡ duyệt",
+        "rejectBtn": "Từ chối"
+      },
+      "toast": {
+        "approved": "Đã duyệt phòng thành công",
+        "unapproved": "Đã gỡ duyệt phòng",
+        "rejected": "Đã từ chối phòng"
+      }
+    },
+    "reports": {
+      "title": "Xử lý báo cáo vi phạm",
+      "subtitle": "Xem xét và xử lý các báo cáo vi phạm từ người dùng.",
+      "statusLabel": "Trạng thái",
+      "filter": {
+        "all": "Tất cả"
+      },
+      "status": {
+        "open": "Đang chờ",
+        "resolved": "Đã xử lý",
+        "dismissed": "Bị từ chối"
+      },
+      "action": {
+        "warning": "Cảnh cáo người dùng",
+        "remove_content": "Gỡ nội dung",
+        "restrict_content": "Hạn chế nội dung",
+        "suspend_user": "Khóa tài khoản",
+        "dismiss_report": "Từ chối báo cáo"
+      },
+      "loading": "Đang tải danh sách báo cáo…",
+      "empty": "Không có báo cáo nào ở trạng thái này.",
+      "target": "Mục tiêu: {{type}} ({{id}})",
+      "submittedAt": "Đã gửi lúc: {{time}}",
+      "selectPrompt": "Chọn một báo cáo để xem chi tiết.",
+      "reporter": "Người báo cáo",
+      "reportedTarget": "Người / Đối tượng bị báo cáo",
+      "resolvedAt": "Đã xử lý lúc",
+      "actionTaken": "Hành động đã xử lý",
+      "handlingAction": "Hành động xử lý",
+      "dismissOption": "Báo cáo không hợp lệ (Dismiss)",
+      "warningOption": "Cảnh cáo người dùng (Warning)",
+      "noteLabel": "Ghi chú",
+      "notePlaceholder": "Ghi chú điều tra (không bắt buộc)",
+      "applyBtn": "Áp dụng",
+      "alreadyHandledBtn": "Báo cáo đã được xử lý",
+      "confirm": {
+        "dismissTitle": "Bỏ qua báo cáo này?",
+        "resolveTitle": "Xử lý báo cáo này?",
+        "dismissDesc": "Báo cáo sẽ được đóng mà không áp dụng biện pháp nào.",
+        "resolveDesc": "Biện pháp đã chọn sẽ được áp dụng với đối tượng bị báo cáo.",
+        "dismissBtn": "Bỏ qua báo cáo",
+        "resolveBtn": "Xác nhận xử lý"
+      },
+      "toast": {
+        "dismissed": "Đã bỏ qua báo cáo",
+        "resolved": "Đã xử lý báo cáo"
+      }
+    },
+    "errors": {
+      "fetchRentalsFailed": "Lấy danh sách duyệt thất bại",
+      "updateRentalFailed": "Cập nhật trạng thái khu trọ thất bại",
+      "fetchRoomPostsFailed": "Lấy danh sách bài đăng thất bại",
+      "moderateRoomPostFailed": "Duyệt bài đăng phòng thất bại",
+      "fetchReportsFailed": "Lỗi tải danh sách báo cáo",
+      "handleReportFailed": "Xử lý báo cáo thất bại",
+      "fetchReviewsFailed": "Lỗi tải danh sách đánh giá",
+      "moderateReviewFailed": "Xử lý đánh giá thất bại",
+      "fetchLogsFailed": "Lỗi tải lịch sử kiểm duyệt"
+    }
+  },
+  "adm": {
+    "common": {
+      "currency": "đ",
+      "edit": "Sửa",
+      "delete": "Xóa",
+      "cancel": "Hủy",
+      "confirm": "Xác nhận",
+      "update": "Cập nhật",
+      "create": "Tạo mới",
+      "createShort": "Tạo",
+      "save": "Lưu",
+      "saveChanges": "Lưu thay đổi",
+      "view": "Xem",
+      "search": "Tìm kiếm",
+      "filter": "Lọc",
+      "perPage": "{{count}} / trang"
+    },
+    "dashboard": {
+      "title": "Tổng quan",
+      "subtitle": "Tổng quan hệ thống RentMate",
+      "loading": "Đang tải số liệu hệ thống...",
+      "kpis": {
+        "totalUsers": "Tổng số Users",
+        "activeUsers": "Users hoạt động",
+        "totalRentals": "Tổng số Bài đăng",
+        "thisMonthRentals": "Bài đăng tháng này",
+        "totalWallets": "Tổng ví",
+        "totalBalance": "Tổng số dư",
+        "totalFeedback": "Tổng Feedback",
+        "totalPreorders": "Tổng Đặt cọc"
+      },
+      "roleDistTitle": "Phân bố Users theo Role",
+      "roles": {
+        "admin": "Admin",
+        "landlord": "Chủ trọ",
+        "tenant": "Người thuê",
+        "banned": "Users bị Ban"
+      },
+      "rentalStatusTitle": "Trạng thái Bài đăng",
+      "rentalStatus": {
+        "available": "Đang hiển thị",
+        "suspend": "Tạm ngưng",
+        "hidden": "Đã ẩn",
+        "violate": "Vi phạm",
+        "pending": "Chờ duyệt",
+        "unavailable": "Tạm khóa"
+      },
+      "chartCount": "Số lượng",
+      "recentActivityTitle": "Hoạt động gần đây",
+      "viewAll": "Xem tất cả",
+      "activityCols": {
+        "time": "Thời gian",
+        "user": "Người dùng",
+        "action": "Hành động",
+        "content": "Nội dung"
+      },
+      "activities": {
+        "u1": {
+          "user": "Nguyễn Văn Duy",
+          "action": "Đăng bài",
+          "content": "Đăng phòng: Phòng Khép Kín Cẩm Lệ 202"
+        },
+        "u2": {
+          "user": "Trần Thị Mai",
+          "action": "Đăng ký",
+          "content": "Tạo tài khoản mới"
+        },
+        "u3": {
+          "user": "Nguyễn Văn A",
+          "action": "Duyệt",
+          "content": "Duyệt bài đăng: Studio view biển"
+        },
+        "u4": {
+          "user": "Lê Minh Đức",
+          "action": "Nạp tiền",
+          "content": "Nạp 500.000 đ vào ví"
+        },
+        "u5": {
+          "user": "Phạm Thị Hằng",
+          "action": "Phản hồi",
+          "content": "Phản hồi đánh giá phòng"
+        }
+      },
+      "growthTitle": "Thống kê tăng trưởng",
+      "periods": {
+        "7": "7 ngày qua",
+        "30": "30 ngày qua",
+        "90": "90 ngày qua",
+        "365": "Năm nay"
+      },
+      "growthSeries": {
+        "users": "Người dùng mới",
+        "rentals": "Bài đăng mới",
+        "deposits": "Đặt cọc mới"
+      }
+    },
+    "users": {
+      "title": "Quản lý người dùng",
+      "subtitle": "Quản lý thông tin người dùng, phân quyền và theo dõi trạng thái hoạt động.",
+      "defaultUser": "Người dùng",
+      "exportEmpty": "Không có dữ liệu người dùng để xuất",
+      "exportSuccess": "Đã xuất danh sách người dùng thành công",
+      "exportCsv": "Xuất file CSV (.csv)",
+      "exportExcel": "Xuất file Excel (.xlsx)",
+      "exportData": "Xuất dữ liệu",
+      "csv": {
+        "id": "ID",
+        "fullName": "Họ tên",
+        "email": "Email",
+        "phone": "Số điện thoại",
+        "role": "Vai trò",
+        "status": "Trạng thái",
+        "createdAt": "Ngày tạo"
+      },
+      "kpis": {
+        "total": "Tổng người dùng",
+        "active": "Đang hoạt động",
+        "landlords": "Chủ trọ",
+        "tenants": "Người thuê",
+        "banned": "Bị khóa"
+      },
+      "table": {
+        "user": "Người dùng",
+        "phone": "Số điện thoại",
+        "role": "Vai trò",
+        "status": "Trạng thái",
+        "createdAt": "Ngày tạo",
+        "actions": "Hành động"
+      },
+      "roles": {
+        "ADMIN": "Admin",
+        "LANDLORD": "Chủ trọ",
+        "TENANT": "Người thuê"
+      },
+      "status": {
+        "ACTIVE": "Hoạt động",
+        "BANNED": "Bị khóa",
+        "PENDING": "Chờ duyệt"
+      },
+      "actions": {
+        "viewDetail": "Xem chi tiết",
+        "changeRole": "Đổi vai trò",
+        "banTitle": "Khóa người dùng",
+        "banDesc": "Bạn có chắc muốn khóa tài khoản \"{{name}}\"?",
+        "banOk": "Khóa",
+        "banTooltip": "Khóa tài khoản",
+        "unbanTitle": "Mở khóa người dùng",
+        "unbanDesc": "Bạn có chắc muốn mở khóa tài khoản \"{{name}}\"?",
+        "unbanOk": "Mở khóa",
+        "unbanTooltip": "Mở khóa tài khoản"
+      },
+      "filters": {
+        "searchPlaceholder": "Tìm theo tên, email, phone...",
+        "rolePlaceholder": "Lọc theo vai trò",
+        "statusPlaceholder": "Lọc theo trạng thái",
+        "datePlaceholder": "Chọn ngày tạo"
+      },
+      "paginationSummary": "Hiển thị {{range}} trong tổng số {{total}} người dùng",
+      "roleModal": {
+        "title": "Đổi vai trò người dùng: {{name}}",
+        "selectNewRole": "Chọn vai trò mới:",
+        "adminOption": "Admin (Quản trị viên)"
+      },
+      "drawer": {
+        "title": "Chi tiết tài khoản người dùng",
+        "personalInfo": "Thông tin cá nhân",
+        "userId": "ID người dùng",
+        "notUpdated": "Chưa cập nhật",
+        "createdAt": "Ngày tạo tài khoản"
+      }
+    },
+    "rentals": {
+      "title": "Quản lý phòng trọ",
+      "subtitle": "Quản lý tất cả bài đăng phòng trọ trên hệ thống.",
+      "defaultOwner": "Nguyễn Thị Bích Ngọc",
+      "verifiedLandlord": "Chủ nhà đã xác thực",
+      "defaultCity": "Đà Nẵng",
+      "defaultAddress": "68 Cách Mạng Tháng Tám, P. Khuê Trung, Cẩm Lệ, Đà Nẵng",
+      "kpis": {
+        "total": "Tổng bài đăng"
+      },
+      "status": {
+        "AVAILABLE": "Đang hiển thị",
+        "SUSPEND": "Tạm ngưng",
+        "PENDING": "Chờ duyệt",
+        "VIOLATE": "Vi phạm",
+        "HIDDEN": "Đã ẩn"
+      },
+      "table": {
+        "rental": "Phòng trọ",
+        "owner": "Chủ trọ",
+        "roomCount": "Số phòng",
+        "address": "Địa chỉ",
+        "status": "Trạng thái",
+        "createdAt": "Ngày tạo",
+        "views": "Lượt xem",
+        "actions": "Hành động"
+      },
+      "actions": {
+        "viewDetail": "Xem chi tiết",
+        "updateStatus": "Cập nhật trạng thái",
+        "deleteTitle": "Xóa bài đăng phòng trọ",
+        "deleteDesc": "Bạn có chắc muốn xóa bài đăng \"{{title}}\"?",
+        "deleteTooltip": "Xóa bài đăng"
+      },
+      "filters": {
+        "searchPlaceholder": "Tìm theo tiêu đề, địa chỉ, chủ trọ...",
+        "statusPlaceholder": "Lọc theo trạng thái",
+        "ownerPlaceholder": "Lọc theo Chủ trọ",
+        "sortPlaceholder": "Sắp xếp",
+        "datePlaceholder": "Chọn ngày tạo"
+      },
+      "sort": {
+        "newest": "Mới nhất",
+        "oldest": "Cũ nhất",
+        "priceAsc": "Giá tăng dần",
+        "priceDesc": "Giá giảm dần"
+      },
+      "paginationSummary": "Hiển thị {{range}} trong tổng số {{total}} bài đăng",
+      "statusModal": {
+        "title": "Cập nhật trạng thái: {{title}}",
+        "save": "Lưu trạng thái",
+        "selectStatus": "Chọn trạng thái bài đăng:",
+        "optAvailable": "Đang hiển thị (AVAILABLE)",
+        "optSuspend": "Tạm ngưng (SUSPEND)",
+        "optPending": "Chờ duyệt (PENDING)",
+        "optViolate": "Vi phạm (VIOLATE)",
+        "optHidden": "Đã ẩn (HIDDEN)"
+      },
+      "drawer": {
+        "title": "Chi tiết phòng trọ",
+        "basicInfo": "Thông tin cơ bản",
+        "id": "Mã bài đăng",
+        "phone": "Số điện thoại",
+        "description": "Mô tả",
+        "noDescription": "Không có mô tả"
+      }
+    },
+    "wallets": {
+      "subtitle": "Quản lý ví điện tử của người dùng trên hệ thống.",
+      "queue": {
+        "startDate": "Ngày bắt đầu",
+        "endDate": "Ngày kết thúc",
+        "emptyDesc": "Các yêu cầu mới sẽ xuất hiện tại đây khi người dùng gửi lệnh rút tiền.",
+        "refreshBtn": "Làm mới danh sách",
+        "overdueSla": "Quá hạn SLA",
+        "pendingApproval": "Chờ duyệt",
+        "priorityHigh": "Cao",
+        "priorityNormal": "Bình thường",
+        "selectedCount": "Đã chọn {{count}} yêu cầu",
+        "approveAll": "Duyệt tất cả",
+        "rejectAll": "Từ chối tất cả",
+        "requestsCount": "{{count}} yêu cầu"
+      },
+      "distribution": {
+        "byBalance": "Theo số dư",
+        "byRole": "Theo vai trò",
+        "byStatus": "Theo trạng thái",
+        "roleTitle": "Phân bố ví theo vai trò",
+        "statusTitle": "Phân bố ví theo trạng thái",
+        "balanceTitle": "Phân bố số dư ví",
+        "totalWallets": "Tổng số ví",
+        "adminRole": "Quản trị viên",
+        "activeStatus": "Đang hoạt động",
+        "lockedStatus": "Tạm khóa",
+        "summary": "Tổng số dư: {{balance}} · {{count}} ví đang hoạt động",
+        "countPct": "{{count}} ví ({{pct}})"
+      },
+      "recentActivities": {
+        "title": "Hoạt động ví gần đây",
+        "cols": {
+          "time": "Thời gian",
+          "user": "Người dùng",
+          "type": "Loại hoạt động",
+          "amount": "Số tiền",
+          "status": "Trạng thái"
+        },
+        "a1": { "user": "Nguyễn Văn Duy" },
+        "a2": { "user": "Trần Thị Mai" },
+        "a3": { "user": "Nguyễn Văn A" },
+        "a4": { "user": "Lê Minh Đức" },
+        "a5": { "user": "Phạm Thị Hằng" }
+      },
+      "overview": {
+        "bannerTitle": "Tập trung theo dõi các yêu cầu rút tiền và xử lý nhanh chóng để đảm bảo trải nghiệm người dùng.",
+        "bannerSubtitle": "Kiểm tra và phê duyệt các yêu cầu rút tiền trong queue chờ duyệt."
+      },
+      "mockWallets": {
+        "u1": "Trần Thị Ánh Tuyết",
+        "u2": "Nguyễn Hữu Thắng",
+        "u3": "Hoàng Nam",
+        "u4": "Trần Đình Trọng",
+        "u5": "Nguyễn Thị Bích Ngọc",
+        "u6": "Đoàn Ngọc Cường",
+        "u7": "Nguyễn Văn Duy"
+      },
+      "explorer": {
+        "activeWalletsSub": "ví đang hoạt động",
+        "totalBalance": "Tổng số dư",
+        "totalBalanceSub": "Tổng số dư trong hệ thống",
+        "avgBalanceSub": "Trên mỗi ví",
+        "filterRole": "Lọc theo Role",
+        "roleLandlord": "Chủ trọ (Landlord)",
+        "roleTenant": "Người thuê (Tenant)",
+        "roleAdmin": "Quản trị viên (Admin)",
+        "sortByBalance": "Sắp xếp theo số dư",
+        "sortBalanceAsc": "Số dư: Thấp đến cao",
+        "sortNewest": "Mới nhất",
+        "sortOldest": "Cũ nhất",
+        "empty": "Không tìm thấy ví phù hợp"
+      },
+      "drawer": {
+        "txTypeLabel": "Loại giao dịch",
+        "emptyTitle": "Chưa có giao dịch",
+        "emptyDesc": "Các giao dịch của ví sẽ được hiển thị tại đây.",
+        "txCount": "{{count}} giao dịch"
+      }
+    },
+    "vip": {
+      "title": "Quản lý VIP",
+      "subtitle": "Gói VIP, lịch sử giao dịch và hoàn tiền.",
+      "createBtn": "Tạo gói VIP",
+      "tabs": {
+        "packages": "Gói VIP",
+        "purchases": "Lịch sử mua VIP"
+      },
+      "status": {
+        "active": "Đang bán",
+        "inactive": "Tạm ẩn"
+      },
+      "packageTable": {
+        "name": "Tên gói",
+        "noDesc": "Không có mô tả",
+        "targetRole": "Đối tượng",
+        "duration": "Thời hạn",
+        "daysUnit": "{{count}} ngày",
+        "price": "Giá",
+        "status": "Trạng thái",
+        "actions": "Hành động"
+      },
+      "toggleConfirm": {
+        "hideTitle": "Ẩn gói VIP?",
+        "showTitle": "Mở bán lại gói VIP?"
+      },
+      "actions": {
+        "hide": "Ẩn",
+        "show": "Mở bán",
+        "refund": "Hoàn tiền"
+      },
+      "packageFilters": {
+        "searchPlaceholder": "Tìm theo tên/mô tả",
+        "allRoles": "Tất cả role",
+        "allStatuses": "Tất cả trạng thái"
+      },
+      "packageSummary": "Đang bán {{active}} · Tạm ẩn {{inactive}} · Tổng {{total}}",
+      "purchaseTable": {
+        "orderCode": "Mã đơn",
+        "user": "Người dùng",
+        "package": "Gói VIP",
+        "unknownPackage": "Không xác định",
+        "amount": "Số tiền",
+        "payment": "Thanh toán",
+        "refund": "Hoàn tiền",
+        "time": "Thời gian",
+        "actions": "Hành động"
+      },
+      "purchaseFilters": {
+        "searchPlaceholder": "Tìm theo tên, email hoặc mã đơn",
+        "allStatuses": "Mọi trạng thái",
+        "allRefundStatuses": "Mọi trạng thái refund"
+      },
+      "purchaseKpis": {
+        "revenue": "Doanh thu VIP (đã thanh toán)",
+        "refundCount": "Số giao dịch đã refund",
+        "activeVipUsers": "Active VIP snapshot"
+      },
+      "packageModal": {
+        "createTitle": "Tạo gói VIP mới",
+        "editTitle": "Cập nhật gói VIP",
+        "nameLabel": "Tên gói",
+        "nameRequired": "Vui lòng nhập tên gói",
+        "descriptionLabel": "Mô tả",
+        "durationLabel": "Thời hạn (ngày)",
+        "durationRequired": "Nhập thời hạn",
+        "priceLabel": "Giá (VND)",
+        "priceRequired": "Nhập giá gói",
+        "targetRoleLabel": "Đối tượng",
+        "targetRoleRequired": "Chọn đối tượng",
+        "isActiveLabel": "Trạng thái bán",
+        "createSubmit": "Tạo gói"
+      },
+      "refundReasons": {
+        "CUSTOMER_REQUEST": "Khách hàng yêu cầu",
+        "DUPLICATE_PAYMENT": "Thanh toán trùng",
+        "SYSTEM_ERROR": "Lỗi hệ thống",
+        "FRAUD_SUSPECT": "Nghi ngờ gian lận",
+        "OTHER": "Khác (bắt buộc mô tả rõ)"
+      },
+      "refundModal": {
+        "title": "Hoàn tiền giao dịch VIP",
+        "policyNotice": "Policy: hoàn tiền cần chọn mã lý do và mô tả tối thiểu 12 ký tự.",
+        "orderCodeLabel": "Mã đơn",
+        "amountLabel": "Số tiền hoàn (VND)",
+        "amountRequired": "Vui lòng nhập số tiền hoàn",
+        "reasonCodeLabel": "Mã lý do hoàn tiền",
+        "reasonCodeRequired": "Vui lòng chọn mã lý do",
+        "reasonLabel": "Lý do",
+        "reasonRequired": "Vui lòng nhập lý do hoàn tiền",
+        "reasonMin": "Lý do tối thiểu 12 ký tự",
+        "reasonPlaceholder": "Nhập lý do hoàn tiền",
+        "revokeVip": "Thu hồi VIP",
+        "keepVip": "Giữ VIP",
+        "submitBtn": "Xác nhận hoàn tiền"
+      }
+    },
+    "blogs": {
+      "title": "Quản lý blog",
+      "subtitle": "Tạo và cập nhật bài viết cho blog.",
+      "createBtn": "Tạo bài viết",
+      "searchPlaceholder": "Tìm theo tiêu đề...",
+      "statusPlaceholder": "Trạng thái",
+      "status": {
+        "DRAFT": "Bản nháp",
+        "PUBLISHED": "Đã xuất bản",
+        "ARCHIVED": "Lưu trữ"
+      },
+      "messages": {
+        "updated": "Đã cập nhật bài viết",
+        "created": "Đã tạo bài viết",
+        "deleted": "Đã xóa bài viết",
+        "deleteFailed": "Xóa thất bại"
+      },
+      "deleteConfirm": {
+        "title": "Xóa bài viết?",
+        "content": "Bài viết \"{{title}}\" sẽ bị xóa vĩnh viễn."
+      },
+      "table": {
+        "title": "Tiêu đề",
+        "category": "Danh mục",
+        "tags": "Tags",
+        "status": "Trạng thái",
+        "updatedAt": "Cập nhật",
+        "actions": "Hành động"
+      },
+      "modal": {
+        "createTitle": "Tạo bài viết",
+        "editTitle": "Cập nhật bài viết"
+      },
+      "form": {
+        "titleLabel": "Tiêu đề",
+        "titleRequired": "Nhập tiêu đề",
+        "slugLabel": "Slug (tùy chọn)",
+        "excerptLabel": "Tóm tắt",
+        "contentLabel": "Nội dung",
+        "contentRequired": "Nhập nội dung",
+        "coverImageLabel": "Ảnh bìa",
+        "statusLabel": "Trạng thái",
+        "categoryLabel": "Danh mục",
+        "categoryPlaceholder": "VD: Kinh nghiệm thuê trọ",
+        "tagsLabel": "Tags (ngăn cách bởi dấu phẩy)",
+        "tagsPlaceholder": "VD: nhà trọ, kinh nghiệm, cẩm nang"
+      }
+    },
+    "amenities": {
+      "title": "Quản lý tiện nghi",
+      "addBtn": "Thêm tiện nghi",
+      "totalText": "Tổng {{total}} tiện nghi",
+      "table": {
+        "name": "Tên tiện nghi",
+        "actions": "Hành động"
+      },
+      "deleteConfirm": {
+        "title": "Xóa tiện nghi này?",
+        "description": "Bạn có chắc muốn xóa \"{{name}}\"?"
+      },
+      "modal": {
+        "createTitle": "Thêm tiện nghi mới",
+        "editTitle": "Sửa tiện nghi"
+      },
+      "form": {
+        "nameLabel": "Tên tiện nghi",
+        "nameRequired": "Vui lòng nhập tên tiện nghi",
+        "namePlaceholder": "VD: WiFi, Điều hòa, Máy giặt..."
+      }
+    },
+    "api": {
+      "updateRoleFailed": "Lỗi khi cập nhật vai trò",
+      "updateSuccess": "Cập nhật thành công",
+      "updateStatusFailed": "Lỗi khi cập nhật trạng thái",
+      "deleteUserSuccess": "Xóa người dùng thành công",
+      "deleteUserFailed": "Lỗi khi xóa người dùng",
+      "updateUserSuccess": "Cập nhật người dùng thành công",
+      "updateUserFailed": "Lỗi khi cập nhật người dùng",
+      "deleteRentalFailed": "Lỗi khi xóa bài đăng",
+      "createAmenityFailed": "Lỗi khi tạo tiện ích",
+      "updateAmenityFailed": "Lỗi khi cập nhật tiện ích",
+      "deleteAmenityFailed": "Lỗi khi xóa tiện ích",
+      "createLocationFailed": "Lỗi khi tạo địa điểm",
+      "updateLocationFailed": "Lỗi khi cập nhật địa điểm",
+      "deleteLocationFailed": "Lỗi khi xóa địa điểm",
+      "reviewCitizenSuccess": "Duyệt thành công",
+      "reviewCitizenFailed": "Lỗi khi duyệt CCCD",
+      "approveWithdrawSuccess": "Đã duyệt yêu cầu rút tiền",
+      "approveWithdrawFailed": "Lỗi khi duyệt yêu cầu rút tiền",
+      "rejectWithdrawSuccess": "Đã từ chối yêu cầu rút tiền",
+      "rejectWithdrawFailed": "Lỗi khi từ chối yêu cầu rút tiền",
+      "batchApproveSuccess": "Duyệt hàng loạt thành công",
+      "batchApproveFailed": "Lỗi khi duyệt hàng loạt yêu cầu rút tiền",
+      "batchRejectSuccess": "Từ chối hàng loạt thành công",
+      "batchRejectFailed": "Lỗi khi từ chối hàng loạt yêu cầu rút tiền",
+      "updateSettingsSuccess": "Cập nhật cấu hình thành công",
+      "updateSettingsFailed": "Lỗi khi cập nhật cấu hình",
+      "cancelPendingSuccess": "Đã hủy đơn đang chờ",
+      "cancelPendingFailed": "Lỗi khi hủy đơn đang chờ",
+      "reconcileSuccess": "Đã chạy đối soát",
+      "reconcileFailed": "Lỗi khi chạy đối soát thủ công",
+      "createVipSuccess": "Tạo gói VIP thành công",
+      "createVipFailed": "Không thể tạo gói VIP",
+      "updateVipSuccess": "Cập nhật gói VIP thành công",
+      "updateVipFailed": "Không thể cập nhật gói VIP",
+      "refundVipSuccess": "Hoàn tiền thành công",
+      "refundVipFailed": "Không thể hoàn tiền giao dịch VIP"
+    }
+  }
+}

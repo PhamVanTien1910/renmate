@@ -1,16 +1,20 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import {
     ArrowLeft,
+    Globe,
     Home,
     LogOut,
     Menu,
     Search,
     Settings,
-    UserCircle2,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/app/context/useAuth';
+import { useAppLanguage } from '@/app/context/useAppLanguage';
+import { UserAvatar } from '@/app/components/UserAvatar';
 
 type RentalManagementNavbarProps = {
     onToggleDrawer: () => void;
@@ -40,15 +44,15 @@ function useDesktop(breakpoint = 768) {
     return isDesktop;
 }
 
-function toTitleFromPath(pathname: string) {
-    if (pathname.includes('/room-posts/create')) return 'Thêm phòng';
-    if (pathname.includes('/room-posts/') && pathname.match(/\/room-posts\/[^/]+$/)) return 'Chi tiết phòng';
-    if (pathname.includes('/room-posts')) return 'Danh sách phòng';
-    if (pathname.includes('/rentals/create')) return 'Thêm khu trọ';
-    if (pathname.includes('/rentals/') && pathname.match(/\/rentals\/[^/]+$/)) return 'Chi tiết khu trọ';
-    if (pathname.includes('/rentals')) return 'Khu trọ của tôi';
-    if (pathname.includes('/rental-management')) return 'Quản lý cho thuê';
-    return 'Quản lý cho thuê';
+function toTitleFromPath(pathname: string, t: TFunction) {
+    if (pathname.includes('/room-posts/create')) return t('ll.layout.navbar.titles.createRoom');
+    if (pathname.includes('/room-posts/') && pathname.match(/\/room-posts\/[^/]+$/)) return t('ll.layout.navbar.titles.roomDetail');
+    if (pathname.includes('/room-posts')) return t('ll.layout.navbar.titles.roomList');
+    if (pathname.includes('/rentals/create')) return t('ll.layout.navbar.titles.createRental');
+    if (pathname.includes('/rentals/') && pathname.match(/\/rentals\/[^/]+$/)) return t('ll.layout.navbar.titles.rentalDetail');
+    if (pathname.includes('/rentals')) return t('ll.layout.navbar.titles.myRentals');
+    if (pathname.includes('/rental-management')) return t('ll.layout.navbar.titles.rentalManagement');
+    return t('ll.layout.navbar.titles.rentalManagement');
 }
 
 export default function NavbarRentalManagements({
@@ -63,13 +67,15 @@ export default function NavbarRentalManagements({
 }: RentalManagementNavbarProps) {
     const navigate = useNavigate();
     const location = useLocation();
-    const { signOut } = useAuth();
+    const { t } = useTranslation();
+    const { signOut, user } = useAuth();
+    const { language, switchLanguage } = useAppLanguage();
     const isDesktop = useDesktop();
     const [menuOpen, setMenuOpen] = useState(false);
     const [searchText, setSearchText] = useState('');
     const computedTitle = useMemo(() => {
-        return title ?? toTitleFromPath(location.pathname);
-    }, [location.pathname, title]);
+        return title ?? toTitleFromPath(location.pathname, t);
+    }, [location.pathname, t, title]);
 
     const leftOffset = isDesktop ? (isSidebarOpen ? sidebarWidth : collapsedWidth) : 0;
     const navbarWidth = isDesktop ? `calc(100% - ${leftOffset}px)` : '100%';
@@ -89,7 +95,7 @@ export default function NavbarRentalManagements({
                         type="button"
                         onClick={() => navigate(-1)}
                         className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                        aria-label="Back"
+                        aria-label={t('ll.layout.navbar.back')}
                     >
                         <ArrowLeft className="h-4 w-4" />
                     </button>
@@ -99,7 +105,7 @@ export default function NavbarRentalManagements({
                     type="button"
                     onClick={onToggleDrawer}
                     className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                    aria-label={isSidebarOpen ? 'Thu gọn menu' : 'Mở rộng menu'}
+                    aria-label={isSidebarOpen ? t('ll.layout.navbar.collapseMenu') : t('ll.layout.navbar.expandMenu')}
                 >
                     <Menu className="h-4 w-4" />
                 </button>
@@ -112,7 +118,7 @@ export default function NavbarRentalManagements({
                         className="hidden h-8 items-center gap-1.5 rounded-md px-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:flex"
                     >
                         <Home className="h-4 w-4" />
-                        Trang chủ
+                        {t('ll.layout.navbar.home')}
                     </Link>
                     {showSearch ? (
                         <label
@@ -125,23 +131,38 @@ export default function NavbarRentalManagements({
                             <input
                                 value={searchText}
                                 onChange={(event) => setSearchText(event.target.value)}
-                                placeholder="Tìm kiếm..."
+                                placeholder={t('ll.layout.navbar.searchPlaceholder')}
                                 className="w-40 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground lg:w-56"
-                                aria-label="Search"
+                                aria-label={t('ll.layout.navbar.searchAriaLabel')}
                             />
                         </label>
                     ) : null}
 
                     {rightActions}
 
+                    <button
+                        type="button"
+                        onClick={() => void switchLanguage(language === 'vi' ? 'en' : 'vi')}
+                        className="inline-flex h-8 items-center gap-1 rounded-md px-2 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground cursor-pointer"
+                        title={t('ll.layout.navbar.switchLanguageTitle')}
+                    >
+                        <Globe className="h-3.5 w-3.5" />
+                        <span>{language.toUpperCase()}</span>
+                    </button>
+
                     <div className="relative">
                         <button
                             type="button"
                             onClick={() => setMenuOpen((prev) => !prev)}
-                            className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                            aria-label="Menu tài khoản"
+                            className="flex h-8 w-8 items-center justify-center rounded-full hover:ring-2 hover:ring-primary/50 transition-all cursor-pointer"
+                            aria-label={t('ll.layout.navbar.accountMenu')}
                         >
-                            <UserCircle2 className="h-5 w-5" strokeWidth={1.75} />
+                            <UserAvatar
+                                avatarUrl={user?.avatarUrl}
+                                fullName={user?.fullName}
+                                email={user?.email}
+                                size={30}
+                            />
                         </button>
 
                         {menuOpen ? (
@@ -155,7 +176,7 @@ export default function NavbarRentalManagements({
                                     className="flex w-full items-center gap-2 h-8 rounded-md px-2.5 text-left text-sm text-foreground hover:bg-muted transition-colors"
                                 >
                                     <Settings className="h-4 w-4" />
-                                    Hồ sơ
+                                    {t('ll.layout.navbar.profile')}
                                 </button>
                                 <button
                                     type="button"
@@ -167,7 +188,7 @@ export default function NavbarRentalManagements({
                                     className="flex w-full items-center gap-2 h-8 rounded-md px-2.5 text-left text-sm text-destructive hover:bg-destructive/10 transition-colors"
                                 >
                                     <LogOut className="h-4 w-4" />
-                                    Đăng xuất
+                                    {t('ll.layout.navbar.logout')}
                                 </button>
                             </div>
                         ) : null}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { CheckCircle2, XCircle, Loader2, Clock } from 'lucide-react';
 import { verifyWalletDepositRequest } from '@/lib/api';
 
@@ -17,6 +18,7 @@ interface WalletPaymentResultPageProps {
 }
 
 export function WalletPaymentResultPage({ isCancel = false }: WalletPaymentResultPageProps) {
+    const { t } = useTranslation();
     const [searchParams] = useSearchParams();
     const initialState = normalizeStatus(searchParams, isCancel);
     const orderCode = searchParams.get('orderCode') || '';
@@ -40,7 +42,7 @@ export function WalletPaymentResultPage({ isCancel = false }: WalletPaymentResul
             })
             .catch((err) => {
                 if (cancelled) return;
-                setVerifyError(err instanceof Error ? err.message : 'Xác minh thất bại');
+                setVerifyError(err instanceof Error ? err.message : t('ten.paymentResult.verifyFailed'));
                 setState('pending');
             })
             .finally(() => {
@@ -59,22 +61,22 @@ export function WalletPaymentResultPage({ isCancel = false }: WalletPaymentResul
             : <XCircle className="w-5 h-5 text-red-700" aria-hidden />;
 
     const title = verifying
-        ? 'Đang xác minh giao dịch...'
+        ? t('ten.paymentResult.verifyingTitle')
         : state === 'success'
-            ? 'Nạp tiền ví thành công'
+            ? t('ten.paymentResult.walletSuccessTitle')
             : state === 'cancel'
-                ? 'Bạn đã hủy nạp tiền'
-                : 'Đang xử lý giao dịch';
+                ? t('ten.paymentResult.walletCancelTitle')
+                : t('ten.paymentResult.walletPendingTitle');
 
     const description = verifying
-        ? 'Vui lòng đợi trong giây lát...'
+        ? t('ten.paymentResult.walletVerifyingDesc')
         : state === 'success'
-            ? 'Số tiền đã được cộng vào ví của bạn. Bạn có thể kiểm tra số dư ví ngay bây giờ.'
+            ? t('ten.paymentResult.walletSuccessDesc')
             : state === 'cancel'
-                ? 'Giao dịch nạp tiền đã bị hủy. Bạn có thể thử lại trong trang ví.'
+                ? t('ten.paymentResult.walletCancelDesc')
                 : verifyError
-                    ? `Không thể xác minh tự động: ${verifyError}. Vui lòng kiểm tra ví sau ít phút.`
-                    : 'Giao dịch đang được đồng bộ. Vui lòng kiểm tra lại số dư ví trong giây lát.';
+                    ? t('ten.paymentResult.walletVerifyErrorDesc', { error: verifyError })
+                    : t('ten.paymentResult.walletPendingDesc');
 
     return (
         <main className="min-h-dvh bg-background flex items-center justify-center px-4">
@@ -94,13 +96,13 @@ export function WalletPaymentResultPage({ isCancel = false }: WalletPaymentResul
                             to="/wallet"
                             className="inline-flex items-center justify-center rounded-md bg-primary h-10 px-4 text-sm text-primary-foreground font-medium hover:bg-primary-hover transition-colors"
                         >
-                            Xem ví của tôi
+                            {t('ten.paymentResult.viewMyWallet')}
                         </Link>
                         <Link
                             to="/"
                             className="inline-flex items-center justify-center rounded-md border border-input h-10 px-4 text-sm text-foreground font-medium hover:bg-muted transition-colors"
                         >
-                            Về trang chủ
+                            {t('ten.paymentResult.backHome')}
                         </Link>
                     </div>
                 )}

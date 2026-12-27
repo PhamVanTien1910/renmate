@@ -29,7 +29,7 @@ namespace RentMate.Application.Mapper
                 Content = message.Content,
                 MessageType = message.MessageType,
                 Status = message.Status,
-                CreatedAt = message.CreatedAt,
+                CreatedAt = DateTime.SpecifyKind(message.CreatedAt, DateTimeKind.Utc),
                 IsFromMe = message.SenderId == currentUserId,
                 Sender = sender?.ToChatPeerDto()
             };
@@ -41,7 +41,7 @@ namespace RentMate.Application.Mapper
             {
                 Id = message.Id,
                 Content = message.Content,
-                CreatedAt = message.CreatedAt,
+                CreatedAt = DateTime.SpecifyKind(message.CreatedAt, DateTimeKind.Utc),
                 IsFromMe = message.SenderId == currentUserId
             };
         }

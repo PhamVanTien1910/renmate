@@ -1,4 +1,5 @@
 import { useRef, useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Loader2, X, ImagePlus } from 'lucide-react';
 import { uploadImageRequest } from '@/lib/api';
 
@@ -16,11 +17,13 @@ const DEFAULT_ACCEPT = 'image/jpeg,image/jpg,image/png,image/gif,image/webp';
 export function MultiImageUpload({
     value,
     onChange,
-    label = 'Ảnh rental',
+    label,
     accept = DEFAULT_ACCEPT,
     maxImages = 10,
     maxSizeMB = 5,
 }: MultiImageUploadProps) {
+    const { t } = useTranslation();
+    const resolvedLabel = label !== undefined ? label : t('shared.multiUpload.defaultLabel');
     const inputRef = useRef<HTMLInputElement>(null);
     const [uploading, setUploading] = useState(false);
     const [uploadCount, setUploadCount] = useState(0);
@@ -60,7 +63,7 @@ export function MultiImageUpload({
 
         const remaining = maxImages - value.length;
         if (remaining <= 0) {
-            setError(`Tối đa ${maxImages} ảnh`);
+            setError(t('shared.multiUpload.maxImagesError', { maxImages }));
             return;
         }
 
@@ -69,7 +72,7 @@ export function MultiImageUpload({
         // Validate sizes
         const oversized = selectedFiles.find((f) => f.size > maxSizeMB * 1024 * 1024);
         if (oversized) {
-            const msg = `Ảnh "${oversized.name}" vượt quá ${maxSizeMB}MB`;
+            const msg = t('shared.multiUpload.oversizedError', { name: oversized.name, maxSizeMB });
             setError(msg);
             return;
         }
@@ -136,7 +139,7 @@ export function MultiImageUpload({
                 } else {
                     const errMsg = result.reason instanceof Error
                         ? result.reason.message
-                        : `Lỗi upload ${selectedFiles[index].name}`;
+                        : t('shared.multiUpload.uploadFileError', { name: selectedFiles[index].name });
                     console.error(`Upload failed for ${selectedFiles[index].name}:`, result.reason);
                     errors.push(errMsg);
                 }
@@ -150,7 +153,7 @@ export function MultiImageUpload({
             }
         } catch (err) {
             console.error('Unexpected upload error:', err);
-            setError(err instanceof Error ? err.message : 'Lỗi không xác định khi tải ảnh');
+            setError(err instanceof Error ? err.message : t('shared.multiUpload.unknownError'));
         } finally {
             clearTimer();
             tempPreviews.forEach((item) => URL.revokeObjectURL(item.previewUrl));
@@ -175,8 +178,8 @@ export function MultiImageUpload({
 
     return (
         <div>
-            {label && (
-                <label className="block text-sm font-medium text-slate-700 mb-1.5">{label}</label>
+            {resolvedLabel && (
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">{resolvedLabel}</label>
             )}
 
             {/* Image preview grid */}
@@ -195,7 +198,7 @@ export function MultiImageUpload({
                                 onClick={() => removeImage(index)}
                                 disabled={uploading}
                                 className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-rose-500 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-md hover:bg-rose-600 disabled:hidden"
-                                title="Xóa ảnh"
+                                title={t('shared.multiUpload.removeImage')}
                             >
                                 <X className="w-3.5 h-3.5" strokeWidth={2.5} />
                             </button>
@@ -236,7 +239,7 @@ export function MultiImageUpload({
                     <div className="flex items-center justify-between text-xs font-medium text-slate-700">
                         <span className="flex items-center gap-1.5">
                             <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />
-                            Đang tải {uploadCount} ảnh lên ({overallProgress}%)...
+                            {t('shared.multiUpload.uploadingCountProgress', { count: uploadCount, progress: overallProgress })}
                         </span>
                         <span className="font-semibold text-primary tabular-nums">{overallProgress}%</span>
                     </div>
@@ -272,12 +275,12 @@ export function MultiImageUpload({
                     {uploading ? (
                         <>
                             <Loader2 className="w-4 h-4 animate-spin text-primary" />
-                            <span>Đang tải {uploadCount} ảnh ({overallProgress}%)...</span>
+                            <span>{t('shared.multiUpload.uploadingCountShort', { count: uploadCount, progress: overallProgress })}</span>
                         </>
                     ) : (
                         <>
                             <ImagePlus className="w-4 h-4" strokeWidth={2} />
-                            <span>Thêm ảnh ({value.length}/{maxImages})</span>
+                            <span>{t('shared.multiUpload.addImages', { count: value.length, maxImages })}</span>
                         </>
                     )}
                 </button>
@@ -285,7 +288,7 @@ export function MultiImageUpload({
 
             {error && <p className="mt-1.5 text-sm text-rose-600">{error}</p>}
             <p className="mt-1 text-xs text-slate-400">
-                Định dạng: JPEG, PNG, GIF, WebP. Tối đa {maxSizeMB}MB/ảnh. Ảnh được lưu trên Cloudinary.
+                {t('shared.multiUpload.cloudinaryHint', { maxSizeMB })}
             </p>
         </div>
     );

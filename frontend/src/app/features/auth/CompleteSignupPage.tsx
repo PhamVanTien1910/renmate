@@ -96,7 +96,7 @@ export function CompleteSignupPage() {
                                     type="text"
                                     value={form.fullName}
                                     onChange={(e) => setForm((f) => ({ ...f, fullName: e.target.value }))}
-                                    placeholder="Nguyễn Văn A"
+                                    placeholder={t('pub.auth.fullNameExample')}
                                     className="w-full h-8 pl-9 pr-2.5 bg-card border border-input rounded-md text-sm text-foreground placeholder:text-muted-subtle focus:outline-none focus:border-primary transition-colors"
                                     required
                                     minLength={2}
@@ -127,7 +127,7 @@ export function CompleteSignupPage() {
                                         : 'border-input text-foreground hover:bg-muted'
                                         }`}
                                 >
-                                    Người thuê
+                                    {t('pub.auth.roleTenant')}
                                 </button>
                                 <button
                                     type="button"
@@ -137,7 +137,7 @@ export function CompleteSignupPage() {
                                         : 'border-input text-foreground hover:bg-muted'
                                         }`}
                                 >
-                                    Chủ trọ
+                                    {t('pub.auth.roleLandlord')}
                                 </button>
                             </div>
                         </div>

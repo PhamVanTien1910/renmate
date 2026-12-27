@@ -29,6 +29,7 @@ import {
     DownOutlined,
     CalendarOutlined,
     CheckCircleFilled,
+    FilterOutlined,
 } from '@ant-design/icons';
 import {
     getUsers,
@@ -45,6 +46,7 @@ import { useTranslation } from 'react-i18next';
 
 export function AdminUsersPage() {
     const { t, i18n } = useTranslation();
+    const locale = i18n.resolvedLanguage === 'en' ? 'en-US' : 'vi-VN';
     const [users, setUsers] = useState<User[]>([]);
     const [stats, setStats] = useState<AdminStats | null>(null);
     const [pagination, setPagination] = useState<PaginationInfo>({
@@ -61,7 +63,7 @@ export function AdminUsersPage() {
     const [appliedSearch, setAppliedSearch] = useState('');
     const [roleFilter, setRoleFilter] = useState<string | undefined>();
     const [statusFilter, setStatusFilter] = useState<string | undefined>();
-    const [dateFilter, setDateFilter] = useState<string | undefined>();
+    const [dateFilter, setDateFilter] = useState<{ createdFrom: string; createdTo: string } | undefined>();
 
     // Role edit modal
     const [editingUser, setEditingUser] = useState<User | null>(null);
@@ -97,6 +99,8 @@ export function AdminUsersPage() {
                 search: appliedSearch || undefined,
                 role: roleFilter,
                 status: statusFilter,
+                createdFrom: dateFilter?.createdFrom,
+                createdTo: dateFilter?.createdTo,
             });
             if (!cancelled) {
                 setUsers(result.data);
@@ -108,7 +112,7 @@ export function AdminUsersPage() {
         return () => {
             cancelled = true;
         };
-    }, [appliedSearch, roleFilter, statusFilter, pagination.limit]);
+    }, [appliedSearch, roleFilter, statusFilter, dateFilter, pagination.limit]);
 
     const loadUsers = async (page = 1, pageSize = pagination.limit || 10) => {
         setLoading(true);
@@ -118,6 +122,8 @@ export function AdminUsersPage() {
             search: appliedSearch || undefined,
             role: roleFilter,
             status: statusFilter,
+            createdFrom: dateFilter?.createdFrom,
+            createdTo: dateFilter?.createdTo,
         });
         setUsers(result.data);
         setPagination(result.pagination);
@@ -164,10 +170,18 @@ export function AdminUsersPage() {
     // CSV Export
     const handleExportCsv = () => {
         if (!users || users.length === 0) {
-            message.warning('Không có dữ liệu người dùng để xuất');
+            message.warning(t('adm.users.exportEmpty'));
             return;
         }
-        const headers = ['ID', 'Họ tên', 'Email', 'Số điện thoại', 'Vai trò', 'Trạng thái', 'Ngày tạo'];
+        const headers = [
+            t('adm.users.csv.id'),
+            t('adm.users.csv.fullName'),
+            t('adm.users.csv.email'),
+            t('adm.users.csv.phone'),
+            t('adm.users.csv.role'),
+            t('adm.users.csv.status'),
+            t('adm.users.csv.createdAt'),
+        ];
         const rows = users.map((u) => [
             u.id,
             `"${(u.fullName || '').replace(/"/g, '""')}"`,
@@ -187,13 +201,13 @@ export function AdminUsersPage() {
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
-        message.success('Đã xuất danh sách người dùng thành công');
+        message.success(t('adm.users.exportSuccess'));
     };
 
     const exportMenu = {
         items: [
-            { key: 'csv', label: 'Xuất file CSV (.csv)' },
-            { key: 'excel', label: 'Xuất file Excel (.xlsx)' },
+            { key: 'csv', label: t('adm.users.exportCsv') },
+            { key: 'excel', label: t('adm.users.exportExcel') },
         ],
         onClick: () => handleExportCsv(),
     };
@@ -223,7 +237,7 @@ export function AdminUsersPage() {
 
     const kpiCards = [
         {
-            title: 'Tổng người dùng',
+            title: t('adm.users.kpis.total'),
             value: totalUsers,
             change: '20%',
             isDown: false,
@@ -231,7 +245,7 @@ export function AdminUsersPage() {
             iconBg: 'bg-blue-50 text-blue-600',
         },
         {
-            title: 'Đang hoạt động',
+            title: t('adm.users.kpis.active'),
             value: activeUsers,
             change: '20%',
             isDown: false,
@@ -239,7 +253,7 @@ export function AdminUsersPage() {
             iconBg: 'bg-emerald-50 text-emerald-600',
         },
         {
-            title: 'Chủ trọ',
+            title: t('adm.users.kpis.landlords'),
             value: landlordUsers,
             change: '50%',
             isDown: false,
@@ -247,7 +261,7 @@ export function AdminUsersPage() {
             iconBg: 'bg-purple-50 text-purple-600',
         },
         {
-            title: 'Người thuê',
+            title: t('adm.users.kpis.tenants'),
             value: tenantUsers,
             change: '17%',
             isDown: false,
@@ -255,7 +269,7 @@ export function AdminUsersPage() {
             iconBg: 'bg-blue-50 text-blue-600',
         },
         {
-            title: 'Bị khóa',
+            title: t('adm.users.kpis.banned'),
             value: bannedUsers,
             change: '0%',
             isDown: false,
@@ -267,7 +281,7 @@ export function AdminUsersPage() {
     // Table Columns
     const columns: ColumnsType<User> = [
         {
-            title: 'Người dùng',
+            title: t('adm.users.table.user'),
             key: 'user',
             render: (_, record) => {
                 const initial = (record.fullName || 'U').charAt(0).toUpperCase();
@@ -286,7 +300,7 @@ export function AdminUsersPage() {
                                 onClick={() => handleViewDetail(record)}
                                 className="font-semibold text-slate-900 text-xs sm:text-sm hover:text-primary transition-colors cursor-pointer truncate"
                             >
-                                {record.fullName || 'Người dùng'}
+                                {record.fullName || t('adm.users.defaultUser')}
                             </div>
                             <div className="text-[11px] text-slate-400 truncate mt-0.5">
                                 {record.email}
@@ -297,7 +311,7 @@ export function AdminUsersPage() {
             },
         },
         {
-            title: 'Số điện thoại',
+            title: t('adm.users.table.phone'),
             dataIndex: 'phone',
             key: 'phone',
             render: (phone) => (
@@ -307,7 +321,7 @@ export function AdminUsersPage() {
             ),
         },
         {
-            title: 'Vai trò',
+            title: t('adm.users.table.role'),
             dataIndex: 'role',
             key: 'role',
             render: (role) => {
@@ -315,33 +329,33 @@ export function AdminUsersPage() {
                 if (upper === 'ADMIN') {
                     return (
                         <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-600 border border-blue-100">
-                            Admin
+                            {t('adm.users.roles.ADMIN')}
                         </span>
                     );
                 }
                 if (upper === 'LANDLORD') {
                     return (
                         <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-50 text-purple-600 border border-purple-100">
-                            Chủ trọ
+                            {t('adm.users.roles.LANDLORD')}
                         </span>
                     );
                 }
                 if (upper === 'TENANT') {
                     return (
                         <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-medium bg-sky-50 text-sky-600 border border-sky-100">
-                            Người thuê
+                            {t('adm.users.roles.TENANT')}
                         </span>
                     );
                 }
                 return (
                     <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-50 text-slate-600 border border-slate-100">
-                        {role || 'Người dùng'}
+                        {role || t('adm.users.defaultUser')}
                     </span>
                 );
             },
         },
         {
-            title: 'Trạng thái',
+            title: t('adm.users.table.status'),
             dataIndex: 'status',
             key: 'status',
             render: (status) => {
@@ -350,7 +364,7 @@ export function AdminUsersPage() {
                     return (
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-100">
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
-                            Hoạt động
+                            {t('adm.users.status.ACTIVE')}
                         </span>
                     );
                 }
@@ -358,14 +372,14 @@ export function AdminUsersPage() {
                     return (
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-50 text-rose-700 border border-rose-100">
                             <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />
-                            Bị khóa
+                            {t('adm.users.status.BANNED')}
                         </span>
                     );
                 }
                 return (
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-50 text-slate-600 border border-slate-100">
                         <span className="w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0" />
-                        Chờ duyệt
+                        {t('adm.users.status.PENDING')}
                     </span>
                 );
             },
@@ -373,7 +387,7 @@ export function AdminUsersPage() {
         {
             title: (
                 <span className="inline-flex items-center gap-1 cursor-pointer">
-                    Ngày tạo <span className="text-[10px] text-slate-400">↕</span>
+                    {t('adm.users.table.createdAt')} <span className="text-[10px] text-slate-400">↕</span>
                 </span>
             ),
             dataIndex: 'createdAt',
@@ -388,13 +402,13 @@ export function AdminUsersPage() {
             },
         },
         {
-            title: 'Hành động',
+            title: t('adm.users.table.actions'),
             key: 'actions',
             align: 'right',
             width: 130,
             render: (_, record) => (
                 <div className="flex items-center justify-end gap-1.5">
-                    <Tooltip title="Xem chi tiết">
+                    <Tooltip title={t('adm.users.actions.viewDetail')}>
                         <button
                             type="button"
                             onClick={() => handleViewDetail(record)}
@@ -404,7 +418,7 @@ export function AdminUsersPage() {
                         </button>
                     </Tooltip>
 
-                    <Tooltip title="Đổi vai trò">
+                    <Tooltip title={t('adm.users.actions.changeRole')}>
                         <button
                             type="button"
                             onClick={() => {
@@ -420,14 +434,14 @@ export function AdminUsersPage() {
                     {record.role !== 'ADMIN' && (
                         record.status === 'ACTIVE' ? (
                             <Popconfirm
-                                title="Khóa người dùng"
-                                description={`Bạn có chắc muốn khóa tài khoản "${record.fullName}"?`}
+                                title={t('adm.users.actions.banTitle')}
+                                description={t('adm.users.actions.banDesc', { name: record.fullName })}
                                 onConfirm={() => handleStatusToggle(record, 'BANNED')}
-                                okText="Khóa"
-                                cancelText="Hủy"
+                                okText={t('adm.users.actions.banOk')}
+                                cancelText={t('adm.common.cancel')}
                                 okButtonProps={{ danger: true }}
                             >
-                                <Tooltip title="Khóa tài khoản">
+                                <Tooltip title={t('adm.users.actions.banTooltip')}>
                                     <button
                                         type="button"
                                         className="w-7 h-7 rounded-lg border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-300 hover:text-rose-600 flex items-center justify-center text-rose-500 transition-colors cursor-pointer"
@@ -438,13 +452,13 @@ export function AdminUsersPage() {
                             </Popconfirm>
                         ) : (
                             <Popconfirm
-                                title="Mở khóa người dùng"
-                                description={`Bạn có chắc muốn mở khóa tài khoản "${record.fullName}"?`}
+                                title={t('adm.users.actions.unbanTitle')}
+                                description={t('adm.users.actions.unbanDesc', { name: record.fullName })}
                                 onConfirm={() => handleStatusToggle(record, 'ACTIVE')}
-                                okText="Mở khóa"
-                                cancelText="Hủy"
+                                okText={t('adm.users.actions.unbanOk')}
+                                cancelText={t('adm.common.cancel')}
                             >
-                                <Tooltip title="Mở khóa tài khoản">
+                                <Tooltip title={t('adm.users.actions.unbanTooltip')}>
                                     <button
                                         type="button"
                                         className="w-7 h-7 rounded-lg border border-slate-200 bg-white hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-600 flex items-center justify-center text-emerald-600 transition-colors cursor-pointer"
@@ -494,20 +508,45 @@ export function AdminUsersPage() {
                 .admin-custom-users-table .ant-table-tbody > tr:hover > td {
                     background: #F8FAFC/60 !important;
                 }
+                .admin-custom-select.ant-select {
+                    height: 36px !important;
+                    border-radius: 12px !important;
+                }
                 .admin-custom-select.ant-select .ant-select-selector {
                     border-radius: 12px !important;
                     border-color: #E2E8F0 !important;
                     height: 36px !important;
                     display: flex !important;
                     align-items: center !important;
-                    font-size: 12px !important;
+                    font-size: 12.5px !important;
                     background-color: #FFFFFF !important;
+                    box-shadow: none !important;
+                    transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+                }
+                .admin-custom-select.ant-select:hover .ant-select-selector {
+                    border-color: #CBD5E1 !important;
+                }
+                .admin-custom-select.ant-select-focused .ant-select-selector {
+                    border-color: #1F3D99 !important;
+                    box-shadow: 0 0 0 2px rgba(31, 61, 153, 0.12) !important;
+                }
+                .admin-custom-select .ant-select-selection-placeholder {
+                    color: #64748B !important;
+                    font-weight: 500 !important;
                 }
                 .admin-custom-date.ant-picker {
                     border-radius: 12px !important;
                     border-color: #E2E8F0 !important;
                     height: 36px !important;
-                    font-size: 12px !important;
+                    font-size: 12.5px !important;
+                    box-shadow: none !important;
+                }
+                .admin-custom-date.ant-picker:hover {
+                    border-color: #CBD5E1 !important;
+                }
+                .admin-custom-date.ant-picker-focused {
+                    border-color: #1F3D99 !important;
+                    box-shadow: 0 0 0 2px rgba(31, 61, 153, 0.12) !important;
                 }
                 .admin-custom-pagination .ant-pagination-item {
                     border-radius: 10px !important;
@@ -531,9 +570,9 @@ export function AdminUsersPage() {
 
             {/* Header: Title & Description (No Add User button as instructed) */}
             <div>
-                <h1 className="text-2xl font-bold tracking-tight text-slate-900 m-0">Quản lý người dùng</h1>
+                <h1 className="text-2xl font-bold tracking-tight text-slate-900 m-0">{t('adm.users.title')}</h1>
                 <p className="text-xs sm:text-sm text-slate-500 mt-1 mb-0">
-                    Quản lý thông tin người dùng, phân quyền và theo dõi trạng thái hoạt động.
+                    {t('adm.users.subtitle')}
                 </p>
             </div>
 
@@ -572,7 +611,7 @@ export function AdminUsersPage() {
                     {/* Search Input */}
                     <div className="relative">
                         <Input
-                            placeholder="Tìm theo tên, email, phone..."
+                            placeholder={t('adm.users.filters.searchPlaceholder')}
                             prefix={<SearchOutlined className="text-slate-400 text-xs mr-1" />}
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
@@ -584,39 +623,69 @@ export function AdminUsersPage() {
 
                     {/* Role Filter */}
                     <Select
-                        placeholder="Lọc theo Role"
+                        placeholder={t('adm.users.filters.rolePlaceholder')}
                         value={roleFilter}
                         onChange={setRoleFilter}
                         allowClear
-                        className="admin-custom-select w-36"
+                        prefix={<TeamOutlined className="text-slate-400 text-xs mr-1" />}
+                        suffixIcon={<DownOutlined className="text-[10px] text-slate-400" />}
+                        className="admin-custom-select w-40"
                         options={[
-                            { value: 'ADMIN', label: 'Admin' },
-                            { value: 'LANDLORD', label: 'Chủ trọ' },
-                            { value: 'TENANT', label: 'Người thuê' },
+                            { value: 'ADMIN', label: t('adm.users.roles.ADMIN') },
+                            { value: 'LANDLORD', label: t('adm.users.roles.LANDLORD') },
+                            { value: 'TENANT', label: t('adm.users.roles.TENANT') },
                         ]}
                     />
 
                     {/* Status Filter */}
                     <Select
-                        placeholder="Lọc theo Status"
+                        placeholder={t('adm.users.filters.statusPlaceholder')}
                         value={statusFilter}
                         onChange={setStatusFilter}
                         allowClear
-                        className="admin-custom-select w-36"
+                        prefix={!statusFilter ? <FilterOutlined className="text-slate-400 text-xs mr-1" /> : undefined}
+                        suffixIcon={<DownOutlined className="text-[10px] text-slate-400" />}
+                        className="admin-custom-select w-44"
                         options={[
-                            { value: 'ACTIVE', label: 'Hoạt động' },
-                            { value: 'BANNED', label: 'Bị khóa' },
+                            {
+                                value: 'ACTIVE',
+                                label: (
+                                    <span className="inline-flex items-center gap-1.5 text-emerald-700 font-medium">
+                                        <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+                                        <span>{t('adm.users.status.ACTIVE')}</span>
+                                    </span>
+                                ),
+                            },
+                            {
+                                value: 'BANNED',
+                                label: (
+                                    <span className="inline-flex items-center gap-1.5 text-rose-700 font-medium">
+                                        <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
+                                        <span>{t('adm.users.status.BANNED')}</span>
+                                    </span>
+                                ),
+                            },
                         ]}
                     />
 
                     {/* Date Created Filter */}
                     <DatePicker
-                        placeholder="Chọn ngày tạo"
-                        className="admin-custom-date w-36"
+                        placeholder={t('adm.users.filters.datePlaceholder')}
+                        className="admin-custom-date w-40"
                         format="DD/MM/YYYY"
+                        allowClear
                         prefix={<CalendarOutlined className="text-slate-400 text-xs mr-1" />}
                         suffixIcon={<DownOutlined className="text-[10px] text-slate-400" />}
-                        onChange={(_, dateStr) => setDateFilter(dateStr as string)}
+                        onChange={(date) => {
+                            if (!date) {
+                                setDateFilter(undefined);
+                                return;
+                            }
+                            setDateFilter({
+                                createdFrom: date.startOf('day').toISOString(),
+                                createdTo: date.add(1, 'day').startOf('day').toISOString(),
+                            });
+                        }}
                     />
 
                     {/* Search Button */}
@@ -626,7 +695,7 @@ export function AdminUsersPage() {
                         className="h-9 px-4 rounded-xl bg-primary hover:bg-[#142966] text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
                     >
                         <SearchOutlined className="text-xs" />
-                        <span>Tìm kiếm</span>
+                        <span>{t('adm.common.search')}</span>
                     </button>
                 </div>
 
@@ -638,7 +707,7 @@ export function AdminUsersPage() {
                             className="h-9 px-3 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
                         >
                             <DownloadOutlined className="text-xs text-slate-500" />
-                            <span>Xuất dữ liệu</span>
+                            <span>{t('adm.users.exportData')}</span>
                             <DownOutlined className="text-[10px] text-slate-400" />
                         </button>
                     </Dropdown>
@@ -661,7 +730,10 @@ export function AdminUsersPage() {
                 {/* Table Footer with custom pagination style matching screenshot */}
                 <div className="p-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-slate-500">
                     <div>
-                        Hiển thị {currentCount > 0 ? `${startIdx} - ${endIdx}` : '0'} trong tổng số {totalCount} người dùng
+                        {t('adm.users.paginationSummary', {
+                            range: currentCount > 0 ? `${startIdx} - ${endIdx}` : '0',
+                            total: totalCount,
+                        })}
                     </div>
 
                     <div className="flex items-center gap-3">
@@ -680,9 +752,9 @@ export function AdminUsersPage() {
                             onChange={(val) => loadUsers(1, val)}
                             className="admin-custom-select w-28 text-xs"
                             options={[
-                                { value: 10, label: '10 / trang' },
-                                { value: 20, label: '20 / trang' },
-                                { value: 50, label: '50 / trang' },
+                                { value: 10, label: t('adm.common.perPage', { count: 10 }) },
+                                { value: 20, label: t('adm.common.perPage', { count: 20 }) },
+                                { value: 50, label: t('adm.common.perPage', { count: 50 }) },
                             ]}
                         />
                     </div>
@@ -691,25 +763,25 @@ export function AdminUsersPage() {
 
             {/* Edit Role Modal */}
             <Modal
-                title={`Đổi vai trò người dùng: ${editingUser?.fullName || ''}`}
+                title={t('adm.users.roleModal.title', { name: editingUser?.fullName || '' })}
                 open={!!editingUser}
                 onOk={handleRoleChange}
                 onCancel={() => setEditingUser(null)}
                 confirmLoading={modalLoading}
-                okText="Lưu thay đổi"
-                cancelText="Hủy"
+                okText={t('adm.common.saveChanges')}
+                cancelText={t('adm.common.cancel')}
             >
                 <div className="mt-4 space-y-2">
-                    <p className="text-sm font-medium text-slate-700">Chọn vai trò mới:</p>
+                    <p className="text-sm font-medium text-slate-700">{t('adm.users.roleModal.selectNewRole')}</p>
                     <Select
                         value={newRole}
                         onChange={setNewRole}
                         style={{ width: '100%' }}
                         className="admin-custom-select"
                         options={[
-                            { value: 'ADMIN', label: 'Admin (Quản trị viên)' },
-                            { value: 'LANDLORD', label: 'Chủ trọ' },
-                            { value: 'TENANT', label: 'Người thuê' },
+                            { value: 'ADMIN', label: t('adm.users.roleModal.adminOption') },
+                            { value: 'LANDLORD', label: t('adm.users.roles.LANDLORD') },
+                            { value: 'TENANT', label: t('adm.users.roles.TENANT') },
                         ]}
                     />
                 </div>
@@ -717,7 +789,7 @@ export function AdminUsersPage() {
 
             {/* User Detail Drawer */}
             <Drawer
-                title="Chi tiết tài khoản người dùng"
+                title={t('adm.users.drawer.title')}
                 open={drawerOpen}
                 onClose={() => {
                     setDrawerOpen(false);
@@ -755,14 +827,14 @@ export function AdminUsersPage() {
                         </div>
 
                         {/* Details */}
-                        <Descriptions title="Thông tin cá nhân" bordered column={1} size="small">
-                            <Descriptions.Item label="ID người dùng">{detailUser.id}</Descriptions.Item>
-                            <Descriptions.Item label="Số điện thoại">{detailUser.phone || 'Chưa cập nhật'}</Descriptions.Item>
+                        <Descriptions title={t('adm.users.drawer.personalInfo')} bordered column={1} size="small">
+                            <Descriptions.Item label={t('adm.users.drawer.userId')}>{detailUser.id}</Descriptions.Item>
+                            <Descriptions.Item label={t('adm.users.table.phone')}>{detailUser.phone || t('adm.users.drawer.notUpdated')}</Descriptions.Item>
                             <Descriptions.Item label="Email">{detailUser.email}</Descriptions.Item>
-                            <Descriptions.Item label="Vai trò">{detailUser.role}</Descriptions.Item>
-                            <Descriptions.Item label="Trạng thái">{detailUser.status}</Descriptions.Item>
-                            <Descriptions.Item label="Ngày tạo tài khoản">
-                                {new Date(detailUser.createdAt).toLocaleString('vi-VN')}
+                            <Descriptions.Item label={t('adm.users.table.role')}>{detailUser.role}</Descriptions.Item>
+                            <Descriptions.Item label={t('adm.users.table.status')}>{detailUser.status}</Descriptions.Item>
+                            <Descriptions.Item label={t('adm.users.drawer.createdAt')}>
+                                {new Date(detailUser.createdAt).toLocaleString(locale)}
                             </Descriptions.Item>
                         </Descriptions>
                     </div>

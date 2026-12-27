@@ -1,0 +1,800 @@
+{
+  "mod": {
+    "layout": {
+      "brandRole": "Moderation",
+      "collapseMenu": "Collapse menu",
+      "expandMenu": "Expand menu",
+      "collapse": "Collapse",
+      "expand": "Expand",
+      "home": "Home",
+      "switchLang": "Switch language",
+      "notifications": "Notifications",
+      "accountMenu": "Account menu",
+      "adminPortal": "Admin portal",
+      "profile": "Profile",
+      "logout": "Log out",
+      "nav": {
+        "overview": "Overview",
+        "rentals": "Rental approvals",
+        "roomPosts": "Room approvals",
+        "reports": "Violation reports"
+      }
+    },
+    "feedback": {
+      "close": "Close",
+      "cancel": "Cancel",
+      "confirm": "Confirm"
+    },
+    "dashboard": {
+      "title": "Moderation Overview",
+      "subtitle": "Pending items awaiting review and recent moderation activity.",
+      "pendingSection": "Pending",
+      "pendingRentals": "Pending rentals",
+      "pendingRooms": "Pending rooms",
+      "openReports": "Open violation reports",
+      "processedSection": "Processed",
+      "approvedRentals": "Approved rentals",
+      "approvedRooms": "Approved rooms",
+      "resolvedReports": "Resolved reports",
+      "recentHistoryTitle": "Recent moderation history",
+      "viewAll": "View all",
+      "actionApprove": "Approved",
+      "actionReject": "Rejected",
+      "onTarget": "on",
+      "byModerator": "By {{moderator}} · {{time}}",
+      "progressByType": "Progress by type",
+      "chartPending": "Pending",
+      "chartProcessed": "Processed",
+      "fallbackModName": "Pham Van Tien",
+      "targetType": {
+        "rental": "Rental",
+        "room_post": "Room",
+        "report": "Report",
+        "review": "Review",
+        "user": "User"
+      }
+    },
+    "common": {
+      "currency": "VND",
+      "statusBadge": {
+        "AVAILABLE": "Published",
+        "PENDING": "Pending review",
+        "VIOLATE": "Violation",
+        "HIDDEN": "Hidden",
+        "MAINTENANCE": "Rejected",
+        "UNAVAILABLE": "Unavailable"
+      },
+      "decisionBadge": {
+        "approved": "Approved",
+        "pending_review": "Pending review",
+        "rejected": "Rejected"
+      },
+      "filterTabs": {
+        "all": "All",
+        "pending": "Pending",
+        "approved": "Approved",
+        "rejected": "Rejected"
+      },
+      "sort": {
+        "newest": "Sort: Newest",
+        "oldest": "Sort: Oldest"
+      },
+      "dateFilter": {
+        "all": "Created: All time",
+        "today": "Created: Today",
+        "thisWeek": "Created: This week",
+        "thisMonth": "Created: This month"
+      },
+      "advancedFilter": "Advanced filter",
+      "show": "Show",
+      "perPage": "{{count}} / page",
+      "prevPage": "Previous page",
+      "nextPage": "Next page",
+      "prevImage": "Previous image",
+      "nextImage": "Next image",
+      "viewOnHome": "View on site",
+      "tabs": {
+        "overview": "General info",
+        "media": "Photos & Amenities",
+        "map": "Map location"
+      },
+      "description": "Description",
+      "landlordInfo": "Landlord info",
+      "fullName": "Full name",
+      "email": "Email",
+      "phone": "Phone number",
+      "createdAt": "Created at",
+      "mapTitle": "Location map",
+      "notePlaceholder": "Note (optional)...",
+      "decisionTitle": "Moderation decision",
+      "approvedTag": "Approved",
+      "rejectedTag": "Rejected",
+      "unapproveBtn": "✕ Unapprove",
+      "reapproveBtn": "Re-approve",
+      "rejectBtn": "✕ Reject",
+      "actionFailed": "Action failed",
+      "zoomImage": "Zoom image",
+      "close": "Close",
+      "noImages": "No photos",
+      "noUploadedImages": "No photos have been uploaded yet.",
+      "noDescription": "No detailed description provided yet.",
+      "systemUser": "System"
+    },
+    "rentals": {
+      "title": "Rental Approvals",
+      "subtitle": "Review and approve new or updated rental properties before publishing.",
+      "searchPlaceholder": "Search by title, city, district, address, landlord...",
+      "loading": "Loading rental properties...",
+      "emptyTitle": "No rental properties",
+      "emptyDesc": "No matching data found for the current filters.",
+      "totalCount": "Total {{count}} rentals",
+      "selectPrompt": "Select a rental property from the list to view details",
+      "noExtraPhotos": "No extra photos",
+      "morePhotos": "+ {{count}} photos",
+      "noDescription": "The landlord has not added a detailed description for this property yet.",
+      "infoTitle": "Property info",
+      "rentalId": "Rental ID",
+      "roomsCount": "Rooms",
+      "photosCount": "Photos",
+      "verificationDocs": "Verification documents",
+      "docStatus": "Status: {{status}}",
+      "viewPhoto": "View photo",
+      "noDocs": "The landlord has not provided verification documents for this property.",
+      "allPhotosTitle": "All property photos ({{count}})",
+      "photoAlt": "Photo {{index}}",
+      "actualLocation": "Actual location",
+      "addressLabel": "Address: {{address}}",
+      "decisionApprovedDesc": "This rental property has been approved and is publicly visible.",
+      "decisionRejectedDesc": "This rental property has been rejected and is hidden from the platform.",
+      "decisionPendingDesc": "Verify property details and photos before publishing.",
+      "approveBtn": "Approve rental",
+      "confirm": {
+        "reapproveTitle": "Re-approve this rental?",
+        "approveTitle": "Approve this rental?",
+        "unapproveTitle": "Unapprove this rental?",
+        "rejectTitle": "Reject this rental?",
+        "approveDesc": "\"{{title}}\" will be approved and published on the platform.",
+        "rejectDesc": "\"{{title}}\" will be rejected and the landlord will receive a moderation notice.",
+        "reapproveBtn": "Re-approve",
+        "approveBtn": "Approve rental",
+        "unapproveBtn": "Unapprove",
+        "rejectBtn": "Reject"
+      },
+      "toast": {
+        "approved": "Rental approved successfully",
+        "unapproved": "Rental unapproved",
+        "rejected": "Rental rejected"
+      }
+    },
+    "roomPosts": {
+      "title": "Room Post Approvals",
+      "subtitle": "Review and approve new room listings from landlords before publishing.",
+      "searchPlaceholder": "Search by room name, rental, landlord, address...",
+      "loading": "Loading room listings...",
+      "emptyTitle": "No room listings",
+      "emptyDesc": "No matching data found for the current filters.",
+      "fallbackRental": "Rental property",
+      "totalCount": "Total {{count}} rooms",
+      "selectPrompt": "Select a room listing from the list to view details",
+      "morePhotos": "+ {{count}} photos",
+      "amenitiesTitle": "Amenities",
+      "noAmenities": "No amenities listed.",
+      "roomInfoTitle": "Room info",
+      "price": "Rent price",
+      "area": "Area",
+      "maxOccupants": "Max occupants",
+      "moderationStatusTitle": "Moderation status",
+      "currentStatus": "Current status",
+      "lastModerated": "Last moderated",
+      "moderator": "Moderator",
+      "noteTitle": "Note",
+      "allPhotosTitle": "All room photos ({{count}})",
+      "photoAlt": "Room photo {{index}}",
+      "rentalLocationTitle": "Rental location",
+      "rentalLabel": "Rental: {{title}}",
+      "mapCitySuffix": "Da Nang",
+      "decisionDesc": "Verify room details and photos before publishing.",
+      "approveBtn": "Approve room",
+      "confirm": {
+        "reapproveTitle": "Re-approve this room?",
+        "approveTitle": "Approve this room?",
+        "unapproveTitle": "Unapprove this room?",
+        "rejectTitle": "Reject this room?",
+        "approveDesc": "\"{{title}}\" will be approved and published on the platform.",
+        "rejectDesc": "\"{{title}}\" will be rejected and the landlord will receive a moderation notice.",
+        "reapproveBtn": "Re-approve",
+        "approveBtn": "Approve room",
+        "unapproveBtn": "Unapprove",
+        "rejectBtn": "Reject"
+      },
+      "toast": {
+        "approved": "Room approved successfully",
+        "unapproved": "Room unapproved",
+        "rejected": "Room rejected"
+      }
+    },
+    "reports": {
+      "title": "Violation Reports",
+      "subtitle": "Review and resolve violation reports submitted by users.",
+      "statusLabel": "Status",
+      "filter": {
+        "all": "All"
+      },
+      "status": {
+        "open": "Open",
+        "resolved": "Resolved",
+        "dismissed": "Dismissed"
+      },
+      "action": {
+        "warning": "Warn user",
+        "remove_content": "Remove content",
+        "restrict_content": "Restrict content",
+        "suspend_user": "Suspend account",
+        "dismiss_report": "Dismiss report"
+      },
+      "loading": "Loading reports…",
+      "empty": "No reports found in this status.",
+      "target": "Target: {{type}} ({{id}})",
+      "submittedAt": "Submitted at: {{time}}",
+      "selectPrompt": "Select a report to view details.",
+      "reporter": "Reporter",
+      "reportedTarget": "Reported user / target",
+      "resolvedAt": "Resolved at",
+      "actionTaken": "Action taken",
+      "handlingAction": "Moderation action",
+      "dismissOption": "Invalid report (Dismiss)",
+      "warningOption": "Warn user (Warning)",
+      "noteLabel": "Note",
+      "notePlaceholder": "Investigation note (optional)",
+      "applyBtn": "Apply",
+      "alreadyHandledBtn": "Report resolved",
+      "confirm": {
+        "dismissTitle": "Dismiss this report?",
+        "resolveTitle": "Resolve this report?",
+        "dismissDesc": "The report will be closed without taking any enforcement action.",
+        "resolveDesc": "The selected action will be applied to the reported target.",
+        "dismissBtn": "Dismiss report",
+        "resolveBtn": "Confirm action"
+      },
+      "toast": {
+        "dismissed": "Report dismissed",
+        "resolved": "Report resolved"
+      }
+    },
+    "errors": {
+      "fetchRentalsFailed": "Failed to fetch rentals for moderation",
+      "updateRentalFailed": "Failed to update rental status",
+      "fetchRoomPostsFailed": "Failed to fetch room listings",
+      "moderateRoomPostFailed": "Failed to moderate room listing",
+      "fetchReportsFailed": "Failed to load violation reports",
+      "handleReportFailed": "Failed to process report",
+      "fetchReviewsFailed": "Failed to load reviews",
+      "moderateReviewFailed": "Failed to moderate review",
+      "fetchLogsFailed": "Failed to load moderation history"
+    }
+  },
+  "adm": {
+    "common": {
+      "currency": "VND",
+      "edit": "Edit",
+      "delete": "Delete",
+      "cancel": "Cancel",
+      "confirm": "Confirm",
+      "update": "Update",
+      "create": "Create",
+      "createShort": "Create",
+      "save": "Save",
+      "saveChanges": "Save changes",
+      "view": "View",
+      "search": "Search",
+      "filter": "Filter",
+      "perPage": "{{count}} / page"
+    },
+    "dashboard": {
+      "title": "Dashboard",
+      "subtitle": "RentMate system overview",
+      "loading": "Loading system metrics...",
+      "kpis": {
+        "totalUsers": "Total Users",
+        "activeUsers": "Active Users",
+        "totalRentals": "Total Listings",
+        "thisMonthRentals": "This Month Listings",
+        "totalWallets": "Total Wallets",
+        "totalBalance": "Total Balance",
+        "totalFeedback": "Total Feedback",
+        "totalPreorders": "Total Deposits"
+      },
+      "roleDistTitle": "User Distribution by Role",
+      "roles": {
+        "admin": "Admin",
+        "landlord": "Landlord",
+        "tenant": "Tenant",
+        "banned": "Banned Users"
+      },
+      "rentalStatusTitle": "Listing Status",
+      "rentalStatus": {
+        "available": "Published",
+        "suspend": "Suspended",
+        "hidden": "Hidden",
+        "violate": "Violation",
+        "pending": "Pending",
+        "unavailable": "Locked"
+      },
+      "chartCount": "Count",
+      "recentActivityTitle": "Recent Activity",
+      "viewAll": "View all",
+      "activityCols": {
+        "time": "Time",
+        "user": "User",
+        "action": "Action",
+        "content": "Details"
+      },
+      "activities": {
+        "u1": {
+          "user": "Nguyen Van Duy",
+          "action": "Post",
+          "content": "Posted room: Cam Le Ensuite Room 202"
+        },
+        "u2": {
+          "user": "Tran Thi Mai",
+          "action": "Register",
+          "content": "Created a new account"
+        },
+        "u3": {
+          "user": "Nguyen Van A",
+          "action": "Approve",
+          "content": "Approved listing: Sea View Studio"
+        },
+        "u4": {
+          "user": "Le Minh Duc",
+          "action": "Top-up",
+          "content": "Deposited 500,000 VND to wallet"
+        },
+        "u5": {
+          "user": "Pham Thi Hang",
+          "action": "Reply",
+          "content": "Replied to room review"
+        }
+      },
+      "growthTitle": "Growth Analytics",
+      "periods": {
+        "7": "Last 7 days",
+        "30": "Last 30 days",
+        "90": "Last 90 days",
+        "365": "This year"
+      },
+      "growthSeries": {
+        "users": "New users",
+        "rentals": "New listings",
+        "deposits": "New deposits"
+      }
+    },
+    "users": {
+      "title": "User Management",
+      "subtitle": "Manage user accounts, role permissions, and account statuses.",
+      "defaultUser": "User",
+      "exportEmpty": "No user data available to export",
+      "exportSuccess": "User list exported successfully",
+      "exportCsv": "Export CSV (.csv)",
+      "exportExcel": "Export Excel (.xlsx)",
+      "exportData": "Export data",
+      "csv": {
+        "id": "ID",
+        "fullName": "Full Name",
+        "email": "Email",
+        "phone": "Phone",
+        "role": "Role",
+        "status": "Status",
+        "createdAt": "Created At"
+      },
+      "kpis": {
+        "total": "Total Users",
+        "active": "Active",
+        "landlords": "Landlords",
+        "tenants": "Tenants",
+        "banned": "Banned"
+      },
+      "table": {
+        "user": "User",
+        "phone": "Phone",
+        "role": "Role",
+        "status": "Status",
+        "createdAt": "Created at",
+        "actions": "Actions"
+      },
+      "roles": {
+        "ADMIN": "Admin",
+        "LANDLORD": "Landlord",
+        "TENANT": "Tenant"
+      },
+      "status": {
+        "ACTIVE": "Active",
+        "BANNED": "Banned",
+        "PENDING": "Pending"
+      },
+      "actions": {
+        "viewDetail": "View details",
+        "changeRole": "Change role",
+        "banTitle": "Ban user",
+        "banDesc": "Are you sure you want to ban \"{{name}}\"?",
+        "banOk": "Ban",
+        "banTooltip": "Ban account",
+        "unbanTitle": "Unban user",
+        "unbanDesc": "Are you sure you want to unban \"{{name}}\"?",
+        "unbanOk": "Unban",
+        "unbanTooltip": "Unban account"
+      },
+      "filters": {
+        "searchPlaceholder": "Search by name, email, phone...",
+        "rolePlaceholder": "Filter by role",
+        "statusPlaceholder": "Filter by status",
+        "datePlaceholder": "Select created date"
+      },
+      "paginationSummary": "Showing {{range}} of {{total}} users",
+      "roleModal": {
+        "title": "Change user role: {{name}}",
+        "selectNewRole": "Select new role:",
+        "adminOption": "Admin (Administrator)"
+      },
+      "drawer": {
+        "title": "User Account Details",
+        "personalInfo": "Personal information",
+        "userId": "User ID",
+        "notUpdated": "Not updated",
+        "createdAt": "Account created at"
+      }
+    },
+    "rentals": {
+      "title": "Rental Management",
+      "subtitle": "Manage all rental listings across the platform.",
+      "defaultOwner": "Nguyen Thi Bich Ngoc",
+      "verifiedLandlord": "Verified landlord",
+      "defaultCity": "Da Nang",
+      "defaultAddress": "68 Cach Mang Thang Tam, Khue Trung, Cam Le, Da Nang",
+      "kpis": {
+        "total": "Total Listings"
+      },
+      "status": {
+        "AVAILABLE": "Published",
+        "SUSPEND": "Suspended",
+        "PENDING": "Pending",
+        "VIOLATE": "Violation",
+        "HIDDEN": "Hidden"
+      },
+      "table": {
+        "rental": "Rental",
+        "owner": "Landlord",
+        "roomCount": "Rooms",
+        "address": "Address",
+        "status": "Status",
+        "createdAt": "Created at",
+        "views": "Views",
+        "actions": "Actions"
+      },
+      "actions": {
+        "viewDetail": "View details",
+        "updateStatus": "Update status",
+        "deleteTitle": "Delete rental listing",
+        "deleteDesc": "Are you sure you want to delete \"{{title}}\"?",
+        "deleteTooltip": "Delete listing"
+      },
+      "filters": {
+        "searchPlaceholder": "Search by title, address, landlord...",
+        "statusPlaceholder": "Filter by status",
+        "ownerPlaceholder": "Filter by landlord",
+        "sortPlaceholder": "Sort",
+        "datePlaceholder": "Select created date"
+      },
+      "sort": {
+        "newest": "Newest",
+        "oldest": "Oldest",
+        "priceAsc": "Price: Low to High",
+        "priceDesc": "Price: High to Low"
+      },
+      "paginationSummary": "Showing {{range}} of {{total}} listings",
+      "statusModal": {
+        "title": "Update status: {{title}}",
+        "save": "Save status",
+        "selectStatus": "Select listing status:",
+        "optAvailable": "Published (AVAILABLE)",
+        "optSuspend": "Suspended (SUSPEND)",
+        "optPending": "Pending (PENDING)",
+        "optViolate": "Violation (VIOLATE)",
+        "optHidden": "Hidden (HIDDEN)"
+      },
+      "drawer": {
+        "title": "Rental Details",
+        "basicInfo": "Basic information",
+        "id": "Listing ID",
+        "phone": "Phone",
+        "description": "Description",
+        "noDescription": "No description"
+      }
+    },
+    "wallets": {
+      "subtitle": "Manage user e-wallets and withdrawal requests across the system.",
+      "queue": {
+        "startDate": "Start date",
+        "endDate": "End date",
+        "emptyDesc": "New requests will appear here when users submit withdrawal orders.",
+        "refreshBtn": "Refresh list",
+        "overdueSla": "SLA Overdue",
+        "pendingApproval": "Pending",
+        "priorityHigh": "High",
+        "priorityNormal": "Normal",
+        "selectedCount": "{{count}} requests selected",
+        "approveAll": "Approve all",
+        "rejectAll": "Reject all",
+        "requestsCount": "{{count}} requests"
+      },
+      "distribution": {
+        "byBalance": "By balance",
+        "byRole": "By role",
+        "byStatus": "By status",
+        "roleTitle": "Wallet Distribution by Role",
+        "statusTitle": "Wallet Distribution by Status",
+        "balanceTitle": "Wallet Balance Distribution",
+        "totalWallets": "Total wallets",
+        "adminRole": "Admin",
+        "activeStatus": "Active",
+        "lockedStatus": "Locked",
+        "summary": "Total balance: {{balance}} · {{count}} active wallets",
+        "countPct": "{{count}} wallets ({{pct}})"
+      },
+      "recentActivities": {
+        "title": "Recent Wallet Activity",
+        "cols": {
+          "time": "Time",
+          "user": "User",
+          "type": "Activity Type",
+          "amount": "Amount",
+          "status": "Status"
+        },
+        "a1": { "user": "Nguyen Van Duy" },
+        "a2": { "user": "Tran Thi Mai" },
+        "a3": { "user": "Nguyen Van A" },
+        "a4": { "user": "Le Minh Duc" },
+        "a5": { "user": "Pham Thi Hang" }
+      },
+      "overview": {
+        "bannerTitle": "Monitor withdrawal requests and process them promptly to ensure a smooth user experience.",
+        "bannerSubtitle": "Review and approve pending withdrawal requests in the approval queue."
+      },
+      "mockWallets": {
+        "u1": "Tran Thi Anh Tuyet",
+        "u2": "Nguyen Huu Thang",
+        "u3": "Hoang Nam",
+        "u4": "Tran Dinh Trong",
+        "u5": "Nguyen Thi Bich Ngoc",
+        "u6": "Doan Ngoc Cuong",
+        "u7": "Nguyen Van Duy"
+      },
+      "explorer": {
+        "activeWalletsSub": "active wallets",
+        "totalBalance": "Total balance",
+        "totalBalanceSub": "Total balance in the system",
+        "avgBalanceSub": "Per wallet",
+        "filterRole": "Filter by Role",
+        "roleLandlord": "Landlord",
+        "roleTenant": "Tenant",
+        "roleAdmin": "Admin",
+        "sortByBalance": "Sort by balance",
+        "sortBalanceAsc": "Balance: Low to High",
+        "sortNewest": "Newest",
+        "sortOldest": "Oldest",
+        "empty": "No matching wallets found"
+      },
+      "drawer": {
+        "txTypeLabel": "Transaction type",
+        "emptyTitle": "No transactions yet",
+        "emptyDesc": "Wallet transactions will appear here.",
+        "txCount": "{{count}} transactions"
+      }
+    },
+    "vip": {
+      "title": "VIP Management",
+      "subtitle": "Manage VIP packages, purchase history, and refunds.",
+      "createBtn": "Create VIP package",
+      "tabs": {
+        "packages": "VIP Packages",
+        "purchases": "VIP Purchase History"
+      },
+      "status": {
+        "active": "Active",
+        "inactive": "Hidden"
+      },
+      "packageTable": {
+        "name": "Package Name",
+        "noDesc": "No description",
+        "targetRole": "Target Role",
+        "duration": "Duration",
+        "daysUnit": "{{count}} days",
+        "price": "Price",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "toggleConfirm": {
+        "hideTitle": "Hide this VIP package?",
+        "showTitle": "Activate this VIP package?"
+      },
+      "actions": {
+        "hide": "Hide",
+        "show": "Activate",
+        "refund": "Refund"
+      },
+      "packageFilters": {
+        "searchPlaceholder": "Search by name or description",
+        "allRoles": "All roles",
+        "allStatuses": "All statuses"
+      },
+      "packageSummary": "Active {{active}} · Hidden {{inactive}} · Total {{total}}",
+      "purchaseTable": {
+        "orderCode": "Order Code",
+        "user": "User",
+        "package": "VIP Package",
+        "unknownPackage": "Unknown",
+        "amount": "Amount",
+        "payment": "Payment",
+        "refund": "Refund",
+        "time": "Time",
+        "actions": "Actions"
+      },
+      "purchaseFilters": {
+        "searchPlaceholder": "Search by name, email, or order code",
+        "allStatuses": "All statuses",
+        "allRefundStatuses": "All refund statuses"
+      },
+      "purchaseKpis": {
+        "revenue": "VIP Revenue (Paid)",
+        "refundCount": "Refunded transactions",
+        "activeVipUsers": "Active VIP snapshot"
+      },
+      "packageModal": {
+        "createTitle": "Create VIP Package",
+        "editTitle": "Update VIP Package",
+        "nameLabel": "Package Name",
+        "nameRequired": "Please enter package name",
+        "descriptionLabel": "Description",
+        "durationLabel": "Duration (days)",
+        "durationRequired": "Enter duration",
+        "priceLabel": "Price (VND)",
+        "priceRequired": "Enter price",
+        "targetRoleLabel": "Target Role",
+        "targetRoleRequired": "Select target role",
+        "isActiveLabel": "Sale Status",
+        "createSubmit": "Create package"
+      },
+      "refundReasons": {
+        "CUSTOMER_REQUEST": "Customer request",
+        "DUPLICATE_PAYMENT": "Duplicate payment",
+        "SYSTEM_ERROR": "System error",
+        "FRAUD_SUSPECT": "Suspected fraud",
+        "OTHER": "Other (detailed reason required)"
+      },
+      "refundModal": {
+        "title": "Refund VIP Transaction",
+        "policyNotice": "Policy: refunds require a reason code and a description of at least 12 characters.",
+        "orderCodeLabel": "Order Code",
+        "amountLabel": "Refund Amount (VND)",
+        "amountRequired": "Please enter refund amount",
+        "reasonCodeLabel": "Refund Reason Code",
+        "reasonCodeRequired": "Please select a reason code",
+        "reasonLabel": "Reason",
+        "reasonRequired": "Please enter refund reason",
+        "reasonMin": "Reason must be at least 12 characters",
+        "reasonPlaceholder": "Enter refund reason",
+        "revokeVip": "Revoke VIP",
+        "keepVip": "Keep VIP",
+        "submitBtn": "Confirm refund"
+      }
+    },
+    "blogs": {
+      "title": "Blog Management",
+      "subtitle": "Create and update blog articles.",
+      "createBtn": "Create article",
+      "searchPlaceholder": "Search by title...",
+      "statusPlaceholder": "Status",
+      "status": {
+        "DRAFT": "Draft",
+        "PUBLISHED": "Published",
+        "ARCHIVED": "Archived"
+      },
+      "messages": {
+        "updated": "Article updated",
+        "created": "Article created",
+        "deleted": "Article deleted",
+        "deleteFailed": "Delete failed"
+      },
+      "deleteConfirm": {
+        "title": "Delete article?",
+        "content": "Article \"{{title}}\" will be permanently deleted."
+      },
+      "table": {
+        "title": "Title",
+        "category": "Category",
+        "tags": "Tags",
+        "status": "Status",
+        "updatedAt": "Updated",
+        "actions": "Actions"
+      },
+      "modal": {
+        "createTitle": "Create article",
+        "editTitle": "Update article"
+      },
+      "form": {
+        "titleLabel": "Title",
+        "titleRequired": "Enter title",
+        "slugLabel": "Slug (optional)",
+        "excerptLabel": "Excerpt",
+        "contentLabel": "Content",
+        "contentRequired": "Enter content",
+        "coverImageLabel": "Cover image",
+        "statusLabel": "Status",
+        "categoryLabel": "Category",
+        "categoryPlaceholder": "e.g. Rental tips",
+        "tagsLabel": "Tags (comma-separated)",
+        "tagsPlaceholder": "e.g. room rental, tips, guide"
+      }
+    },
+    "amenities": {
+      "title": "Amenity Management",
+      "addBtn": "Add amenity",
+      "totalText": "Total {{total}} amenities",
+      "table": {
+        "name": "Amenity Name",
+        "actions": "Actions"
+      },
+      "deleteConfirm": {
+        "title": "Delete this amenity?",
+        "description": "Are you sure you want to delete \"{{name}}\"?"
+      },
+      "modal": {
+        "createTitle": "Add New Amenity",
+        "editTitle": "Edit Amenity"
+      },
+      "form": {
+        "nameLabel": "Amenity Name",
+        "nameRequired": "Please enter amenity name",
+        "namePlaceholder": "e.g. WiFi, Air Conditioner, Washing Machine..."
+      }
+    },
+    "api": {
+      "updateRoleFailed": "Failed to update role",
+      "updateSuccess": "Updated successfully",
+      "updateStatusFailed": "Failed to update status",
+      "deleteUserSuccess": "User deleted successfully",
+      "deleteUserFailed": "Failed to delete user",
+      "updateUserSuccess": "User updated successfully",
+      "updateUserFailed": "Failed to update user",
+      "deleteRentalFailed": "Failed to delete listing",
+      "createAmenityFailed": "Failed to create amenity",
+      "updateAmenityFailed": "Failed to update amenity",
+      "deleteAmenityFailed": "Failed to delete amenity",
+      "createLocationFailed": "Failed to create location",
+      "updateLocationFailed": "Failed to update location",
+      "deleteLocationFailed": "Failed to delete location",
+      "reviewCitizenSuccess": "Reviewed successfully",
+      "reviewCitizenFailed": "Failed to review citizen ID",
+      "approveWithdrawSuccess": "Withdrawal request approved",
+      "approveWithdrawFailed": "Failed to approve withdrawal request",
+      "rejectWithdrawSuccess": "Withdrawal request rejected",
+      "rejectWithdrawFailed": "Failed to reject withdrawal request",
+      "batchApproveSuccess": "Batch approval completed",
+      "batchApproveFailed": "Failed to batch approve withdrawal requests",
+      "batchRejectSuccess": "Batch rejection completed",
+      "batchRejectFailed": "Failed to batch reject withdrawal requests",
+      "updateSettingsSuccess": "Settings updated successfully",
+      "updateSettingsFailed": "Failed to update settings",
+      "cancelPendingSuccess": "Pending order cancelled",
+      "cancelPendingFailed": "Failed to cancel pending order",
+      "reconcileSuccess": "Reconciliation executed",
+      "reconcileFailed": "Failed to run manual reconciliation",
+      "createVipSuccess": "VIP package created successfully",
+      "createVipFailed": "Failed to create VIP package",
+      "updateVipSuccess": "VIP package updated successfully",
+      "updateVipFailed": "Failed to update VIP package",
+      "refundVipSuccess": "Refund completed successfully",
+      "refundVipFailed": "Failed to refund VIP transaction"
+    }
+  }
+}

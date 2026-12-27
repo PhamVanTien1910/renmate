@@ -1,14 +1,15 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Input, Select, Button, Alert, Modal } from 'antd';
 import { SearchOutlined, SlidersOutlined } from '@ant-design/icons';
-import { PRICE_OPTIONS } from '../constants';
+import { getPriceOptions } from '../constants';
 import { ROOM_TYPE_OPTIONS } from '@/lib/constants/room-types';
 import { useProvinces } from '@/app/hooks/useProvinces';
 import { useRoomTypes } from '@/app/hooks/useRoomTypes';
 import { VoiceSearchButton } from '@/app/components/VoiceSearchButton';
 import { ImageWithFallback } from '@/app/components/ImageWithFallback';
+import { T } from '@/app/components/T';
 import {
     useSearchAutocomplete,
     SearchAutocompleteDropdown,
@@ -80,7 +81,7 @@ export function SearchForm({ onSearch, hideRoommates = false }: SearchFormProps)
         const domInputVal = (document.querySelector('input[name="searchQuery"]') as HTMLInputElement)?.value;
         const queryToSearch = (overrideQuery ?? (searchQuery || domInputVal) ?? '').trim();
         if (!queryToSearch) {
-            setAiError('Vui lòng nhập mô tả hoặc câu hỏi tìm kiếm phòng trọ bằng ngôn ngữ tự nhiên.');
+            setAiError(t('pub.home.searchForm.aiEmptyError'));
             return;
         }
         if (!searchQuery && queryToSearch) {
@@ -96,14 +97,14 @@ export function SearchForm({ onSearch, hideRoommates = false }: SearchFormProps)
                 city_hint: filters.city || 'Đà Nẵng',
             });
             if (!res.rooms || res.rooms.length === 0) {
-                setAiError('Không tìm thấy phòng trọ nào khớp với tiêu chí tìm kiếm của bạn trong cơ sở dữ liệu thực tế.');
+                setAiError(t('pub.home.searchForm.aiNoResults'));
                 return;
             }
             setAiResults(res);
             setAiModalOpen(true);
         } catch (err: any) {
             console.error('AI natural language search error:', err);
-            setAiError(err.message || 'Không thể thực hiện tìm kiếm bằng AI lúc này.');
+            setAiError(err.message || t('pub.home.searchForm.aiError'));
         } finally {
             setAiSearching(false);
         }
@@ -158,7 +159,7 @@ export function SearchForm({ onSearch, hideRoommates = false }: SearchFormProps)
                 navigate('/roommate');
                 return;
             }
-            onSearch('', nextFilters);
+            onSearch('', nextFilters, activeTab);
             return;
         }
         setSearchQuery(item.label);
@@ -180,10 +181,20 @@ export function SearchForm({ onSearch, hideRoommates = false }: SearchFormProps)
         autocomplete.close();
         doSearch(searchQuery);
     };
+    const priceOptions = useMemo(() => getPriceOptions(t), [t]);
     const effectiveRoomTypes = roomTypeOptions.length > 0 ? roomTypeOptions : ROOM_TYPE_OPTIONS.filter((o) => o.value);
+    const roomTypeLabelForValue = (val: string, fallback: string) => {
+        const lower = val.toLowerCase();
+        if (lower === 'single' || lower === 'private') return t('rooms.typeSingle');
+        if (lower === 'double') return t('pub.rooms.typeDouble');
+        if (lower === 'shared') return t('rooms.typeShared');
+        if (lower === 'studio') return t('rooms.typeStudio');
+        if (lower === 'apartment') return t('pub.rooms.typeApartment');
+        return fallback;
+    };
     const roomTypeOptionsFormatted = [
-        { value: '', label: t('search.roomType') || 'Loại phòng' },
-        ...effectiveRoomTypes.map((o) => ({ value: o.value, label: o.label })),
+        { value: '', label: t('search.roomType') },
+        ...effectiveRoomTypes.map((o) => ({ value: o.value, label: roomTypeLabelForValue(o.value, o.label) })),
     ];
 
     return (
@@ -200,7 +211,7 @@ export function SearchForm({ onSearch, hideRoommates = false }: SearchFormProps)
                     }`}
                 >
                     <Home className="w-4 h-4 text-primary" />
-                    <span>Tìm phòng trọ</span>
+                    <span>{t('pub.home.searchForm.tabRooms')}</span>
                 </button>
 
                 <button
@@ -213,7 +224,7 @@ export function SearchForm({ onSearch, hideRoommates = false }: SearchFormProps)
                     }`}
                 >
                     <Building2 className="w-4 h-4 text-primary" />
-                    <span>Tòa nhà / Căn hộ</span>
+                    <span>{t('pub.home.searchForm.tabRentals')}</span>
                 </button>
 
                 {!hideRoommates && (
@@ -230,7 +241,7 @@ export function SearchForm({ onSearch, hideRoommates = false }: SearchFormProps)
                         }`}
                     >
                         <Users className="w-4 h-4 text-primary" />
-                        <span>Tìm bạn ở ghép</span>
+                        <span>{t('nav.findRoommate')}</span>
                     </button>
                 )}
             </div>
@@ -247,11 +258,11 @@ export function SearchForm({ onSearch, hideRoommates = false }: SearchFormProps)
                             role="combobox"
                             aria-expanded={autocomplete.isOpen}
                             aria-autocomplete="list"
-                            aria-label="Tìm kiếm phòng trọ"
+                            aria-label={t('pub.home.searchForm.searchAria')}
                             placeholder={
                                 activeTab === 'roommates'
-                                    ? 'Nhập tên hoặc khu vực muốn tìm bạn ở ghép (vd: Hải Châu, Ngũ Hành Sơn...)'
-                                    : 'Nhập địa điểm, tiện nghi hoặc mô tả tự nhiên (vd: Phòng dưới 3 triệu ở Ngũ Hành Sơn có điều hòa)'
+                                    ? t('pub.home.searchForm.roommatePlaceholder')
+                                    : t('pub.home.searchForm.roomPlaceholder')
                             }
                             value={searchQuery}
                             onFocus={autocomplete.open}
@@ -286,8 +297,8 @@ export function SearchForm({ onSearch, hideRoommates = false }: SearchFormProps)
                     <Select
                         id="home-search-city"
                         size="large"
-                        aria-label={t('search.city') || 'Tỉnh / Thành phố'}
-                        placeholder={t('search.city') || 'Tỉnh / Thành phố'}
+                        aria-label={t('search.city')}
+                        placeholder={t('search.city')}
                         value={filters.city || undefined}
                         onChange={(v) => handleFilterChange('city', v || '')}
                         options={cityOptions}
@@ -299,8 +310,8 @@ export function SearchForm({ onSearch, hideRoommates = false }: SearchFormProps)
                     <Select
                         id="home-search-ward"
                         size="large"
-                        aria-label={t('search.ward') || 'Phường / Xã'}
-                        placeholder={t('search.ward') || 'Phường / Xã'}
+                        aria-label={t('search.ward')}
+                        placeholder={t('search.ward')}
                         value={filters.district || undefined}
                         onChange={(v) => handleFilterChange('district', v || '')}
                         options={wardOptions}
@@ -313,19 +324,19 @@ export function SearchForm({ onSearch, hideRoommates = false }: SearchFormProps)
                     <Select
                         id="home-search-price"
                         size="large"
-                        aria-label={t('search.priceRange') || 'Khoảng giá'}
-                        placeholder={t('search.priceRange') || 'Khoảng giá'}
+                        aria-label={t('search.priceRange')}
+                        placeholder={t('search.priceRange')}
                         value={filters.priceRange || undefined}
                         onChange={(v) => handleFilterChange('priceRange', v || '')}
-                        options={PRICE_OPTIONS.filter((o) => o.value !== '').map((o) => ({ value: o.value, label: o.label }))}
+                        options={priceOptions.filter((o) => o.value !== '').map((o) => ({ value: o.value, label: o.label }))}
                         allowClear
                         className="w-full !h-11 [&_.ant-select-selector]:!h-11 [&_.ant-select-selector]:!rounded-xl [&_.ant-select-selection-item]:!leading-[42px] [&_.ant-select-selection-placeholder]:!leading-[42px]"
                     />
                     <Select
                         id="home-search-room-type"
                         size="large"
-                        aria-label={t('search.roomType') || 'Loại phòng'}
-                        placeholder={t('search.roomType') || 'Loại phòng'}
+                        aria-label={t('search.roomType')}
+                        placeholder={t('search.roomType')}
                         value={filters.roomType || undefined}
                         onChange={(v) => handleFilterChange('roomType', v || '')}
                         options={roomTypeOptionsFormatted}
@@ -343,7 +354,7 @@ export function SearchForm({ onSearch, hideRoommates = false }: SearchFormProps)
                         icon={<SearchOutlined />}
                         className="flex-1 !h-12 !rounded-xl !text-sm sm:!text-base font-semibold touch-manipulation shadow-sm cursor-pointer"
                     >
-                        {t('search.search') || 'Tìm kiếm'}
+                        {t('search.search')}
                     </Button>
                     <Button
                         type="default"
@@ -357,7 +368,7 @@ export function SearchForm({ onSearch, hideRoommates = false }: SearchFormProps)
                         }}
                         className="!h-12 !rounded-xl !text-sm sm:!text-base font-semibold border-primary/40 text-primary hover:border-primary hover:text-primary-hover bg-primary-soft/40 cursor-pointer"
                     >
-                        {aiSearching ? 'Đang phân tích...' : 'Tìm kiếm bằng AI'}
+                        {aiSearching ? t('pub.home.searchForm.aiAnalyzing') : t('pub.home.searchForm.aiSearchBtn')}
                     </Button>
                     <Button
                         type="default"
@@ -366,7 +377,7 @@ export function SearchForm({ onSearch, hideRoommates = false }: SearchFormProps)
                         className="touch-manipulation !h-12 !rounded-xl !text-sm sm:!text-base font-medium px-5 sm:px-6 cursor-pointer"
                         icon={<SlidersOutlined />}
                     >
-                        {t('search.advancedSearch') || 'Nâng cao'}
+                        {t('search.advancedSearch')}
                     </Button>
                 </div>
             </form>
@@ -383,14 +394,14 @@ export function SearchForm({ onSearch, hideRoommates = false }: SearchFormProps)
                     <div className="pb-1">
                         <div className="flex items-center gap-2">
                             <h3 className="text-lg sm:text-xl font-bold text-foreground m-0 leading-tight">
-                                Kết quả Tìm kiếm AI thông minh
+                                {t('pub.home.searchForm.aiModalTitle')}
                             </h3>
                             <span className="bg-amber-400 text-neutral-900 font-bold text-[11px] px-2 py-0.5 rounded-full uppercase tracking-wider leading-none">
-                                Mới
+                                {t('pub.home.searchForm.badgeNew')}
                             </span>
                         </div>
                         <p className="text-xs sm:text-sm text-muted-foreground m-0 mt-1">
-                            AI phân tích ngôn ngữ tự nhiên và truy xuất dữ liệu từ cơ sở dữ liệu RentMate
+                            {t('pub.home.searchForm.aiModalSubtitle')}
                         </p>
                     </div>
                 }
@@ -403,11 +414,11 @@ export function SearchForm({ onSearch, hideRoommates = false }: SearchFormProps)
                                 <CalendarCheck className="w-5 h-5 text-primary" />
                             </div>
                             <p className="text-xs sm:text-sm text-foreground m-0 leading-normal">
-                                RentMate AI đã tìm thấy{' '}
+                                {t('pub.home.searchForm.aiFoundPrefix')}{' '}
                                 <span className="font-bold text-primary">
-                                    {aiResults.total} phòng
+                                    {t('pub.home.searchForm.aiFoundCount', { count: aiResults.total })}
                                 </span>{' '}
-                                phù hợp nhất với tiêu chí '{searchQuery}'.
+                                {t('pub.home.searchForm.aiFoundSuffix', { query: searchQuery })}
                             </p>
                         </div>
 
@@ -415,10 +426,10 @@ export function SearchForm({ onSearch, hideRoommates = false }: SearchFormProps)
                         {aiResults.rooms.length === 0 ? (
                             <div className="text-center py-10 px-4">
                                 <p className="text-sm text-muted-foreground m-0">
-                                    Không tìm thấy phòng trọ nào khớp hoàn toàn với tiêu chí này trong cơ sở dữ liệu.
+                                    {t('pub.home.searchForm.aiModalEmpty')}
                                 </p>
                                 <p className="text-xs text-muted-foreground mt-1">
-                                    Bạn có thể thử tìm kiếm với mức giá rộng hơn hoặc khu vực lân cận nhé!
+                                    {t('pub.home.searchForm.aiModalEmptyHint')}
                                 </p>
                             </div>
                         ) : (
@@ -437,17 +448,17 @@ export function SearchForm({ onSearch, hideRoommates = false }: SearchFormProps)
                                                     className="w-full h-full object-cover"
                                                 />
                                                 <span className="absolute top-1.5 left-1.5 bg-[#059669] text-white font-bold text-[11px] px-2 py-0.5 rounded shadow-xs leading-tight">
-                                                    {room.match_score}% Khớp
+                                                    {t('pub.home.searchForm.matchPercent', { percent: room.match_score })}
                                                 </span>
                                             </div>
 
                                             {/* Details */}
                                             <div className="min-w-0 flex-1 space-y-1">
                                                 <h4 className="text-sm sm:text-base font-bold text-foreground line-clamp-1 m-0">
-                                                    {room.title}
+                                                    <T>{room.title}</T>
                                                 </h4>
                                                 <p className="text-xs sm:text-sm m-0 leading-tight">
-                                                    <span className="font-bold text-primary">{room.formatted_price}/tháng</span>
+                                                    <span className="font-bold text-primary">{room.formatted_price}{t('listing.perMonth')}</span>
                                                     {room.size_m2 ? (
                                                         <span className="text-muted-foreground"> · {room.size_m2} m²</span>
                                                     ) : null}
@@ -455,14 +466,14 @@ export function SearchForm({ onSearch, hideRoommates = false }: SearchFormProps)
                                                 {room.address && (
                                                     <p className="text-xs text-muted-foreground truncate m-0 flex items-center gap-1">
                                                         <MapPin className="w-3.5 h-3.5 shrink-0 text-muted-foreground" />
-                                                        <span className="truncate">{room.address}, {room.district}</span>
+                                                        <span className="truncate"><T>{room.address}</T>, <T>{room.district}</T></span>
                                                     </p>
                                                 )}
 
                                                 {/* AI Reason pill (blue tint) */}
                                                 {room.ai_reason && (
                                                     <div className="text-xs text-primary bg-[#F0F4FF] dark:bg-primary-soft/40 px-3 py-1.5 rounded-lg font-normal mt-1 leading-snug w-full sm:w-fit">
-                                                        {room.ai_reason}
+                                                        <T>{room.ai_reason}</T>
                                                     </div>
                                                 )}
                                             </div>
@@ -478,7 +489,7 @@ export function SearchForm({ onSearch, hideRoommates = false }: SearchFormProps)
                                                 }}
                                                 className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer border-0 shadow-xs"
                                             >
-                                                <span>Xem chi tiết</span>
+                                                <span>{t('listing.viewDetail')}</span>
                                                 <ExternalLink className="w-3.5 h-3.5" />
                                             </button>
                                         </div>
@@ -490,7 +501,7 @@ export function SearchForm({ onSearch, hideRoommates = false }: SearchFormProps)
                         {/* Modal Footer */}
                         <div className="pt-3 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-2.5">
                             <span className="text-xs sm:text-sm text-muted-foreground">
-                                Tìm thấy {aiResults.total} kết quả phù hợp nhất
+                                {t('pub.home.searchForm.aiBestResultsCount', { count: aiResults.total })}
                             </span>
                             <div className="flex gap-2.5 w-full sm:w-auto justify-end">
                                 <button
@@ -498,14 +509,14 @@ export function SearchForm({ onSearch, hideRoommates = false }: SearchFormProps)
                                     onClick={() => setAiModalOpen(false)}
                                     className="flex-1 sm:flex-none px-4 py-2 rounded-lg border border-border hover:bg-muted text-foreground text-xs sm:text-sm font-medium transition-colors cursor-pointer bg-card"
                                 >
-                                    Đóng
+                                    {t('pub.common.close')}
                                 </button>
                                 <button
                                     type="button"
                                     onClick={handleApplyAiFilters}
                                     className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer border-0 shadow-xs"
                                 >
-                                    <span>Xem trên trang Tìm kiếm</span>
+                                    <span>{t('pub.home.searchForm.viewOnSearchPage')}</span>
                                     <ArrowRight className="w-3.5 h-3.5" />
                                 </button>
                             </div>

@@ -61,3 +61,38 @@ export function buildSearchUrl(query: string, filters: SearchFilters): string {
     const qs = buildSearchParams(query, filters);
     return `/search${qs ? `?${qs}` : ''}`;
 }
+
+// Builds listing page URL (/rooms or /browse) preserving selected filters from the home search bar.
+export function buildListingUrl(
+    target: 'rooms' | 'browse',
+    query: string,
+    filters: SearchFilters
+): string {
+    const params = new URLSearchParams();
+    const trimmedQuery = query.trim();
+
+    if (target === 'browse') {
+        if (trimmedQuery) params.set('search', trimmedQuery);
+        if (filters.city) params.set('city', filters.city);
+        if (filters.district) params.set('district', filters.district);
+    } else {
+        if (trimmedQuery) params.set('q', trimmedQuery);
+        if (filters.city) params.set('city', filters.city);
+        if (filters.district) params.set('district', filters.district);
+
+        if (filters.priceRange) {
+            const parsed = parsePriceRange(filters.priceRange);
+            if (parsed) {
+                params.set('minPrice', String(parsed.min));
+                if (parsed.max != null) {
+                    params.set('maxPrice', String(parsed.max));
+                }
+            }
+        }
+
+        if (filters.roomType) params.set('roomType', filters.roomType);
+    }
+
+    const qs = params.toString();
+    return `/${target}${qs ? `?${qs}` : ''}`;
+}

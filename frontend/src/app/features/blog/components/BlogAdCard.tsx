@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import {
     Truck,
     Wifi,
@@ -80,10 +81,11 @@ const VARIANT_CLASSES: Record<
 };
 
 export function BlogAdCard({ ad }: { ad: MockAdBanner }) {
+    const { t } = useTranslation();
     const styles = VARIANT_CLASSES[ad.variant];
 
     const handleClick = () => {
-        showToast(`Banner quảng cáo đối tác: ${ad.sponsor} (${ad.domain})`, 'info');
+        showToast(t('pub.blog.adPartnerToast', { sponsor: ad.sponsor, domain: ad.domain }), 'info');
     };
 
     return (

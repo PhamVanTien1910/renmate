@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { Header, Footer } from '@/app/features/home/components';
 import {
     ArrowLeft,
@@ -10,6 +11,7 @@ import {
     ArrowRight,
 } from 'lucide-react';
 import { ImageWithFallback } from '@/app/components/ImageWithFallback';
+import { T } from '@/app/components/T';
 import { getPublicBlogPostBySlugRequest, type BlogPostItem } from '@/lib/api';
 import {
     BlogLeftRail,
@@ -20,6 +22,7 @@ import {
 
 export function BlogDetailPage() {
     const navigate = useNavigate();
+    const { t, i18n } = useTranslation();
     const { slug } = useParams();
     const [post, setPost] = useState<BlogPostItem | null>(null);
     const [error, setError] = useState<string | null>(null);
@@ -36,17 +39,19 @@ export function BlogDetailPage() {
             setError(null);
         } catch (err) {
             setPost(null);
-            setError(err instanceof Error ? err.message : 'Không tải được bài viết');
+            setError(err instanceof Error ? err.message : t('pub.blog.loadError'));
         } finally {
             setLastFetchedSlug(slug);
         }
-    }, [slug]);
+    }, [slug, t]);
 
     useEffect(() => {
         fetchPost();
     }, [fetchPost]);
 
-    const publishedAt = post?.publishedAt ? new Date(post.publishedAt).toLocaleDateString('vi-VN') : '';
+    const publishedAt = post?.publishedAt
+        ? new Date(post.publishedAt).toLocaleDateString(i18n.language?.toLowerCase().startsWith('en') ? 'en-US' : 'vi-VN')
+        : '';
 
     const readingMinutes = useMemo(() => {
         if (!post?.content) return 1;
@@ -71,7 +76,7 @@ export function BlogDetailPage() {
                 <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[248px_minmax(0,1fr)_280px] gap-6 items-start">
                     {/* Center Stage: Blog Article Content */}
                     <section
-                        aria-label="Nội dung bài viết"
+                        aria-label={t('pub.blog.articleAria')}
                         className="order-1 xl:order-2 min-w-0"
                     >
                         <div className="flex items-center justify-between gap-3 mb-4">
@@ -81,7 +86,7 @@ export function BlogDetailPage() {
                                 className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                             >
                                 <ArrowLeft className="w-4 h-4" />
-                                <span>Quay lại blog</span>
+                                <span>{t('pub.blog.backToBlog')}</span>
                             </button>
 
                             {post && (
@@ -93,12 +98,12 @@ export function BlogDetailPage() {
                                     {copied ? (
                                         <>
                                             <Check className="w-3.5 h-3.5 text-positive" />
-                                            <span>Đã sao chép</span>
+                                            <span>{t('pub.common.copied')}</span>
                                         </>
                                     ) : (
                                         <>
                                             <Share2 className="w-3.5 h-3.5 text-primary" />
-                                            <span>Chia sẻ bài viết</span>
+                                            <span>{t('pub.blog.shareArticle')}</span>
                                         </>
                                     )}
                                 </button>
@@ -121,18 +126,18 @@ export function BlogDetailPage() {
                                     onClick={() => navigate('/blog')}
                                     className="mt-3 text-sm text-primary font-semibold hover:underline cursor-pointer"
                                 >
-                                    Xem danh sách bài viết
+                                    {t('pub.blog.viewAllPosts')}
                                 </button>
                             </div>
                         ) : post ? (
                             <article className="bg-card border border-border rounded-xl p-5 sm:p-8 lg:p-9 space-y-6">
                                 <header className="space-y-2.5">
                                     <h1 className="text-xl sm:text-2xl lg:text-[1.75rem] font-semibold text-foreground leading-snug mb-0">
-                                        {post.title}
+                                        <T>{post.title}</T>
                                     </h1>
                                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:text-sm text-muted-foreground">
                                         <span className="font-medium text-primary">
-                                            {post.category?.name || 'Tin tức'}
+                                            {post.category?.name ? <T>{post.category.name}</T> : t('pub.blog.defaultCategory')}
                                         </span>
                                         <span>·</span>
                                         {publishedAt && (
@@ -145,7 +150,7 @@ export function BlogDetailPage() {
                                         <span>·</span>
                                         <span className="inline-flex items-center gap-1">
                                             <Clock className="w-3.5 h-3.5" />
-                                            {readingMinutes} phút đọc
+                                            {t('pub.blog.readingMinutes', { minutes: readingMinutes })}
                                         </span>
                                     </div>
                                 </header>
@@ -162,12 +167,12 @@ export function BlogDetailPage() {
 
                                 {post.excerpt && (
                                     <p className="text-base sm:text-lg text-muted-foreground leading-relaxed font-medium mb-0">
-                                        {post.excerpt}
+                                        <T>{post.excerpt}</T>
                                     </p>
                                 )}
 
                                 <div className="max-w-[70ch] text-base text-foreground whitespace-pre-wrap leading-[1.75]">
-                                    {post.content}
+                                    <T>{post.content}</T>
                                 </div>
 
                                 {post.tags.length > 0 && (
@@ -179,7 +184,7 @@ export function BlogDetailPage() {
                                                 onClick={() => navigate(`/blog?search=${encodeURIComponent(tag.name)}`)}
                                                 className="text-xs px-2.5 py-1 rounded-full bg-muted hover:bg-primary-soft hover:text-primary text-muted-foreground transition-colors cursor-pointer"
                                             >
-                                                #{tag.name}
+                                                #<T>{tag.name}</T>
                                             </button>
                                         ))}
                                     </div>
@@ -192,14 +197,14 @@ export function BlogDetailPage() {
                                         className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-foreground hover:text-primary transition-colors cursor-pointer"
                                     >
                                         <BookOpen className="w-4 h-4 text-primary" />
-                                        <span>Xem thêm bài viết khác</span>
+                                        <span>{t('pub.blog.moreArticles')}</span>
                                     </button>
                                     <button
                                         type="button"
                                         onClick={() => navigate('/rooms')}
                                         className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-primary hover:text-primary-hover transition-colors cursor-pointer"
                                     >
-                                        <span>Tìm phòng phù hợp ngay</span>
+                                        <span>{t('pub.blog.findSuitableRoom')}</span>
                                         <ArrowRight className="w-4 h-4" />
                                     </button>
                                 </footer>
@@ -209,7 +214,7 @@ export function BlogDetailPage() {
 
                     {/* Left Flanking Rail: Topics & External Ad Banners */}
                     <aside
-                        aria-label="Chủ đề nổi bật và quảng cáo"
+                        aria-label={t('pub.blog.leftRailAria')}
                         className="order-3 xl:order-1 xl:sticky xl:top-20"
                     >
                         <BlogLeftRail />
@@ -217,7 +222,7 @@ export function BlogDetailPage() {
 
                     {/* Right Flanking Rail: Quick Room Search & External Ad Banners */}
                     <aside
-                        aria-label="Tìm phòng nhanh và quảng cáo đối tác"
+                        aria-label={t('pub.blog.rightRailAria')}
                         className="order-2 xl:order-3 lg:sticky lg:top-20"
                     >
                         <BlogRightRail />

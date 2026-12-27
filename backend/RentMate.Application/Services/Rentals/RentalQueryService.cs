@@ -140,10 +140,13 @@ namespace RentMate.Application.Services.Rentals
         {
             Specification<Rental> spec = new RentalAvailableSpecification();
 
-            if (!string.IsNullOrWhiteSpace(filter.District))
-                spec = spec.And(new RentalDistrictSpecification(filter.District));
-            if (!string.IsNullOrWhiteSpace(filter.City))
-                spec = spec.And(new RentalCitySpecification(filter.City));
+            var normalizedDistrict = LocationTextNormalizer.StripAdminPrefix(filter.District);
+            var normalizedCity = LocationTextNormalizer.StripAdminPrefix(filter.City);
+
+            if (!string.IsNullOrWhiteSpace(normalizedDistrict))
+                spec = spec.And(new RentalDistrictSpecification(normalizedDistrict));
+            if (!string.IsNullOrWhiteSpace(normalizedCity))
+                spec = spec.And(new RentalCitySpecification(normalizedCity));
             if (!string.IsNullOrWhiteSpace(filter.Search))
                 spec = spec.And(new RentalKeywordSpecification(filter.Search));
 

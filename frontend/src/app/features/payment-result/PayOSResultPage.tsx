@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { verifyPreorderPaymentRequest } from '@/lib/api';
 
 function normalizeStatus(searchParams: URLSearchParams): 'success' | 'cancel' | 'pending' {
@@ -13,6 +14,7 @@ function normalizeStatus(searchParams: URLSearchParams): 'success' | 'cancel' | 
 }
 
 export function PayOSResultPage() {
+    const { t } = useTranslation();
     const [searchParams] = useSearchParams();
     const [verifyMessage, setVerifyMessage] = useState<string | null>(null);
     const [verifiedSuccess, setVerifiedSuccess] = useState(false);
@@ -43,17 +45,17 @@ export function PayOSResultPage() {
 
                 if (nextState === 'success') {
                     setVerifiedSuccess(true);
-                    setVerifyMessage('Thanh toán đã được đồng bộ vào hệ thống.');
+                    setVerifyMessage(t('ten.paymentResult.preorderSynced'));
                 } else if (nextState === 'pending') {
-                    setVerifyMessage('Thanh toán đang chờ xử lý. Vui lòng kiểm tra lại sau ít phút.');
+                    setVerifyMessage(t('ten.paymentResult.preorderPendingMsg'));
                 } else {
-                    setVerifyMessage('Thanh toán chưa thành công hoặc đã bị hủy.');
+                    setVerifyMessage(t('ten.paymentResult.preorderFailedOrCancelled'));
                 }
             })
             .catch((err) => {
                 if (cancelled) return;
-                setVerifyError(err instanceof Error ? err.message : 'Xác minh thất bại');
-                setVerifyMessage(err instanceof Error ? err.message : 'Không thể đồng bộ trạng thái thanh toán.');
+                setVerifyError(err instanceof Error ? err.message : t('ten.paymentResult.verifyFailed'));
+                setVerifyMessage(err instanceof Error ? err.message : t('ten.paymentResult.syncFailed'));
                 setState(initialState === 'success' ? 'pending' : initialState);
             })
             .finally(() => {
@@ -63,25 +65,25 @@ export function PayOSResultPage() {
         return () => {
             cancelled = true;
         };
-    }, [shouldAttemptVerify, orderCode, preorderId, initialState]);
+    }, [shouldAttemptVerify, orderCode, preorderId, initialState, t]);
 
     const title = verifying
-        ? 'Đang xác minh giao dịch...'
+        ? t('ten.paymentResult.verifyingTitle')
         : state === 'success'
-            ? 'Thanh toán đặt cọc thành công'
+            ? t('ten.paymentResult.preorderSuccessTitle')
             : state === 'cancel'
-                ? 'Bạn đã hủy thanh toán'
-                : 'Đã nhận trạng thái thanh toán';
+                ? t('ten.paymentResult.preorderCancelTitle')
+                : t('ten.paymentResult.preorderPendingTitle');
 
     const description = verifying
-        ? 'Vui lòng đợi trong giây lát để hệ thống đối soát trạng thái thanh toán với PayOS.'
+        ? t('ten.paymentResult.preorderVerifyingDesc')
         : state === 'success'
-            ? 'Hệ thống đã ghi nhận giao dịch. Vui lòng chờ chủ trọ xác nhận yêu cầu đặt cọc của bạn.'
+            ? t('ten.paymentResult.preorderSuccessDesc')
             : state === 'cancel'
-                ? 'Bạn có thể quay lại trang phòng để thực hiện đặt cọc lại khi cần.'
+                ? t('ten.paymentResult.preorderCancelDesc')
                 : verifyError
-                    ? `Không thể xác minh tự động: ${verifyError}. Kết quả thanh toán có thể đang chờ đồng bộ.`
-                    : 'Kết quả thanh toán đang được đồng bộ. Bạn có thể kiểm tra lại trong giây lát.';
+                    ? t('ten.paymentResult.preorderVerifyErrorDesc', { error: verifyError })
+                    : t('ten.paymentResult.preorderPendingDesc');
 
     return (
         <main className="min-h-dvh bg-background flex items-center justify-center px-4">
@@ -91,13 +93,14 @@ export function PayOSResultPage() {
 
                 {preorderId && (
                     <p className="text-sm text-muted-foreground mb-4">
-                        Mã preorder: <span className="font-mono font-medium text-foreground">{preorderId}</span>
+                        {t('ten.paymentResult.preorderCodeLabel')}{' '}
+                        <span className="font-mono font-medium text-foreground">{preorderId}</span>
                     </p>
                 )}
 
                 {(verifying || verifyMessage) && (
                     <p className={`text-sm mb-4 ${verifiedSuccess ? 'text-emerald-800' : 'text-muted-foreground'}`}>
-                        {verifying ? 'Đang đồng bộ trạng thái thanh toán...' : verifyMessage}
+                        {verifying ? t('ten.paymentResult.syncingStatus') : verifyMessage}
                     </p>
                 )}
 
@@ -107,20 +110,20 @@ export function PayOSResultPage() {
                             to="/history"
                             className="inline-flex items-center justify-center rounded-md bg-primary h-10 px-4 text-sm text-primary-foreground font-medium hover:bg-primary-hover transition-colors"
                         >
-                            Xem lịch sử thuê
+                            {t('ten.paymentResult.viewRentalHistory')}
                         </Link>
                     )}
                     <Link
                         to="/profile?tab=bookings"
                         className="inline-flex items-center justify-center rounded-md bg-primary h-10 px-4 text-sm text-primary-foreground font-medium hover:bg-primary-hover transition-colors"
                     >
-                        Xem đặt cọc của tôi
+                        {t('ten.paymentResult.viewMyDeposits')}
                     </Link>
                     <Link
                         to="/browse"
                         className="inline-flex items-center justify-center rounded-md border border-input h-10 px-4 text-sm text-foreground font-medium hover:bg-muted transition-colors"
                     >
-                        Tìm phòng khác
+                        {t('ten.paymentResult.findOtherRooms')}
                     </Link>
                 </div>
             </section>

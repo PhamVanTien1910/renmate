@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import {
     Home,
     DoorOpen,
@@ -27,6 +29,7 @@ import {
 } from 'recharts';
 import { cn } from '@/lib/utils';
 import { Select } from '@/app/components/Select';
+import { showToast } from '@/app/components/Toast';
 import {
     getLandlordDashboardStatsRequest,
     getLandlordPerformanceMetricsRequest,
@@ -44,18 +47,26 @@ function formatMonthKey(date: Date): string {
     return `${year}-${month}`;
 }
 
-function formatMonthLabel(monthKey: string): string {
+function formatMonthLabel(monthKey: string, t: TFunction): string {
     const [year, month] = monthKey.split('-');
-    return `Tháng ${month}/${year}`;
+    return t('ll.dashboard.monthLabel', { month, year });
 }
 
-function generateMonthOptions(total: number = 12): Array<{ label: string; value: string }> {
+function shiftMonthKey(monthKey: string, deltaMonths: number): string {
+    const [yearStr, monthStr] = monthKey.split('-');
+    const year = Number(yearStr);
+    const month = Number(monthStr);
+    if (!year || !month) return monthKey;
+    return formatMonthKey(new Date(year, month - 1 + deltaMonths, 1));
+}
+
+function generateMonthOptions(t: TFunction, total: number = 12): Array<{ label: string; value: string }> {
     const options: Array<{ label: string; value: string }> = [];
     const now = new Date();
     for (let i = 0; i < total; i += 1) {
         const monthDate = new Date(now.getFullYear(), now.getMonth() - i, 1);
         const value = formatMonthKey(monthDate);
-        options.push({ label: formatMonthLabel(value), value });
+        options.push({ label: formatMonthLabel(value, t), value });
     }
     return options;
 }
@@ -89,6 +100,7 @@ function KpiCard({
     deltaText,
     deltaDirection = 'up',
 }: KpiCardProps) {
+    const { t } = useTranslation();
     return (
         <div className="flex flex-col justify-between rounded-xl border border-border bg-card p-4 shadow-2xs transition-shadow hover:shadow-xs">
             <div>
@@ -118,7 +130,7 @@ function KpiCard({
                     <span>
                         {deltaDirection === 'up' ? '↑' : deltaDirection === 'down' ? '↓' : '→'}
                     </span>
-                    <span>{deltaText} so với tháng trước</span>
+                    <span>{t('ll.dashboard.comparedToLastMonth', { delta: deltaText })}</span>
                 </p>
             </div>
         </div>
@@ -202,6 +214,8 @@ function PerformanceMetricCard({
 }
 
 export function LandlordDashboardPage() {
+    const { t, i18n } = useTranslation();
+    const numberLocale = i18n.language === 'en' ? 'en-US' : 'vi-VN';
     const [allTimeStats, setAllTimeStats] = useState<LandlordDashboardStats | null>(null);
     const [stats, setStats] = useState<LandlordDashboardStats | null>(null);
     const [compareStats, setCompareStats] = useState<LandlordDashboardStats | null>(null);
@@ -209,19 +223,26 @@ export function LandlordDashboardPage() {
     const [comparePerformance, setComparePerformance] = useState<LandlordPerformanceMetrics | null>(null);
     const [vipStatus, setVipStatus] = useState<VipStatusData | null>(null);
     const [topSearchedRooms, setTopSearchedRooms] = useState<TopSearchedRoom[]>([]);
-    const [selectedMonth, setSelectedMonth] = useState(() => formatMonthKey(new Date()));
-    const [compareMonth, setCompareMonth] = useState(
-        () => formatMonthKey(new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1))
-    );
+    const [startMonth, setStartMonth] = useState(() => formatMonthKey(new Date()));
+    const [endMonth, setEndMonth] = useState(() => formatMonthKey(new Date()));
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [reloadKey, setReloadKey] = useState(0);
 
-    const monthOptions = useMemo(() => generateMonthOptions(12), []);
+    const monthOptions = useMemo(() => generateMonthOptions(t, 12), [t]);
     const isVipActive = useMemo(() => hasActiveVip(vipStatus), [vipStatus]);
 
-    const selectedMonthLabel = formatMonthLabel(selectedMonth);
-    const compareMonthLabel = formatMonthLabel(compareMonth);
+    const rangeLabel =
+        startMonth === endMonth
+            ? formatMonthLabel(startMonth, t)
+            : `${formatMonthLabel(startMonth, t)} - ${formatMonthLabel(endMonth, t)}`;
+
+    const prevPeriodStart = useMemo(() => shiftMonthKey(startMonth, -1), [startMonth]);
+    const prevPeriodEnd = useMemo(() => shiftMonthKey(endMonth, -1), [endMonth]);
+    const compareLabel =
+        prevPeriodStart === prevPeriodEnd
+            ? formatMonthLabel(prevPeriodStart, t)
+            : `${formatMonthLabel(prevPeriodStart, t)} - ${formatMonthLabel(prevPeriodEnd, t)}`;
 
     useEffect(() => {
         const loadData = async () => {
@@ -232,8 +253,8 @@ export function LandlordDashboardPage() {
                     await Promise.all([
                         getMyVipStatusRequest(),
                         getLandlordDashboardStatsRequest(),
-                        getLandlordDashboardStatsRequest(selectedMonth),
-                        getLandlordDashboardStatsRequest(compareMonth),
+                        getLandlordDashboardStatsRequest(startMonth, endMonth),
+                        getLandlordDashboardStatsRequest(prevPeriodStart, prevPeriodEnd),
                         getTopSearchedRoomsRequest(5),
                     ]);
 
@@ -247,30 +268,29 @@ export function LandlordDashboardPage() {
                 setTopSearchedRooms(topSearchRes.data?.rooms || []);
 
                 if (vipEnabled) {
-                    const [perfRes, comparePerfRes] = await Promise.all([
-                        getLandlordPerformanceMetricsRequest(selectedMonth),
-                        getLandlordPerformanceMetricsRequest(compareMonth),
+                    const [perfRes] = await Promise.all([
+                        getLandlordPerformanceMetricsRequest(startMonth, endMonth),
                     ]);
                     setPerformance(perfRes.data);
-                    setComparePerformance(comparePerfRes.data);
+                    setComparePerformance(null);
                 } else {
                     setPerformance(null);
                     setComparePerformance(null);
                 }
             } catch (err) {
-                setError(err instanceof Error ? err.message : 'Lỗi khi tải dữ liệu');
+                setError(err instanceof Error ? err.message : t('ll.dashboard.loadErrorFallback'));
             } finally {
                 setLoading(false);
             }
         };
         loadData();
-    }, [selectedMonth, compareMonth, reloadKey]);
+    }, [startMonth, endMonth, prevPeriodStart, prevPeriodEnd, reloadKey, t]);
 
     if (loading) {
         return (
             <div className="flex items-center justify-center gap-2.5 py-24 text-sm text-muted-foreground">
                 <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-                Đang tải dữ liệu tổng quan...
+                {t('ll.dashboard.loading')}
             </div>
         );
     }
@@ -278,15 +298,15 @@ export function LandlordDashboardPage() {
     if (error || !stats || !allTimeStats) {
         return (
             <div className="space-y-6">
-                <h1 className="text-2xl font-bold">Tổng quan</h1>
+                <h1 className="text-2xl font-bold">{t('ll.dashboard.title')}</h1>
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-5 text-sm text-muted-foreground">
-                    <span>Không tải được dữ liệu tổng quan. ({error})</span>
+                    <span>{t('ll.dashboard.loadErrorMessage', { error })}</span>
                     <button
                         type="button"
                         onClick={() => setReloadKey((key) => key + 1)}
                         className="rounded-md border border-input bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted"
                     >
-                        Thử lại
+                        {t('ll.dashboard.retry')}
                     </button>
                 </div>
             </div>
@@ -365,25 +385,25 @@ export function LandlordDashboardPage() {
     const totalRentals = safeStats.rentals.total || 1;
     const rentalSlices = [
         {
-            name: 'Đang hiển thị',
+            name: t('ll.dashboard.rentalSlice.available'),
             value: safeStats.rentals.byStatus.AVAILABLE,
             color: '#2563eb', // blue
             pct: `${Math.round((safeStats.rentals.byStatus.AVAILABLE / totalRentals) * 100)}%`,
         },
         {
-            name: 'Chờ duyệt',
+            name: t('ll.dashboard.rentalSlice.pending'),
             value: safeStats.rentals.byStatus.PENDING,
             color: '#f59e0b', // amber
             pct: `${Math.round((safeStats.rentals.byStatus.PENDING / totalRentals) * 100)}%`,
         },
         {
-            name: 'Tạm ẩn',
+            name: t('ll.dashboard.rentalSlice.hidden'),
             value: safeStats.rentals.byStatus.HIDDEN,
             color: '#94a3b8', // slate
             pct: `${Math.round((safeStats.rentals.byStatus.HIDDEN / totalRentals) * 100)}%`,
         },
         {
-            name: 'Vi phạm',
+            name: t('ll.dashboard.rentalSlice.violate'),
             value: safeStats.rentals.byStatus.VIOLATE,
             color: '#ef4444', // red
             pct: `${Math.round((safeStats.rentals.byStatus.VIOLATE / totalRentals) * 100)}%`,
@@ -394,31 +414,31 @@ export function LandlordDashboardPage() {
     const totalRooms = safeStats.rooms.total || 1;
     const roomSlices = [
         {
-            name: 'Sẵn sàng',
+            name: t('ll.dashboard.roomSlice.available'),
             value: safeStats.rooms.byStatus.AVAILABLE,
             color: '#10b981', // emerald
             pct: `${Math.round((safeStats.rooms.byStatus.AVAILABLE / totalRooms) * 100)}%`,
         },
         {
-            name: 'Đang thuê',
+            name: t('ll.dashboard.roomSlice.rented'),
             value: safeStats.rooms.byStatus.RENTED,
             color: '#3b82f6', // blue
             pct: `${Math.round((safeStats.rooms.byStatus.RENTED / totalRooms) * 100)}%`,
         },
         {
-            name: 'Sắp trống',
+            name: t('ll.dashboard.roomSlice.nearlyAvailable'),
             value: safeStats.rooms.byStatus.NEARLY_AVAILABLE,
             color: '#f59e0b', // amber
             pct: `${Math.round((safeStats.rooms.byStatus.NEARLY_AVAILABLE / totalRooms) * 100)}%`,
         },
         {
-            name: 'Chờ duyệt',
+            name: t('ll.dashboard.roomSlice.pending'),
             value: safeStats.rooms.byStatus.PENDING,
             color: '#94a3b8', // slate
             pct: `${Math.round((safeStats.rooms.byStatus.PENDING / totalRooms) * 100)}%`,
         },
         {
-            name: 'Bảo trì',
+            name: t('ll.dashboard.roomSlice.maintenance'),
             value: safeStats.rooms.byStatus.MAINTENANCE,
             color: '#ef4444', // red
             pct: `${Math.round((safeStats.rooms.byStatus.MAINTENANCE / totalRooms) * 100)}%`,
@@ -434,17 +454,24 @@ export function LandlordDashboardPage() {
             {/* Header with Title and Month Pickers */}
             <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl font-bold tracking-tight text-foreground">Tổng quan</h1>
-                    <p className="mt-1 text-sm text-muted-foreground">Khu trọ, phòng và đặt cọc của bạn.</p>
+                    <h1 className="text-2xl font-bold tracking-tight text-foreground">{t('ll.dashboard.title')}</h1>
+                    <p className="mt-1 text-sm text-muted-foreground">{t('ll.dashboard.subtitle')}</p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-3">
                     {/* Tháng bắt đầu */}
                     <div className="flex flex-col gap-1">
-                        <span className="text-xs text-muted-foreground font-normal">Tháng bắt đầu</span>
+                        <span className="text-xs text-muted-foreground font-normal">{t('ll.dashboard.startMonth')}</span>
                         <Select
-                            value={selectedMonth}
-                            onChange={(e) => setSelectedMonth(e.target.value)}
+                            value={startMonth}
+                            onChange={(e) => {
+                                const nextStart = e.target.value;
+                                if (nextStart > endMonth) {
+                                    showToast(t('ll.dashboard.startAfterEndError'), 'error');
+                                    return;
+                                }
+                                setStartMonth(nextStart);
+                            }}
                             size="md"
                             textSize="xs"
                             className="w-44"
@@ -452,7 +479,7 @@ export function LandlordDashboardPage() {
                             searchable={false}
                         >
                             {monthOptions.map((opt) => (
-                                <option key={opt.value} value={opt.value}>
+                                <option key={opt.value} value={opt.value} disabled={opt.value > endMonth}>
                                     {opt.label}
                                 </option>
                             ))}
@@ -461,10 +488,17 @@ export function LandlordDashboardPage() {
 
                     {/* Tháng kết thúc */}
                     <div className="flex flex-col gap-1">
-                        <span className="text-xs text-muted-foreground font-normal">Tháng kết thúc</span>
+                        <span className="text-xs text-muted-foreground font-normal">{t('ll.dashboard.endMonth')}</span>
                         <Select
-                            value={compareMonth}
-                            onChange={(e) => setCompareMonth(e.target.value)}
+                            value={endMonth}
+                            onChange={(e) => {
+                                const nextEnd = e.target.value;
+                                if (nextEnd < startMonth) {
+                                    showToast(t('ll.dashboard.endBeforeStartError'), 'error');
+                                    return;
+                                }
+                                setEndMonth(nextEnd);
+                            }}
                             size="md"
                             textSize="xs"
                             className="w-44"
@@ -472,7 +506,7 @@ export function LandlordDashboardPage() {
                             searchable={false}
                         >
                             {monthOptions.map((opt) => (
-                                <option key={opt.value} value={opt.value}>
+                                <option key={opt.value} value={opt.value} disabled={opt.value < startMonth}>
                                     {opt.label}
                                 </option>
                             ))}
@@ -485,16 +519,16 @@ export function LandlordDashboardPage() {
             {!isVipActive && (
                 <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-primary/20 bg-primary/5 p-4">
                     <div>
-                        <p className="text-sm font-semibold text-foreground">Tính năng VIP dành cho chủ trọ</p>
+                        <p className="text-sm font-semibold text-foreground">{t('ll.dashboard.vipBanner.title')}</p>
                         <p className="text-xs text-muted-foreground">
-                            Nâng cấp gói VIP để mở khóa phân tích hiệu suất chuyên sâu và biểu đồ biến động doanh thu theo tháng.
+                            {t('ll.dashboard.vipBanner.desc')}
                         </p>
                     </div>
                     <Link
                         to="/vip-plans?source=landlord-dashboard"
                         className="inline-flex h-8 items-center rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary-hover shadow-xs"
                     >
-                        Đăng ký VIP Landlord
+                        {t('ll.dashboard.vipBanner.cta')}
                     </Link>
                 </div>
             )}
@@ -506,9 +540,9 @@ export function LandlordDashboardPage() {
                     icon={<Home className="h-4 w-4" />}
                     iconBg="bg-blue-50"
                     iconColor="text-blue-600"
-                    label="Khu trọ"
+                    label={t('ll.dashboard.kpi.rentals')}
                     value={safeStats.rentals.total}
-                    subtitle="Tổng số khu trọ đang quản lý"
+                    subtitle={t('ll.dashboard.kpi.rentalsSubtitle')}
                     deltaText={String(deltaRentals)}
                     deltaDirection={rawDeltaRentals >= 0 ? 'up' : 'down'}
                 />
@@ -518,9 +552,9 @@ export function LandlordDashboardPage() {
                     icon={<DoorOpen className="h-4 w-4" />}
                     iconBg="bg-emerald-50"
                     iconColor="text-emerald-600"
-                    label="Phòng trọ"
+                    label={t('ll.dashboard.kpi.rooms')}
                     value={safeStats.rooms.total}
-                    subtitle="Tổng số phòng đang hoạt động"
+                    subtitle={t('ll.dashboard.kpi.roomsSubtitle')}
                     deltaText={String(deltaRooms)}
                     deltaDirection={rawDeltaRooms >= 0 ? 'up' : 'down'}
                 />
@@ -530,9 +564,9 @@ export function LandlordDashboardPage() {
                     icon={<Users className="h-4 w-4" />}
                     iconBg="bg-purple-50"
                     iconColor="text-purple-600"
-                    label="Đặt cọc"
+                    label={t('ll.dashboard.kpi.preorders')}
                     value={safeStats.preorders.total}
-                    subtitle="Tổng số lượt đặt cọc đang xử lý"
+                    subtitle={t('ll.dashboard.kpi.preordersSubtitle')}
                     deltaText={deltaPreorders === 0 ? '0' : String(Math.abs(deltaPreorders))}
                     deltaDirection={deltaPreorders > 0 ? 'up' : deltaPreorders < 0 ? 'down' : 'neutral'}
                 />
@@ -542,10 +576,10 @@ export function LandlordDashboardPage() {
                     icon={<Wallet className="h-4 w-4" />}
                     iconBg="bg-amber-50"
                     iconColor="text-amber-600"
-                    label="Số dư ví"
-                    value={Number(safeStats.wallet.balance).toLocaleString('vi-VN')}
-                    unit="đ"
-                    subtitle="Tổng số tiền trong ví"
+                    label={t('ll.dashboard.kpi.walletBalance')}
+                    value={Number(safeStats.wallet.balance).toLocaleString(numberLocale)}
+                    unit={t('ll.shared.common.currencyUnit')}
+                    subtitle={t('ll.dashboard.kpi.walletSubtitle')}
                     deltaText="12%"
                     deltaDirection="up"
                 />
@@ -555,9 +589,9 @@ export function LandlordDashboardPage() {
                     icon={<FileText className="h-4 w-4" />}
                     iconBg="bg-rose-50"
                     iconColor="text-rose-600"
-                    label="Đánh giá"
+                    label={t('ll.dashboard.kpi.reviews')}
                     value={safeStats.feedback.total}
-                    subtitle="Số đánh giá từ khách thuê"
+                    subtitle={t('ll.dashboard.kpi.reviewsSubtitle')}
                     deltaText="1"
                     deltaDirection="up"
                 />
@@ -567,10 +601,10 @@ export function LandlordDashboardPage() {
                     icon={<Star className="h-4 w-4" />}
                     iconBg="bg-indigo-50"
                     iconColor="text-indigo-600"
-                    label="Đánh giá trung bình"
+                    label={t('ll.dashboard.kpi.avgRating')}
                     value={safeStats.feedback.averageRating ? safeStats.feedback.averageRating.toFixed(1) : '5.0'}
                     unit="/ 5"
-                    subtitle={`Dựa trên ${safeStats.feedback.total} đánh giá`}
+                    subtitle={t('ll.dashboard.kpi.avgRatingSubtitle', { count: safeStats.feedback.total })}
                     deltaText="0.5"
                     deltaDirection="up"
                 />
@@ -585,7 +619,7 @@ export function LandlordDashboardPage() {
                             <Calendar className="h-3.5 w-3.5" />
                         </div>
                         <h2 className="text-sm font-semibold text-foreground">
-                            Khu trọ theo trạng thái - {selectedMonthLabel}
+                            {t('ll.dashboard.rentalsByStatus', { range: rangeLabel })}
                         </h2>
                     </div>
 
@@ -638,7 +672,7 @@ export function LandlordDashboardPage() {
                                     {safeStats.rentals.total}
                                 </span>
                                 <span className="mt-1 text-[11px] text-muted-foreground font-medium">
-                                    Tổng khu trọ
+                                    {t('ll.dashboard.totalRentals')}
                                 </span>
                             </div>
                         </div>
@@ -670,7 +704,7 @@ export function LandlordDashboardPage() {
                             <Bed className="h-3.5 w-3.5" />
                         </div>
                         <h2 className="text-sm font-semibold text-foreground">
-                            Phòng trọ theo trạng thái - {selectedMonthLabel}
+                            {t('ll.dashboard.roomsByStatus', { range: rangeLabel })}
                         </h2>
                     </div>
 
@@ -723,7 +757,7 @@ export function LandlordDashboardPage() {
                                     {safeStats.rooms.total}
                                 </span>
                                 <span className="mt-1 text-[11px] text-muted-foreground font-medium">
-                                    Tổng phòng
+                                    {t('ll.dashboard.totalRooms')}
                                 </span>
                             </div>
                         </div>
@@ -757,11 +791,11 @@ export function LandlordDashboardPage() {
                             <BarChart2 className="h-3.5 w-3.5" />
                         </div>
                         <h2 className="text-sm font-semibold text-foreground">
-                            Hiệu suất {selectedMonthLabel}
+                            {t('ll.dashboard.performanceTitle', { range: rangeLabel })}
                         </h2>
                     </div>
                     <span className="text-xs text-muted-foreground">
-                        Thay đổi so với {compareMonthLabel}
+                        {t('ll.dashboard.comparedToPeriod', { compare: compareLabel })}
                     </span>
                 </div>
 
@@ -770,9 +804,9 @@ export function LandlordDashboardPage() {
                     <PerformanceMetricCard
                         icon={<Clock className="h-4 w-4" />}
                         iconColor="text-blue-500"
-                        label="Tỷ lệ chiếm dụng"
+                        label={t('ll.dashboard.occupancyRate')}
                         value={`${performance?.occupancyRate ?? 20}%`}
-                        subtitle="Không đổi"
+                        subtitle={t('ll.dashboard.unchanged')}
                         chartColor="#3b82f6"
                         chartData={SPARKLINE_OCCUPANCY}
                     />
@@ -781,9 +815,9 @@ export function LandlordDashboardPage() {
                     <PerformanceMetricCard
                         icon={<Coins className="h-4 w-4" />}
                         iconColor="text-emerald-500"
-                        label="Doanh thu"
-                        value={`${Number(performance?.revenue?.thisMonth ?? 3500000).toLocaleString('vi-VN')} đ`}
-                        subtitle="Không đổi"
+                        label={t('ll.dashboard.revenue')}
+                        value={`${Number(performance?.revenue?.thisMonth ?? 3500000).toLocaleString(numberLocale)} ${t('ll.shared.common.currencyUnit')}`}
+                        subtitle={t('ll.dashboard.unchanged')}
                         chartColor="#10b981"
                         chartData={SPARKLINE_REVENUE}
                     />
@@ -792,9 +826,9 @@ export function LandlordDashboardPage() {
                     <PerformanceMetricCard
                         icon={<CalendarX className="h-4 w-4" />}
                         iconColor="text-purple-500"
-                        label="Tỷ lệ hủy đơn"
+                        label={t('ll.dashboard.cancellationRate')}
                         value={`${performance?.cancellationRate ?? 0}%`}
-                        subtitle="Không đổi"
+                        subtitle={t('ll.dashboard.unchanged')}
                         chartColor="#8b5cf6"
                         chartData={SPARKLINE_CANCELLATION}
                     />
@@ -803,9 +837,9 @@ export function LandlordDashboardPage() {
                     <PerformanceMetricCard
                         icon={<Star className="h-4 w-4" />}
                         iconColor="text-amber-500"
-                        label="Tỷ lệ xác nhận đặt cọc"
+                        label={t('ll.dashboard.conversionRate')}
                         value={`${performance?.conversionRate ?? 85}%`}
-                        subtitle="Không đổi"
+                        subtitle={t('ll.dashboard.unchanged')}
                         chartColor="#f59e0b"
                         chartData={SPARKLINE_CONVERSION}
                     />
@@ -816,7 +850,7 @@ export function LandlordDashboardPage() {
             {topSearchedRooms.length > 0 && (
                 <div className="rounded-xl border border-border bg-card p-5 shadow-2xs">
                     <h2 className="text-sm font-semibold text-foreground mb-3">
-                        Phòng được tìm kiếm nhiều nhất
+                        {t('ll.dashboard.topSearched.title')}
                     </h2>
                     <ul className="divide-y divide-border">
                         {topSearchedRooms.map((room) => (
@@ -841,10 +875,10 @@ export function LandlordDashboardPage() {
                                 </div>
                                 <div className="shrink-0 text-right">
                                     <p className="text-sm font-semibold tabular-nums text-price">
-                                        {Number(room.price).toLocaleString('vi-VN')} đ
+                                        {Number(room.price).toLocaleString(numberLocale)} {t('ll.shared.common.currencyUnit')}
                                     </p>
                                     <p className="text-xs tabular-nums text-muted-foreground">
-                                        {room.searchCount} lượt tìm
+                                        {t('ll.dashboard.topSearched.searchCount', { count: room.searchCount })}
                                     </p>
                                 </div>
                             </li>

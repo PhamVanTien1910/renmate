@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { Mail, Phone } from 'lucide-react';
 import { useAuth } from '@/app/context/useAuth';
 import { handleViolationReport, listViolationReports } from '../shared/moderator-storage';
@@ -13,23 +14,9 @@ const statusBadgeClass: Record<ReportStatus, string> = {
     dismissed: 'bg-muted text-foreground',
 };
 
-const statusLabel: Record<ReportStatus, string> = {
-    open: 'Đang chờ',
-    resolved: 'Đã xử lý',
-    dismissed: 'Bị từ chối',
-};
-
-const actionLabel: Record<ReportAction, string> = {
-    warning: 'Cảnh cáo người dùng',
-    remove_content: 'Gỡ nội dung',
-    restrict_content: 'Hạn chế nội dung',
-    suspend_user: 'Khóa tài khoản',
-    dismiss_report: 'Từ chối báo cáo',
-};
-
-function formatDateTime(dateString?: string) {
+function formatDateTime(dateString: string | undefined, locale: string) {
     if (!dateString) return '—';
-    return new Date(dateString).toLocaleString('en-GB', {
+    return new Date(dateString).toLocaleString(locale, {
         day: '2-digit',
         month: '2-digit',
         year: 'numeric',
@@ -39,7 +26,29 @@ function formatDateTime(dateString?: string) {
 }
 
 export function HandleReportsPage() {
+    const { t, i18n } = useTranslation();
+    const locale = i18n.resolvedLanguage === 'en' ? 'en-US' : 'en-GB';
     const { toast, confirm } = useModeratorFeedback();
+
+    const statusLabel = useMemo<Record<ReportStatus, string>>(
+        () => ({
+            open: t('mod.reports.status.open'),
+            resolved: t('mod.reports.status.resolved'),
+            dismissed: t('mod.reports.status.dismissed'),
+        }),
+        [t]
+    );
+
+    const actionLabel = useMemo<Record<ReportAction, string>>(
+        () => ({
+            warning: t('mod.reports.action.warning'),
+            remove_content: t('mod.reports.action.remove_content'),
+            restrict_content: t('mod.reports.action.restrict_content'),
+            suspend_user: t('mod.reports.action.suspend_user'),
+            dismiss_report: t('mod.reports.action.dismiss_report'),
+        }),
+        [t]
+    );
     const { user } = useAuth();
     const [searchParams, setSearchParams] = useSearchParams();
     const highlightId = searchParams.get('highlight');
@@ -101,11 +110,11 @@ export function HandleReportsPage() {
         if (!selectedReport || !isReportOpen) return;
         const dismiss = selectedAction === 'dismiss_report';
         const ok = await confirm({
-            title: dismiss ? 'Bỏ qua báo cáo này?' : 'Xử lý báo cáo này?',
+            title: dismiss ? t('mod.reports.confirm.dismissTitle') : t('mod.reports.confirm.resolveTitle'),
             description: dismiss
-                ? 'Báo cáo sẽ được đóng mà không áp dụng biện pháp nào.'
-                : 'Biện pháp đã chọn sẽ được áp dụng với đối tượng bị báo cáo.',
-            confirmLabel: dismiss ? 'Bỏ qua báo cáo' : 'Xác nhận xử lý',
+                ? t('mod.reports.confirm.dismissDesc')
+                : t('mod.reports.confirm.resolveDesc'),
+            confirmLabel: dismiss ? t('mod.reports.confirm.dismissBtn') : t('mod.reports.confirm.resolveBtn'),
             danger: !dismiss,
         });
         if (!ok) return;
@@ -119,9 +128,9 @@ export function HandleReportsPage() {
             });
             setNote('');
             await loadData();
-            toast(dismiss ? 'Đã bỏ qua báo cáo' : 'Đã xử lý báo cáo', 'success');
+            toast(dismiss ? t('mod.reports.toast.dismissed') : t('mod.reports.toast.resolved'), 'success');
         } catch (err) {
-            toast(err instanceof Error ? err.message : 'Thao tác thất bại', 'error');
+            toast(err instanceof Error ? err.message : t('mod.common.actionFailed'), 'error');
         } finally {
             setIsSubmitting(false);
         }
@@ -130,36 +139,36 @@ export function HandleReportsPage() {
     return (
         <section className="w-full space-y-6.5">
             <header>
-                <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-[1.375rem]">Xử lý báo cáo vi phạm</h1>
+                <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-[1.375rem]">{t('mod.reports.title')}</h1>
                 <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
-                    Xem xét và xử lý các báo cáo vi phạm từ người dùng.
+                    {t('mod.reports.subtitle')}
                 </p>
             </header>
 
             <div className="-mt-2.5 flex items-center gap-2.5">
-                <label htmlFor="report-status-filter" className="text-sm text-muted-foreground">Trạng thái</label>
+                <label htmlFor="report-status-filter" className="text-sm text-muted-foreground">{t('mod.reports.statusLabel')}</label>
                 <Select
                     id="report-status-filter"
                     value={statusFilter}
                     onChange={(event) => setStatusFilter(event.target.value as 'all' | ReportStatus)}
                     size="sm"
                 >
-                    <option value="all">Tất cả</option>
-                    <option value="open">Đang chờ</option>
-                    <option value="resolved">Đã xử lý</option>
-                    <option value="dismissed">Bị từ chối</option>
+                    <option value="all">{t('mod.reports.filter.all')}</option>
+                    <option value="open">{t('mod.reports.status.open')}</option>
+                    <option value="resolved">{t('mod.reports.status.resolved')}</option>
+                    <option value="dismissed">{t('mod.reports.status.dismissed')}</option>
                 </Select>
             </div>
 
             {isLoading ? (
                 <div className="rounded-lg border border-border bg-card px-4 py-6.5 text-sm text-muted-foreground">
-                    Đang tải danh sách báo cáo…
+                    {t('mod.reports.loading')}
                 </div>
             ) : (
                 <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.618fr)]">
                     <div className="rounded-lg border border-border bg-card p-1.5">
                         {filteredReports.length === 0 ? (
-                            <p className="px-2.5 py-4 text-sm text-muted-foreground">Không có báo cáo nào ở trạng thái này.</p>
+                            <p className="px-2.5 py-4 text-sm text-muted-foreground">{t('mod.reports.empty')}</p>
                         ) : (
                             <ul className="space-y-0.5">
                                 {filteredReports.map((report) => (
@@ -178,10 +187,10 @@ export function HandleReportsPage() {
                                                 </span>
                                             </div>
                                             <p className="mt-0.5 truncate text-sm text-muted-foreground">
-                                                Mục tiêu: {report.target_type} ({report.target_id})
+                                                {t('mod.reports.target', { type: report.target_type, id: report.target_id })}
                                             </p>
                                             <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
-                                                Đã gửi lúc: {formatDateTime(report.created_at)}
+                                                {t('mod.reports.submittedAt', { time: formatDateTime(report.created_at, locale) })}
                                             </p>
                                         </button>
                                     </li>
@@ -192,7 +201,7 @@ export function HandleReportsPage() {
 
                     <div className="rounded-lg border border-border bg-card p-5">
                         {!selectedReport ? (
-                            <p className="text-sm text-muted-foreground">Chọn một báo cáo để xem chi tiết.</p>
+                            <p className="text-sm text-muted-foreground">{t('mod.reports.selectPrompt')}</p>
                         ) : (
                             <div className="space-y-4">
                                 <div>
@@ -204,7 +213,7 @@ export function HandleReportsPage() {
 
                                 <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border text-sm text-foreground">
                                     <div className="bg-card px-3 py-2.5">
-                                        <dt className="text-xs text-muted-foreground">Người báo cáo</dt>
+                                        <dt className="text-xs text-muted-foreground">{t('mod.reports.reporter')}</dt>
                                         <dd className="font-medium">{selectedReport.reporter_id}</dd>
                                         {selectedReport.reporter_email && (
                                             <dd className="mt-0.5 flex items-center gap-1 break-all text-xs text-muted-foreground"><Mail className="h-3.5 w-3.5 shrink-0" />{selectedReport.reporter_email}</dd>
@@ -214,7 +223,7 @@ export function HandleReportsPage() {
                                         )}
                                     </div>
                                     <div className="bg-card px-3 py-2.5">
-                                        <dt className="text-xs text-muted-foreground">Người / Đối tượng bị báo cáo</dt>
+                                        <dt className="text-xs text-muted-foreground">{t('mod.reports.reportedTarget')}</dt>
                                         <dd className="font-medium">{selectedReport.target_user_id}</dd>
                                         {selectedReport.target_user_email && (
                                             <dd className="mt-0.5 flex items-center gap-1 break-all text-xs text-muted-foreground"><Mail className="h-3.5 w-3.5 shrink-0" />{selectedReport.target_user_email}</dd>
@@ -224,18 +233,18 @@ export function HandleReportsPage() {
                                         )}
                                     </div>
                                     <div className="bg-card px-3 py-2.5">
-                                        <dt className="text-xs text-muted-foreground">Trạng thái</dt>
+                                        <dt className="text-xs text-muted-foreground">{t('mod.reports.statusLabel')}</dt>
                                         <dd className="font-medium">{statusLabel[selectedReport.status]}</dd>
                                     </div>
                                     <div className="bg-card px-3 py-2.5">
-                                        <dt className="text-xs text-muted-foreground">Đã xử lý lúc</dt>
-                                        <dd className="font-medium tabular-nums">{formatDateTime(selectedReport.resolved_at)}</dd>
+                                        <dt className="text-xs text-muted-foreground">{t('mod.reports.resolvedAt')}</dt>
+                                        <dd className="font-medium tabular-nums">{formatDateTime(selectedReport.resolved_at, locale)}</dd>
                                     </div>
                                 </dl>
 
                                 {selectedReport.action_taken ? (
                                     <div className="rounded-lg border border-border bg-background px-3 py-2.5">
-                                        <p className="text-xs text-muted-foreground">Hành động đã xử lý</p>
+                                        <p className="text-xs text-muted-foreground">{t('mod.reports.actionTaken')}</p>
                                         <p className="mt-1 text-sm text-foreground">
                                             {actionLabel[selectedReport.action_taken]}
                                         </p>
@@ -245,7 +254,7 @@ export function HandleReportsPage() {
 
                                 {isReportOpen && (
                                     <div className="space-y-2">
-                                        <p className="text-sm text-foreground">Hành động xử lý</p>
+                                        <p className="text-sm text-foreground">{t('mod.reports.handlingAction')}</p>
                                         <div className="flex flex-col gap-2">
                                             <label className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
                                                 <input
@@ -256,7 +265,7 @@ export function HandleReportsPage() {
                                                     onChange={(e) => setSelectedAction(e.target.value as ReportAction)}
                                                     className="h-4 w-4 accent-primary"
                                                 />
-                                                Báo cáo không hợp lệ (Dismiss)
+                                                {t('mod.reports.dismissOption')}
                                             </label>
                                             <label className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
                                                 <input
@@ -267,7 +276,7 @@ export function HandleReportsPage() {
                                                     onChange={(e) => setSelectedAction(e.target.value as ReportAction)}
                                                     className="h-4 w-4 accent-primary"
                                                 />
-                                                Cảnh cáo người dùng (Warning)
+                                                {t('mod.reports.warningOption')}
                                             </label>
                                         </div>
                                     </div>
@@ -275,13 +284,13 @@ export function HandleReportsPage() {
 
                                 <div>
                                     <label className="mb-1.5 block text-sm text-foreground">
-                                        Ghi chú
+                                        {t('mod.reports.noteLabel')}
                                     </label>
                                     <textarea
                                         value={note}
                                         onChange={(event) => setNote(event.target.value)}
                                         rows={3}
-                                        placeholder="Ghi chú điều tra (không bắt buộc)"
+                                        placeholder={t('mod.reports.notePlaceholder')}
                                         disabled={!isReportOpen}
                                         className="w-full rounded-md border border-input bg-card px-2.5 py-1.5 text-sm outline-none focus:border-primary disabled:bg-muted"
                                     />
@@ -293,7 +302,7 @@ export function HandleReportsPage() {
                                     onClick={onHandleReport}
                                     className="h-10 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
                                 >
-                                    {isReportOpen ? 'Áp dụng' : 'Báo cáo đã được xử lý'}
+                                    {isReportOpen ? t('mod.reports.applyBtn') : t('mod.reports.alreadyHandledBtn')}
                                 </button>
                             </div>
                         )}

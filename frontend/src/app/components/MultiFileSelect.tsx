@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { X, FileUp } from 'lucide-react';
 
 interface MultiFileSelectProps {
@@ -17,13 +18,15 @@ const DEFAULT_ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp';
 export function MultiFileSelect({
     value,
     onChange,
-    label = 'Chọn file',
+    label,
     accept = DEFAULT_ACCEPT,
     maxFiles = 5,
     maxSizeMB = 10,
     existingFiles = [],
     onRemoveExisting,
 }: MultiFileSelectProps) {
+    const { t } = useTranslation();
+    const resolvedLabel = label !== undefined ? label : t('shared.fileSelect.defaultLabel');
     const inputRef = useRef<HTMLInputElement>(null);
     const [error, setError] = useState<string | null>(null);
 
@@ -40,7 +43,7 @@ export function MultiFileSelect({
         const totalCount = value.length + existingFiles.length;
         const remaining = maxFiles - totalCount;
         if (remaining <= 0) {
-            setError(`Tối đa ${maxFiles} file`);
+            setError(t('shared.fileSelect.maxFilesError', { maxFiles }));
             return;
         }
 
@@ -49,7 +52,7 @@ export function MultiFileSelect({
         // Validate sizes
         const oversized = selectedFiles.find((f) => f.size > maxSizeMB * 1024 * 1024);
         if (oversized) {
-            const msg = `File "${oversized.name}" vượt quá ${maxSizeMB}MB`;
+            const msg = t('shared.fileSelect.oversizedError', { name: oversized.name, maxSizeMB });
             setError(msg);
             return;
         }
@@ -70,7 +73,7 @@ export function MultiFileSelect({
     return (
         <div className="w-full">
             <label className="mb-2 block text-sm font-medium text-slate-700">
-                {label}
+                {resolvedLabel}
             </label>
 
             <div className="rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 p-4 transition-colors hover:border-slate-400 hover:bg-slate-100">
@@ -81,7 +84,7 @@ export function MultiFileSelect({
                     accept={accept}
                     onChange={handleFilesChange}
                     className="hidden"
-                    aria-label={label}
+                    aria-label={resolvedLabel}
                 />
 
                 <button
@@ -92,10 +95,10 @@ export function MultiFileSelect({
                     <FileUp className="h-6 w-6 text-slate-400" />
                     <div>
                         <p className="text-sm font-medium text-slate-700">
-                            Nhấp để chọn file hoặc kéo thả
+                            {t('shared.fileSelect.clickOrDrag')}
                         </p>
                         <p className="text-xs text-slate-500">
-                            PDF, JPG, PNG, WebP (tối đa {maxSizeMB}MB/file)
+                            {t('shared.fileSelect.formatsHint', { maxSizeMB })}
                         </p>
                     </div>
                 </button>
@@ -128,7 +131,7 @@ export function MultiFileSelect({
                                         />
                                     ) : null}
                                     <div className={`${file.url ? 'hidden' : ''} w-full h-24 flex items-center justify-center text-xs text-slate-400`}>
-                                        Không tải được ảnh
+                                        {t('shared.fileSelect.cannotLoadImage')}
                                     </div>
 
                                     {/* Overlay for viewing image */}
@@ -139,7 +142,7 @@ export function MultiFileSelect({
                                             rel="noreferrer"
                                             className="pointer-events-auto text-white text-xs font-medium opacity-0 group-hover:opacity-100 transition-opacity bg-black/50 px-2 py-1 rounded hover:bg-black/70"
                                         >
-                                            Xem ảnh gốc
+                                            {t('shared.fileSelect.viewOriginal')}
                                         </a>
                                     </div>
 
@@ -152,7 +155,7 @@ export function MultiFileSelect({
                                                 onRemoveExisting(file.id);
                                             }}
                                             className="absolute top-1 right-1 p-1 bg-white/80 hover:bg-rose-100 text-slate-600 hover:text-rose-600 rounded-full transition-colors z-10"
-                                            title="Xóa giấy tờ này"
+                                            title={t('shared.fileSelect.deleteDocument')}
                                         >
                                             <X className="h-3 w-3" />
                                         </button>
@@ -197,14 +200,14 @@ export function MultiFileSelect({
                             onClick={handleClear}
                             className="mt-2 text-xs text-slate-600 hover:text-slate-900 underline"
                         >
-                            Xóa tất cả
+                            {t('shared.fileSelect.clearAll')}
                         </button>
                     )}
                 </div>
             )}
 
             <p className="mt-2 text-xs text-slate-500">
-                {value.length + existingFiles.length}/{maxFiles} file được chọn
+                {t('shared.fileSelect.selectedCount', { count: value.length + existingFiles.length, maxFiles })}
             </p>
         </div>
     );

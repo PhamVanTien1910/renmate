@@ -22,6 +22,8 @@ declare global {
     }
 }
 
+import i18n from '@/i18n';
+
 export function getGoogleClientId(): string {
     return (import.meta.env.VITE_GOOGLE_CLIENT_ID as string)?.trim() || '';
 }
@@ -33,7 +35,7 @@ export async function loadGoogleScript(): Promise<void> {
         const existing = document.querySelector('script[src="https://accounts.google.com/gsi/client"]');
         if (existing) {
             existing.addEventListener('load', () => resolve());
-            existing.addEventListener('error', () => reject(new Error('Tải Google SDK thất bại')));
+            existing.addEventListener('error', () => reject(new Error(i18n.t('shared.googleAuth.loadFailed'))));
             if (window.google?.accounts?.oauth2) resolve();
             return;
         }
@@ -43,7 +45,7 @@ export async function loadGoogleScript(): Promise<void> {
         script.async = true;
         script.defer = true;
         script.onload = () => resolve();
-        script.onerror = () => reject(new Error('Không thể tải Google SDK'));
+        script.onerror = () => reject(new Error(i18n.t('shared.googleAuth.cannotLoad')));
         document.head.appendChild(script);
     });
 }
@@ -54,7 +56,7 @@ export async function loadGoogleScript(): Promise<void> {
 export async function getGoogleAuthToken(): Promise<{ accessToken?: string; idToken?: string }> {
     const clientId = getGoogleClientId();
     if (!clientId) {
-        throw new Error('Chưa cấu hình VITE_GOOGLE_CLIENT_ID trong file frontend/.env');
+        throw new Error(i18n.t('shared.googleAuth.missingClientId'));
     }
 
     await loadGoogleScript();
@@ -72,17 +74,17 @@ export async function getGoogleAuthToken(): Promise<{ accessToken?: string; idTo
                     if (res.access_token) {
                         resolve({ accessToken: res.access_token });
                     } else {
-                        reject(new Error('Không nhận được token từ Google'));
+                        reject(new Error(i18n.t('shared.googleAuth.noToken')));
                     }
                 },
                 error_callback: () => {
-                    reject(new Error('Đăng nhập Google đã bị hủy hoặc cửa sổ bị đóng'));
+                    reject(new Error(i18n.t('shared.googleAuth.cancelled')));
                 },
             });
 
             client.requestAccessToken({ prompt: 'select_account' });
         } catch (err) {
-            reject(err instanceof Error ? err : new Error('Lỗi khởi tạo Google Auth'));
+            reject(err instanceof Error ? err : new Error(i18n.t('shared.googleAuth.initError')));
         }
     });
 }

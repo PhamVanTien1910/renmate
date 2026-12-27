@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { Tag, Typography, Empty, Select, Input, Checkbox, InputNumber, Button } from 'antd';
 import {
     EnvironmentOutlined,
@@ -16,6 +18,8 @@ import {
 } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import { ImageWithFallback } from '@/app/components/ImageWithFallback';
+import { T } from '@/app/components/T';
+import { formatRelativeTimeVi } from '@/lib/date';
 
 const { Text, Title } = Typography;
 
@@ -62,52 +66,48 @@ interface LandlordRentalListProps {
 
 // ───── Constants ─────
 
-const ROOM_TYPE_LABELS: Record<string, string> = {
-    PRIVATE: 'Phòng riêng',
-    SHARED: 'Phòng ghép',
-    STUDIO: 'Studio',
-    APARTMENT: 'Chung cư mini',
-};
-
-const PRICE_RANGES = [
-    { value: 'all', label: 'Tất cả mức giá' },
-    { value: '0-2000000', label: 'Dưới 2 triệu' },
-    { value: '2000000-3000000', label: '2 - 3 triệu' },
-    { value: '3000000-5000000', label: '3 - 5 triệu' },
-    { value: '5000000-7000000', label: '5 - 7 triệu' },
-    { value: '7000000-10000000', label: '7 - 10 triệu' },
-    { value: '10000000-99999999', label: 'Trên 10 triệu' },
-];
+function getRoomTypeLabel(type: string, t: TFunction): string {
+    const map: Record<string, string> = {
+        PRIVATE: t('rooms.typeSingle'),
+        SHARED: t('rooms.typeShared'),
+        STUDIO: t('rooms.typeStudio'),
+        APARTMENT: t('pub.landlord.miniApartment'),
+    };
+    return map[type] || type;
+}
 
 const ITEMS_PER_PAGE = 8;
 
 // ───── Helpers ─────
 
-function formatPrice(price: number): string {
+function formatPrice(price: number, t: TFunction): string {
     if (price >= 1_000_000) {
         const m = price / 1_000_000;
-        return `${m % 1 === 0 ? m.toFixed(0) : m.toFixed(1)} triệu`;
+        return `${m % 1 === 0 ? m.toFixed(0) : m.toFixed(1)} ${t('pub.landlord.millionShort')}`;
     }
     return new Intl.NumberFormat('vi-VN').format(price) + ' đ';
 }
 
 function timeAgo(dateStr: string): string {
-    const diff = Date.now() - new Date(dateStr).getTime();
-    const mins = Math.floor(diff / 60_000);
-    if (mins < 60) return `${mins} phút trước`;
-    const hrs = Math.floor(mins / 60);
-    if (hrs < 24) return `${hrs} giờ trước`;
-    const days = Math.floor(hrs / 24);
-    if (days === 1) return 'Hôm qua';
-    if (days < 30) return `${days} ngày trước`;
-    return `${Math.floor(days / 30)} tháng trước`;
+    return formatRelativeTimeVi(dateStr, 30);
 }
 
 // ==================== COMPONENT ====================
 
 export function LandlordRentalList({ rentals, rooms, stats }: LandlordRentalListProps) {
     const navigate = useNavigate();
+    const { t } = useTranslation();
     const [favorites, setFavorites] = useState<Set<string>>(new Set());
+
+    const priceRanges = useMemo(() => [
+        { value: 'all', label: t('pub.landlord.priceRanges.all') },
+        { value: '0-2000000', label: t('pub.landlord.priceRanges.lt2m') },
+        { value: '2000000-3000000', label: t('pub.landlord.priceRanges.2to3m') },
+        { value: '3000000-5000000', label: t('pub.landlord.priceRanges.3to5m') },
+        { value: '5000000-7000000', label: t('pub.landlord.priceRanges.5to7m') },
+        { value: '7000000-10000000', label: t('pub.landlord.priceRanges.7to10m') },
+        { value: '10000000-99999999', label: t('pub.landlord.priceRanges.gt10m') },
+    ], [t]);
 
     // ── Filter state ──
     const [searchText, setSearchText] = useState('');
@@ -230,11 +230,11 @@ export function LandlordRentalList({ rentals, rooms, stats }: LandlordRentalList
             {/* SECTION 1: DỰ ÁN NHÀ TRỌ (Rentals) */}
             <div className="bg-card rounded-2xl border border-border p-4 sm:p-6">
                 <Title level={2} className="!text-xl !font-semibold !mb-4 !mt-0">
-                    Dự án nhà trọ ({stats.activeRentals}/{stats.totalRentals})
+                    {t('pub.landlord.rentalProjectsTitle', { active: stats.activeRentals, total: stats.totalRentals })}
                 </Title>
 
                 {rentals.length === 0 ? (
-                    <Empty description="Chưa có dự án nhà trọ nào" className="py-6" />
+                    <Empty description={t('pub.landlord.noRentals')} className="py-6" />
                 ) : (
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                         {rentals.map((rental) => {
@@ -255,18 +255,18 @@ export function LandlordRentalList({ rentals, rooms, stats }: LandlordRentalList
                                         />
                                         <div className="absolute top-2 right-2">
                                             <Tag className="bg-black/40 text-white border-0 text-xs rounded-md font-medium">
-                                                {rental.roomCount} phòng
+                                                {t('pub.landlord.roomsBadge', { count: rental.roomCount })}
                                             </Tag>
                                         </div>
                                     </div>
                                     <div className="p-2.5">
                                         <Text className="block text-sm font-medium text-foreground truncate group-hover:text-primary transition-colors">
-                                            {rental.title}
+                                            <T>{rental.title}</T>
                                         </Text>
                                         {loc && (
                                             <Text type="secondary" className="block text-xs mt-1 truncate">
                                                 <EnvironmentOutlined className="mr-1" />
-                                                {loc}
+                                                <T>{loc}</T>
                                             </Text>
                                         )}
                                     </div>
@@ -280,14 +280,14 @@ export function LandlordRentalList({ rentals, rooms, stats }: LandlordRentalList
             {/* SECTION 2: PHÒNG CHO THUÊ */}
             <div className="bg-card rounded-2xl border border-border p-4 sm:p-6">
                 <Title level={2} className="!text-xl !font-semibold !mb-4 !mt-0">
-                    Phòng cho thuê ({stats.availableRooms}/{stats.totalRooms})
+                    {t('pub.landlord.roomsForRentTitle', { available: stats.availableRooms, total: stats.totalRooms })}
                 </Title>
 
                 {/* ── FILTER PANEL ── */}
                 <div className="bg-muted rounded-lg p-4 mb-4 space-y-2.5">
                     {/* Row 1: Search bar */}
                     <Input
-                        placeholder="Nhập địa điểm, tiện nghi hoặc mô tả phòng (vd: Phòng có ban công ...)"
+                        placeholder={t('search.placeholder')}
                         prefix={<SearchOutlined className="text-muted-foreground" />}
                         value={searchText}
                         onChange={(e) => { setSearchText(e.target.value); setCurrentPage(1); }}
@@ -303,7 +303,7 @@ export function LandlordRentalList({ rentals, rooms, stats }: LandlordRentalList
                             onChange={(v) => { setSelectedRental(v); setCurrentPage(1); }}
                             className="w-full"
                             options={[
-                                { value: 'all', label: 'Tất cả dự án' },
+                                { value: 'all', label: t('pub.landlord.allProjects') },
                                 ...rentals.map((r) => ({ value: r.id, label: r.title })),
                             ]}
                         />
@@ -312,9 +312,9 @@ export function LandlordRentalList({ rentals, rooms, stats }: LandlordRentalList
                             value={selectedDistrict}
                             onChange={(v) => { setSelectedDistrict(v); setCurrentPage(1); }}
                             className="w-full"
-                            placeholder="Quận / Huyện"
+                            placeholder={t('search.district')}
                             options={[
-                                { value: 'all', label: 'Tất cả quận/huyện' },
+                                { value: 'all', label: t('pub.landlord.allDistricts') },
                                 ...districts.map((d) => ({ value: d, label: d })),
                             ]}
                         />
@@ -326,17 +326,17 @@ export function LandlordRentalList({ rentals, rooms, stats }: LandlordRentalList
                             value={selectedPrice}
                             onChange={(v) => { setSelectedPrice(v); setCurrentPage(1); }}
                             className="w-full"
-                            placeholder="Khoảng giá"
-                            options={PRICE_RANGES}
+                            placeholder={t('search.priceRange')}
+                            options={priceRanges}
                         />
                         <Select
                             value={selectedType}
                             onChange={(v) => { setSelectedType(v); setCurrentPage(1); }}
                             className="w-full"
-                            placeholder="Loại phòng"
+                            placeholder={t('search.roomType')}
                             options={[
-                                { value: 'all', label: 'Tất cả loại phòng' },
-                                ...roomTypes.map((t) => ({ value: t, label: ROOM_TYPE_LABELS[t] || t })),
+                                { value: 'all', label: t('pub.search.allRoomTypes') },
+                                ...roomTypes.map((rt) => ({ value: rt, label: getRoomTypeLabel(rt, t) })),
                             ]}
                         />
                     </div>
@@ -348,13 +348,13 @@ export function LandlordRentalList({ rentals, rooms, stats }: LandlordRentalList
                             icon={<SearchOutlined />}
                             onClick={() => setCurrentPage(1)}
                         >
-                            Tìm kiếm
+                            {t('search.search')}
                         </Button>
                         <Button
                             icon={<FilterOutlined />}
                             onClick={() => setShowAdvanced(!showAdvanced)}
                         >
-                            Tìm kiếm nâng cao
+                            {t('search.advancedSearch')}
                             {showAdvanced ? <UpOutlined className="ml-1 text-xs" /> : <DownOutlined className="ml-1 text-xs" />}
                         </Button>
                         {hasActiveFilters && (
@@ -362,7 +362,7 @@ export function LandlordRentalList({ rentals, rooms, stats }: LandlordRentalList
                                     type="text"
                                 onClick={resetFilters}
                             >
-                                Xóa bộ lọc
+                                {t('browse.clearFilters')}
                             </Button>
                         )}
                     </div>
@@ -373,7 +373,7 @@ export function LandlordRentalList({ rentals, rooms, stats }: LandlordRentalList
                             {/* Amenities */}
                             {allAmenities.length > 0 && (
                                 <div>
-                                    <Text className="block mb-2.5 text-sm font-medium">Tiện nghi</Text>
+                                    <Text className="block mb-2.5 text-sm font-medium">{t('search.amenitiesLabel')}</Text>
                                     <Checkbox.Group
                                         value={selectedAmenities}
                                         onChange={(vals) => { setSelectedAmenities(vals as string[]); setCurrentPage(1); }}
@@ -381,7 +381,7 @@ export function LandlordRentalList({ rentals, rooms, stats }: LandlordRentalList
                                     >
                                         {allAmenities.map((a) => (
                                             <Checkbox key={a} value={a} className="!ml-0 text-sm">
-                                                {a}
+                                                <T>{a}</T>
                                             </Checkbox>
                                         ))}
                                     </Checkbox.Group>
@@ -390,10 +390,10 @@ export function LandlordRentalList({ rentals, rooms, stats }: LandlordRentalList
 
                             {/* Area range */}
                             <div>
-                                <Text className="block mb-2.5 text-sm font-medium">Diện tích (m²)</Text>
+                                <Text className="block mb-2.5 text-sm font-medium">{t('search.areaLabel')}</Text>
                                 <div className="grid grid-cols-2 gap-2.5 max-w-md">
                                     <InputNumber
-                                                    placeholder="Tối thiểu"
+                                                    placeholder={t('search.minArea')}
                                         min={0}
                                         value={minArea}
                                         onChange={(v) => { setMinArea(v); setCurrentPage(1); }}
@@ -401,7 +401,7 @@ export function LandlordRentalList({ rentals, rooms, stats }: LandlordRentalList
                                         addonAfter="m²"
                                     />
                                     <InputNumber
-                                                    placeholder="Tối đa"
+                                                    placeholder={t('search.maxArea')}
                                         min={0}
                                         value={maxArea}
                                         onChange={(v) => { setMaxArea(v); setCurrentPage(1); }}
@@ -418,7 +418,7 @@ export function LandlordRentalList({ rentals, rooms, stats }: LandlordRentalList
                 {hasActiveFilters && (
                     <div className="text-sm text-muted-foreground mb-2.5 flex items-center gap-2 flex-wrap">
                         <span>
-                            Tìm thấy <span className="font-medium text-foreground tabular-nums">{filteredRooms.length}</span> phòng
+                            {t('pub.landlord.foundRoomsPrefix')} <span className="font-medium text-foreground tabular-nums">{filteredRooms.length}</span> {t('pub.landlord.foundRoomsSuffix')}
                         </span>
                         {selectedRental !== 'all' && (
                             <Tag closable onClose={() => setSelectedRental('all')} className="rounded-full text-xs">
@@ -432,17 +432,17 @@ export function LandlordRentalList({ rentals, rooms, stats }: LandlordRentalList
                         )}
                         {selectedType !== 'all' && (
                             <Tag closable onClose={() => setSelectedType('all')} className="rounded-full text-xs">
-                                {ROOM_TYPE_LABELS[selectedType] || selectedType}
+                                {getRoomTypeLabel(selectedType, t)}
                             </Tag>
                         )}
                         {selectedPrice !== 'all' && (
                             <Tag closable onClose={() => setSelectedPrice('all')} className="rounded-full text-xs">
-                                {PRICE_RANGES.find((p) => p.value === selectedPrice)?.label}
+                                {priceRanges.find((p) => p.value === selectedPrice)?.label}
                             </Tag>
                         )}
                         {selectedAmenities.map((a) => (
                             <Tag key={a} closable onClose={() => setSelectedAmenities((prev) => prev.filter((x) => x !== a))} className="rounded-full text-xs">
-                                {a}
+                                <T>{a}</T>
                             </Tag>
                         ))}
                     </div>
@@ -450,9 +450,9 @@ export function LandlordRentalList({ rentals, rooms, stats }: LandlordRentalList
 
                 {/* ── Room Grid ── */}
                 {rooms.length === 0 ? (
-                    <Empty description="Chưa có phòng nào" className="py-8" />
+                    <Empty description={t('pub.landlord.noRooms')} className="py-8" />
                 ) : pageRooms.length === 0 ? (
-                    <Empty description="Không có phòng phù hợp với bộ lọc" className="py-8" />
+                    <Empty description={t('pub.landlord.noMatchingRooms')} className="py-8" />
                 ) : (
                     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
                         {pageRooms.map((room) => {
@@ -508,7 +508,7 @@ export function LandlordRentalList({ rentals, rooms, stats }: LandlordRentalList
                                         {room.roomType && (
                                             <div className="absolute top-2 left-2">
                                                 <Tag className="bg-black/40 text-white border-0 text-xs rounded-md">
-                                                    {ROOM_TYPE_LABELS[room.roomType] || room.roomType}
+                                                    {getRoomTypeLabel(room.roomType, t)}
                                                 </Tag>
                                             </div>
                                         )}
@@ -516,10 +516,10 @@ export function LandlordRentalList({ rentals, rooms, stats }: LandlordRentalList
 
                                     {/* Info */}
                                     <Text className="block text-sm font-medium text-foreground truncate group-hover:text-primary transition-colors">
-                                        {room.roomName || room.rentalTitle}
+                                        <T>{room.roomName || room.rentalTitle}</T>
                                     </Text>
                                     <Text className="block text-price font-bold text-sm mt-0.5 tabular-nums">
-                                        {formatPrice(room.price)}/tháng
+                                        {formatPrice(room.price, t)}{t('listing.perMonth')}
                                     </Text>
 
                                     {/* Meta */}
@@ -533,7 +533,7 @@ export function LandlordRentalList({ rentals, rooms, stats }: LandlordRentalList
                                         {room.maxPeople && (
                                             <span className="flex items-center gap-0.5">
                                                 <TeamOutlined className="text-xs" />
-                                                {room.maxPeople} người
+                                                {t('pub.landlord.peopleShort', { count: room.maxPeople })}
                                             </span>
                                         )}
                                     </div>
@@ -541,7 +541,7 @@ export function LandlordRentalList({ rentals, rooms, stats }: LandlordRentalList
                                     {loc && (
                                         <Text type="secondary" className="block text-xs mt-0.5 truncate">
                                             <EnvironmentOutlined className="mr-1" />
-                                            {loc}
+                                            <T>{loc}</T>
                                         </Text>
                                     )}
                                 </div>

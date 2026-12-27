@@ -1,16 +1,18 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { ArrowLeft, Pencil, Trash2 } from 'lucide-react';
 import { getRentalByIdRequest, deleteRentalRequest, getRejectionInfoRequest } from '@/lib/api';
 import { getMediaPublicUrl, filterOutDocuments } from '@/lib/media-urls';
-import { RENTAL_STATUS_OPTIONS } from '../shared/types';
+import { getRentalStatusOptions } from '../shared/types';
 import { LandlordDocumentsViewer } from '../EditRental/components/LandlordDocumentsViewer';
 import { Select } from '@/app/components/Select';
 
 const RENTAL_DETAIL_CACHE_PREFIX = 'RentMate:rental-detail:v1:';
 
-function formatDateTime(dateString: string) {
-    return new Date(dateString).toLocaleString('vi-VN', {
+function formatDateTime(dateString: string, locale: string) {
+    return new Date(dateString).toLocaleString(locale, {
         day: '2-digit',
         month: '2-digit',
         year: 'numeric',
@@ -19,8 +21,8 @@ function formatDateTime(dateString: string) {
     });
 }
 
-function getStatusLabel(status: string) {
-    return RENTAL_STATUS_OPTIONS.find((option) => option.value === status)?.label ?? status;
+function getStatusLabel(status: string, t: TFunction) {
+    return getRentalStatusOptions(t).find((option) => option.value === status)?.label ?? status;
 }
 
 interface RentalDetail {
@@ -43,6 +45,8 @@ interface RejectionInfo {
 }
 
 export function ViewRentalDetailPage() {
+    const { t, i18n } = useTranslation();
+    const dateLocale = i18n.language === 'en' ? 'en-US' : 'vi-VN';
     const navigate = useNavigate();
     const { rentalId = '' } = useParams();
     const [isLoading, setIsLoading] = useState(true);
@@ -98,7 +102,7 @@ export function ViewRentalDetailPage() {
             } catch (err) {
                 if (!active) return;
                 if (!hasCache) {
-                    setLoadError(err instanceof Error ? err.message : 'Lỗi khi tải dữ liệu');
+                    setLoadError(err instanceof Error ? err.message : t('ll.rentalDetail.loadError'));
                 }
             } finally {
                 if (active && !hasCache) setIsLoading(false);
@@ -115,12 +119,12 @@ export function ViewRentalDetailPage() {
         return () => {
             active = false;
         };
-    }, [detailCacheKey, rentalId]);
+    }, [detailCacheKey, rentalId, t]);
 
     if (isLoading) {
         return (
             <section className="w-full rounded-lg border border-border bg-card p-5">
-                <p className="text-sm text-muted-foreground">Đang tải chi tiết khu trọ...</p>
+                <p className="text-sm text-muted-foreground">{t('ll.rentalDetail.loading')}</p>
             </section>
         );
     }
@@ -128,14 +132,14 @@ export function ViewRentalDetailPage() {
     if (loadError) {
         return (
             <section className="w-full rounded-lg border border-border bg-card p-6.5 text-center text-sm">
-                <p className="font-medium text-red-800">Lỗi khi tải chi tiết</p>
+                <p className="font-medium text-red-800">{t('ll.rentalDetail.errorTitle')}</p>
                 <p className="mt-1 text-muted-foreground">{loadError}</p>
                 <button
                     type="button"
                     onClick={() => navigate('/rental-management/rentals')}
                     className="mt-4 inline-flex h-8 items-center rounded-md border border-input bg-card px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted"
                 >
-                    Quay lại danh sách
+                    {t('ll.rentalDetail.backToList')}
                 </button>
             </section>
         );
@@ -144,16 +148,16 @@ export function ViewRentalDetailPage() {
     if (!rental) {
         return (
             <section className="w-full rounded-lg border border-dashed border-border bg-card p-6.5 text-center">
-                <h1 className="text-lg font-semibold text-foreground">Không tìm thấy bài đăng</h1>
+                <h1 className="text-lg font-semibold text-foreground">{t('ll.rentalDetail.notFoundTitle')}</h1>
                 <p className="mt-1 text-sm text-muted-foreground">
-                    Bài đăng này có thể đã bị xóa hoặc không tồn tại.
+                    {t('ll.rentalDetail.notFoundDesc')}
                 </p>
                 <button
                     type="button"
                     onClick={() => navigate('/rental-management/rentals')}
                     className="mt-4 inline-flex h-8 items-center rounded-md border border-input bg-card px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted"
                 >
-                    Quay lại danh sách
+                    {t('ll.rentalDetail.backToList')}
                 </button>
             </section>
         );
@@ -164,7 +168,7 @@ export function ViewRentalDetailPage() {
             {/* Page header */}
             <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
-                <h1 className="text-2xl font-semibold text-foreground">Chi tiết bài đăng</h1>
+                <h1 className="text-2xl font-semibold text-foreground">{t('ll.rentalDetail.title')}</h1>
                 {rental?.title && (
                     <p className="mt-1 text-sm text-muted-foreground">{rental.title}</p>
                 )}
@@ -176,11 +180,11 @@ export function ViewRentalDetailPage() {
                     className="inline-flex items-center gap-1.5 text-sm font-medium text-primary transition-colors hover:text-primary-hover"
                 >
                     <ArrowLeft className="h-4 w-4" />
-                    Quay lại
+                    {t('ll.shared.common.back')}
                 </button>
                     {rental.status === 'PENDING' ? (
                         <span className="inline-flex h-8 cursor-not-allowed items-center rounded-full bg-amber-50 px-3 text-xs font-medium text-amber-800">
-                            Đang chờ duyệt
+                            {t('ll.rentalDetail.pendingBadge')}
                         </span>
                     ) : (
                         <button
@@ -189,7 +193,7 @@ export function ViewRentalDetailPage() {
                             className="inline-flex h-8 items-center gap-1.5 rounded-md border border-input bg-card px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted"
                         >
                             <Pencil className="h-4 w-4" />
-                            Sửa
+                            {t('ll.shared.common.edit')}
                         </button>
                     )}
                     <button
@@ -198,7 +202,7 @@ export function ViewRentalDetailPage() {
                         className="inline-flex h-8 items-center gap-1.5 rounded-md border border-input bg-card px-3 text-sm font-medium text-destructive transition-colors hover:bg-red-50"
                     >
                         <Trash2 className="h-4 w-4" />
-                        Xóa
+                        {t('ll.shared.common.delete')}
                     </button>
                 </div>
             </div>
@@ -208,27 +212,27 @@ export function ViewRentalDetailPage() {
                 <div className="rounded-lg border border-red-200 bg-red-50 p-4">
                     <div>
                         <div>
-                            <h3 className="text-sm font-semibold text-red-800">Khu trọ bị từ chối bởi Admin</h3>
+                            <h3 className="text-sm font-semibold text-red-800">{t('ll.rentalDetail.rejectedTitle')}</h3>
                             {rejectionInfo.reason && (
                                 <p className="mt-1 text-sm text-red-800">
-                                    <span className="font-medium">Lý do:</span> {rejectionInfo.reason}
+                                    <span className="font-medium">{t('ll.rentalDetail.rejectedReason')}</span> {rejectionInfo.reason}
                                 </p>
                             )}
                             {rejectionInfo.rejectedAt && (
                                 <p className="mt-1 text-xs text-red-800">
-                                    Từ chối lúc: {formatDateTime(rejectionInfo.rejectedAt)}
-                                    {rejectionInfo.moderatorName && ` bởi ${rejectionInfo.moderatorName}`}
+                                    {t('ll.rentalDetail.rejectedAt', { time: formatDateTime(rejectionInfo.rejectedAt, dateLocale) })}
+                                    {rejectionInfo.moderatorName && ` ${t('ll.rentalDetail.rejectedBy', { name: rejectionInfo.moderatorName })}`}
                                 </p>
                             )}
                             <p className="mt-1.5 text-sm text-red-800">
-                                Vui lòng chỉnh sửa bài đăng và gửi lại để duyệt.
+                                {t('ll.rentalDetail.rejectedHint')}
                             </p>
                             <button
                                 type="button"
                                 onClick={() => navigate(`/rental-management/rentals/${rentalId}/edit`)}
                                 className="mt-2.5 inline-flex h-8 items-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover"
                             >
-                                Chỉnh sửa & Gửi lại
+                                {t('ll.rentalDetail.editAndResubmit')}
                             </button>
                         </div>
                     </div>
@@ -239,10 +243,10 @@ export function ViewRentalDetailPage() {
             {showDeleteConfirm && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
                     <div className="mx-4 w-full max-w-md rounded-lg border border-border bg-card p-5 shadow-xl">
-                        <h3 className="text-lg font-semibold text-foreground">Xác nhận xóa</h3>
+                        <h3 className="text-lg font-semibold text-foreground">{t('ll.rentalDetail.deleteTitle')}</h3>
                         <p className="mt-1.5 text-sm text-muted-foreground">
-                            Bạn có chắc muốn xóa bài đăng <strong className="font-medium text-foreground">"{rental?.title}"</strong>?
-                            Hành động này không thể hoàn tác.
+                            {t('ll.rentalDetail.deleteConfirmPrefix')} <strong className="font-medium text-foreground">"{rental?.title}"</strong>?{' '}
+                            {t('ll.rentalDetail.deleteConfirmSuffix')}
                         </p>
                         <div className="mt-4 flex justify-end gap-2">
                             <button
@@ -251,7 +255,7 @@ export function ViewRentalDetailPage() {
                                 disabled={isDeleting}
                                 className="inline-flex h-8 items-center rounded-md border border-input bg-card px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed"
                             >
-                                Hủy
+                                {t('ll.shared.common.cancel')}
                             </button>
                             <button
                                 type="button"
@@ -261,7 +265,7 @@ export function ViewRentalDetailPage() {
                                         await deleteRentalRequest(rentalId);
                                         navigate('/rental-management/rentals');
                                     } catch (err) {
-                                        alert(err instanceof Error ? err.message : 'Xóa thất bại');
+                                        alert(err instanceof Error ? err.message : t('ll.rentalDetail.deleteFailed'));
                                     } finally {
                                         setIsDeleting(false);
                                         setShowDeleteConfirm(false);
@@ -270,7 +274,7 @@ export function ViewRentalDetailPage() {
                                 disabled={isDeleting}
                                 className="inline-flex h-8 items-center rounded-md bg-destructive px-3 text-sm font-medium text-destructive-foreground transition-colors hover:bg-red-800 disabled:cursor-not-allowed"
                             >
-                                {isDeleting ? 'Đang xóa...' : 'Xóa'}
+                                {isDeleting ? t('ll.shared.common.deleting') : t('ll.shared.common.delete')}
                             </button>
                         </div>
                     </div>
@@ -279,12 +283,12 @@ export function ViewRentalDetailPage() {
 
             <article className="overflow-hidden rounded-lg border border-border bg-card">
                 <div className="p-5">
-                    <h2 className="mb-4 text-lg font-semibold text-foreground">Thông tin chi tiết khu trọ</h2>
+                    <h2 className="mb-4 text-lg font-semibold text-foreground">{t('ll.rentalDetail.sectionTitle')}</h2>
 
                     <div className="grid gap-4 md:grid-cols-2">
                         {/* Tiêu đề */}
                         <div className="md:col-span-2">
-                            <label className="mb-1.5 block text-sm text-muted-foreground">Tiêu đề *</label>
+                            <label className="mb-1.5 block text-sm text-muted-foreground">{t('ll.rentalDetail.titleLabel')}</label>
                             <input
                                 value={rental.title || ''}
                                 disabled
@@ -294,36 +298,36 @@ export function ViewRentalDetailPage() {
 
                         {/* Phân loại & Trạng thái */}
                         <div>
-                            <label className="mb-1.5 block text-sm text-muted-foreground">Loại bất động sản</label>
+                            <label className="mb-1.5 block text-sm text-muted-foreground">{t('ll.rentalDetail.propertyTypeLabel')}</label>
                             <Select
                                 value="boarding_house"
                                 disabled
                                 className="w-full"
                             >
-                                <option value="boarding_house">Nhà trọ / Dãy trọ</option>
+                                <option value="boarding_house">{t('ll.shared.propertyTypes.boarding_house')}</option>
                             </Select>
                         </div>
 
                         <div>
-                            <label className="mb-1.5 block text-sm text-muted-foreground">Trạng thái duyệt</label>
+                            <label className="mb-1.5 block text-sm text-muted-foreground">{t('ll.rentalDetail.approvalStatusLabel')}</label>
                             <div className="flex h-8 items-center rounded-md border border-border bg-muted px-2.5 text-sm text-foreground">
                                 <span className={`mr-2 h-2 w-2 rounded-full ${rental.status === 'AVAILABLE' ? 'bg-emerald-600' : rental.status === 'PENDING' ? 'bg-amber-500' : 'bg-red-600'}`}></span>
-                                {getStatusLabel(rental.status)}
+                                {getStatusLabel(rental.status, t)}
                             </div>
                         </div>
 
                         {/* Vị trí */}
                         <div>
-                            <label className="mb-1.5 block text-sm text-muted-foreground">Tỉnh / Thành phố *</label>
+                            <label className="mb-1.5 block text-sm text-muted-foreground">{t('ll.rentalDetail.cityLabel')}</label>
                             <input
-                                value={rental.location?.city || 'Thành phố Hà Nội'}
+                                value={rental.location?.city || t('ll.rentalDetail.defaultCity')}
                                 disabled
                                 className="w-full rounded-md border border-border bg-muted px-2.5 py-1.5 text-sm text-foreground pointer-events-none"
                             />
                         </div>
 
                         <div>
-                            <label className="mb-1.5 block text-sm text-muted-foreground">Phường / Xã *</label>
+                            <label className="mb-1.5 block text-sm text-muted-foreground">{t('ll.rentalDetail.districtLabel')}</label>
                             <input
                                 value={rental.location?.district || ''}
                                 disabled
@@ -332,7 +336,7 @@ export function ViewRentalDetailPage() {
                         </div>
 
                         <div className="md:col-span-2">
-                            <label className="mb-1.5 block text-sm text-muted-foreground">Địa chỉ chi tiết (đường, số nhà) *</label>
+                            <label className="mb-1.5 block text-sm text-muted-foreground">{t('ll.rentalDetail.addressLabel')}</label>
                             <input
                                 value={rental.location?.address || ''}
                                 disabled
@@ -342,7 +346,7 @@ export function ViewRentalDetailPage() {
 
                         {/* Thông tin phòng */}
                         <div>
-                            <label className="mb-1.5 block text-sm text-muted-foreground">Số phòng trống *</label>
+                            <label className="mb-1.5 block text-sm text-muted-foreground">{t('ll.rentalDetail.availableRoomsLabel')}</label>
                             <input
                                 value={rental.rooms?.length?.toString() || '1'}
                                 disabled
@@ -352,7 +356,7 @@ export function ViewRentalDetailPage() {
 
                         {/* Thông tin metadata cho View Only */}
                         <div>
-                            <label className="mb-1.5 block text-sm text-muted-foreground">Mã bài đăng hệ thống</label>
+                            <label className="mb-1.5 block text-sm text-muted-foreground">{t('ll.rentalDetail.systemIdLabel')}</label>
                             <input
                                 value={rental.id}
                                 disabled
@@ -362,14 +366,14 @@ export function ViewRentalDetailPage() {
 
                         {/* Ảnh bài đăng */}
                         <div className="md:col-span-2">
-                            <label className="mb-1.5 block text-sm text-muted-foreground">Ảnh bài đăng</label>
+                            <label className="mb-1.5 block text-sm text-muted-foreground">{t('ll.rentalDetail.photosLabel')}</label>
                             <div className="rounded-md border border-border bg-muted p-2.5">
                                 {(() => {
                                     const filteredImages = filterOutDocuments(rental.images || []);
                                     if (filteredImages.length === 0) {
                                         return (
                                             <div className="flex h-24 items-center justify-center rounded-md border border-dashed border-border bg-card">
-                                                <span className="text-sm text-muted-foreground">Không có ảnh tải lên</span>
+                                                <span className="text-sm text-muted-foreground">{t('ll.rentalDetail.noPhotos')}</span>
                                             </div>
                                         );
                                     }
@@ -381,7 +385,7 @@ export function ViewRentalDetailPage() {
                                                 </a>
                                             ))}
                                             <div className="flex h-24 w-24 flex-col items-center justify-center rounded-md border border-dashed border-border bg-card">
-                                                <span className="text-xs tabular-nums text-muted-foreground">{filteredImages.length}/10 ảnh</span>
+                                                <span className="text-xs tabular-nums text-muted-foreground">{t('ll.rentalDetail.photoQuota', { count: filteredImages.length })}</span>
                                             </div>
                                         </div>
                                     );
@@ -396,21 +400,21 @@ export function ViewRentalDetailPage() {
 
                         {/* Mô tả */}
                         <div className="md:col-span-2">
-                            <label className="mb-1.5 block text-sm text-muted-foreground">Tóm tắt</label>
+                            <label className="mb-1.5 block text-sm text-muted-foreground">{t('ll.rentalDetail.summaryLabel')}</label>
                             <textarea
                                 value=""
                                 disabled
-                                placeholder="Chưa có tóm tắt ngắn..."
+                                placeholder={t('ll.rentalDetail.summaryPlaceholder')}
                                 className="w-full rounded-md border border-border bg-muted px-2.5 py-1.5 text-sm text-foreground pointer-events-none resize-none h-20"
                             />
                         </div>
 
                         <div className="md:col-span-2">
-                            <label className="mb-1.5 block text-sm text-muted-foreground">Mô tả chi tiết</label>
+                            <label className="mb-1.5 block text-sm text-muted-foreground">{t('ll.rentalDetail.descriptionLabel')}</label>
                             <textarea
                                 value={rental.description || ''}
                                 disabled
-                                placeholder="Chưa có mô tả chi tiết..."
+                                placeholder={t('ll.rentalDetail.descriptionPlaceholder')}
                                 className="w-full rounded-md border border-border bg-muted px-2.5 py-1.5 text-sm text-foreground pointer-events-none resize-none h-40"
                             />
                         </div>

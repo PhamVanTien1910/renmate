@@ -1,16 +1,17 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useChatBox } from '@/app/context/useChatBox';
 import { useAuth } from '@/app/context/useAuth';
+import { useChatRealtime } from '@/app/context/useChatRealtime';
 import { ImageWithFallback } from '@/app/components/ImageWithFallback';
 import {
-    getConversationsRequest,
     getThreadRequest,
     sendMessageRequest,
     sendAiChatRequest,
-    type ConversationItem,
     type ChatMessage,
 } from '@/lib/api';
-import { getChatSocket } from '@/lib/socket';
+import { emitStopTyping, emitTyping } from '@/lib/socket';
+import { parseApiDate } from '@/lib/date';
 import {
     Sparkles, MessageSquare, ArrowLeft, Send,
     Loader2, X, Check, CheckCheck, ChevronUp,
@@ -37,20 +38,15 @@ interface AiMessage {
     rooms?: AiRecommendedRoom[];
 }
 
-const AI_QUICK_PROMPTS = [
-    'Tìm phòng dưới 3 triệu ở Ngũ Hành Sơn',
-    'Phòng gần trường Đại học Bách Khoa',
-    'Lưu ý quan trọng khi đặt cọc phòng trọ',
-    'Cách tìm và chọn bạn ở ghép hòa hợp',
-];
-
-function formatTime(iso: string) {
+function formatTime(iso: string, lang: string) {
     try {
-        const d = new Date(iso);
+        const d = parseApiDate(iso);
+        if (Number.isNaN(d.getTime())) return '';
         const now = new Date();
+        const locale = lang === 'en' ? 'en-US' : 'vi-VN';
         const isToday = d.toDateString() === now.toDateString();
-        if (isToday) return d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-        return d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
+        if (isToday) return d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+        return d.toLocaleDateString(locale, { day: '2-digit', month: '2-digit' });
     } catch { return ''; }
 }
 
@@ -79,6 +75,7 @@ function TypingBubble({ avatarUrl }: { avatarUrl: string | null }) {
 function Bubble({ message, isFromMe, peerAvatar, showAvatar }: {
     message: ChatMessage; isFromMe: boolean; peerAvatar: string | null; showAvatar: boolean;
 }) {
+    const { i18n } = useTranslation();
     return (
         <div className={`flex gap-1.5 w-full ${isFromMe ? 'flex-row-reverse' : 'flex-row'} items-end max-w-[90%] ${isFromMe ? 'ml-auto' : ''}`}>
             {!isFromMe && (
@@ -98,7 +95,7 @@ function Bubble({ message, isFromMe, peerAvatar, showAvatar }: {
                     <p className="whitespace-pre-wrap break-words">{message.content}</p>
                 </div>
                 <div className={`flex items-center gap-0.5 mt-0.5 ${isFromMe ? 'flex-row-reverse' : ''}`}>
-                    <span className="text-xs text-muted-foreground">{formatTime(message.created_at)}</span>
+                    <span className="text-xs text-muted-foreground">{formatTime(message.created_at, i18n.language)}</span>
                     <StatusTick status={message.status || 'SENT'} isFromMe={isFromMe} />
                 </div>
             </div>
@@ -108,19 +105,41 @@ function Bubble({ message, isFromMe, peerAvatar, showAvatar }: {
 }
 
 export function FloatingChatBox() {
-    const { user } = useAuth();
+    const { t, i18n } = useTranslation();
+    const { user, accessToken } = useAuth();
     const chatBox = useChatBox();
-    const { accessToken } = useAuth();
+    const {
+        onlineUsers,
+        conversations,
+        loadingConvs,
+        totalUnread,
+        refreshConversations,
+        markConversationRead,
+        upsertSentConversation,
+        subscribeChatEvents,
+    } = useChatRealtime();
 
     const [activeTab, setActiveTab] = useState<'ai' | 'messages'>('ai');
 
+    const aiQuickPrompts = useMemo(
+        () => [
+            t('ten.chat.aiPrompt1'),
+            t('ten.chat.aiPrompt2'),
+            t('ten.chat.aiPrompt3'),
+            t('ten.chat.aiPrompt4'),
+        ],
+        [t]
+    );
+
+    const locale = i18n.language === 'en' ? 'en-US' : 'vi-VN';
+
     // ── AI Chat State ────────────────────────────────────────────────────────
-    const [aiMessages, setAiMessages] = useState<AiMessage[]>([
+    const [aiMessages, setAiMessages] = useState<AiMessage[]>(() => [
         {
             id: 'welcome',
             role: 'assistant',
-            content: 'Xin chào! Mình là Trợ lý AI RentMate. Mình có thể giúp bạn tìm phòng trọ ưng ý theo ngân sách và vị trí, giải đáp hợp đồng hoặc tư vấn tìm bạn ở ghép.',
-            timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
+            content: t('ten.chat.aiWelcome'),
+            timestamp: new Date().toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }),
         },
     ]);
     const [aiInput, setAiInput] = useState('');
@@ -128,110 +147,24 @@ export function FloatingChatBox() {
     const aiMessagesEndRef = useRef<HTMLDivElement>(null);
 
     // ── Peer Chat State ──────────────────────────────────────────────────────
-    const [conversations, setConversations] = useState<ConversationItem[]>([]);
     const [selectedPeerId, setSelectedPeerId] = useState<string | null>(null);
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [peer, setPeer] = useState<{ id: string; fullName: string; avatarUrl: string | null } | null>(null);
     const [input, setInput] = useState('');
-    const [loadingConvs, setLoadingConvs] = useState(false);
     const [loadingThread, setLoadingThread] = useState(false);
     const [loadingMore, setLoadingMore] = useState(false);
     const [hasMore, setHasMore] = useState(false);
     const [sending, setSending] = useState(false);
-    const [onlineUsers, setOnlineUsers] = useState<Set<string>>(new Set());
     const [peerTyping, setPeerTyping] = useState(false);
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const typingClearRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const selectedPeerIdRef = useRef<string | null>(null);
     selectedPeerIdRef.current = selectedPeerId;
-
-    const totalUnread = conversations.reduce((s, c) => s + c.unreadCount, 0);
-
-    // ── Socket ──────────────────────────────────────────────────────────────
-    useEffect(() => {
-        if (!accessToken || !user) return;
-        const socket = getChatSocket(accessToken);
-
-        socket.on('online_users', (ids: string[]) => setOnlineUsers(new Set(ids)));
-        socket.on('presence', ({ userId, online }: { userId: string; online: boolean }) => {
-            setOnlineUsers((prev) => {
-                const next = new Set(prev);
-                if (online) {
-                    next.add(userId);
-                } else {
-                    next.delete(userId);
-                }
-                return next;
-            });
-        });
-        socket.on('new_message', (msg: ChatMessage) => {
-            if (msg.senderId !== selectedPeerIdRef.current) {
-                setConversations((prev) => {
-                    const idx = prev.findIndex((c) => c.peer.id === msg.senderId);
-                    if (idx === -1) { loadConversationsRef.current(); return prev; }
-                    const updated = [...prev];
-                    updated[idx] = {
-                        ...updated[idx],
-                        lastMessage: { id: msg.id, content: msg.content, created_at: msg.created_at, isFromMe: false },
-                        unreadCount: updated[idx].unreadCount + 1,
-                    };
-                    return updated;
-                });
-            } else {
-                setMessages((prev) => {
-                    if (prev.some((m) => m.id === msg.id)) return prev;
-                    return [...prev, msg];
-                });
-                setPeerTyping(false);
-            }
-        });
-        socket.on('new_message_sent', (msg: ChatMessage) => {
-            setMessages((prev) => {
-                if (prev.some((m) => m.id === msg.id)) return prev;
-                return [...prev, msg];
-            });
-        });
-        socket.on('messages_read', ({ byUserId }: { byUserId: string }) => {
-            if (byUserId === selectedPeerIdRef.current) {
-                setMessages((prev) => prev.map((m) =>
-                    m.isFromMe && m.status !== 'READ' ? { ...m, status: 'READ' } : m
-                ));
-            }
-        });
-        socket.on('typing', ({ fromUserId }: { fromUserId: string }) => {
-            if (fromUserId !== selectedPeerIdRef.current) return;
-            setPeerTyping(true);
-            if (typingClearRef.current) clearTimeout(typingClearRef.current);
-            typingClearRef.current = setTimeout(() => setPeerTyping(false), TYPING_CLEAR_MS);
-        });
-        socket.on('stop_typing', ({ fromUserId }: { fromUserId: string }) => {
-            if (fromUserId === selectedPeerIdRef.current) setPeerTyping(false);
-        });
-
-        return () => {
-            socket.off('online_users');
-            socket.off('presence');
-            socket.off('new_message');
-            socket.off('new_message_sent');
-            socket.off('messages_read');
-            socket.off('typing');
-            socket.off('stop_typing');
-        };
-    }, [accessToken, user]);
+    const isThreadVisibleRef = useRef(false);
+    isThreadVisibleRef.current = Boolean(chatBox?.isOpen && activeTab === 'messages' && selectedPeerId);
 
     // ── Data ────────────────────────────────────────────────────────────────
-    const loadConversations = useCallback(() => {
-        if (!accessToken) return;
-        setLoadingConvs(true);
-        getConversationsRequest()
-            .then((r) => setConversations(r.data || []))
-            .catch(() => setConversations([]))
-            .finally(() => setLoadingConvs(false));
-    }, [accessToken]);
-    const loadConversationsRef = useRef(loadConversations);
-    loadConversationsRef.current = loadConversations;
-
     const loadThread = useCallback((peerId: string) => {
         if (peerId === user?.id) return;
         setLoadingThread(true);
@@ -245,6 +178,54 @@ export function FloatingChatBox() {
             .catch(() => { setMessages([]); setPeer(null); })
             .finally(() => setLoadingThread(false));
     }, [user?.id]);
+
+    const loadThreadRef = useRef(loadThread);
+    loadThreadRef.current = loadThread;
+
+    // ── Realtime subscription ───────────────────────────────────────────────
+    useEffect(() => {
+        return subscribeChatEvents({
+            onReceiveMessage: (msg) => {
+                if (!isThreadVisibleRef.current || msg.senderId !== selectedPeerIdRef.current) {
+                    return false;
+                }
+                setMessages((prev) => {
+                    if (prev.some((m) => m.id === msg.id)) return prev;
+                    return [...prev, msg];
+                });
+                setPeerTyping(false);
+                return true;
+            },
+            onMessageSent: (msg) => {
+                if (msg.receiverId !== selectedPeerIdRef.current) return;
+                setMessages((prev) => {
+                    if (prev.some((m) => m.id === msg.id)) return prev;
+                    return [...prev, msg];
+                });
+            },
+            onMessagesRead: (byUserId) => {
+                if (byUserId === selectedPeerIdRef.current) {
+                    setMessages((prev) =>
+                        prev.map((m) => (m.isFromMe && m.status !== 'READ' ? { ...m, status: 'READ' } : m))
+                    );
+                }
+            },
+            onUserTyping: (fromUserId) => {
+                if (fromUserId !== selectedPeerIdRef.current) return;
+                setPeerTyping(true);
+                if (typingClearRef.current) clearTimeout(typingClearRef.current);
+                typingClearRef.current = setTimeout(() => setPeerTyping(false), TYPING_CLEAR_MS);
+            },
+            onUserStoppedTyping: (fromUserId) => {
+                if (fromUserId === selectedPeerIdRef.current) setPeerTyping(false);
+            },
+            onReconnected: () => {
+                if (selectedPeerIdRef.current) {
+                    loadThreadRef.current(selectedPeerIdRef.current);
+                }
+            },
+        });
+    }, [subscribeChatEvents]);
 
     const loadMoreMessages = useCallback(() => {
         if (!selectedPeerId || loadingMore || !hasMore || messages.length === 0) return;
@@ -260,9 +241,9 @@ export function FloatingChatBox() {
 
     useEffect(() => {
         if (chatBox?.isOpen && activeTab === 'messages') {
-            loadConversations();
+            refreshConversations();
         }
-    }, [chatBox?.isOpen, activeTab, loadConversations]);
+    }, [chatBox?.isOpen, activeTab, refreshConversations]);
 
     useEffect(() => {
         if (!chatBox?.openWithUserId) return;
@@ -274,14 +255,12 @@ export function FloatingChatBox() {
         if (selectedPeerId) {
             loadThread(selectedPeerId);
             setPeerTyping(false);
-            setConversations((prev) => prev.map((c) =>
-                c.peer.id === selectedPeerId ? { ...c, unreadCount: 0 } : c
-            ));
+            markConversationRead(selectedPeerId);
         } else {
             setMessages([]);
             setPeer(null);
         }
-    }, [selectedPeerId, loadThread]);
+    }, [selectedPeerId, loadThread, markConversationRead]);
 
     useEffect(() => {
         if (!loadingThread) {
@@ -298,11 +277,10 @@ export function FloatingChatBox() {
     const handleInputChange = useCallback((val: string) => {
         setInput(val);
         if (!selectedPeerId || !accessToken) return;
-        const socket = getChatSocket(accessToken);
-        socket.emit('typing', { toUserId: selectedPeerId });
+        emitTyping(selectedPeerId);
         if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
         typingTimerRef.current = setTimeout(() => {
-            socket.emit('stop_typing', { toUserId: selectedPeerId });
+            emitStopTyping(selectedPeerId);
         }, 1500);
     }, [selectedPeerId, accessToken]);
 
@@ -312,20 +290,18 @@ export function FloatingChatBox() {
         if (!text || !selectedPeerId || sending) return;
         setSending(true);
         setInput('');
-        if (accessToken) getChatSocket(accessToken).emit('stop_typing', { toUserId: selectedPeerId });
+        if (accessToken) emitStopTyping(selectedPeerId);
         sendMessageRequest(selectedPeerId, text)
             .then((res) => {
                 setMessages((prev) => {
                     if (prev.some((m) => m.id === res.data.id)) return prev;
                     return [...prev, res.data];
                 });
-                const entry = { id: res.data.id, content: res.data.content, created_at: res.data.created_at, isFromMe: true };
-                setConversations((prev) => {
-                    const idx = prev.findIndex((c) => c.peer.id === selectedPeerId);
-                    if (idx === -1) { loadConversations(); return prev; }
-                    const updated = [...prev];
-                    updated[idx] = { ...updated[idx], lastMessage: entry };
-                    return updated;
+                upsertSentConversation(selectedPeerId, {
+                    id: res.data.id,
+                    content: res.data.content,
+                    created_at: res.data.created_at,
+                    isFromMe: true,
                 });
             })
             .finally(() => setSending(false));
@@ -341,7 +317,7 @@ export function FloatingChatBox() {
             id: userMsgId,
             role: 'user',
             content: query,
-            timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
+            timestamp: new Date().toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }),
         };
 
         setAiMessages((prev) => [...prev, newMsg]);
@@ -349,7 +325,7 @@ export function FloatingChatBox() {
         setAiLoading(true);
 
         try {
-            // Chuẩn bị lịch sử hội thoại (loại trừ lời chào mặc định và lỗi, tối đa 6 câu gần nhất)
+            // Prepare conversation history (excluding welcome and error messages, up to 6 recent turns)
             const historyPayload = aiMessages
                 .filter((m) => m.id !== 'welcome' && !m.id.startsWith('ai-err'))
                 .slice(-6)
@@ -373,7 +349,7 @@ export function FloatingChatBox() {
                 id: `ai-${Date.now()}`,
                 role: 'assistant',
                 content: res.reply,
-                timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
+                timestamp: new Date().toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }),
                 rooms: recommendedRooms.length > 0 ? recommendedRooms : undefined,
             };
 
@@ -384,8 +360,8 @@ export function FloatingChatBox() {
                 {
                     id: `ai-err-${Date.now()}`,
                     role: 'assistant',
-                    content: `⚠️ ${err?.message || 'Không thể kết nối đến máy chủ AI hoặc dịch vụ AI gặp sự cố. Vui lòng thử lại sau!'}`,
-                    timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
+                    content: `⚠️ ${err?.message || t('ten.chat.aiErrorFallback')}`,
+                    timestamp: new Date().toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }),
                 },
             ]);
         } finally {
@@ -415,8 +391,8 @@ export function FloatingChatBox() {
                     }}
                     data-ui="floating-fab"
                     className="fixed bottom-6 right-6 z-[9998] w-12 h-12 rounded-full bg-primary text-primary-foreground shadow-xl hover:bg-primary-hover active:scale-95 transition-transform flex items-center justify-center cursor-pointer border-0 group" /* taste-skill-ignore */
-                    title="Chat với Trợ lý AI RentMate"
-                    aria-label="Chat với Trợ lý AI RentMate"
+                    title={t('ten.chat.aiFabLabel')}
+                    aria-label={t('ten.chat.aiFabLabel')}
                 >
                     <Sparkles className="w-5 h-5 text-amber-300" />
                     <span className="absolute -top-1 -right-1 px-1.5 py-0.5 rounded-full bg-amber-500 text-white text-[9px] font-bold leading-none shadow-xs pointer-events-none">
@@ -446,7 +422,7 @@ export function FloatingChatBox() {
                                 }`}
                             >
                                 <Sparkles className="w-3.5 h-3.5 text-primary" />
-                                <span>Trợ lý AI</span>
+                                <span>{t('ten.chat.aiTab')}</span>
                             </button>
 
                             {user && (
@@ -460,7 +436,7 @@ export function FloatingChatBox() {
                                     }`}
                                 >
                                     <MessageSquare className="w-3.5 h-3.5" />
-                                    <span>Hội thoại</span>
+                                    <span>{t('ten.chat.messagesTab')}</span>
                                     {totalUnread > 0 && (
                                         <span className="min-w-4 h-4 rounded-full bg-destructive text-destructive-foreground text-[10px] font-bold flex items-center justify-center px-1 tabular-nums">
                                             {totalUnread > 9 ? '9+' : totalUnread}
@@ -474,8 +450,8 @@ export function FloatingChatBox() {
                             type="button"
                             onClick={chatBox.closeChat}
                             className="w-8 h-8 inline-flex items-center justify-center rounded-md hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer border-0 bg-transparent"
-                            title="Đóng"
-                            aria-label="Đóng"
+                            title={t('ten.chat.close')}
+                            aria-label={t('ten.chat.close')}
                         >
                             <X className="w-4 h-4" />
                         </button>
@@ -511,7 +487,9 @@ export function FloatingChatBox() {
                                                                 : 'bg-primary text-primary-foreground rounded-2xl rounded-br-sm'
                                                         }`}
                                                     >
-                                                        <p className="whitespace-pre-wrap break-words m-0">{msg.content}</p>
+                                                        <p className="whitespace-pre-wrap break-words m-0">
+                                                            {msg.id === 'welcome' ? t('ten.chat.aiWelcome') : msg.content}
+                                                        </p>
 
                                                         {/* Suggested Room Cards */}
                                                         {msg.rooms && msg.rooms.length > 0 && (
@@ -539,7 +517,7 @@ export function FloatingChatBox() {
                                                                                 {r.title}
                                                                             </p>
                                                                             <p className="text-xs font-bold text-primary m-0 mt-0.5 tabular-nums">
-                                                                                {(r.price / 1_000_000).toFixed(1)} tr/tháng
+                                                                                {(r.price / 1_000_000).toFixed(1)} {t('ten.chat.perMonthShort')}
                                                                                 {r.sizeM2 ? ` · ${r.sizeM2} m²` : ''}
                                                                             </p>
                                                                             {r.location && (
@@ -570,7 +548,7 @@ export function FloatingChatBox() {
                                             </div>
                                             <div data-ui className="bg-card border border-border rounded-2xl rounded-bl-sm px-3.5 py-2 text-xs text-muted-foreground flex items-center gap-1.5">
                                                 <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />
-                                                <span>AI đang tìm kiếm thông tin...</span>
+                                                <span>{t('ten.chat.aiThinking')}</span>
                                             </div>
                                         </div>
                                     )}
@@ -581,7 +559,7 @@ export function FloatingChatBox() {
                                 {/* Quick AI Prompts */}
                                 {aiMessages.length < 4 && (
                                     <div data-ui className="px-3 py-2 border-t border-border/50 bg-card/60 flex flex-wrap gap-1.5">
-                                        {AI_QUICK_PROMPTS.map((prompt, idx) => (
+                                        {aiQuickPrompts.map((prompt, idx) => (
                                             <button
                                                 key={idx}
                                                 type="button"
@@ -608,14 +586,14 @@ export function FloatingChatBox() {
                                             type="text"
                                             value={aiInput}
                                             onChange={(e) => setAiInput(e.target.value)}
-                                            placeholder="Hỏi AI về phòng trọ, giá cả, khu vực..."
+                                            placeholder={t('ten.chat.aiInputPlaceholder')}
                                             className="flex-1 min-w-0 bg-transparent text-foreground placeholder:text-muted-foreground text-xs sm:text-sm py-1 focus:outline-none"
                                             disabled={aiLoading}
                                         />
                                         <button
                                             type="submit"
                                             disabled={aiLoading || !aiInput.trim()}
-                                            aria-label="Gửi câu hỏi"
+                                            aria-label={t('ten.chat.sendQuestionAria')}
                                             className="w-7 h-7 rounded-md bg-primary text-primary-foreground flex items-center justify-center hover:bg-primary-hover disabled:opacity-40 transition-colors cursor-pointer border-0"
                                         >
                                             {aiLoading ? (
@@ -639,7 +617,7 @@ export function FloatingChatBox() {
                                             </div>
                                         ) : conversations.length === 0 ? (
                                             <div className="py-12 px-4 text-center text-muted-foreground text-xs">
-                                                Chưa có hội thoại nào.
+                                                {t('ten.chat.noPeerConversations')}
                                             </div>
                                         ) : (
                                             <ul className="list-none p-0 m-0 space-y-1">
@@ -668,11 +646,11 @@ export function FloatingChatBox() {
                                                                             {c.peer.fullName}
                                                                         </span>
                                                                         <span className="text-[10px] text-muted-foreground shrink-0 tabular-nums">
-                                                                            {formatTime(c.lastMessage.created_at)}
+                                                                            {formatTime(c.lastMessage.created_at, i18n.language)}
                                                                         </span>
                                                                     </div>
                                                                     <p className={`text-xs truncate m-0 ${c.unreadCount > 0 ? 'text-foreground font-medium' : 'text-muted-foreground'}`}>
-                                                                        {c.lastMessage.isFromMe ? 'Bạn: ' : ''}{c.lastMessage.content}
+                                                                        {c.lastMessage.isFromMe ? t('chat.youPrefix') : ''}{c.lastMessage.content}
                                                                     </p>
                                                                 </div>
                                                                 {c.unreadCount > 0 && (
@@ -695,7 +673,7 @@ export function FloatingChatBox() {
                                                 type="button"
                                                 onClick={() => setSelectedPeerId(null)}
                                                 className="w-7 h-7 inline-flex items-center justify-center rounded-md hover:bg-muted text-muted-foreground cursor-pointer border-0 bg-transparent"
-                                                aria-label="Quay lại"
+                                                aria-label={t('ten.chat.back')}
                                             >
                                                 <ArrowLeft className="w-4 h-4" />
                                             </button>
@@ -716,7 +694,7 @@ export function FloatingChatBox() {
                                                             {peer.fullName}
                                                         </p>
                                                         {onlineUsers.has(peer.id) && (
-                                                            <p className="text-[10px] text-emerald-700 m-0 leading-tight">Đang hoạt động</p>
+                                                            <p className="text-[10px] text-emerald-700 m-0 leading-tight">{t('ten.chat.peerOnline')}</p>
                                                         )}
                                                     </div>
                                                 </>
@@ -734,7 +712,7 @@ export function FloatingChatBox() {
                                                         className="flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-muted text-[11px] text-muted-foreground hover:text-foreground cursor-pointer border-0"
                                                     >
                                                         {loadingMore ? <Loader2 className="w-3 h-3 animate-spin" /> : <ChevronUp className="w-3 h-3" />}
-                                                        <span>Tin nhắn cũ</span>
+                                                        <span>{t('ten.chat.olderMessages')}</span>
                                                     </button>
                                                 </div>
                                             )}
@@ -775,7 +753,7 @@ export function FloatingChatBox() {
                                                             handleSend(e as unknown as React.FormEvent);
                                                         }
                                                     }}
-                                                    placeholder="Nhập tin nhắn..."
+                                                    placeholder={t('ten.chat.inputPlaceholder')}
                                                     className="flex-1 min-w-0 bg-transparent text-foreground placeholder:text-muted-foreground text-xs sm:text-sm py-1 focus:outline-none"
                                                     maxLength={5000}
                                                     disabled={sending}
@@ -783,7 +761,7 @@ export function FloatingChatBox() {
                                                 <button
                                                     type="submit"
                                                     disabled={sending || !input.trim()}
-                                                    aria-label="Gửi"
+                                                    aria-label={t('ten.chat.sendBtn')}
                                                     className="w-7 h-7 rounded-md bg-primary text-primary-foreground flex items-center justify-center hover:bg-primary-hover disabled:opacity-40 shrink-0 transition-colors cursor-pointer border-0"
                                                 >
                                                     {sending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}

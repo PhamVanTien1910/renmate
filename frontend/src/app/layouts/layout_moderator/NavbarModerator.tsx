@@ -1,7 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Bell, ChevronDown, Home, LogOut, Menu, ShieldCheck, UserCircle2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import { Bell, ChevronDown, Globe, Home, LogOut, Menu, ShieldCheck, UserCircle2 } from 'lucide-react';
 import { useAuth } from '@/app/context/useAuth';
+import { useAppLanguage } from '@/app/context/useAppLanguage';
+import { UserAvatar } from '@/app/components/UserAvatar';
 
 type NavbarModeratorProps = {
     onToggleDrawer: () => void;
@@ -9,8 +13,6 @@ type NavbarModeratorProps = {
     sidebarWidth?: number;
     collapsedWidth?: number;
 };
-
-const SYSTEM_BLUE = '#1F3D99';
 
 function useDesktop(breakpoint = 768) {
     const [isDesktop, setIsDesktop] = useState<boolean>(() => {
@@ -21,11 +23,11 @@ function useDesktop(breakpoint = 768) {
     return isDesktop;
 }
 
-function toTitleFromPath(pathname: string) {
-    if (pathname.includes('/moderator/rentals')) return 'Duyệt khu trọ';
-    if (pathname.includes('/moderator/room-posts')) return 'Duyệt phòng';
-    if (pathname.includes('/moderator/reports')) return 'Báo cáo vi phạm';
-    return 'Tổng quan';
+function toTitleFromPath(pathname: string, t: TFunction) {
+    if (pathname.includes('/moderator/rentals')) return t('mod.layout.nav.rentals');
+    if (pathname.includes('/moderator/room-posts')) return t('mod.layout.nav.roomPosts');
+    if (pathname.includes('/moderator/reports')) return t('mod.layout.nav.reports');
+    return t('mod.layout.nav.overview');
 }
 
 export default function NavbarModerator({
@@ -37,19 +39,17 @@ export default function NavbarModerator({
     const navigate = useNavigate();
     const location = useLocation();
     const { signOut, user } = useAuth();
+    const { language, switchLanguage } = useAppLanguage();
+    const { t } = useTranslation();
     const isDesktop = useDesktop();
     const [menuOpen, setMenuOpen] = useState(false);
 
     const computedTitle = useMemo(() => {
-        return toTitleFromPath(location.pathname);
-    }, [location.pathname]);
+        return toTitleFromPath(location.pathname, t);
+    }, [location.pathname, t]);
 
     const leftOffset = isDesktop ? (isSidebarOpen ? sidebarWidth : collapsedWidth) : 0;
     const navbarWidth = isDesktop ? `calc(100% - ${leftOffset}px)` : '100%';
-
-    const userInitial = user?.fullName
-        ? user.fullName.trim().charAt(0).toUpperCase()
-        : 'N';
 
     return (
         <header
@@ -65,13 +65,13 @@ export default function NavbarModerator({
                     type="button"
                     onClick={onToggleDrawer}
                     className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors -ml-1 cursor-pointer"
-                    aria-label={isSidebarOpen ? 'Thu gọn menu' : 'Mở rộng menu'}
+                    aria-label={isSidebarOpen ? t('mod.layout.collapseMenu') : t('mod.layout.expandMenu')}
                 >
                     <Menu className="h-4.5 w-4.5" />
                 </button>
 
                 <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-xs sm:text-sm">
-                    <span className="text-slate-500 hidden sm:inline">Kiểm duyệt</span>
+                    <span className="text-slate-500 hidden sm:inline">{t('mod.layout.brandRole')}</span>
                     <span className="text-slate-300 hidden sm:inline">/</span>
                     <span className="truncate font-semibold text-slate-900">{computedTitle}</span>
                 </nav>
@@ -82,13 +82,23 @@ export default function NavbarModerator({
                         className="hidden h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs sm:text-sm text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 sm:inline-flex no-underline"
                     >
                         <Home className="h-4 w-4 text-slate-500" />
-                        <span>Trang chủ</span>
+                        <span>{t('mod.layout.home')}</span>
                     </Link>
 
                     <button
                         type="button"
+                        onClick={() => void switchLanguage(language === 'vi' ? 'en' : 'vi')}
+                        className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
+                        title={t('mod.layout.switchLang')}
+                    >
+                        <Globe className="h-3.5 w-3.5" />
+                        <span>{language.toUpperCase()}</span>
+                    </button>
+
+                    <button
+                        type="button"
                         className="relative inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
-                        aria-label="Thông báo"
+                        aria-label={t('mod.layout.notifications')}
                     >
                         <Bell className="h-4 w-4" />
                         <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500" />
@@ -100,14 +110,14 @@ export default function NavbarModerator({
                             type="button"
                             onClick={() => setMenuOpen((prev) => !prev)}
                             className="flex items-center gap-1.5 p-1 rounded-full hover:bg-slate-100 transition-colors cursor-pointer"
-                            aria-label="Menu tài khoản"
+                            aria-label={t('mod.layout.accountMenu')}
                         >
-                            <div
-                                className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white shadow-2xs"
-                                style={{ backgroundColor: SYSTEM_BLUE }}
-                            >
-                                {userInitial}
-                            </div>
+                            <UserAvatar
+                                avatarUrl={user?.avatarUrl}
+                                fullName={user?.fullName}
+                                email={user?.email}
+                                size={32}
+                            />
                             <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
                         </button>
 
@@ -123,7 +133,7 @@ export default function NavbarModerator({
                                         className="flex h-8 w-full items-center gap-2 rounded-lg px-2.5 text-left text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 cursor-pointer"
                                     >
                                         <ShieldCheck className="h-4 w-4 text-[#1F3D99]" />
-                                        <span>Trang quản trị</span>
+                                        <span>{t('mod.layout.adminPortal')}</span>
                                     </button>
                                 )}
                                 <button
@@ -135,7 +145,7 @@ export default function NavbarModerator({
                                     className="flex h-8 w-full items-center gap-2 rounded-lg px-2.5 text-left text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 cursor-pointer"
                                 >
                                     <UserCircle2 className="h-4 w-4 text-slate-400" />
-                                    <span>Hồ sơ cá nhân</span>
+                                    <span>{t('mod.layout.profile')}</span>
                                 </button>
                                 <div className="my-1 border-t border-slate-100" />
                                 <button
@@ -148,7 +158,7 @@ export default function NavbarModerator({
                                     className="flex h-8 w-full items-center gap-2 rounded-lg px-2.5 text-left text-xs font-medium text-rose-600 transition-colors hover:bg-rose-50 cursor-pointer"
                                 >
                                     <LogOut className="h-4 w-4 text-rose-500" />
-                                    <span>Đăng xuất</span>
+                                    <span>{t('mod.layout.logout')}</span>
                                 </button>
                             </div>
                         )}

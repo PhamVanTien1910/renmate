@@ -14,8 +14,8 @@ namespace RentMate.Application.Services.Landlord
         Task<ApiResponse<LandlordRentalDetailDto>> UpdateRentalAsync(Guid rentalId, UpdateRentalDto dto);
         Task<ApiResponse<bool>> DeleteRentalAsync(Guid rentalId);
         Task<ApiResponse<LandlordRentalDocumentsContainerDto>> GetLandlordRentalDocumentsAsync(Guid rentalId);
-        Task<ApiResponse<LandlordDashboardStatsDto>> GetLandlordDashboardStatsAsync(string? month = null);
-        Task<ApiResponse<LandlordPerformanceMetricsDto>> GetLandlordPerformanceMetricsAsync(string? month = null);
+        Task<ApiResponse<LandlordDashboardStatsDto>> GetLandlordDashboardStatsAsync(string? month = null, string? startMonth = null, string? endMonth = null);
+        Task<ApiResponse<LandlordPerformanceMetricsDto>> GetLandlordPerformanceMetricsAsync(string? month = null, string? startMonth = null, string? endMonth = null);
         Task<ApiResponse<List<TopSearchedRoomDto>>> GetTopSearchedRoomsAsync(int limit = 5);
 
         // Rooms
@@ -33,5 +33,6 @@ namespace RentMate.Application.Services.Landlord
         // Feedback / Reviews
         Task<ApiResponse<object>> GetLandlordReviewsAsync(int page = 1, int limit = 10, string? status = null, string? sortBy = null);
         Task<ApiResponse<bool>> ReplyReviewAsync(Guid feedbackId, string content);
+        Task<ApiResponse<bool>> DeleteReviewAsync(Guid feedbackId);
     }
 }

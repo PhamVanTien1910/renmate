@@ -863,14 +863,13 @@ namespace RentMate.Infrastructure.Services
                 }
             }
 
-            if (sortBy?.ToLower() == "rating")
+            query = (sortBy?.Trim().ToLowerInvariant()) switch
             {
-                query = query.OrderByDescending(f => f.Rating);
-            }
-            else
-            {
-                query = query.OrderByDescending(f => f.CreatedAt);
-            }
+                "rating" or "rating_desc" => query.OrderByDescending(f => f.Rating).ThenByDescending(f => f.CreatedAt),
+                "rating_asc" => query.OrderBy(f => f.Rating).ThenByDescending(f => f.CreatedAt),
+                "oldest" => query.OrderBy(f => f.CreatedAt),
+                _ => query.OrderByDescending(f => f.CreatedAt),
+            };
 
             var total = await query.CountAsync();
             page = Math.Max(1, page);
@@ -940,31 +939,70 @@ namespace RentMate.Infrastructure.Services
             return new ApiResponse<bool> { Success = true, Data = true, Message = "Đã phản hồi đánh giá thành công" };
         }
 
-        // ==================== 5. DASHBOARD STATS & METRICS ====================
-
-        public async Task<ApiResponse<LandlordDashboardStatsDto>> GetLandlordDashboardStatsAsync(string? month = null)
+        public async Task<ApiResponse<bool>> DeleteReviewAsync(Guid feedbackId)
         {
             var landlordId = GetEffectiveLandlordId();
-
-            var rentals = await _context.Rentals.Where(r => r.OwnerId == landlordId).ToListAsync();
-            var rooms = await _context.Rooms
-                .Include(r => r.Rental)
-                .Where(r => r.Rental.OwnerId == landlordId)
-                .ToListAsync();
-
-            var preorders = await _context.Preorders
-                .Include(p => p.Room)
-                    .ThenInclude(r => r.Rental)
-                .Where(p => p.Room.Rental.OwnerId == landlordId)
-                .ToListAsync();
-
-            var wallet = await _context.Wallets.FirstOrDefaultAsync(w => w.UserId == landlordId);
-
-            var reviews = await _context.Feedbacks
+            var feedback = await _context.Feedbacks
                 .Include(f => f.Room)
                     .ThenInclude(r => r.Rental)
-                .Where(f => f.Room.Rental.OwnerId == landlordId)
-                .ToListAsync();
+                .FirstOrDefaultAsync(f => f.Id == feedbackId);
+
+            if (feedback == null)
+            {
+                return new ApiResponse<bool> { Success = false, Message = "Không tìm thấy đánh giá" };
+            }
+
+            if (feedback.Room?.Rental == null || feedback.Room.Rental.OwnerId != landlordId)
+            {
+                return new ApiResponse<bool> { Success = false, Message = "Bạn không có quyền xóa đánh giá này" };
+            }
+
+            _context.Feedbacks.Remove(feedback);
+            await _context.SaveChangesAsync();
+
+            return new ApiResponse<bool> { Success = true, Data = true, Message = "Đã xóa đánh giá thành công" };
+        }
+
+        // ==================== 5. DASHBOARD STATS & METRICS ====================
+
+        public async Task<ApiResponse<LandlordDashboardStatsDto>> GetLandlordDashboardStatsAsync(
+            string? month = null,
+            string? startMonth = null,
+            string? endMonth = null)
+        {
+            if (!TryResolveMonthRangeUtc(month, startMonth, endMonth, out var fromUtc, out var toUtcExclusive, out var errorMessage))
+            {
+                return new ApiResponse<LandlordDashboardStatsDto> { Success = false, Message = errorMessage };
+            }
+
+            var landlordId = GetEffectiveLandlordId();
+
+            var rentalsQuery = _context.Rentals.Where(r => r.OwnerId == landlordId);
+            var roomsQuery = _context.Rooms
+                .Include(r => r.Rental)
+                .Where(r => r.Rental.OwnerId == landlordId);
+            var preordersQuery = _context.Preorders
+                .Include(p => p.Room)
+                    .ThenInclude(r => r.Rental)
+                .Where(p => p.Room.Rental.OwnerId == landlordId);
+            var reviewsQuery = _context.Feedbacks
+                .Include(f => f.Room)
+                    .ThenInclude(r => r.Rental)
+                .Where(f => f.Room.Rental.OwnerId == landlordId);
+
+            if (fromUtc.HasValue && toUtcExclusive.HasValue)
+            {
+                rentalsQuery = rentalsQuery.Where(r => r.CreatedAt >= fromUtc.Value && r.CreatedAt < toUtcExclusive.Value);
+                roomsQuery = roomsQuery.Where(r => r.CreatedAt >= fromUtc.Value && r.CreatedAt < toUtcExclusive.Value);
+                preordersQuery = preordersQuery.Where(p => p.CreatedAt >= fromUtc.Value && p.CreatedAt < toUtcExclusive.Value);
+                reviewsQuery = reviewsQuery.Where(f => f.CreatedAt >= fromUtc.Value && f.CreatedAt < toUtcExclusive.Value);
+            }
+
+            var rentals = await rentalsQuery.ToListAsync();
+            var rooms = await roomsQuery.ToListAsync();
+            var preorders = await preordersQuery.ToListAsync();
+            var wallet = await _context.Wallets.FirstOrDefaultAsync(w => w.UserId == landlordId);
+            var reviews = await reviewsQuery.ToListAsync();
 
             var totalRevenue = rooms.Where(r => r.Status == RoomStatusEnum.RENTED).Sum(r => r.Price);
 
@@ -1031,30 +1069,44 @@ namespace RentMate.Infrastructure.Services
             };
         }
 
-        public async Task<ApiResponse<LandlordPerformanceMetricsDto>> GetLandlordPerformanceMetricsAsync(string? month = null)
+        public async Task<ApiResponse<LandlordPerformanceMetricsDto>> GetLandlordPerformanceMetricsAsync(
+            string? month = null,
+            string? startMonth = null,
+            string? endMonth = null)
         {
+            if (!TryResolveMonthRangeUtc(month, startMonth, endMonth, out var fromUtc, out var toUtcExclusive, out var errorMessage))
+            {
+                return new ApiResponse<LandlordPerformanceMetricsDto> { Success = false, Message = errorMessage };
+            }
+
             var landlordId = GetEffectiveLandlordId();
 
-            var rooms = await _context.Rooms
+            var roomsQuery = _context.Rooms
                 .Include(r => r.Rental)
-                .Where(r => r.Rental.OwnerId == landlordId)
-                .ToListAsync();
+                .Where(r => r.Rental.OwnerId == landlordId);
+            var reviewsQuery = _context.Feedbacks
+                .Include(f => f.Room)
+                    .ThenInclude(r => r.Rental)
+                .Where(f => f.Room.Rental.OwnerId == landlordId);
+            var preordersQuery = _context.Preorders
+                .Include(p => p.Room)
+                    .ThenInclude(r => r.Rental)
+                .Where(p => p.Room.Rental.OwnerId == landlordId);
 
+            if (fromUtc.HasValue && toUtcExclusive.HasValue)
+            {
+                roomsQuery = roomsQuery.Where(r => r.CreatedAt >= fromUtc.Value && r.CreatedAt < toUtcExclusive.Value);
+                reviewsQuery = reviewsQuery.Where(f => f.CreatedAt >= fromUtc.Value && f.CreatedAt < toUtcExclusive.Value);
+                preordersQuery = preordersQuery.Where(p => p.CreatedAt >= fromUtc.Value && p.CreatedAt < toUtcExclusive.Value);
+            }
+
+            var rooms = await roomsQuery.ToListAsync();
             var totalRooms = rooms.Count;
             var occupiedRooms = rooms.Count(r => r.Status == RoomStatusEnum.RENTED);
             var occupancyRate = totalRooms > 0 ? Math.Round((double)occupiedRooms / totalRooms * 100, 1) : 0;
 
-            var reviews = await _context.Feedbacks
-                .Include(f => f.Room)
-                    .ThenInclude(r => r.Rental)
-                .Where(f => f.Room.Rental.OwnerId == landlordId)
-                .ToListAsync();
-
-            var preorders = await _context.Preorders
-                .Include(p => p.Room)
-                    .ThenInclude(r => r.Rental)
-                .Where(p => p.Room.Rental.OwnerId == landlordId)
-                .ToListAsync();
+            var reviews = await reviewsQuery.ToListAsync();
+            var preorders = await preordersQuery.ToListAsync();
 
             var activePreorders = preorders.Count(p => p.Status == PreorderStatusEnum.CONFIRMED);
             var cancelledPreorders = preorders.Count(p => p.Status == PreorderStatusEnum.CANCELLED);
@@ -1126,6 +1178,59 @@ namespace RentMate.Infrastructure.Services
                 Success = true,
                 Data = dtos
             };
+        }
+
+        private static bool TryResolveMonthRangeUtc(
+            string? month,
+            string? startMonth,
+            string? endMonth,
+            out DateTime? fromUtc,
+            out DateTime? toUtcExclusive,
+            out string errorMessage)
+        {
+            fromUtc = null;
+            toUtcExclusive = null;
+            errorMessage = string.Empty;
+
+            var effectiveStart = !string.IsNullOrWhiteSpace(startMonth) ? startMonth : month;
+            var effectiveEnd = !string.IsNullOrWhiteSpace(endMonth) ? endMonth : effectiveStart;
+
+            if (string.IsNullOrWhiteSpace(effectiveStart) && string.IsNullOrWhiteSpace(effectiveEnd))
+            {
+                return true;
+            }
+
+            if (string.IsNullOrWhiteSpace(effectiveStart)) effectiveStart = effectiveEnd;
+            if (string.IsNullOrWhiteSpace(effectiveEnd)) effectiveEnd = effectiveStart;
+
+            if (!TryParseYearMonth(effectiveStart, out var startDate) || !TryParseYearMonth(effectiveEnd, out var endDate))
+            {
+                errorMessage = "Định dạng tháng không hợp lệ (YYYY-MM).";
+                return false;
+            }
+
+            if (startDate > endDate)
+            {
+                errorMessage = "Tháng bắt đầu không thể lớn hơn tháng kết thúc.";
+                return false;
+            }
+
+            // Convert Vietnam (UTC+7) month boundaries to UTC to match DateTime.UtcNow timestamps.
+            fromUtc = startDate.AddHours(-7);
+            toUtcExclusive = endDate.AddMonths(1).AddHours(-7);
+            return true;
+        }
+
+        private static bool TryParseYearMonth(string? raw, out DateTime monthStart)
+        {
+            monthStart = default;
+            if (string.IsNullOrWhiteSpace(raw)) return false;
+            var parts = raw.Trim().Split('-');
+            if (parts.Length != 2) return false;
+            if (!int.TryParse(parts[0], out var year) || !int.TryParse(parts[1], out var month)) return false;
+            if (year < 2000 || year > 2100 || month < 1 || month > 12) return false;
+            monthStart = new DateTime(year, month, 1, 0, 0, 0, DateTimeKind.Unspecified);
+            return true;
         }
     }
 }

@@ -1,5 +1,7 @@
 ﻿import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { Header } from '@/app/features/home/components';
 import { useAuth } from '@/app/context/useAuth';
 import { useChatBox } from '@/app/context/useChatBox';
@@ -55,25 +57,36 @@ import { Select } from '@/app/components/Select';
 const AVATAR_PLACEHOLDER = '/avatar-facebook-mac-dinh.jpg';
 
 // Gender is stored either as a code (MALE/FEMALE, seed data) or as the profile label (Nam/Nữ).
-function genderLabel(gender: string | null | undefined): string | null {
+function normalizeGenderCode(gender: string | null | undefined): 'MALE' | 'FEMALE' | null {
     const g = (gender ?? '').trim().toLowerCase();
-    if (g === 'male' || g === 'nam') return 'Nam';
-    if (g === 'female' || g === 'nữ') return 'Nữ';
+    if (g === 'male' || g === 'nam') return 'MALE';
+    if (g === 'female' || g === 'nữ') return 'FEMALE';
     return null;
 }
 
-const DANANG_DISTRICTS = [
-    { id: '', name: 'Tất cả', count: 120 },
-    { id: 'Hải Châu', name: 'Hải Châu', count: 42, avgBudget: '3.5 - 5.0 tr' },
-    { id: 'Thanh Khê', name: 'Thanh Khê', count: 31, avgBudget: '2.5 - 3.8 tr' },
-    { id: 'Sơn Trà', name: 'Sơn Trà', count: 26, avgBudget: '3.0 - 4.5 tr' },
-    { id: 'Ngũ Hành Sơn', name: 'Ngũ Hành Sơn', count: 21, avgBudget: '2.2 - 3.5 tr' },
-    { id: 'Cẩm Lệ', name: 'Cẩm Lệ', count: 15, avgBudget: '2.0 - 3.0 tr' },
-    { id: 'Liên Chiểu', name: 'Liên Chiểu', count: 12, avgBudget: '1.8 - 2.8 tr' },
-];
+function genderDisplayLabel(gender: string | null | undefined, t: TFunction): string | null {
+    const code = normalizeGenderCode(gender);
+    if (code === 'MALE') return t('ten.roommate.male');
+    if (code === 'FEMALE') return t('ten.roommate.female');
+    return null;
+}
+
+function getDanangDistricts(t: TFunction) {
+    const m = t('ten.roommate.millionUnit');
+    return [
+        { id: '', name: t('ten.roommate.all'), count: 120 },
+        { id: 'Hải Châu', name: t('ten.roommate.districts.haiChau'), count: 42, avgBudget: `3.5 - 5.0 ${m}` },
+        { id: 'Thanh Khê', name: t('ten.roommate.districts.thanhKhe'), count: 31, avgBudget: `2.5 - 3.8 ${m}` },
+        { id: 'Sơn Trà', name: t('ten.roommate.districts.sonTra'), count: 26, avgBudget: `3.0 - 4.5 ${m}` },
+        { id: 'Ngũ Hành Sơn', name: t('ten.roommate.districts.nguHanhSon'), count: 21, avgBudget: `2.2 - 3.5 ${m}` },
+        { id: 'Cẩm Lệ', name: t('ten.roommate.districts.camLe'), count: 15, avgBudget: `2.0 - 3.0 ${m}` },
+        { id: 'Liên Chiểu', name: t('ten.roommate.districts.lienChieu'), count: 12, avgBudget: `1.8 - 2.8 ${m}` },
+    ];
+}
 
 // Concise visual badges for roommate lifestyle tokens
 function LifestyleBadges({ item }: { item: RoommateSuggestionItem }) {
+    const { t } = useTranslation();
     const L = item.lifestyle;
     if (!L) return null;
 
@@ -81,28 +94,28 @@ function LifestyleBadges({ item }: { item: RoommateSuggestionItem }) {
         <div className="flex flex-wrap items-center gap-1.5 mt-2.5">
             {/* Smoking */}
             {L.smoking === false ? (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-muted text-muted-foreground" title="Không hút thuốc">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-muted text-muted-foreground" title={t('ten.roommate.badges.nonSmokerTitle')}>
                     <CigaretteOff className="w-3 h-3 text-emerald-600" />
-                    Không thuốc
+                    {t('ten.roommate.badges.nonSmoker')}
                 </span>
             ) : L.smoking === true ? (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200" title="Có hút thuốc">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200" title={t('ten.roommate.badges.smokerTitle')}>
                     <Cigarette className="w-3 h-3 text-amber-600" />
-                    Hút thuốc
+                    {t('ten.roommate.badges.smoker')}
                 </span>
             ) : null}
 
             {/* Pets */}
             {L.pets_allowed && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-muted text-muted-foreground" title="Nuôi thú cưng">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-muted text-muted-foreground" title={t('ten.roommate.badges.petsTitle')}>
                     <PawPrint className="w-3 h-3 text-primary" />
-                    Thú cưng
+                    {t('ten.roommate.badges.pets')}
                 </span>
             )}
 
             {/* Sleep Schedule */}
             {L.sleep_schedule && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-muted text-muted-foreground" title="Giờ ngủ">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-muted text-muted-foreground" title={t('ten.roommate.badges.sleepTitle')}>
                     <Moon className="w-3 h-3 text-slate-500" />
                     {L.sleep_schedule}
                 </span>
@@ -110,9 +123,9 @@ function LifestyleBadges({ item }: { item: RoommateSuggestionItem }) {
 
             {/* Work from Home */}
             {L.work_from_home && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-muted text-muted-foreground" title="Làm việc tại nhà">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-muted text-muted-foreground" title={t('ten.roommate.badges.wfhTitle')}>
                     <Laptop className="w-3 h-3 text-slate-500" />
-                    WFH
+                    {t('ten.roommate.badges.wfh')}
                 </span>
             )}
 
@@ -146,10 +159,10 @@ function LifestyleBadges({ item }: { item: RoommateSuggestionItem }) {
             {L.deal_breakers && (
                 <span
                     className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200 truncate max-w-full"
-                    title={`Kiêng kỵ: ${L.deal_breakers}`}
+                    title={t('ten.roommate.badges.dealBreakerTitle', { value: L.deal_breakers })}
                 >
                     <AlertCircle className="w-3 h-3 shrink-0 text-rose-500" />
-                    <span className="truncate">Tránh: {L.deal_breakers.split(/[,，、]+/)[0].trim()}</span>
+                    <span className="truncate">{t('ten.roommate.badges.avoidPrefix', { value: L.deal_breakers.split(/[,，、]+/)[0].trim() })}</span>
                 </span>
             )}
         </div>
@@ -157,9 +170,11 @@ function LifestyleBadges({ item }: { item: RoommateSuggestionItem }) {
 }
 
 export function FindRoommatePage() {
+    const { t } = useTranslation();
     const navigate = useNavigate();
     const { user } = useAuth();
     const chatBox = useChatBox();
+    const danangDistricts = useMemo(() => getDanangDistricts(t), [t]);
 
     // Data States
     const [suggestions, setSuggestions] = useState<RoommateSuggestionItem[]>([]);
@@ -214,7 +229,7 @@ export function FindRoommatePage() {
                 setMyPref(res.preference);
             }
         } catch (err: any) {
-            setMessage(err?.message || 'Không thể cập nhật trạng thái');
+            setMessage(err?.message || t('ten.roommate.errors.updateStatusFailed'));
         } finally {
             setTogglingLooking(false);
         }
@@ -236,7 +251,7 @@ export function FindRoommatePage() {
                 setShowActivateModal(false);
             }
         } catch (err: any) {
-            setMessage(err?.message || 'Không thể lưu cài đặt');
+            setMessage(err?.message || t('ten.roommate.errors.saveSettingsFailed'));
         } finally {
             setTogglingLooking(false);
         }
@@ -273,18 +288,18 @@ export function FindRoommatePage() {
         cooking_frequency: 5, work_from_home: 5,
         social_level: 5, interests: 5,
     };
-    const CRITERION_LABELS: Record<string, string> = {
-        smoking: 'Hút thuốc',
-        sleep_schedule: 'Giờ ngủ',
-        pets_allowed: 'Thú cưng',
-        noise_tolerance: 'Chịu ồn',
-        guest_frequency: 'Khách đến chơi',
-        drinking: 'Rượu bia',
-        cooking_frequency: 'Nấu ăn',
-        work_from_home: 'Làm việc WFH',
-        social_level: 'Giao tiếp',
-        interests: 'Sở thích',
-    };
+    const criterionLabels = useMemo<Record<string, string>>(() => ({
+        smoking: t('ten.roommate.criteria.smoking'),
+        sleep_schedule: t('ten.roommate.criteria.sleep_schedule'),
+        pets_allowed: t('ten.roommate.criteria.pets_allowed'),
+        noise_tolerance: t('ten.roommate.criteria.noise_tolerance'),
+        guest_frequency: t('ten.roommate.criteria.guest_frequency'),
+        drinking: t('ten.roommate.criteria.drinking'),
+        cooking_frequency: t('ten.roommate.criteria.cooking_frequency'),
+        work_from_home: t('ten.roommate.criteria.work_from_home'),
+        social_level: t('ten.roommate.criteria.social_level'),
+        interests: t('ten.roommate.criteria.interests'),
+    }), [t]);
 
     const [customWeights, setCustomWeights] = useState<Record<string, number>>(DEFAULT_WEIGHTS);
     const [appliedWeights, setAppliedWeights] = useState<Record<string, number> | null>(null);
@@ -325,7 +340,7 @@ export function FindRoommatePage() {
 
     const handleSendRequest = (targetId: string) => {
         if (user?.id && targetId === user.id) {
-            setMessage('Bạn không thể gửi lời mời ghép phòng cho chính mình');
+            setMessage(t('ten.roommate.errors.cannotSelfRequest'));
             return;
         }
         setSendingId(targetId);
@@ -337,7 +352,7 @@ export function FindRoommatePage() {
                 ));
                 loadMatches();
             })
-            .catch((e) => setMessage(e instanceof Error ? e.message : 'Gửi lời mời thất bại'))
+            .catch((e) => setMessage(e instanceof Error ? e.message : t('ten.roommate.errors.sendRequestFailed')))
             .finally(() => setSendingId(null));
     };
 
@@ -349,13 +364,13 @@ export function FindRoommatePage() {
                 loadMatches();
                 loadSuggestions(appliedWeights);
             })
-            .catch((e) => setMessage(e instanceof Error ? e.message : 'Cập nhật thất bại'))
+            .catch((e) => setMessage(e instanceof Error ? e.message : t('ten.roommate.errors.updateFailed')))
             .finally(() => setUpdatingId(null));
     };
 
     const openInviteModal = (userId: string, fullName: string) => {
         if (user?.id && userId === user.id) {
-            setMessage('Bạn không thể tự mời chính mình vào phòng');
+            setMessage(t('ten.roommate.errors.cannotSelfInvite'));
             return;
         }
         setInviteTarget({ userId, fullName });
@@ -386,14 +401,14 @@ export function FindRoommatePage() {
         if (!inviteTarget) return;
         const targetRoomId = selectedRoomId || (activeRooms.length > 0 ? (activeRooms[0].roomId || (activeRooms[0] as unknown as { id: string }).id) : '');
         if (!targetRoomId) {
-            setMessage('Vui lòng chọn phòng để gửi lời mời ở ghép');
+            setMessage(t('ten.roommate.errors.selectRoomRequired'));
             return;
         }
         setSendingInvite(true);
         setMessage(null);
         inviteRoommateRequest(inviteTarget.userId, targetRoomId)
-            .then((r) => setInviteSuccess(r.message || 'Đã tạo link giới thiệu phòng'))
-            .catch((e) => setMessage(e instanceof Error ? e.message : 'Có lỗi xảy ra'))
+            .then((r) => setInviteSuccess(r.message || t('ten.roommate.errors.inviteLinkCreated')))
+            .catch((e) => setMessage(e instanceof Error ? e.message : t('ten.roommate.errors.generic')))
             .finally(() => setSendingInvite(false));
     };
 
@@ -421,7 +436,7 @@ export function FindRoommatePage() {
 
             // Gender Filter
             if (filterGender) {
-                if (genderLabel(item.user.gender) !== filterGender) return false;
+                if (normalizeGenderCode(item.user.gender) !== filterGender) return false;
             }
 
             // Budget Filter
@@ -454,10 +469,10 @@ export function FindRoommatePage() {
                 <div className="max-w-7xl mx-auto px-4 sm:px-6.5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div>
                         <h1 className="text-lg sm:text-[1.375rem] font-semibold tracking-tight text-foreground">
-                            Tìm bạn ở ghép
+                            {t('ten.roommate.title')}
                         </h1>
                         <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-                            Đà Nẵng · {filteredSuggestions.length} ứng viên phù hợp
+                            {t('ten.roommate.subtitle', { count: filteredSuggestions.length })}
                         </p>
                     </div>
 
@@ -471,7 +486,7 @@ export function FindRoommatePage() {
                                 }`}
                         >
                             <SlidersHorizontal className="w-3.5 h-3.5" />
-                            <span>Trọng số ưu tiên</span>
+                            <span>{t('ten.roommate.priorityWeights')}</span>
                             {appliedWeights && (
                                 <span className="w-1.5 h-1.5 rounded-full bg-primary" />
                             )}
@@ -484,7 +499,7 @@ export function FindRoommatePage() {
                                 className="px-3 py-1.5 text-xs bg-primary hover:bg-primary-hover text-white font-semibold rounded-md transition-colors flex items-center gap-1.5"
                             >
                                 <UserPlus className="w-3.5 h-3.5" />
-                                <span>Cập nhật hồ sơ</span>
+                                <span>{t('ten.roommate.updateProfile')}</span>
                             </button>
                         )}
 
@@ -495,14 +510,14 @@ export function FindRoommatePage() {
                                     onClick={handleTurnOffRoommate}
                                     disabled={togglingLooking}
                                     className="px-3.5 py-1.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-md transition-colors flex items-center gap-2 shadow-xs cursor-pointer"
-                                    title="Nhấp để tắt tìm bạn ở ghép"
+                                    title={t('ten.roommate.turnOffTooltip')}
                                 >
                                     {togglingLooking ? (
                                         <Loader2 className="w-3.5 h-3.5 animate-spin text-white" />
                                     ) : (
                                         <span className="w-2 h-2 rounded-full bg-white shrink-0" />
                                     )}
-                                    <span>Đang tìm ở ghép</span>
+                                    <span>{t('ten.roommate.lookingActive')}</span>
                                 </button>
                             ) : (
                                 <button
@@ -512,7 +527,7 @@ export function FindRoommatePage() {
                                     className="px-3 py-1.5 text-xs font-medium border border-input bg-card hover:bg-muted text-foreground rounded-md transition-colors flex items-center gap-1.5 cursor-pointer"
                                 >
                                     <UserPlus className="w-3.5 h-3.5 text-muted-foreground" />
-                                    <span>Tìm bạn ở ghép</span>
+                                    <span>{t('ten.roommate.findRoommateBtn')}</span>
                                 </button>
                             )
                         )}
@@ -536,7 +551,7 @@ export function FindRoommatePage() {
                     <div className="mb-5 bg-card border border-border rounded-xl p-4 space-y-3">
                         <div className="flex items-center justify-between border-b border-border/80 pb-2">
                             <span className="text-xs font-semibold text-foreground">
-                                Mức độ ưu tiên khi ghép cặp (1 - 10)
+                                {t('ten.roommate.weightsTitle')}
                             </span>
                             <div className="flex items-center gap-2">
                                 <button
@@ -547,7 +562,7 @@ export function FindRoommatePage() {
                                     }}
                                     className="px-3 py-1 bg-primary text-white text-xs font-medium rounded-md hover:bg-primary-hover transition-colors"
                                 >
-                                    Áp dụng
+                                    {t('ten.roommate.apply')}
                                 </button>
                                 <button
                                     type="button"
@@ -558,7 +573,7 @@ export function FindRoommatePage() {
                                     }}
                                     className="px-2.5 py-1 border border-input text-muted-foreground hover:text-foreground text-xs font-medium rounded-md hover:bg-muted transition-colors"
                                 >
-                                    Đặt lại
+                                    {t('ten.roommate.reset')}
                                 </button>
                             </div>
                         </div>
@@ -567,7 +582,7 @@ export function FindRoommatePage() {
                             {Object.keys(DEFAULT_WEIGHTS).map((key) => (
                                 <div key={key} className="space-y-1">
                                     <div className="flex justify-between text-xs">
-                                        <span className="text-muted-foreground truncate">{CRITERION_LABELS[key]}</span>
+                                        <span className="text-muted-foreground truncate">{criterionLabels[key]}</span>
                                         <span className="font-semibold tabular-nums text-foreground">{customWeights[key]}</span>
                                     </div>
                                     <input
@@ -595,7 +610,7 @@ export function FindRoommatePage() {
                                 type="text"
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                placeholder="Tìm theo tên hoặc địa điểm..."
+                                placeholder={t('ten.roommate.searchPlaceholder')}
                                 className="w-full pl-8 pr-7 py-1.5 bg-muted/50 border border-input rounded-md text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors"
                             />
                             {searchQuery && (
@@ -612,9 +627,9 @@ export function FindRoommatePage() {
                         {/* Gender Segmented Filter */}
                         <div className="flex items-center gap-1 bg-muted/60 p-0.5 rounded-md w-full sm:w-auto shrink-0">
                             {[
-                                { id: '', label: 'Tất cả' },
-                                { id: 'Nam', label: 'Nam' },
-                                { id: 'Nữ', label: 'Nữ' },
+                                { id: '', label: t('ten.roommate.all') },
+                                { id: 'MALE', label: t('ten.roommate.male') },
+                                { id: 'FEMALE', label: t('ten.roommate.female') },
                             ].map((g) => (
                                 <button
                                     key={g.id}
@@ -634,19 +649,19 @@ export function FindRoommatePage() {
                         <Select
                             value={filterBudgetMax}
                             onChange={(e) => setFilterBudgetMax(e.target.value ? Number(e.target.value) : '')}
-                            aria-label="Lọc theo ngân sách tối đa"
+                            aria-label={t('ten.roommate.budgetFilterAria')}
                             className="w-full sm:w-auto shrink-0"
                         >
-                            <option value="">Tất cả ngân sách</option>
-                            <option value="2500000">&lt; 2.5 tr/tháng</option>
-                            <option value="3500000">&lt; 3.5 tr/tháng</option>
-                            <option value="5000000">&lt; 5.0 tr/tháng</option>
+                            <option value="">{t('ten.roommate.allBudgets')}</option>
+                            <option value="2500000">{t('ten.roommate.budgetUnder2_5')}</option>
+                            <option value="3500000">{t('ten.roommate.budgetUnder3_5')}</option>
+                            <option value="5000000">{t('ten.roommate.budgetUnder5_0')}</option>
                         </Select>
                     </div>
 
                     {/* District Quick Filter Chips */}
                     <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none pt-0.5 border-t border-border/50">
-                        {DANANG_DISTRICTS.map((d) => (
+                        {danangDistricts.map((d) => (
                             <button
                                 key={d.id}
                                 type="button"
@@ -673,12 +688,12 @@ export function FindRoommatePage() {
                         {loadingSuggestions ? (
                             <div className="flex flex-col items-center justify-center py-20 bg-card border border-border rounded-xl">
                                 <Loader2 className="w-6 h-6 animate-spin text-primary mb-2" />
-                                <span className="text-xs text-muted-foreground">Đang tải danh sách ứng viên...</span>
+                                <span className="text-xs text-muted-foreground">{t('ten.roommate.loadingCandidates')}</span>
                             </div>
                         ) : filteredSuggestions.length === 0 ? (
                             <div className="text-center py-16 bg-card border border-dashed border-border rounded-xl p-6">
-                                <p className="text-foreground font-semibold text-sm mb-1">Không có ứng viên phù hợp</p>
-                                <p className="text-muted-foreground text-xs mb-3">Thử xóa bộ lọc quận hoặc điều chỉnh ngân sách.</p>
+                                <p className="text-foreground font-semibold text-sm mb-1">{t('ten.roommate.noCandidates')}</p>
+                                <p className="text-muted-foreground text-xs mb-3">{t('ten.roommate.noCandidatesHint')}</p>
                                 <button
                                     type="button"
                                     onClick={() => {
@@ -689,7 +704,7 @@ export function FindRoommatePage() {
                                     }}
                                     className="px-3 py-1.5 bg-primary text-white text-xs font-medium rounded-md hover:bg-primary-hover"
                                 >
-                                    Xóa bộ lọc
+                                    {t('ten.roommate.clearFilters')}
                                 </button>
                             </div>
                         ) : (
@@ -722,7 +737,7 @@ export function FindRoommatePage() {
                                                                 <CheckCircle2 className="w-3.5 h-3.5 text-primary shrink-0" />
                                                             </div>
                                                             <div className="text-xs text-muted-foreground truncate">
-                                                                {genderLabel(item.user.gender) ?? 'Chưa cập nhật giới tính'}
+                                                                {genderDisplayLabel(item.user.gender, t) ?? t('ten.roommate.genderNotSet')}
                                                             </div>
                                                         </div>
                                                     </div>
@@ -741,13 +756,13 @@ export function FindRoommatePage() {
                                                     <div className="flex items-center gap-1 text-muted-foreground truncate">
                                                         <MapPin className="w-3.5 h-3.5 shrink-0 text-primary" />
                                                         <span className="truncate text-foreground font-medium">
-                                                            {item.preference?.preferred_districts?.slice(0, 2).join(', ') || item.preference?.preferredLocation || 'Đà Nẵng'}
+                                                            {item.preference?.preferred_districts?.slice(0, 2).join(', ') || item.preference?.preferredLocation || t('ten.roommate.cityDefault')}
                                                         </span>
                                                     </div>
                                                     <div className="flex items-center gap-1 shrink-0 font-semibold text-price tabular-nums">
                                                         {item.preference?.budget_max
-                                                            ? `${(item.preference.budget_max / 1000000).toFixed(1)} tr/th`
-                                                            : 'Thỏa thuận'}
+                                                            ? t('ten.roommate.budgetPerMonth', { amount: (item.preference.budget_max / 1000000).toFixed(1) })
+                                                            : t('ten.roommate.negotiable')}
                                                     </div>
                                                 </div>
 
@@ -761,10 +776,10 @@ export function FindRoommatePage() {
                                                     type="button"
                                                     onClick={() => setViewingProfile({ userId: item.user.id, matchScore: matchPercent })}
                                                     className="px-2.5 py-1.5 rounded-md border border-input text-xs font-medium text-foreground hover:bg-muted transition-colors flex items-center gap-1 shrink-0"
-                                                    title="Xem chi tiết hồ sơ"
+                                                    title={t('ten.roommate.viewProfileTooltip')}
                                                 >
                                                     <Eye className="w-3.5 h-3.5 text-muted-foreground" />
-                                                    <span>Hồ sơ</span>
+                                                    <span>{t('ten.roommate.profileBtn')}</span>
                                                 </button>
 
                                                 {item.matchStatus === 'PENDING' ? (
@@ -774,7 +789,7 @@ export function FindRoommatePage() {
                                                         className="flex-1 py-1.5 px-3 rounded-md bg-amber-50 text-amber-800 border border-amber-200 text-xs font-medium flex items-center justify-center gap-1 cursor-default"
                                                     >
                                                         <Clock className="w-3.5 h-3.5 text-amber-600" />
-                                                        <span>Đang chờ</span>
+                                                        <span>{t('ten.roommate.pendingBtn')}</span>
                                                     </button>
                                                 ) : item.matchStatus === 'ACCEPTED' ? (
                                                     <button
@@ -783,7 +798,7 @@ export function FindRoommatePage() {
                                                         className="flex-1 py-1.5 px-3 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-medium flex items-center justify-center gap-1 cursor-default"
                                                     >
                                                         <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                                                        <span>Đã ghép</span>
+                                                        <span>{t('ten.roommate.matchedBtn')}</span>
                                                     </button>
                                                 ) : (
                                                     <button
@@ -797,13 +812,13 @@ export function FindRoommatePage() {
                                                         ) : (
                                                             <UserPlus className="w-3.5 h-3.5" />
                                                         )}
-                                                        <span>Mời ở ghép</span>
+                                                        <span>{t('ten.roommate.inviteMatchBtn')}</span>
                                                     </button>
                                                 )}
 
                                                 <button
                                                     type="button"
-                                                    title="Mời vào phòng bạn đang thuê"
+                                                    title={t('ten.roommate.inviteToRoomTooltip')}
                                                     onClick={() => openInviteModal(item.user.id, item.user.fullName)}
                                                     className="p-1.5 rounded-md border border-input text-muted-foreground hover:text-primary hover:border-primary/40 hover:bg-primary-soft transition-colors shrink-0"
                                                 >
@@ -825,7 +840,7 @@ export function FindRoommatePage() {
                             <div className="flex items-center justify-between border-b border-border/80 pb-2.5">
                                 <span className="font-semibold text-xs text-foreground flex items-center gap-1.5">
                                     <MessageCircle className="w-3.5 h-3.5 text-primary" />
-                                    Lời mời & Kết nối
+                                    {t('ten.roommate.requestsAndMatches')}
                                 </span>
                                 <span className="text-xs bg-muted px-2 py-0.5 rounded-full font-semibold tabular-nums text-foreground">
                                     {receivedPending.length + acceptedList.length}
@@ -840,7 +855,7 @@ export function FindRoommatePage() {
                                     className={`py-1 rounded text-center transition-colors ${requestTab === 'received' ? 'bg-card text-foreground font-semibold shadow-2xs' : 'text-muted-foreground hover:text-foreground'
                                         }`}
                                 >
-                                    Chờ duyệt ({receivedPending.length})
+                                    {t('ten.roommate.tabReceived', { count: receivedPending.length })}
                                 </button>
                                 <button
                                     type="button"
@@ -848,7 +863,7 @@ export function FindRoommatePage() {
                                     className={`py-1 rounded text-center transition-colors ${requestTab === 'sent' ? 'bg-card text-foreground font-semibold shadow-2xs' : 'text-muted-foreground hover:text-foreground'
                                         }`}
                                 >
-                                    Đã gửi ({sentPending.length})
+                                    {t('ten.roommate.tabSent', { count: sentPending.length })}
                                 </button>
                                 <button
                                     type="button"
@@ -856,7 +871,7 @@ export function FindRoommatePage() {
                                     className={`py-1 rounded text-center transition-colors ${requestTab === 'accepted' ? 'bg-card text-foreground font-semibold shadow-2xs' : 'text-muted-foreground hover:text-foreground'
                                         }`}
                                 >
-                                    Đã ghép ({acceptedList.length})
+                                    {t('ten.roommate.tabAccepted', { count: acceptedList.length })}
                                 </button>
                             </div>
 
@@ -864,7 +879,7 @@ export function FindRoommatePage() {
                             <div className="space-y-2 max-h-72 overflow-y-auto pr-0.5">
                                 {requestTab === 'received' && (
                                     receivedPending.length === 0 ? (
-                                        <p className="text-xs text-muted-foreground text-center py-5">Không có lời mời nào.</p>
+                                        <p className="text-xs text-muted-foreground text-center py-5">{t('ten.roommate.noReceived')}</p>
                                     ) : (
                                         receivedPending.map((m) => {
                                             const targetUser = m.otherUser;
@@ -873,12 +888,12 @@ export function FindRoommatePage() {
                                                     <div className="flex items-center gap-2">
                                                         <ImageWithFallback
                                                             src={targetUser?.avatarUrl || AVATAR_PLACEHOLDER}
-                                                            alt={targetUser?.fullName || 'Người dùng'}
+                                                            alt={targetUser?.fullName || t('ten.roommate.userFallback')}
                                                             className="w-8 h-8 rounded-full object-cover border border-border"
                                                         />
                                                         <div className="min-w-0 flex-1">
                                                             <p className="text-xs font-semibold text-foreground truncate">{targetUser?.fullName}</p>
-                                                            <p className="text-[11px] text-muted-foreground">Muốn ghép phòng với bạn</p>
+                                                            <p className="text-[11px] text-muted-foreground">{t('ten.roommate.wantsToMatch')}</p>
                                                         </div>
                                                     </div>
                                                     <div className="flex gap-1.5 pt-1">
@@ -888,7 +903,7 @@ export function FindRoommatePage() {
                                                             onClick={() => handleAcceptReject(m.id, 'ACCEPTED')}
                                                             className="flex-1 py-1 px-2 bg-primary text-white text-xs font-medium rounded hover:bg-primary-hover transition-colors"
                                                         >
-                                                            Đồng ý
+                                                            {t('ten.roommate.accept')}
                                                         </button>
                                                         <button
                                                             type="button"
@@ -896,7 +911,7 @@ export function FindRoommatePage() {
                                                             onClick={() => handleAcceptReject(m.id, 'REJECTED')}
                                                             className="py-1 px-2 border border-input text-muted-foreground hover:text-foreground text-xs font-medium rounded hover:bg-muted transition-colors"
                                                         >
-                                                            Từ chối
+                                                            {t('ten.roommate.reject')}
                                                         </button>
                                                     </div>
                                                 </div>
@@ -907,7 +922,7 @@ export function FindRoommatePage() {
 
                                 {requestTab === 'sent' && (
                                     sentPending.length === 0 ? (
-                                        <p className="text-xs text-muted-foreground text-center py-5">Chưa gửi lời mời nào.</p>
+                                        <p className="text-xs text-muted-foreground text-center py-5">{t('ten.roommate.noSent')}</p>
                                     ) : (
                                         sentPending.map((m) => {
                                             const targetUser = m.otherUser;
@@ -916,12 +931,12 @@ export function FindRoommatePage() {
                                                     <div className="flex items-center gap-2 min-w-0">
                                                         <ImageWithFallback
                                                             src={targetUser?.avatarUrl || AVATAR_PLACEHOLDER}
-                                                            alt={targetUser?.fullName || 'Người dùng'}
+                                                            alt={targetUser?.fullName || t('ten.roommate.userFallback')}
                                                             className="w-8 h-8 rounded-full object-cover border border-border shrink-0"
                                                         />
                                                         <div className="min-w-0">
                                                             <p className="text-xs font-semibold text-foreground truncate">{targetUser?.fullName}</p>
-                                                            <span className="text-[11px] text-amber-700 font-medium">Đang chờ phản hồi</span>
+                                                            <span className="text-[11px] text-amber-700 font-medium">{t('ten.roommate.waitingResponse')}</span>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -932,7 +947,7 @@ export function FindRoommatePage() {
 
                                 {requestTab === 'accepted' && (
                                     acceptedList.length === 0 ? (
-                                        <p className="text-xs text-muted-foreground text-center py-5">Chưa có kết nối nào.</p>
+                                        <p className="text-xs text-muted-foreground text-center py-5">{t('ten.roommate.noAccepted')}</p>
                                     ) : (
                                         acceptedList.map((m) => {
                                             const targetUser = m.otherUser;
@@ -941,12 +956,12 @@ export function FindRoommatePage() {
                                                     <div className="flex items-center gap-2 min-w-0">
                                                         <ImageWithFallback
                                                             src={targetUser?.avatarUrl || AVATAR_PLACEHOLDER}
-                                                            alt={targetUser?.fullName || 'Người dùng'}
+                                                            alt={targetUser?.fullName || t('ten.roommate.userFallback')}
                                                             className="w-8 h-8 rounded-full object-cover border border-emerald-200 shrink-0"
                                                         />
                                                         <div className="min-w-0">
                                                             <p className="text-xs font-semibold text-foreground truncate">{targetUser?.fullName}</p>
-                                                            <span className="text-[11px] text-emerald-700 font-medium">Đã kết nối</span>
+                                                            <span className="text-[11px] text-emerald-700 font-medium">{t('ten.roommate.connected')}</span>
                                                         </div>
                                                     </div>
                                                     <button
@@ -959,7 +974,7 @@ export function FindRoommatePage() {
                                                         className="shrink-0 py-1 px-2.5 bg-emerald-600 text-white rounded text-xs font-medium hover:bg-emerald-700 transition-colors flex items-center gap-1"
                                                     >
                                                         <MessageCircle className="w-3 h-3" />
-                                                        <span>Nhắn tin</span>
+                                                        <span>{t('ten.roommate.messageBtn')}</span>
                                                     </button>
                                                 </div>
                                             );
@@ -973,10 +988,10 @@ export function FindRoommatePage() {
                         <div className="bg-card border border-border rounded-xl p-4 space-y-2.5">
                             <span className="font-semibold text-xs text-foreground flex items-center gap-1.5">
                                 <TrendingUp className="w-3.5 h-3.5 text-primary" />
-                                Khu vực tìm nhiều
+                                {t('ten.roommate.popularAreas')}
                             </span>
                             <div className="grid grid-cols-2 gap-2">
-                                {DANANG_DISTRICTS.slice(1, 5).map((d) => (
+                                {danangDistricts.slice(1, 5).map((d) => (
                                     <button
                                         key={d.id}
                                         type="button"
@@ -988,7 +1003,7 @@ export function FindRoommatePage() {
                                             <ChevronRight className="w-3 h-3 text-muted-foreground" />
                                         </div>
                                         <div className="flex items-center justify-between text-[11px] text-muted-foreground mt-1">
-                                            <span>{d.count} hồ sơ</span>
+                                            <span>{t('ten.roommate.profilesCount', { count: d.count })}</span>
                                             <span className="font-semibold text-price tabular-nums">{d.avgBudget}</span>
                                         </div>
                                     </button>
@@ -1001,7 +1016,7 @@ export function FindRoommatePage() {
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-2 text-foreground font-semibold text-xs">
                                     <Users className="w-4 h-4 text-primary" />
-                                    <span>Nhu cầu tìm ở ghép</span>
+                                    <span>{t('ten.roommate.seekingNeed')}</span>
                                 </div>
                                 {user && (
                                     <button
@@ -1013,12 +1028,12 @@ export function FindRoommatePage() {
                                         }}
                                         disabled={togglingLooking}
                                         className="flex items-center gap-2 cursor-pointer select-none"
-                                        title={isLookingForRoommate ? "Nhấp để tắt" : "Nhấp để bật"}
+                                        title={isLookingForRoommate ? t('ten.roommate.clickToTurnOff') : t('ten.roommate.clickToTurnOn')}
                                     >
                                         <span className={`text-[11px] font-medium transition-colors ${
                                             isLookingForRoommate ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-muted-foreground'
                                         }`}>
-                                            {isLookingForRoommate ? 'Đang bật' : 'Đang tắt'}
+                                            {isLookingForRoommate ? t('ten.roommate.statusOn') : t('ten.roommate.statusOff')}
                                         </span>
                                         <div className={`w-8 h-4.5 rounded-full transition-colors relative flex items-center px-0.5 ${
                                             isLookingForRoommate ? 'bg-emerald-600' : 'bg-zinc-300 dark:bg-zinc-700'
@@ -1033,10 +1048,10 @@ export function FindRoommatePage() {
 
                             <p className="text-xs text-muted-foreground leading-relaxed">
                                 {!user
-                                    ? 'Đăng nhập để nhận và gửi lời mời kết nối ở ghép.'
+                                    ? t('ten.roommate.descLoggedOut')
                                     : isLookingForRoommate
-                                        ? 'Hồ sơ của bạn đang hiển thị cho các ứng viên cùng giới tính trên trang Tìm bạn ở ghép.'
-                                        : 'Bạn đang tắt chế độ tìm bạn ở ghép. Hồ sơ của bạn sẽ không xuất hiện trong danh sách gợi ý cho người khác.'}
+                                        ? t('ten.roommate.descLooking')
+                                        : t('ten.roommate.descNotLooking')}
                             </p>
 
                             {user ? (
@@ -1046,7 +1061,7 @@ export function FindRoommatePage() {
                                         onClick={() => navigate('/profile')}
                                         className="w-full py-1.5 px-3 rounded-md bg-muted hover:bg-muted/80 text-foreground text-xs font-medium border border-input transition-colors text-center cursor-pointer"
                                     >
-                                        Chỉnh sửa tiêu chí & thói quen
+                                        {t('ten.roommate.editCriteriaBtn')}
                                     </button>
                                 </div>
                             ) : (
@@ -1055,13 +1070,13 @@ export function FindRoommatePage() {
                                     onClick={() => navigate('/login')}
                                     className="w-full py-1.5 px-3 rounded-md bg-primary text-white text-xs font-medium transition-colors text-center cursor-pointer"
                                 >
-                                    Đăng nhập ngay
+                                    {t('ten.roommate.loginNow')}
                                 </button>
                             )}
 
                             <div className="pt-2 border-t border-border/60 text-[11px] text-muted-foreground flex items-center gap-1.5">
                                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
-                                <span>Khuyên dùng: Xác thực hợp đồng trước khi đặt cọc.</span>
+                                <span>{t('ten.roommate.safetyTip')}</span>
                             </div>
                         </div>
 
@@ -1082,8 +1097,8 @@ export function FindRoommatePage() {
                                         <UserPlus className="w-4 h-4" />
                                     </div>
                                     <div>
-                                        <h2 className="text-sm font-semibold text-foreground">Cài đặt tìm bạn ở ghép</h2>
-                                        <p className="text-[11px] text-muted-foreground">Thiết lập ngân sách và khu vực mong muốn</p>
+                                        <h2 className="text-sm font-semibold text-foreground">{t('ten.roommate.activateModal.title')}</h2>
+                                        <p className="text-[11px] text-muted-foreground">{t('ten.roommate.activateModal.subtitle')}</p>
                                     </div>
                                 </div>
                                 <button
@@ -1098,15 +1113,15 @@ export function FindRoommatePage() {
                             {/* Modal Body */}
                             <div className="p-4 space-y-4 text-xs">
                                 <div className="p-3 bg-muted/50 border border-border rounded-lg text-muted-foreground leading-relaxed">
-                                    Khi bật, hồ sơ của bạn sẽ hiển thị trên trang Tìm bạn ở ghép kèm các thông tin thói quen để người có cùng lối sống dễ dàng kết nối.
+                                    {t('ten.roommate.activateModal.info')}
                                 </div>
 
                                 {/* Budget Range */}
                                 <div className="space-y-1.5">
-                                    <label className="font-semibold text-foreground">Ngân sách chi trả dự kiến (VNĐ/tháng)</label>
+                                    <label className="font-semibold text-foreground">{t('ten.roommate.activateModal.budgetLabel')}</label>
                                     <div className="grid grid-cols-2 gap-2">
                                         <div>
-                                            <span className="text-[11px] text-muted-foreground mb-1 block">Tối thiểu:</span>
+                                            <span className="text-[11px] text-muted-foreground mb-1 block">{t('ten.roommate.activateModal.minLabel')}</span>
                                             <input
                                                 type="number"
                                                 step="100000"
@@ -1117,7 +1132,7 @@ export function FindRoommatePage() {
                                             />
                                         </div>
                                         <div>
-                                            <span className="text-[11px] text-muted-foreground mb-1 block">Tối đa:</span>
+                                            <span className="text-[11px] text-muted-foreground mb-1 block">{t('ten.roommate.activateModal.maxLabel')}</span>
                                             <input
                                                 type="number"
                                                 step="100000"
@@ -1132,15 +1147,15 @@ export function FindRoommatePage() {
 
                                 {/* Districts */}
                                 <div className="space-y-1.5">
-                                    <label className="font-semibold text-foreground">Khu vực muốn ở (Đà Nẵng)</label>
+                                    <label className="font-semibold text-foreground">{t('ten.roommate.activateModal.districtsLabel')}</label>
                                     <div className="flex flex-wrap gap-1.5">
-                                        {['Hải Châu', 'Sơn Trà', 'Ngũ Hành Sơn', 'Thanh Khê', 'Cẩm Lệ', 'Liên Chiểu'].map((dist) => {
-                                            const selected = activateDistricts.includes(dist);
+                                        {danangDistricts.slice(1).map((dist) => {
+                                            const selected = activateDistricts.includes(dist.id);
                                             return (
                                                 <button
                                                     type="button"
-                                                    key={dist}
-                                                    onClick={() => toggleDistrict(dist)}
+                                                    key={dist.id}
+                                                    onClick={() => toggleDistrict(dist.id)}
                                                     className={`px-2.5 py-1 rounded-md text-xs font-medium border transition-colors cursor-pointer ${
                                                         selected
                                                             ? 'bg-primary text-white border-primary'
@@ -1148,7 +1163,7 @@ export function FindRoommatePage() {
                                                     }`}
                                                 >
                                                     {selected && <Check className="w-3 h-3 inline mr-1" />}
-                                                    {dist}
+                                                    {dist.name}
                                                 </button>
                                             );
                                         })}
@@ -1163,7 +1178,7 @@ export function FindRoommatePage() {
                                     onClick={() => setShowActivateModal(false)}
                                     className="px-3 py-1.5 rounded-md text-xs text-muted-foreground hover:bg-muted transition-colors cursor-pointer"
                                 >
-                                    Hủy
+                                    {t('ten.roommate.activateModal.cancel')}
                                 </button>
                                 <button
                                     type="button"
@@ -1172,7 +1187,7 @@ export function FindRoommatePage() {
                                     className="px-3.5 py-1.5 rounded-md text-xs font-semibold bg-primary hover:bg-primary-hover text-white flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer"
                                 >
                                     {togglingLooking && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                                    <span>Lưu & Bật tìm kiếm</span>
+                                    <span>{t('ten.roommate.activateModal.saveAndEnable')}</span>
                                 </button>
                             </div>
                         </div>
@@ -1197,7 +1212,7 @@ export function FindRoommatePage() {
                             <div className="flex items-center justify-between px-4 py-3 border-b border-border">
                                 <h2 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
                                     <DoorOpen className="w-4 h-4 text-primary" />
-                                    Mời {inviteTarget.fullName} ở ghép
+                                    {t('ten.roommate.inviteModal.title', { name: inviteTarget.fullName })}
                                 </h2>
                                 <button
                                     type="button"
@@ -1216,7 +1231,7 @@ export function FindRoommatePage() {
                                             <Check className="w-5 h-5 text-emerald-600" />
                                         </div>
                                         <div>
-                                            <p className="font-semibold text-sm text-foreground">Tạo link thành công</p>
+                                            <p className="font-semibold text-sm text-foreground">{t('ten.roommate.inviteModal.successTitle')}</p>
                                             <p className="text-muted-foreground text-xs mt-0.5">{inviteSuccess}</p>
                                         </div>
 
@@ -1240,7 +1255,7 @@ export function FindRoommatePage() {
                                                         className="shrink-0 px-2.5 py-1.5 rounded bg-primary text-white font-medium flex items-center gap-1"
                                                     >
                                                         {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                                                        <span>{copiedLink ? 'Đã sao chép' : 'Sao chép'}</span>
+                                                        <span>{copiedLink ? t('ten.roommate.inviteModal.copied') : t('ten.roommate.inviteModal.copy')}</span>
                                                     </button>
                                                 </div>
                                                 <a
@@ -1250,7 +1265,7 @@ export function FindRoommatePage() {
                                                     className="inline-flex items-center gap-1 mt-2 text-primary font-medium hover:underline text-xs"
                                                 >
                                                     <ExternalLink className="w-3 h-3" />
-                                                    Xem phòng trực tiếp
+                                                    {t('ten.roommate.inviteModal.viewRoomDirect')}
                                                 </a>
                                             </div>
                                         )}
@@ -1260,7 +1275,7 @@ export function FindRoommatePage() {
                                             onClick={closeInviteModal}
                                             className="mt-4 px-4 py-1.5 rounded-md bg-primary text-white text-xs font-semibold"
                                         >
-                                            Đóng
+                                            {t('ten.roommate.inviteModal.close')}
                                         </button>
                                     </div>
                                 ) : loadingRooms ? (
@@ -1270,18 +1285,18 @@ export function FindRoommatePage() {
                                 ) : activeRooms.length === 0 ? (
                                     <div className="text-center py-6 text-muted-foreground">
                                         <DoorOpen className="w-8 h-8 mx-auto mb-2 opacity-50" />
-                                        <p className="font-semibold text-foreground text-xs">Bạn chưa có phòng đang thuê</p>
-                                        <p className="text-xs mt-0.5">Hãy thuê phòng trước hoặc gửi lời mời ghép phòng trực tiếp.</p>
+                                        <p className="font-semibold text-foreground text-xs">{t('ten.roommate.inviteModal.noRoomsTitle')}</p>
+                                        <p className="text-xs mt-0.5">{t('ten.roommate.inviteModal.noRoomsDesc')}</p>
                                     </div>
                                 ) : (
                                     <div className="space-y-2.5">
                                         <p className="text-muted-foreground text-xs">
-                                            Chọn phòng bạn đang thuê để mời ở ghép:
+                                            {t('ten.roommate.inviteModal.selectRoomPrompt')}
                                         </p>
                                         <div className="space-y-2">
                                             {activeRooms.map((room) => {
                                                 const rId = room.roomId || (room as unknown as { id: string }).id;
-                                                const rName = room.roomName || (room as unknown as { title: string }).title || 'Phòng trọ';
+                                                const rName = room.roomName || (room as unknown as { title: string }).title || t('ten.roommate.inviteModal.roomFallback');
                                                 const pName = room.propertyName || (room as unknown as { rentalTitle: string }).rentalTitle || '';
                                                 const rImg = room.image || ((room as unknown as { images: string[] }).images && (room as unknown as { images: string[] }).images[0]);
                                                 const rPrice = room.price;
@@ -1314,7 +1329,7 @@ export function FindRoommatePage() {
                                                             </p>
                                                             {rPrice != null && (
                                                                 <p className="text-price font-semibold tabular-nums text-xs mt-0.5">
-                                                                    {Number(rPrice).toLocaleString('vi-VN')} đ/tháng
+                                                                    {t('ten.roommate.inviteModal.pricePerMonth', { price: Number(rPrice).toLocaleString('vi-VN') })}
                                                                 </p>
                                                             )}
                                                         </div>
@@ -1334,7 +1349,7 @@ export function FindRoommatePage() {
                                         onClick={closeInviteModal}
                                         className="px-3 py-1.5 rounded-md border border-input text-xs font-medium text-foreground hover:bg-muted"
                                     >
-                                        Hủy
+                                        {t('ten.roommate.inviteModal.cancel')}
                                     </button>
                                     <button
                                         type="button"
@@ -1347,7 +1362,7 @@ export function FindRoommatePage() {
                                         ) : (
                                             <Link2 className="w-3.5 h-3.5" />
                                         )}
-                                        Tạo link mời
+                                        {t('ten.roommate.inviteModal.createLink')}
                                     </button>
                                 </div>
                             )}

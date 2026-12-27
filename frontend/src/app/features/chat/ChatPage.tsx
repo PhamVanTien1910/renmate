@@ -4,56 +4,56 @@ import { useTranslation } from 'react-i18next';
 import { Header } from '@/app/features/home/components';
 import { ImageWithFallback } from '@/app/components/ImageWithFallback';
 import {
-    getConversationsRequest,
     getThreadRequest,
     sendMessageRequest,
     getLandlordPeerForRentalPeriodRequest,
-    type ConversationItem,
     type ChatMessage,
 } from '@/lib/api';
 import { useAuth } from '@/app/context/useAuth';
-import { getChatSocket } from '@/lib/socket';
+import { useChatRealtime } from '@/app/context/useChatRealtime';
+import { emitStopTyping, emitTyping } from '@/lib/socket';
+import { parseApiDate } from '@/lib/date';
 import {
     ArrowLeft, Send, Loader2,
     Check, CheckCheck, ChevronUp,
     Search, MessageSquare, X,
 } from 'lucide-react';
 
+import type { TFunction } from 'i18next';
+
 const AVATAR_PLACEHOLDER = '/avatar-facebook-mac-dinh.jpg';
 const TYPING_CLEAR_MS = 3000;
 
-const QUICK_RENTAL_PROMPTS = [
-    'Phòng này hiện còn trống không bạn?',
-    'Chi phí điện nước và phí dịch vụ tính thế nào ạ?',
-    'Mình có thể hẹn qua xem phòng vào cuối tuần được không?',
-];
-
-function formatTime(iso: string) {
+function formatTime(iso: string, lang: string) {
     try {
-        const d = new Date(iso);
+        const d = parseApiDate(iso);
+        if (Number.isNaN(d.getTime())) return '';
         const now = new Date();
+        const locale = lang === 'en' ? 'en-US' : 'vi-VN';
         const isToday = d.toDateString() === now.toDateString();
-        if (isToday) return d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-        return d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
+        if (isToday) return d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+        return d.toLocaleDateString(locale, { day: '2-digit', month: '2-digit' });
     } catch { return ''; }
 }
 
-function formatDateDivider(iso: string): string {
+function formatDateDivider(iso: string, t: TFunction, lang: string): string {
     try {
-        const d = new Date(iso);
+        const d = parseApiDate(iso);
+        if (Number.isNaN(d.getTime())) return '';
         const now = new Date();
-        if (d.toDateString() === now.toDateString()) return 'Hôm nay';
+        if (d.toDateString() === now.toDateString()) return t('ten.chat.today');
         const yesterday = new Date(now);
         yesterday.setDate(yesterday.getDate() - 1);
-        if (d.toDateString() === yesterday.toDateString()) return 'Hôm qua';
-        return d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+        if (d.toDateString() === yesterday.toDateString()) return t('ten.chat.yesterday');
+        const locale = lang === 'en' ? 'en-US' : 'vi-VN';
+        return d.toLocaleDateString(locale, { day: '2-digit', month: '2-digit', year: 'numeric' });
     } catch { return ''; }
 }
 
 function isSameDay(iso1?: string, iso2?: string): boolean {
     if (!iso1 || !iso2) return false;
     try {
-        return new Date(iso1).toDateString() === new Date(iso2).toDateString();
+        return parseApiDate(iso1).toDateString() === parseApiDate(iso2).toDateString();
     } catch { return false; }
 }
 
@@ -90,6 +90,7 @@ function Bubble({
     peerAvatar: string | null;
     showAvatar: boolean;
 }) {
+    const { i18n } = useTranslation();
     return (
         <div className={`flex gap-2 w-full ${isFromMe ? 'flex-row-reverse' : 'flex-row'} items-end max-w-[85%] sm:max-w-[75%] ${isFromMe ? 'ml-auto' : ''}`}>
             {!isFromMe && (
@@ -112,7 +113,7 @@ function Bubble({
                     <p className="whitespace-pre-wrap break-words">{message.content}</p>
                 </div>
                 <div className={`flex items-center gap-1 mt-1 px-1 text-[11px] text-muted-foreground ${isFromMe ? 'flex-row-reverse' : ''}`}>
-                    <span>{formatTime(message.created_at)}</span>
+                    <span>{formatTime(message.created_at, i18n.language)}</span>
                     <StatusTick status={message.status || 'SENT'} isFromMe={isFromMe} />
                 </div>
             </div>
@@ -127,132 +128,48 @@ export function ChatPage({ embedded = false }: { embedded?: boolean } = {}) {
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const bookingFromQuery = searchParams.get('booking');
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
+    const quickRentalPrompts = useMemo(
+        () => [
+            t('ten.chat.quickPrompt1'),
+            t('ten.chat.quickPrompt2'),
+            t('ten.chat.quickPrompt3'),
+        ],
+        [t]
+    );
     const { accessToken } = useAuth();
+    const {
+        isConnected: socketConnected,
+        onlineUsers,
+        conversations,
+        loadingConvs,
+        totalUnread,
+        refreshConversations,
+        markConversationRead,
+        upsertSentConversation,
+        subscribeChatEvents,
+    } = useChatRealtime();
     const basePath = embedded ? '/rental-management/messages' : '/chat';
     const [filter, setFilter] = useState<'all' | 'unread'>('all');
 
-    const [conversations, setConversations] = useState<ConversationItem[]>([]);
     const [selectedPeerId, setSelectedPeerId] = useState<string | null>(paramUserId || null);
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [peer, setPeer] = useState<{ id: string; fullName: string; avatarUrl: string | null } | null>(null);
     const [input, setInput] = useState('');
     const [searchQuery, setSearchQuery] = useState('');
-    const [loadingConvs, setLoadingConvs] = useState(true);
     const [loadingThread, setLoadingThread] = useState(false);
     const [loadingMore, setLoadingMore] = useState(false);
     const [hasMore, setHasMore] = useState(false);
     const [sending, setSending] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const [onlineUsers, setOnlineUsers] = useState<Set<string>>(new Set());
     const [peerTyping, setPeerTyping] = useState(false);
-    const [socketConnected, setSocketConnected] = useState(false);
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const typingClearRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const selectedPeerIdRef = useRef<string | null>(null);
     selectedPeerIdRef.current = selectedPeerId;
 
-    // ── Socket setup ────────────────────────────────────────────────────────
-    useEffect(() => {
-        if (!accessToken) return;
-        const socket = getChatSocket(accessToken);
-
-        socket.on('connect', () => setSocketConnected(true));
-        socket.on('disconnect', () => setSocketConnected(false));
-
-        socket.on('online_users', (ids: string[]) => setOnlineUsers(new Set(ids)));
-        socket.on('presence', ({ userId, online }: { userId: string; online: boolean }) => {
-            setOnlineUsers((prev) => {
-                const next = new Set(prev);
-                if (online) {
-                    next.add(userId);
-                } else {
-                    next.delete(userId);
-                }
-                return next;
-            });
-        });
-
-        socket.on('new_message', (msg: ChatMessage) => {
-            if (msg.senderId !== selectedPeerIdRef.current) {
-                setConversations((prev) => {
-                    const idx = prev.findIndex((c) => c.peer.id === msg.senderId);
-                    if (idx === -1) {
-                        loadConversationsRef.current();
-                        return prev;
-                    }
-                    const updated = [...prev];
-                    updated[idx] = {
-                        ...updated[idx],
-                        lastMessage: { id: msg.id, content: msg.content, created_at: msg.created_at, isFromMe: false },
-                        unreadCount: updated[idx].unreadCount + 1,
-                    };
-                    return updated;
-                });
-            } else {
-                setMessages((prev) => {
-                    if (prev.some((m) => m.id === msg.id)) return prev;
-                    return [...prev, msg];
-                });
-                setPeerTyping(false);
-                setConversations((prev) => prev.map((c) =>
-                    c.peer.id === msg.senderId
-                        ? { ...c, lastMessage: { id: msg.id, content: msg.content, created_at: msg.created_at, isFromMe: false }, unreadCount: 0 }
-                        : c
-                ));
-            }
-        });
-
-        socket.on('new_message_sent', (msg: ChatMessage) => {
-            setMessages((prev) => {
-                if (prev.some((m) => m.id === msg.id)) return prev;
-                return [...prev, msg];
-            });
-        });
-
-        socket.on('messages_read', ({ byUserId }: { byUserId: string }) => {
-            if (byUserId === selectedPeerIdRef.current) {
-                setMessages((prev) => prev.map((m) =>
-                    m.isFromMe && m.status !== 'READ' ? { ...m, status: 'READ' } : m
-                ));
-            }
-        });
-
-        socket.on('typing', ({ fromUserId }: { fromUserId: string }) => {
-            if (fromUserId !== selectedPeerIdRef.current) return;
-            setPeerTyping(true);
-            if (typingClearRef.current) clearTimeout(typingClearRef.current);
-            typingClearRef.current = setTimeout(() => setPeerTyping(false), TYPING_CLEAR_MS);
-        });
-        socket.on('stop_typing', ({ fromUserId }: { fromUserId: string }) => {
-            if (fromUserId === selectedPeerIdRef.current) setPeerTyping(false);
-        });
-
-        return () => {
-            socket.off('connect');
-            socket.off('disconnect');
-            socket.off('online_users');
-            socket.off('presence');
-            socket.off('new_message');
-            socket.off('new_message_sent');
-            socket.off('messages_read');
-            socket.off('typing');
-            socket.off('stop_typing');
-        };
-    }, [accessToken]);
-
     // ── Data loading ─────────────────────────────────────────────────────────
-    const loadConversations = useCallback(() => {
-        setLoadingConvs(true);
-        getConversationsRequest()
-            .then((r) => setConversations(r.data || []))
-            .catch(() => setConversations([]))
-            .finally(() => setLoadingConvs(false));
-    }, []);
-    const loadConversationsRef = useRef(loadConversations);
-    loadConversationsRef.current = loadConversations;
-
     const loadThread = useCallback((peerId: string) => {
         setLoadingThread(true);
         setError(null);
@@ -271,6 +188,54 @@ export function ChatPage({ embedded = false }: { embedded?: boolean } = {}) {
             .finally(() => setLoadingThread(false));
     }, [t]);
 
+    const loadThreadRef = useRef(loadThread);
+    loadThreadRef.current = loadThread;
+
+    // ── Realtime subscription ───────────────────────────────────────────────
+    useEffect(() => {
+        return subscribeChatEvents({
+            onReceiveMessage: (msg) => {
+                if (msg.senderId !== selectedPeerIdRef.current) {
+                    return false;
+                }
+                setMessages((prev) => {
+                    if (prev.some((m) => m.id === msg.id)) return prev;
+                    return [...prev, msg];
+                });
+                setPeerTyping(false);
+                return true;
+            },
+            onMessageSent: (msg) => {
+                if (msg.receiverId !== selectedPeerIdRef.current) return;
+                setMessages((prev) => {
+                    if (prev.some((m) => m.id === msg.id)) return prev;
+                    return [...prev, msg];
+                });
+            },
+            onMessagesRead: (byUserId) => {
+                if (byUserId === selectedPeerIdRef.current) {
+                    setMessages((prev) =>
+                        prev.map((m) => (m.isFromMe && m.status !== 'READ' ? { ...m, status: 'READ' } : m))
+                    );
+                }
+            },
+            onUserTyping: (fromUserId) => {
+                if (fromUserId !== selectedPeerIdRef.current) return;
+                setPeerTyping(true);
+                if (typingClearRef.current) clearTimeout(typingClearRef.current);
+                typingClearRef.current = setTimeout(() => setPeerTyping(false), TYPING_CLEAR_MS);
+            },
+            onUserStoppedTyping: (fromUserId) => {
+                if (fromUserId === selectedPeerIdRef.current) setPeerTyping(false);
+            },
+            onReconnected: () => {
+                if (selectedPeerIdRef.current) {
+                    loadThreadRef.current(selectedPeerIdRef.current);
+                }
+            },
+        });
+    }, [subscribeChatEvents]);
+
     const loadMoreMessages = useCallback(() => {
         if (!selectedPeerId || loadingMore || !hasMore || messages.length === 0) return;
         const oldest = messages[0];
@@ -283,7 +248,7 @@ export function ChatPage({ embedded = false }: { embedded?: boolean } = {}) {
             .finally(() => setLoadingMore(false));
     }, [selectedPeerId, loadingMore, hasMore, messages]);
 
-    useEffect(() => { loadConversations(); }, [loadConversations]);
+    useEffect(() => { refreshConversations(); }, [refreshConversations]);
 
     // Deep link /chat?booking=<rentalPeriodId> → open thread with landlord
     useEffect(() => {
@@ -306,9 +271,7 @@ export function ChatPage({ embedded = false }: { embedded?: boolean } = {}) {
         if (selectedPeerId) {
             loadThread(selectedPeerId);
             setPeerTyping(false);
-            setConversations((prev) => prev.map((c) =>
-                c.peer.id === selectedPeerId ? { ...c, unreadCount: 0 } : c
-            ));
+            markConversationRead(selectedPeerId);
             if (!paramUserId || paramUserId !== selectedPeerId) {
                 navigate(`${basePath}/${selectedPeerId}`, { replace: true });
             }
@@ -330,11 +293,10 @@ export function ChatPage({ embedded = false }: { embedded?: boolean } = {}) {
     const handleInputChange = useCallback((val: string) => {
         setInput(val);
         if (!selectedPeerId || !accessToken) return;
-        const socket = getChatSocket(accessToken);
-        socket.emit('typing', { toUserId: selectedPeerId });
+        emitTyping(selectedPeerId);
         if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
         typingTimerRef.current = setTimeout(() => {
-            socket.emit('stop_typing', { toUserId: selectedPeerId });
+            emitStopTyping(selectedPeerId);
         }, 1500);
     }, [selectedPeerId, accessToken]);
 
@@ -345,8 +307,7 @@ export function ChatPage({ embedded = false }: { embedded?: boolean } = {}) {
         setSending(true);
         setInput('');
         if (accessToken) {
-            const socket = getChatSocket(accessToken);
-            socket.emit('stop_typing', { toUserId: selectedPeerId });
+            emitStopTyping(selectedPeerId);
         }
         try {
             const res = await sendMessageRequest(selectedPeerId, text);
@@ -354,13 +315,11 @@ export function ChatPage({ embedded = false }: { embedded?: boolean } = {}) {
                 if (prev.some((m) => m.id === res.data.id)) return prev;
                 return [...prev, res.data];
             });
-            setConversations((prev) => {
-                const idx = prev.findIndex((c) => c.peer.id === selectedPeerId);
-                const entry = { id: res.data.id, content: res.data.content, created_at: res.data.created_at, isFromMe: true };
-                if (idx === -1) { loadConversations(); return prev; }
-                const updated = [...prev];
-                updated[idx] = { ...updated[idx], lastMessage: entry };
-                return updated;
+            upsertSentConversation(selectedPeerId, {
+                id: res.data.id,
+                content: res.data.content,
+                created_at: res.data.created_at,
+                isFromMe: true,
             });
         } catch (err) {
             setError(err instanceof Error ? err.message : t('chat.sendFailed'));
@@ -380,8 +339,6 @@ export function ChatPage({ embedded = false }: { embedded?: boolean } = {}) {
         const next = messages[index + 1];
         return !next || next.isFromMe || next.senderId !== m.senderId;
     };
-
-    const totalUnread = conversations.reduce((s, c) => s + c.unreadCount, 0);
 
     const filteredConversations = useMemo(() => {
         const q = searchQuery.trim().toLowerCase();
@@ -419,7 +376,7 @@ export function ChatPage({ embedded = false }: { embedded?: boolean } = {}) {
                             type="text"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            placeholder="Tìm người hoặc tin nhắn..."
+                            placeholder={t('ten.chat.searchPlaceholder')}
                             className="h-8 w-full border-0 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
                         />
                         {searchQuery && (
@@ -427,15 +384,15 @@ export function ChatPage({ embedded = false }: { embedded?: boolean } = {}) {
                                 type="button"
                                 onClick={() => setSearchQuery('')}
                                 className="cursor-pointer rounded p-0.5 text-muted-foreground hover:text-foreground"
-                                aria-label="Xóa tìm kiếm"
+                                aria-label={t('ten.chat.clearSearch')}
                             >
                                 <X className="h-3.5 w-3.5" />
                             </button>
                         )}
                     </div>
 
-                    <div className="mt-3 inline-flex rounded-md bg-muted p-0.5 text-sm" role="group" aria-label="Lọc hội thoại">
-                        {([['all', 'Tất cả'], ['unread', 'Chưa đọc']] as const).map(([value, label]) => (
+                    <div className="mt-3 inline-flex rounded-md bg-muted p-0.5 text-sm" role="group" aria-label={t('ten.chat.filterAria')}>
+                        {([['all', t('ten.chat.filterAll')], ['unread', t('ten.chat.filterUnread')]] as const).map(([value, label]) => (
                             <button
                                 key={value}
                                 type="button"
@@ -464,11 +421,11 @@ export function ChatPage({ embedded = false }: { embedded?: boolean } = {}) {
                     ) : filteredConversations.length === 0 ? (
                         <div className="px-4 py-12 text-center text-sm leading-relaxed text-muted-foreground">
                             {searchQuery
-                                ? 'Không tìm thấy cuộc trò chuyện phù hợp.'
+                                ? t('ten.chat.noSearchResults')
                                 : filter === 'unread'
-                                    ? 'Bạn đã đọc hết tin nhắn.'
+                                    ? t('ten.chat.allRead')
                                     : embedded
-                                        ? 'Chưa có tin nhắn nào. Khi người thuê nhắn hỏi về phòng của bạn, cuộc trò chuyện sẽ hiện ở đây.'
+                                        ? t('ten.chat.emptyEmbedded')
                                         : t('chat.noConversations')}
                         </div>
                     ) : (
@@ -503,7 +460,7 @@ export function ChatPage({ embedded = false }: { embedded?: boolean } = {}) {
                                                         {c.peer.fullName}
                                                     </span>
                                                     <span className={`shrink-0 text-xs tabular-nums ${unread ? 'font-medium text-primary' : 'text-muted-foreground'}`}>
-                                                        {formatTime(c.lastMessage.created_at)}
+                                                        {formatTime(c.lastMessage.created_at, i18n.language)}
                                                     </span>
                                                 </div>
                                                 <div className="mt-0.5 flex items-center justify-between gap-2">
@@ -533,16 +490,16 @@ export function ChatPage({ embedded = false }: { embedded?: boolean } = {}) {
                         <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-lg bg-primary-soft text-primary">
                             <MessageSquare className="h-6 w-6 stroke-[1.5]" />
                         </div>
-                        <h2 className="mb-1 text-base font-semibold text-foreground">Chọn một cuộc trò chuyện</h2>
+                        <h2 className="mb-1 text-base font-semibold text-foreground">{t('ten.chat.selectTitle')}</h2>
                         <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">
                             {embedded
-                                ? 'Tin nhắn từ người thuê quan tâm đến khu trọ của bạn sẽ hiện ở đây. Trả lời sớm giúp bạn dễ chốt người thuê hơn.'
-                                : 'Chọn một liên hệ ở danh sách bên trái để bắt đầu trao đổi về phòng trọ hoặc bạn cùng phòng.'}
+                                ? t('ten.chat.selectDescEmbedded')
+                                : t('ten.chat.selectDescTenant')}
                         </p>
                         {!loadingConvs && conversations.length > 0 && (
                             <p className="mt-4 text-sm tabular-nums text-muted-foreground">
-                                {conversations.length} cuộc trò chuyện
-                                {totalUnread > 0 && <> · <span className="font-medium text-primary">{totalUnread} chưa đọc</span></>}
+                                {t('ten.chat.conversationCount', { count: conversations.length })}
+                                {totalUnread > 0 && <> · <span className="font-medium text-primary">{t('ten.chat.unreadCount', { count: totalUnread })}</span></>}
                             </p>
                         )}
                     </div>
@@ -553,7 +510,7 @@ export function ChatPage({ embedded = false }: { embedded?: boolean } = {}) {
                                 type="button"
                                 onClick={() => setSelectedPeerId(null)}
                                 className="-ml-1 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-primary hover:bg-muted md:hidden"
-                                aria-label="Quay lại danh sách"
+                                aria-label={t('ten.chat.backToList')}
                             >
                                 <ArrowLeft className="h-4 w-4" />
                             </button>
@@ -608,7 +565,7 @@ export function ChatPage({ embedded = false }: { embedded?: boolean } = {}) {
                                 </div>
                             ) : messages.length === 0 ? (
                                 <p className="py-16 text-center text-sm text-muted-foreground">
-                                    Chưa có tin nhắn. Hãy gửi lời chào đầu tiên.
+                                    {t('ten.chat.emptyThread')}
                                 </p>
                             ) : (
                                 messages.map((m, i) => {
@@ -621,7 +578,7 @@ export function ChatPage({ embedded = false }: { embedded?: boolean } = {}) {
                                             {isDifferentDay && (
                                                 <div className="my-3 flex justify-center">
                                                     <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
-                                                        {formatDateDivider(m.created_at)}
+                                                        {formatDateDivider(m.created_at, t, i18n.language)}
                                                     </span>
                                                 </div>
                                             )}
@@ -649,8 +606,8 @@ export function ChatPage({ embedded = false }: { embedded?: boolean } = {}) {
                         <form onSubmit={handleSend} className="shrink-0 border-t border-border bg-card p-3">
                             {!embedded && messages.length < 3 && (
                                 <div className="mb-2.5 flex flex-wrap items-center gap-1.5">
-                                    <span className="mr-1 text-xs text-muted-foreground">Gợi ý:</span>
-                                    {QUICK_RENTAL_PROMPTS.map((prompt) => (
+                                    <span className="mr-1 text-xs text-muted-foreground">{t('ten.chat.suggestionsLabel')}</span>
+                                    {quickRentalPrompts.map((prompt) => (
                                         <button
                                             key={prompt}
                                             type="button"
@@ -672,7 +629,7 @@ export function ChatPage({ embedded = false }: { embedded?: boolean } = {}) {
                                             handleSend();
                                         }
                                     }}
-                                    placeholder="Nhập tin nhắn..."
+                                    placeholder={t('ten.chat.inputPlaceholder')}
                                     className="max-h-32 min-w-0 flex-1 resize-none overflow-y-auto bg-transparent py-1.5 text-sm leading-relaxed text-foreground outline-none placeholder:text-muted-foreground"
                                     rows={1}
                                     maxLength={5000}
@@ -688,14 +645,14 @@ export function ChatPage({ embedded = false }: { embedded?: boolean } = {}) {
                                     type="submit"
                                     disabled={sending || !input.trim()}
                                     className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border-0 bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-40"
-                                    aria-label="Gửi tin nhắn"
+                                    aria-label={t('ten.chat.sendMessageAria')}
                                 >
                                     {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                                    <span className="hidden sm:inline">Gửi</span>
+                                    <span className="hidden sm:inline">{t('ten.chat.sendBtn')}</span>
                                 </button>
                             </div>
                             <div className="mt-1.5 flex items-center justify-between px-1 text-xs text-muted-foreground">
-                                <span className="hidden sm:inline">Enter để gửi · Shift + Enter để xuống dòng</span>
+                                <span className="hidden sm:inline">{t('ten.chat.enterHint')}</span>
                                 <span className="ml-auto tabular-nums">{input.length > 0 ? `${input.length}/5000` : ''}</span>
                             </div>
                         </form>

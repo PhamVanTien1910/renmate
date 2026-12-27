@@ -53,7 +53,7 @@ export function SearchPage() {
 
                 <div className="max-w-4xl mx-auto px-4 sm:px-6.5">
                     <SearchTabs showImageTab={showImageTab}>
-                        {(activeTab) => (
+                        {(activeTab, setActiveTab) => (
                             <>
                                 {activeTab === 'text' ? (
                                     <SearchByText
@@ -69,6 +69,7 @@ export function SearchPage() {
                                         isSearching={isSearching}
                                         imageSearchError={imageSearchError}
                                         isVip={isVip}
+                                        onSwitchToText={() => setActiveTab('text')}
                                     />
                                 )}
                             </>

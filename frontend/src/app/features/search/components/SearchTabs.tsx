@@ -9,7 +9,7 @@ interface SearchTabsProps {
     onTabChange?: (tab: SearchTabValue) => void;
     // Show "Tìm bằng hình ảnh" tab (tenant/VIP only).
     showImageTab?: boolean;
-    children: (activeTab: SearchTabValue) => React.ReactNode;
+    children: (activeTab: SearchTabValue, setActiveTab: (tab: SearchTabValue) => void) => React.ReactNode;
 }
 
 interface TabButtonProps {
@@ -72,7 +72,7 @@ export function SearchTabs({ defaultTab = 'text', onTabChange, showImageTab = tr
             )}
 
             {/* Tab Content */}
-            {children(showImageTab ? activeTab : 'text')}
+            {children(showImageTab ? activeTab : 'text', handleTabChange)}
         </div>
     );
 }

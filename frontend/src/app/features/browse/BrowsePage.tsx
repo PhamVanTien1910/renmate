@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { MapPin, Filter, ChevronLeft, ChevronRight, ArrowUpDown } from 'lucide-react';
 import { ImageWithFallback } from '@/app/components/ImageWithFallback';
+import { T } from '@/app/components/T';
 import { Header, Footer } from '@/app/features/home/components';
 import { getPublicRentalsRequest, type PublicRental, type PublicRentalsSort } from '@/lib/api';
 import { useProvinces } from '@/app/hooks/useProvinces';
@@ -26,13 +27,14 @@ export function BrowsePage() {
 
     const districtFromUrl = searchParams.get('district') || '';
     const cityFromUrl = searchParams.get('city') || '';
+    const searchFromUrl = searchParams.get('search') || searchParams.get('q') || '';
     const pageFromUrl = Math.max(1, parseInt(searchParams.get('page') || '1', 10));
     const sortFromUrl = (searchParams.get('sort') as PublicRentalsSort) || 'createdAt_desc';
 
-    const [showFilters, setShowFilters] = useState(false);
+    const [showFilters, setShowFilters] = useState(() => Boolean(cityFromUrl || districtFromUrl));
 
     // Generate a unique string to represent the current query state
-    const currentParamsStr = `${pageFromUrl}|${districtFromUrl}|${cityFromUrl}|${sortFromUrl}`;
+    const currentParamsStr = `${pageFromUrl}|${districtFromUrl}|${cityFromUrl}|${sortFromUrl}|${searchFromUrl}`;
     const [lastFetchedParams, setLastFetchedParams] = useState<string>('');
     const loading = lastFetchedParams !== currentParamsStr;
 
@@ -44,6 +46,7 @@ export function BrowsePage() {
                 district: districtFromUrl || undefined,
                 city: cityFromUrl || undefined,
                 sort: sortFromUrl,
+                search: searchFromUrl || undefined,
             });
             setRentals(res.data || []);
             setPagination(res.pagination || { page: 1, limit: PAGE_SIZE, total: 0, totalPages: 0 });
@@ -53,7 +56,7 @@ export function BrowsePage() {
         } finally {
             setLastFetchedParams(currentParamsStr);
         }
-    }, [currentParamsStr, pageFromUrl, districtFromUrl, cityFromUrl, sortFromUrl]);
+    }, [currentParamsStr, pageFromUrl, districtFromUrl, cityFromUrl, sortFromUrl, searchFromUrl]);
 
     useEffect(() => {
         fetchRentals();
@@ -231,12 +234,12 @@ export function BrowsePage() {
                                     </div>
                                     <div className="p-4">
                                         <h3 className="text-base! font-semibold text-foreground truncate mb-0">
-                                            {rental.title}
+                                            <T>{rental.title}</T>
                                         </h3>
                                         <div className="flex items-center gap-1.5 text-muted-foreground text-sm mt-1.5">
                                             <MapPin className="w-4 h-4 shrink-0" />
                                             <span className="truncate">
-                                                {rental.location?.district}, {rental.location?.city}
+                                                <T>{rental.location?.district}</T>, <T>{rental.location?.city}</T>
                                             </span>
                                         </div>
                                     </div>

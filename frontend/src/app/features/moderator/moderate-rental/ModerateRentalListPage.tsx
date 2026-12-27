@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
     Search,
     Filter,
@@ -22,37 +23,40 @@ import { useAuth } from '@/app/context/useAuth';
 import { listRentalModerationItems, moderateRental } from '../shared/moderator-storage';
 import { useModeratorFeedback } from '../shared/feedback-context';
 import type { ModerationDecision, RentalDocument, RentalModerationItem } from '../shared/types';
+import {
+    formatModerationDateTime as formatDateTime,
+    matchesCreatedDateFilter,
+    sortByCreatedAt,
+} from '../shared/moderation-filters';
 import { CustomDropdown } from '@/app/components/CustomDropdown';
 
 const SYSTEM_BLUE = '#1F3D99';
 
-function formatDateTime(dateString?: string) {
-    if (!dateString) return '—';
-    const d = new Date(dateString);
-    if (isNaN(d.getTime())) return dateString;
-    const time = d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false });
-    const date = d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
-    return `${time} ${date}`;
-}
-
-const statusBadgeMap: Record<string, { label: string; className: string }> = {
-    AVAILABLE: { label: 'Đang hiển thị', className: 'bg-emerald-50 text-emerald-600 border border-emerald-200/60' },
-    PENDING: { label: 'Chờ duyệt', className: 'bg-amber-50 text-amber-600 border border-amber-200/60' },
-    VIOLATE: { label: 'Vi phạm', className: 'bg-rose-50 text-rose-600 border border-rose-200/60' },
-    HIDDEN: { label: 'Đang ẩn', className: 'bg-slate-50 text-slate-600 border border-slate-200/60' },
-    UNAVAILABLE: { label: 'Hết phòng', className: 'bg-slate-50 text-slate-600 border border-slate-200/60' },
-};
-
-const moderationBadgeMap: Record<ModerationDecision, { label: string; className: string }> = {
-    approved: { label: 'Đã duyệt', className: 'bg-emerald-50 text-emerald-600' },
-    pending_review: { label: 'Chờ duyệt', className: 'bg-amber-50 text-amber-600' },
-    rejected: { label: 'Từ chối', className: 'bg-rose-50 text-rose-600' },
-};
-
 type TabType = 'overview' | 'media' | 'map';
 
 export function ModerateRentalListPage() {
+    const { t } = useTranslation();
     const { toast, confirm } = useModeratorFeedback();
+
+    const statusBadgeMap = useMemo<Record<string, { label: string; className: string }>>(
+        () => ({
+            AVAILABLE: { label: t('mod.common.statusBadge.AVAILABLE'), className: 'bg-emerald-50 text-emerald-600 border border-emerald-200/60' },
+            PENDING: { label: t('mod.common.statusBadge.PENDING'), className: 'bg-amber-50 text-amber-600 border border-amber-200/60' },
+            VIOLATE: { label: t('mod.common.statusBadge.VIOLATE'), className: 'bg-rose-50 text-rose-600 border border-rose-200/60' },
+            HIDDEN: { label: t('mod.common.statusBadge.HIDDEN'), className: 'bg-slate-50 text-slate-600 border border-slate-200/60' },
+            UNAVAILABLE: { label: t('mod.common.statusBadge.UNAVAILABLE'), className: 'bg-slate-50 text-slate-600 border border-slate-200/60' },
+        }),
+        [t]
+    );
+
+    const moderationBadgeMap = useMemo<Record<ModerationDecision, { label: string; className: string }>>(
+        () => ({
+            approved: { label: t('mod.common.decisionBadge.approved'), className: 'bg-emerald-50 text-emerald-600' },
+            pending_review: { label: t('mod.common.decisionBadge.pending_review'), className: 'bg-amber-50 text-amber-600' },
+            rejected: { label: t('mod.common.decisionBadge.rejected'), className: 'bg-rose-50 text-rose-600' },
+        }),
+        [t]
+    );
     const { user } = useAuth();
     const [searchParams] = useSearchParams();
     const highlightId = searchParams.get('highlight');
@@ -99,10 +103,10 @@ export function ModerateRentalListPage() {
         void loadData();
     }, []);
 
-    // Filter items
+    // Filter & sort items
     const filteredItems = useMemo(() => {
         const query = keyword.trim().toLowerCase();
-        return items.filter((item) => {
+        const filtered = items.filter((item) => {
             const matchesQuery =
                 !query ||
                 item.title.toLowerCase().includes(query) ||
@@ -114,9 +118,13 @@ export function ModerateRentalListPage() {
             const matchesStatus =
                 statusFilter === 'all' || item.moderation_status === statusFilter;
 
-            return matchesQuery && matchesStatus;
+            const matchesDate = matchesCreatedDateFilter(item.created_at, dateOption);
+
+            return matchesQuery && matchesStatus && matchesDate;
         });
-    }, [items, keyword, statusFilter]);
+
+        return sortByCreatedAt(filtered, sortOption);
+    }, [items, keyword, statusFilter, dateOption, sortOption]);
 
     // Keep active selection in sync
     useEffect(() => {
@@ -159,21 +167,21 @@ export function ModerateRentalListPage() {
         const ok = await confirm({
             title: approve
                 ? selectedItem.moderation_status === 'rejected'
-                    ? 'Duyệt lại khu trọ này?'
-                    : 'Duyệt khu trọ này?'
+                    ? t('mod.rentals.confirm.reapproveTitle')
+                    : t('mod.rentals.confirm.approveTitle')
                 : selectedItem.moderation_status === 'approved'
-                ? 'Gỡ duyệt khu trọ này?'
-                : 'Từ chối khu trọ này?',
+                ? t('mod.rentals.confirm.unapproveTitle')
+                : t('mod.rentals.confirm.rejectTitle'),
             description: approve
-                ? `"${selectedItem.title}" sẽ được phê duyệt và hiển thị công khai trên hệ thống.`
-                : `"${selectedItem.title}" sẽ bị từ chối và chủ nhà sẽ nhận được thông báo kiểm duyệt.`,
+                ? t('mod.rentals.confirm.approveDesc', { title: selectedItem.title })
+                : t('mod.rentals.confirm.rejectDesc', { title: selectedItem.title }),
             confirmLabel: approve
                 ? selectedItem.moderation_status === 'rejected'
-                    ? 'Duyệt lại'
-                    : 'Duyệt khu trọ'
+                    ? t('mod.rentals.confirm.reapproveBtn')
+                    : t('mod.rentals.confirm.approveBtn')
                 : selectedItem.moderation_status === 'approved'
-                ? 'Gỡ duyệt'
-                : 'Từ chối',
+                ? t('mod.rentals.confirm.unapproveBtn')
+                : t('mod.rentals.confirm.rejectBtn'),
             danger: !approve,
         });
 
@@ -204,14 +212,14 @@ export function ModerateRentalListPage() {
             setNote('');
             toast(
                 approve
-                    ? 'Đã duyệt khu trọ thành công'
+                    ? t('mod.rentals.toast.approved')
                     : wasApproved
-                    ? 'Đã gỡ duyệt khu trọ'
-                    : 'Đã từ chối khu trọ',
+                    ? t('mod.rentals.toast.unapproved')
+                    : t('mod.rentals.toast.rejected'),
                 'success'
             );
         } catch (err) {
-            toast(err instanceof Error ? err.message : 'Thao tác thất bại', 'error');
+            toast(err instanceof Error ? err.message : t('mod.common.actionFailed'), 'error');
         } finally {
             setIsSubmitting(false);
         }
@@ -230,10 +238,10 @@ export function ModerateRentalListPage() {
             {/* Page Header */}
             <div>
                 <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 m-0">
-                    Duyệt khu trọ
+                    {t('mod.rentals.title')}
                 </h1>
                 <p className="text-xs sm:text-sm text-slate-500 mt-1 m-0">
-                    Kiểm tra và phê duyệt các khu trọ mới hoặc cập nhật từ chủ trọ trước khi hiển thị công khai.
+                    {t('mod.rentals.subtitle')}
                 </p>
             </div>
 
@@ -254,14 +262,14 @@ export function ModerateRentalListPage() {
                                     setKeyword(e.target.value);
                                     setCurrentPage(1);
                                 }}
-                                placeholder="Tìm theo tiêu đề, thành phố, quận, địa chỉ, chủ trọ..."
+                                placeholder={t('mod.rentals.searchPlaceholder')}
                                 className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-slate-50/80 hover:bg-slate-50 focus:bg-white rounded-xl border border-transparent focus:border-[#1F3D99] transition-all outline-none text-slate-800 placeholder:text-slate-400"
                             />
                         </div>
                         <button
                             type="button"
                             className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
-                            aria-label="Lọc nâng cao"
+                            aria-label={t('mod.common.advancedFilter')}
                         >
                             <Filter size={17} />
                         </button>
@@ -270,10 +278,10 @@ export function ModerateRentalListPage() {
                     {/* Status Filter Tabs */}
                     <div className="px-3.5 pt-3 pb-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                         {[
-                            { key: 'all', label: 'Tất cả', count: counts.total },
-                            { key: 'pending_review', label: 'Chờ duyệt', count: counts.pending },
-                            { key: 'approved', label: 'Đã duyệt', count: counts.approved },
-                            { key: 'rejected', label: 'Từ chối', count: counts.rejected },
+                            { key: 'all', label: t('mod.common.filterTabs.all'), count: counts.total },
+                            { key: 'pending_review', label: t('mod.common.filterTabs.pending'), count: counts.pending },
+                            { key: 'approved', label: t('mod.common.filterTabs.approved'), count: counts.approved },
+                            { key: 'rejected', label: t('mod.common.filterTabs.rejected'), count: counts.rejected },
                         ].map((tab) => {
                             const active = statusFilter === tab.key;
                             return (
@@ -301,22 +309,28 @@ export function ModerateRentalListPage() {
                         <div className="w-40">
                             <CustomDropdown
                                 value={sortOption}
-                                onChange={setSortOption}
+                                onChange={(val) => {
+                                    setSortOption(val);
+                                    setCurrentPage(1);
+                                }}
                                 options={[
-                                    { value: 'newest', label: 'Sắp xếp: Mới nhất' },
-                                    { value: 'oldest', label: 'Sắp xếp: Cũ nhất' },
+                                    { value: 'newest', label: t('mod.common.sort.newest') },
+                                    { value: 'oldest', label: t('mod.common.sort.oldest') },
                                 ]}
                             />
                         </div>
                         <div className="flex-1">
                             <CustomDropdown
                                 value={dateOption}
-                                onChange={setDateOption}
+                                onChange={(val) => {
+                                    setDateOption(val);
+                                    setCurrentPage(1);
+                                }}
                                 options={[
-                                    { value: 'all', label: 'Ngày tạo: Tất cả thời gian' },
-                                    { value: 'today', label: 'Ngày tạo: Hôm nay' },
-                                    { value: 'this_week', label: 'Ngày tạo: Tuần này' },
-                                    { value: 'this_month', label: 'Ngày tạo: Tháng này' },
+                                    { value: 'all', label: t('mod.common.dateFilter.all') },
+                                    { value: 'today', label: t('mod.common.dateFilter.today') },
+                                    { value: 'this_week', label: t('mod.common.dateFilter.thisWeek') },
+                                    { value: 'this_month', label: t('mod.common.dateFilter.thisMonth') },
                                 ]}
                             />
                         </div>
@@ -325,12 +339,12 @@ export function ModerateRentalListPage() {
                     {/* Rental Cards List */}
                     <div className="divide-y divide-slate-100 max-h-[640px] overflow-y-auto">
                         {isLoading ? (
-                            <div className="p-8 text-center text-slate-400 text-xs">Đang tải danh sách khu trọ từ hệ thống...</div>
+                            <div className="p-8 text-center text-slate-400 text-xs">{t('mod.rentals.loading')}</div>
                         ) : filteredItems.length === 0 ? (
                             <div className="py-16 px-4 text-center text-slate-500">
                                 <Home className="w-10 h-10 mx-auto text-slate-300 mb-2" />
-                                <p className="text-sm font-semibold text-slate-700">Không có khu trọ nào</p>
-                                <p className="text-xs text-slate-400 mt-1">Không tìm thấy dữ liệu phù hợp với bộ lọc hiện tại.</p>
+                                <p className="text-sm font-semibold text-slate-700">{t('mod.rentals.emptyTitle')}</p>
+                                <p className="text-xs text-slate-400 mt-1">{t('mod.rentals.emptyDesc')}</p>
                             </div>
                         ) : (
                             paginatedItems.map((item) => {
@@ -406,7 +420,7 @@ export function ModerateRentalListPage() {
                     {/* Pagination Footer */}
                     <div className="p-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 bg-slate-50/50">
                         <div className="flex items-center gap-1.5">
-                            <span>Hiển thị</span>
+                            <span>{t('mod.common.show')}</span>
                             <div className="w-24">
                                 <CustomDropdown
                                     value={pageSize}
@@ -415,9 +429,9 @@ export function ModerateRentalListPage() {
                                         setCurrentPage(1);
                                     }}
                                     options={[
-                                        { value: '5', label: '5 / trang' },
-                                        { value: '10', label: '10 / trang' },
-                                        { value: '20', label: '20 / trang' },
+                                        { value: '5', label: t('mod.common.perPage', { count: 5 }) },
+                                        { value: '10', label: t('mod.common.perPage', { count: 10 }) },
+                                        { value: '20', label: t('mod.common.perPage', { count: 20 }) },
                                     ]}
                                 />
                             </div>
@@ -429,7 +443,7 @@ export function ModerateRentalListPage() {
                                 disabled={currentPage <= 1}
                                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                                 className="w-7 h-7 rounded-lg border border-slate-200 flex items-center justify-center hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                                aria-label="Trang trước"
+                                aria-label={t('mod.common.prevPage')}
                             >
                                 <ChevronLeft size={14} />
                             </button>
@@ -454,13 +468,13 @@ export function ModerateRentalListPage() {
                                 disabled={currentPage >= totalPages}
                                 onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                                 className="w-7 h-7 rounded-lg border border-slate-200 flex items-center justify-center hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                                aria-label="Trang kế tiếp"
+                                aria-label={t('mod.common.nextPage')}
                             >
                                 <ChevronRight size={14} />
                             </button>
                         </div>
 
-                        <span className="font-medium text-slate-600">Tổng {filteredItems.length} khu trọ</span>
+                        <span className="font-medium text-slate-600">{t('mod.rentals.totalCount', { count: filteredItems.length })}</span>
                     </div>
                 </div>
 
@@ -471,7 +485,7 @@ export function ModerateRentalListPage() {
                     {!selectedItem ? (
                         <div className="bg-white rounded-2xl border border-slate-100 p-12 text-center text-slate-400 shadow-2xs min-h-[450px] flex flex-col items-center justify-center">
                             <Home className="w-14 h-14 text-slate-200 mb-3" />
-                            <p className="text-sm font-medium text-slate-600">Vui lòng chọn một khu trọ từ danh sách để xem chi tiết</p>
+                            <p className="text-sm font-medium text-slate-600">{t('mod.rentals.selectPrompt')}</p>
                         </div>
                     ) : (
                         <div className="bg-white rounded-2xl border border-slate-100 shadow-2xs overflow-hidden p-5 space-y-5">
@@ -498,7 +512,7 @@ export function ModerateRentalListPage() {
                                                     )
                                                 }
                                                 className="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 text-slate-700 shadow-md flex items-center justify-center hover:bg-white transition-all cursor-pointer"
-                                                aria-label="Ảnh trước"
+                                                aria-label={t('mod.common.prevImage')}
                                             >
                                                 <ChevronLeft size={18} />
                                             </button>
@@ -510,7 +524,7 @@ export function ModerateRentalListPage() {
                                                     )
                                                 }
                                                 className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 text-slate-700 shadow-md flex items-center justify-center hover:bg-white transition-all cursor-pointer"
-                                                aria-label="Ảnh kế tiếp"
+                                                aria-label={t('mod.common.nextImage')}
                                             >
                                                 <ChevronRight size={18} />
                                             </button>
@@ -545,7 +559,7 @@ export function ModerateRentalListPage() {
                                             ))
                                         ) : (
                                             <div className="rounded-xl overflow-hidden aspect-[16/10] bg-slate-100 flex items-center justify-center text-slate-400 text-xs">
-                                                Không có ảnh phụ
+                                                {t('mod.rentals.noExtraPhotos')}
                                             </div>
                                         )}
 
@@ -564,7 +578,7 @@ export function ModerateRentalListPage() {
                                                     }}
                                                 />
                                                 <div className="absolute inset-0 flex items-center justify-center text-white font-bold text-sm tracking-wide">
-                                                    + {selectedImages.length - 2} ảnh
+                                                    {t('mod.rentals.morePhotos', { count: selectedImages.length - 2 })}
                                                 </div>
                                             </div>
                                         )}
@@ -576,7 +590,7 @@ export function ModerateRentalListPage() {
                                         rel="noreferrer"
                                         className="w-full flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 transition-colors shadow-2xs"
                                     >
-                                        Xem trên trang chủ <ExternalLink size={13} />
+                                        {t('mod.common.viewOnHome')} <ExternalLink size={13} />
                                     </a>
                                 </div>
                             </div>
@@ -609,9 +623,9 @@ export function ModerateRentalListPage() {
                             {/* Detail Tabs Navigation (Removed history tab) */}
                             <div className="border-b border-slate-100 flex items-center gap-6">
                                 {[
-                                    { id: 'overview', label: 'Thông tin chung' },
-                                    { id: 'media', label: 'Ảnh & Tiện ích' },
-                                    { id: 'map', label: 'Vị trí trên bản đồ' },
+                                    { id: 'overview', label: t('mod.common.tabs.overview') },
+                                    { id: 'media', label: t('mod.common.tabs.media') },
+                                    { id: 'map', label: t('mod.common.tabs.map') },
                                 ].map((tab) => {
                                     const isActive = activeTab === tab.id;
                                     return (
@@ -634,55 +648,55 @@ export function ModerateRentalListPage() {
                                 })}
                             </div>
 
-                            {/* Tab Content: Thông tin chung */}
+                            {/* Tab Content: Overview */}
                             {activeTab === 'overview' && (
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    {/* Card 1: Mô tả */}
+                                    {/* Card 1: Description */}
                                     <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-xs">
                                         <div className="flex items-center gap-2 mb-2.5">
                                             <div className="w-6 h-6 rounded-lg bg-blue-50 text-[#1F3D99] flex items-center justify-center">
                                                 <FileText size={14} />
                                             </div>
                                             <h3 className="font-semibold text-xs sm:text-sm text-slate-800 m-0">
-                                                Mô tả
+                                                {t('mod.common.description')}
                                             </h3>
                                         </div>
                                         <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-line m-0">
-                                            {selectedItem.description || 'Chủ trọ chưa cập nhật mô tả chi tiết cho khu trọ này.'}
+                                            {selectedItem.description || t('mod.rentals.noDescription')}
                                         </p>
                                     </div>
 
-                                    {/* Card 2: Thông tin khu trọ */}
+                                    {/* Card 2: Property info */}
                                     <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-xs">
                                         <div className="flex items-center gap-2 mb-2.5">
                                             <div className="w-6 h-6 rounded-lg bg-blue-50 text-[#1F3D99] flex items-center justify-center">
                                                 <Home size={14} />
                                             </div>
                                             <h3 className="font-semibold text-xs sm:text-sm text-slate-800 m-0">
-                                                Thông tin khu trọ
+                                                {t('mod.rentals.infoTitle')}
                                             </h3>
                                         </div>
                                         <div className="divide-y divide-slate-100 text-xs">
                                             <div className="py-2 flex items-center justify-between">
-                                                <span className="text-slate-500">Mã khu trọ</span>
+                                                <span className="text-slate-500">{t('mod.rentals.rentalId')}</span>
                                                 <span className="font-mono text-slate-800 text-[11px] truncate max-w-[200px]">
                                                     {selectedItem.rental_id}
                                                 </span>
                                             </div>
                                             <div className="py-2 flex items-center justify-between">
-                                                <span className="text-slate-500">Ngày tạo</span>
+                                                <span className="text-slate-500">{t('mod.common.createdAt')}</span>
                                                 <span className="text-slate-800 font-medium">
                                                     {formatDateTime(selectedItem.created_at)}
                                                 </span>
                                             </div>
                                             <div className="py-2 flex items-center justify-between">
-                                                <span className="text-slate-500">Số phòng</span>
+                                                <span className="text-slate-500">{t('mod.rentals.roomsCount')}</span>
                                                 <span className="text-slate-800 font-medium">
                                                     {selectedItem.rooms_count ?? 1}
                                                 </span>
                                             </div>
                                             <div className="py-2 flex items-center justify-between">
-                                                <span className="text-slate-500">Số ảnh</span>
+                                                <span className="text-slate-500">{t('mod.rentals.photosCount')}</span>
                                                 <span className="text-slate-800 font-medium">
                                                     {selectedImages.length}
                                                 </span>
@@ -690,31 +704,31 @@ export function ModerateRentalListPage() {
                                         </div>
                                     </div>
 
-                                    {/* Card 3: Thông tin chủ trọ */}
+                                    {/* Card 3: Landlord info */}
                                     <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-xs">
                                         <div className="flex items-center gap-2 mb-2.5">
                                             <div className="w-6 h-6 rounded-lg bg-blue-50 text-[#1F3D99] flex items-center justify-center">
                                                 <User size={14} />
                                             </div>
                                             <h3 className="font-semibold text-xs sm:text-sm text-slate-800 m-0">
-                                                Thông tin chủ trọ
+                                                {t('mod.common.landlordInfo')}
                                             </h3>
                                         </div>
                                         <div className="divide-y divide-slate-100 text-xs">
                                             <div className="py-2 flex items-center justify-between">
-                                                <span className="text-slate-500">Họ tên</span>
+                                                <span className="text-slate-500">{t('mod.common.fullName')}</span>
                                                 <span className="text-slate-800 font-medium">
                                                     {selectedItem.user_id}
                                                 </span>
                                             </div>
                                             <div className="py-2 flex items-center justify-between">
-                                                <span className="text-slate-500">Email</span>
+                                                <span className="text-slate-500">{t('mod.common.email')}</span>
                                                 <span className="text-slate-800 font-medium">
                                                     {selectedItem.owner_email || '—'}
                                                 </span>
                                             </div>
                                             <div className="py-2 flex items-center justify-between">
-                                                <span className="text-slate-500">Số điện thoại</span>
+                                                <span className="text-slate-500">{t('mod.common.phone')}</span>
                                                 <span className="text-slate-800 font-medium">
                                                     {selectedItem.owner_phone || '—'}
                                                 </span>
@@ -722,14 +736,14 @@ export function ModerateRentalListPage() {
                                         </div>
                                     </div>
 
-                                    {/* Card 4: Giấy tờ xác minh */}
+                                    {/* Card 4: Verification documents */}
                                     <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-xs">
                                         <div className="flex items-center gap-2 mb-2.5">
                                             <div className="w-6 h-6 rounded-lg bg-blue-50 text-[#1F3D99] flex items-center justify-center">
                                                 <ShieldCheck size={14} />
                                             </div>
                                             <h3 className="font-semibold text-xs sm:text-sm text-slate-800 m-0">
-                                                Giấy tờ xác minh
+                                                {t('mod.rentals.verificationDocs')}
                                             </h3>
                                         </div>
                                         {selectedItem.documents && selectedItem.documents.length > 0 ? (
@@ -747,12 +761,12 @@ export function ModerateRentalListPage() {
                                                                     {doc.documentType}
                                                                 </p>
                                                                 <p className="text-[11px] text-slate-400 m-0 truncate">
-                                                                    Trạng thái: {doc.status}
+                                                                    {t('mod.rentals.docStatus', { status: doc.status })}
                                                                 </p>
                                                             </div>
                                                         </div>
                                                         <span className="text-[11px] text-[#1F3D99] font-medium shrink-0">
-                                                            Xem ảnh
+                                                            {t('mod.rentals.viewPhoto')}
                                                         </span>
                                                     </div>
                                                 ))}
@@ -761,7 +775,7 @@ export function ModerateRentalListPage() {
                                             <div className="py-8 text-center text-slate-400">
                                                 <FileText className="w-8 h-8 mx-auto text-slate-300 mb-1.5" />
                                                 <p className="text-xs text-slate-500 m-0">
-                                                    Chủ trọ chưa cung cấp giấy tờ xác minh cho khu trọ này.
+                                                    {t('mod.rentals.noDocs')}
                                                 </p>
                                             </div>
                                         )}
@@ -769,12 +783,12 @@ export function ModerateRentalListPage() {
                                 </div>
                             )}
 
-                            {/* Tab Content: Ảnh & Tiện ích */}
+                            {/* Tab Content: Photos & Amenities */}
                             {activeTab === 'media' && (
                                 <div className="space-y-4">
                                     <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-xs">
                                         <h3 className="font-semibold text-sm text-slate-800 mb-3">
-                                            Tất cả hình ảnh khu trọ ({selectedImages.length})
+                                            {t('mod.rentals.allPhotosTitle', { count: selectedImages.length })}
                                         </h3>
                                         {selectedImages.length > 0 ? (
                                             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
@@ -789,7 +803,7 @@ export function ModerateRentalListPage() {
                                                     >
                                                         <img
                                                             src={img}
-                                                            alt={`Ảnh ${idx + 1}`}
+                                                            alt={t('mod.rentals.photoAlt', { index: idx + 1 })}
                                                             crossOrigin="anonymous"
                                                             className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                                                             onError={(e) => {
@@ -800,22 +814,24 @@ export function ModerateRentalListPage() {
                                                 ))}
                                             </div>
                                         ) : (
-                                            <p className="text-xs text-slate-500">Chưa có hình ảnh nào được tải lên.</p>
+                                            <p className="text-xs text-slate-500">{t('mod.common.noUploadedImages')}</p>
                                         )}
                                     </div>
                                 </div>
                             )}
 
-                            {/* Tab Content: Vị trí trên bản đồ */}
+                            {/* Tab Content: Map location */}
                             {activeTab === 'map' && (
                                 <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-xs">
-                                    <h3 className="font-semibold text-sm text-slate-800 mb-2">Vị trí thực tế</h3>
+                                    <h3 className="font-semibold text-sm text-slate-800 mb-2">{t('mod.rentals.actualLocation')}</h3>
                                     <p className="text-xs text-slate-500 mb-3">
-                                        Địa chỉ: {selectedItem.address}, {selectedItem.district}, {selectedItem.city}
+                                        {t('mod.rentals.addressLabel', {
+                                            address: `${selectedItem.address}, ${selectedItem.district}, ${selectedItem.city}`,
+                                        })}
                                     </p>
                                     <div className="w-full h-64 rounded-xl overflow-hidden bg-slate-100 border border-slate-200">
                                         <iframe
-                                            title="Bản đồ vị trí"
+                                            title={t('mod.common.mapTitle')}
                                             width="100%"
                                             height="100%"
                                             frameBorder="0"
@@ -827,12 +843,12 @@ export function ModerateRentalListPage() {
                                 </div>
                             )}
 
-                            {/* ─── Bottom Box: Quyết định kiểm duyệt ─── */}
+                            {/* ─── Bottom Box: Moderation decision ─── */}
                             <div className="bg-slate-50/70 rounded-2xl border border-slate-100 p-4.5 mt-4 flex flex-col md:flex-row items-center justify-between gap-4">
                                 <div className="min-w-0 flex-1">
                                     <div className="flex items-center gap-2">
                                         <span className="font-bold text-sm text-slate-900">
-                                            Quyết định kiểm duyệt
+                                            {t('mod.common.decisionTitle')}
                                         </span>
                                         <span
                                             className={`px-2 py-0.5 rounded-full text-xs font-medium ${
@@ -844,10 +860,10 @@ export function ModerateRentalListPage() {
                                     </div>
                                     <p className="text-xs text-slate-500 mt-1 m-0">
                                         {selectedItem.moderation_status === 'approved'
-                                            ? 'Khu trọ này đã được phê duyệt và đang hiển thị công khai trên hệ thống.'
+                                            ? t('mod.rentals.decisionApprovedDesc')
                                             : selectedItem.moderation_status === 'rejected'
-                                            ? 'Khu trọ này đã bị từ chối và đang ẩn khỏi hệ thống.'
-                                            : 'Kiểm tra thông tin và hình ảnh trước khi công khai khu trọ.'}
+                                            ? t('mod.rentals.decisionRejectedDesc')
+                                            : t('mod.rentals.decisionPendingDesc')}
                                     </p>
                                 </div>
 
@@ -857,7 +873,7 @@ export function ModerateRentalListPage() {
                                             type="text"
                                             value={note}
                                             onChange={(e) => setNote(e.target.value)}
-                                            placeholder="Ghi chú (không bắt buộc)..."
+                                            placeholder={t('mod.common.notePlaceholder')}
                                             className="w-full sm:w-56 px-3 py-2 text-xs bg-white rounded-xl border border-slate-200 focus:border-[#1F3D99] outline-none text-slate-800 placeholder:text-slate-400"
                                         />
                                     )}
@@ -867,7 +883,7 @@ export function ModerateRentalListPage() {
                                             <>
                                                 <div className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-semibold border border-emerald-200">
                                                     <Check size={14} />
-                                                    <span>Đã được duyệt</span>
+                                                    <span>{t('mod.common.approvedTag')}</span>
                                                 </div>
                                                 <button
                                                     type="button"
@@ -875,14 +891,14 @@ export function ModerateRentalListPage() {
                                                     onClick={() => handleDecision('rejected')}
                                                     className="px-4 py-2 rounded-xl text-xs font-semibold border border-rose-200 text-rose-600 hover:bg-rose-50 transition-colors disabled:opacity-50 cursor-pointer"
                                                 >
-                                                    ✕ Gỡ duyệt
+                                                    {t('mod.common.unapproveBtn')}
                                                 </button>
                                             </>
                                         ) : selectedItem.moderation_status === 'rejected' ? (
                                             <>
                                                 <div className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-50 text-rose-700 text-xs font-semibold border border-rose-200">
                                                     <X size={14} />
-                                                    <span>Đã bị từ chối</span>
+                                                    <span>{t('mod.common.rejectedTag')}</span>
                                                 </div>
                                                 <button
                                                     type="button"
@@ -891,7 +907,7 @@ export function ModerateRentalListPage() {
                                                     className="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-[#1F3D99] hover:bg-[#18317a] transition-all shadow-xs disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
                                                 >
                                                     <Check size={14} />
-                                                    <span>Duyệt lại</span>
+                                                    <span>{t('mod.common.reapproveBtn')}</span>
                                                 </button>
                                             </>
                                         ) : (
@@ -902,7 +918,7 @@ export function ModerateRentalListPage() {
                                                     onClick={() => handleDecision('rejected')}
                                                     className="px-4 py-2 rounded-xl text-xs font-semibold border border-rose-200 text-rose-600 hover:bg-rose-50 transition-colors disabled:opacity-50 cursor-pointer"
                                                 >
-                                                    ✕ Từ chối
+                                                    {t('mod.common.rejectBtn')}
                                                 </button>
                                                 <button
                                                     type="button"
@@ -911,7 +927,7 @@ export function ModerateRentalListPage() {
                                                     className="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-[#1F3D99] hover:bg-[#18317a] transition-all shadow-xs disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
                                                 >
                                                     <Check size={14} />
-                                                    <span>Duyệt khu trọ</span>
+                                                    <span>{t('mod.rentals.approveBtn')}</span>
                                                 </button>
                                             </>
                                         )}
@@ -932,7 +948,7 @@ export function ModerateRentalListPage() {
                     <div className="relative max-h-[90vh] max-w-[90vw]" onClick={(e) => e.stopPropagation()}>
                         <img
                             src={lightboxUrl}
-                            alt="Phóng to ảnh"
+                            alt={t('mod.common.zoomImage')}
                             crossOrigin="anonymous"
                             className="max-h-[85vh] max-w-full rounded-2xl object-contain shadow-2xl"
                             onError={(e) => {
@@ -942,7 +958,7 @@ export function ModerateRentalListPage() {
                         <button
                             type="button"
                             onClick={() => setLightboxUrl(null)}
-                            aria-label="Đóng"
+                            aria-label={t('mod.common.close')}
                             className="absolute -right-3 -top-3 flex h-8 w-8 items-center justify-center rounded-full bg-white text-slate-800 shadow-xl hover:bg-slate-100 transition-colors cursor-pointer"
                         >
                             <X size={16} />

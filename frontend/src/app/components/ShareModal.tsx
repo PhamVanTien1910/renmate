@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { X, Copy, Check, Mail, MessageCircle, Send, Share2 } from 'lucide-react';
 
 interface ShareModalProps {
@@ -18,6 +19,7 @@ export function ShareModal({
   description,
   image,
 }: ShareModalProps) {
+  const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
 
   if (!isOpen) return null;
@@ -120,7 +122,7 @@ export function ShareModal({
       icon: <Mail className="w-5 h-5" />,
       action: () => {
         window.location.href = `mailto:?subject=${encodedTitle}&body=${encodeURIComponent(
-          `Xem phòng trọ này trên RentMate:\n${title}\n\n${url}`
+          t('shared.share.emailBody', { title, url })
         )}`;
       },
     },
@@ -142,8 +144,8 @@ export function ShareModal({
               <Share2 className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-slate-900 m-0">Chia sẻ phòng trọ</h3>
-              <p className="text-xs text-slate-500 m-0">Gửi cho bạn bè hoặc chia sẻ lên mạng xã hội</p>
+              <h3 className="text-base font-bold text-slate-900 m-0">{t('shared.share.title')}</h3>
+              <p className="text-xs text-slate-500 m-0">{t('shared.share.subtitle')}</p>
             </div>
           </div>
           <button
@@ -185,7 +187,7 @@ export function ShareModal({
 
           {/* Social Channels */}
           <div>
-            <p className="text-xs font-semibold text-slate-700 mb-3 m-0">Chia sẻ qua ứng dụng</p>
+            <p className="text-xs font-semibold text-slate-700 mb-3 m-0">{t('shared.share.viaApps')}</p>
             <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center">
               {shareChannels.map((channel) => (
                 <button
@@ -209,7 +211,7 @@ export function ShareModal({
 
           {/* Copy Link Input */}
           <div className="space-y-1.5 pt-1">
-            <label className="text-xs font-semibold text-slate-700">Sao chép liên kết</label>
+            <label className="text-xs font-semibold text-slate-700">{t('shared.share.copyLink')}</label>
             <div className="flex items-center gap-2 p-1.5 pl-3 rounded-xl border border-slate-200 bg-slate-50/70 focus-within:border-primary focus-within:bg-white transition-all">
               <input
                 type="text"
@@ -230,12 +232,12 @@ export function ShareModal({
                 {copied ? (
                   <>
                     <Check className="w-3.5 h-3.5" />
-                    <span>Đã chép</span>
+                    <span>{t('shared.share.copied')}</span>
                   </>
                 ) : (
                   <>
                     <Copy className="w-3.5 h-3.5" />
-                    <span>Sao chép</span>
+                    <span>{t('shared.share.copy')}</span>
                   </>
                 )}
               </button>

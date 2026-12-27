@@ -24,17 +24,20 @@ namespace RentMate.Application.Services.Messages
         private readonly IMessageRepository _messageRepository;
         private readonly IUserRepository _userRepository;
         private readonly ICurrentUserService _currentUserService;
+        private readonly IChatRealtimeNotifier _chatRealtimeNotifier;
 
         public MessageService(
             IUnitOfWork unitOfWork,
             IMessageRepository messageRepository,
             IUserRepository userRepository,
-            ICurrentUserService currentUserService)
+            ICurrentUserService currentUserService,
+            IChatRealtimeNotifier chatRealtimeNotifier)
         {
             _unitOfWork = unitOfWork;
             _messageRepository = messageRepository;
             _userRepository = userRepository;
             _currentUserService = currentUserService;
+            _chatRealtimeNotifier = chatRealtimeNotifier;
         }
 
         public async Task<ApiResponse<ChatMessageDto>> SendMessageAsync(SendMessageDto dto)
@@ -85,7 +88,18 @@ namespace RentMate.Application.Services.Messages
             await _messageRepository.AddAsync(message);
             await _unitOfWork.SaveChangesAsync();
 
-            return ApiResponse<ChatMessageDto>.Ok(message.ToChatMessageDto(userId, sender), "Gửi tin nhắn thành công");
+            var senderDto = message.ToChatMessageDto(userId, sender);
+            var receiverDto = message.ToChatMessageDto(receiverId, sender);
+            try
+            {
+                await _chatRealtimeNotifier.NotifyNewMessageAsync(userId, receiverId, senderDto, receiverDto);
+            }
+            catch
+            {
+                // Realtime push failure must not fail a persisted message.
+            }
+
+            return ApiResponse<ChatMessageDto>.Ok(senderDto, "Gửi tin nhắn thành công");
         }
 
         public async Task<ApiResponse<List<ConversationItemDto>>> GetConversationsAsync()
@@ -156,6 +170,14 @@ namespace RentMate.Application.Services.Messages
                 {
                     m.Status = "READ";
                 }
+
+                try
+                {
+                    await _chatRealtimeNotifier.NotifyMessagesReadAsync(userId, peerId);
+                }
+                catch
+                {
+                }
             }
 
             var me = await _userRepository.GetByIdAsync(userId);
@@ -174,6 +196,28 @@ namespace RentMate.Application.Services.Messages
             };
 
             return ApiResponse<ChatThreadDto>.Ok(thread);
+        }
+
+        public async Task<int> MarkThreadReadAsync(Guid readerId, Guid peerId)
+        {
+            if (readerId == Guid.Empty || peerId == Guid.Empty || readerId == peerId)
+            {
+                return 0;
+            }
+
+            var markedRead = await _messageRepository.MarkAsReadAsync(peerId, readerId);
+            if (markedRead > 0)
+            {
+                try
+                {
+                    await _chatRealtimeNotifier.NotifyMessagesReadAsync(readerId, peerId);
+                }
+                catch
+                {
+                }
+            }
+
+            return markedRead;
         }
 
         private static Guid PeerOf(Message message, Guid userId)

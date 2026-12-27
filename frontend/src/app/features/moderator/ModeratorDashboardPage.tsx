@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import {
     BarChart,
     Bar,
@@ -15,7 +17,6 @@ import {
     DoorOpen,
     AlertTriangle,
     ShieldCheck,
-    ChevronRight,
     ArrowRight,
     FileText,
     Check,
@@ -53,63 +54,71 @@ const initialOverview: OverviewState = {
     rejectedReviewCount: 0,
 };
 
-const fallbackHistory: ModerationHistoryRecord[] = [
-    {
-        history_id: '1',
-        action: 'UPDATE_RENTAL_STATUS',
-        target_type: 'rental',
-        target_id: 'c919b15',
-        moderator_id: 'Phạm Văn Tiến',
-        created_at: '2026-10-30T17:06:00Z',
-    },
-    {
-        history_id: '2',
-        action: 'UPDATE_RENTAL_STATUS',
-        target_type: 'rental',
-        target_id: 'a7d44f9',
-        moderator_id: 'Phạm Văn Tiến',
-        created_at: '2026-10-30T17:05:00Z',
-    },
-    {
-        history_id: '3',
-        action: 'APPROVE',
-        target_type: 'rental',
-        target_id: '9d85b13',
-        moderator_id: 'Phạm Văn Tiến',
-        created_at: '2026-10-30T16:53:00Z',
-    },
-    {
-        history_id: '4',
-        action: 'REJECT',
-        target_type: 'rental',
-        target_id: 'b3f6a4',
-        moderator_id: 'Phạm Văn Tiến',
-        created_at: '2026-10-30T16:53:00Z',
-    },
-];
+function getFallbackHistory(t: TFunction): ModerationHistoryRecord[] {
+    const modName = t('mod.dashboard.fallbackModName');
+    return [
+        {
+            history_id: '1',
+            action: 'UPDATE_RENTAL_STATUS',
+            target_type: 'rental',
+            target_id: 'c919b15',
+            moderator_id: modName,
+            created_at: '2026-10-30T17:06:00Z',
+        },
+        {
+            history_id: '2',
+            action: 'UPDATE_RENTAL_STATUS',
+            target_type: 'rental',
+            target_id: 'a7d44f9',
+            moderator_id: modName,
+            created_at: '2026-10-30T17:05:00Z',
+        },
+        {
+            history_id: '3',
+            action: 'APPROVE',
+            target_type: 'rental',
+            target_id: '9d85b13',
+            moderator_id: modName,
+            created_at: '2026-10-30T16:53:00Z',
+        },
+        {
+            history_id: '4',
+            action: 'REJECT',
+            target_type: 'rental',
+            target_id: 'b3f6a4',
+            moderator_id: modName,
+            created_at: '2026-10-30T16:53:00Z',
+        },
+    ];
+}
 
-function formatTimeDate(dateString: string) {
+function formatTimeDate(dateString: string, locale: string) {
     const d = new Date(dateString);
     if (isNaN(d.getTime())) return dateString;
-    const time = d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false });
-    const date = d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    const time = d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', hour12: false });
+    const date = d.toLocaleDateString(locale, { day: '2-digit', month: '2-digit', year: 'numeric' });
     return `${time} ${date}`;
 }
 
-function getTargetTypeLabel(type: string): string {
+function getTargetTypeLabel(type: string, t: TFunction): string {
     const labels: Record<string, string> = {
-        rental: 'Khu trọ',
-        room_post: 'Phòng',
-        report: 'Báo cáo',
-        review: 'Đánh giá',
-        user: 'Người dùng',
+        rental: t('mod.dashboard.targetType.rental'),
+        room_post: t('mod.dashboard.targetType.room_post'),
+        report: t('mod.dashboard.targetType.report'),
+        review: t('mod.dashboard.targetType.review'),
+        user: t('mod.dashboard.targetType.user'),
     };
     return labels[type] ?? type;
 }
 
 export function ModeratorDashboardPage() {
+    const { t, i18n } = useTranslation();
+    const locale = i18n.resolvedLanguage === 'en' ? 'en-US' : 'vi-VN';
+    const location = useLocation();
+    const moderationBasePath = location.pathname.startsWith('/admin') ? '/admin/moderation' : '/moderator';
+    const fallbackHistory = useMemo(() => getFallbackHistory(t), [t]);
     const [overview, setOverview] = useState<OverviewState>(initialOverview);
-    const [history, setHistory] = useState<ModerationHistoryRecord[]>(fallbackHistory);
+    const [history, setHistory] = useState<ModerationHistoryRecord[]>([]);
 
     useEffect(() => {
         let active = true;
@@ -144,19 +153,19 @@ export function ModeratorDashboardPage() {
 
     const statusData = [
         {
-            name: 'Khu trọ',
-            'Chờ xử lý': overview.pendingRentalCount,
-            'Đã xử lý': overview.approvedRentalCount,
+            name: t('mod.dashboard.targetType.rental'),
+            pending: overview.pendingRentalCount,
+            processed: overview.approvedRentalCount,
         },
         {
-            name: 'Phòng',
-            'Chờ xử lý': overview.pendingRoomPostCount,
-            'Đã xử lý': overview.approvedRoomPostCount,
+            name: t('mod.dashboard.targetType.room_post'),
+            pending: overview.pendingRoomPostCount,
+            processed: overview.approvedRoomPostCount,
         },
         {
-            name: 'Báo cáo',
-            'Chờ xử lý': overview.openReportCount,
-            'Đã xử lý': overview.resolvedReportCount,
+            name: t('mod.dashboard.targetType.report'),
+            pending: overview.openReportCount,
+            processed: overview.resolvedReportCount,
         },
     ];
 
@@ -167,22 +176,22 @@ export function ModeratorDashboardPage() {
             {/* Page Header */}
             <div>
                 <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-                    Tổng quan kiểm duyệt
+                    {t('mod.dashboard.title')}
                 </h1>
                 <p className="mt-1 text-sm text-slate-500">
-                    Những việc đang chờ xử lý và các thao tác gần đây.
+                    {t('mod.dashboard.subtitle')}
                 </p>
             </div>
 
-            {/* Section 1: Đang chờ xử lý (3 cards) */}
+            {/* Section 1: Pending (3 cards) */}
             <section className="space-y-3">
                 <h2 className="text-sm font-bold text-slate-900 m-0">
-                    Đang chờ xử lý
+                    {t('mod.dashboard.pendingSection')}
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {/* 1. Khu trọ chờ duyệt */}
+                    {/* 1. Pending rentals */}
                     <Link
-                        to="/moderator/rentals"
+                        to={`${moderationBasePath}/rentals`}
                         className="bg-white rounded-2xl border border-slate-100 p-4.5 shadow-xs hover:border-slate-200 transition-all flex items-center justify-between group no-underline"
                     >
                         <div className="flex items-center gap-3.5 min-w-0">
@@ -191,19 +200,18 @@ export function ModeratorDashboardPage() {
                             </div>
                             <div className="min-w-0">
                                 <div className="text-xs font-medium text-slate-500 mb-1 truncate">
-                                    Khu trọ chờ duyệt
+                                    {t('mod.dashboard.pendingRentals')}
                                 </div>
                                 <div className="text-2xl font-bold text-slate-900 leading-none tabular-nums">
                                     {overview.pendingRentalCount}
                                 </div>
                             </div>
                         </div>
-                        <ChevronRight className="w-4.5 h-4.5 text-slate-300 group-hover:text-slate-600 transition-colors shrink-0" />
                     </Link>
 
-                    {/* 2. Phòng chờ duyệt */}
+                    {/* 2. Pending rooms */}
                     <Link
-                        to="/moderator/room-posts"
+                        to={`${moderationBasePath}/room-posts`}
                         className="bg-white rounded-2xl border border-slate-100 p-4.5 shadow-xs hover:border-slate-200 transition-all flex items-center justify-between group no-underline"
                     >
                         <div className="flex items-center gap-3.5 min-w-0">
@@ -212,19 +220,18 @@ export function ModeratorDashboardPage() {
                             </div>
                             <div className="min-w-0">
                                 <div className="text-xs font-medium text-slate-500 mb-1 truncate">
-                                    Phòng chờ duyệt
+                                    {t('mod.dashboard.pendingRooms')}
                                 </div>
                                 <div className="text-2xl font-bold text-slate-900 leading-none tabular-nums">
                                     {overview.pendingRoomPostCount}
                                 </div>
                             </div>
                         </div>
-                        <ChevronRight className="w-4.5 h-4.5 text-slate-300 group-hover:text-slate-600 transition-colors shrink-0" />
                     </Link>
 
-                    {/* 3. Báo cáo vi phạm đang mở */}
+                    {/* 3. Open reports */}
                     <Link
-                        to="/moderator/reports"
+                        to={`${moderationBasePath}/reports`}
                         className={`rounded-2xl p-4.5 shadow-xs transition-all flex items-center justify-between group no-underline ${
                             overview.openReportCount > 0
                                 ? 'bg-[#FEF2F2] border border-[#FEE2E2] hover:border-rose-300'
@@ -247,7 +254,7 @@ export function ModeratorDashboardPage() {
                                         overview.openReportCount > 0 ? 'text-rose-600' : 'text-slate-500'
                                     }`}
                                 >
-                                    Báo cáo vi phạm đang mở
+                                    {t('mod.dashboard.openReports')}
                                 </div>
                                 <div
                                     className={`text-2xl font-bold leading-none tabular-nums ${
@@ -258,24 +265,17 @@ export function ModeratorDashboardPage() {
                                 </div>
                             </div>
                         </div>
-                        <ChevronRight
-                            className={`w-4.5 h-4.5 transition-colors shrink-0 ${
-                                overview.openReportCount > 0
-                                    ? 'text-rose-400 group-hover:text-rose-600'
-                                    : 'text-slate-300 group-hover:text-slate-600'
-                            }`}
-                        />
                     </Link>
                 </div>
             </section>
 
-            {/* Section 2: Đã xử lý (3 cards) */}
+            {/* Section 2: Processed (3 cards) */}
             <section className="space-y-3">
                 <h2 className="text-sm font-bold text-slate-900 m-0">
-                    Đã xử lý
+                    {t('mod.dashboard.processedSection')}
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {/* 1. Khu trọ đã duyệt */}
+                    {/* 1. Approved rentals */}
                     <div className="bg-white rounded-2xl border border-slate-100 p-4.5 shadow-xs flex items-center justify-between">
                         <div className="flex items-center gap-3.5 min-w-0">
                             <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
@@ -283,17 +283,16 @@ export function ModeratorDashboardPage() {
                             </div>
                             <div className="min-w-0">
                                 <div className="text-xs font-medium text-slate-500 mb-1 truncate">
-                                    Khu trọ đã duyệt
+                                    {t('mod.dashboard.approvedRentals')}
                                 </div>
                                 <div className="text-2xl font-bold text-slate-900 leading-none tabular-nums">
                                     {overview.approvedRentalCount}
                                 </div>
                             </div>
                         </div>
-                        <ChevronRight className="w-4.5 h-4.5 text-slate-300 shrink-0" />
                     </div>
 
-                    {/* 2. Phòng đã duyệt */}
+                    {/* 2. Approved rooms */}
                     <div className="bg-white rounded-2xl border border-slate-100 p-4.5 shadow-xs flex items-center justify-between">
                         <div className="flex items-center gap-3.5 min-w-0">
                             <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
@@ -301,17 +300,16 @@ export function ModeratorDashboardPage() {
                             </div>
                             <div className="min-w-0">
                                 <div className="text-xs font-medium text-slate-500 mb-1 truncate">
-                                    Phòng đã duyệt
+                                    {t('mod.dashboard.approvedRooms')}
                                 </div>
                                 <div className="text-2xl font-bold text-slate-900 leading-none tabular-nums">
                                     {overview.approvedRoomPostCount}
                                 </div>
                             </div>
                         </div>
-                        <ChevronRight className="w-4.5 h-4.5 text-slate-300 shrink-0" />
                     </div>
 
-                    {/* 3. Báo cáo đã xử lý */}
+                    {/* 3. Resolved reports */}
                     <div className="bg-white rounded-2xl border border-slate-100 p-4.5 shadow-xs flex items-center justify-between">
                         <div className="flex items-center gap-3.5 min-w-0">
                             <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
@@ -319,31 +317,30 @@ export function ModeratorDashboardPage() {
                             </div>
                             <div className="min-w-0">
                                 <div className="text-xs font-medium text-slate-500 mb-1 truncate">
-                                    Báo cáo đã xử lý
+                                    {t('mod.dashboard.resolvedReports')}
                                 </div>
                                 <div className="text-2xl font-bold text-slate-900 leading-none tabular-nums">
                                     {overview.resolvedReportCount}
                                 </div>
                             </div>
                         </div>
-                        <ChevronRight className="w-4.5 h-4.5 text-slate-300 shrink-0" />
                     </div>
                 </div>
             </section>
 
             {/* Section 3: Bottom 2 Columns */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-                {/* Left: Lịch sử kiểm duyệt gần đây (7 cols) */}
+                {/* Left: Recent moderation history (7 cols) */}
                 <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-100 p-5 shadow-xs">
                     <div className="flex items-center justify-between mb-4">
                         <h2 className="text-base font-bold text-slate-900 m-0">
-                            Lịch sử kiểm duyệt gần đây
+                            {t('mod.dashboard.recentHistoryTitle')}
                         </h2>
                         <Link
-                            to="/moderator/reports"
+                            to={`${moderationBasePath}/reports`}
                             className="text-xs font-semibold text-[#1F3D99] bg-[#EFF6FF] hover:bg-blue-100 px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors no-underline cursor-pointer"
                         >
-                            <span>Xem tất cả</span>
+                            <span>{t('mod.dashboard.viewAll')}</span>
                             <ArrowRight size={13} />
                         </Link>
                     </div>
@@ -371,15 +368,15 @@ export function ModeratorDashboardPage() {
                                 nodeBg = 'bg-emerald-500 text-white';
                                 nodeIcon = <Check size={15} strokeWidth={2.5} />;
                                 badgeStyle = 'bg-emerald-50 text-emerald-700 font-medium';
-                                actionText = 'Duyệt';
+                                actionText = t('mod.dashboard.actionApprove');
                             } else if (isReject) {
                                 nodeBg = 'bg-rose-500 text-white';
                                 nodeIcon = <X size={15} strokeWidth={2.5} />;
                                 badgeStyle = 'bg-rose-50 text-rose-700 font-medium';
-                                actionText = 'Từ chối';
+                                actionText = t('mod.dashboard.actionReject');
                             }
 
-                            const targetName = getTargetTypeLabel(item.target_type);
+                            const targetName = getTargetTypeLabel(item.target_type, t);
 
                             return (
                                 <div key={item.history_id || idx} className="relative pl-11 pb-3 last:pb-0">
@@ -402,14 +399,17 @@ export function ModeratorDashboardPage() {
                                                 {actionText}
                                             </span>
                                             <span className="text-xs text-slate-700">
-                                                trên <span className="font-semibold text-slate-900">{targetName}</span>
+                                                {t('mod.dashboard.onTarget')} <span className="font-semibold text-slate-900">{targetName}</span>
                                             </span>
                                             <span className="text-xs font-mono text-slate-400">
                                                 #{item.target_id.slice(0, 7)}
                                             </span>
                                         </div>
                                         <div className="text-xs text-slate-400 mt-1.5">
-                                            Bởi {item.moderator_id} · {formatTimeDate(item.created_at)}
+                                            {t('mod.dashboard.byModerator', {
+                                                moderator: item.moderator_id,
+                                                time: formatTimeDate(item.created_at, locale),
+                                            })}
                                         </div>
                                     </div>
                                 </div>
@@ -418,10 +418,10 @@ export function ModeratorDashboardPage() {
                     </div>
                 </div>
 
-                {/* Right: Tiến độ theo loại (5 cols) */}
+                {/* Right: Progress by type (5 cols) */}
                 <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-100 p-5 shadow-xs">
                     <h2 className="text-base font-bold text-slate-900 m-0 mb-4">
-                        Tiến độ theo loại
+                        {t('mod.dashboard.progressByType')}
                     </h2>
                     <div className="h-64 w-full">
                         <ResponsiveContainer width="100%" height="100%">
@@ -460,13 +460,15 @@ export function ModeratorDashboardPage() {
                                     wrapperStyle={{ fontSize: 12, paddingTop: 16 }}
                                 />
                                 <Bar
-                                    dataKey="Chờ xử lý"
+                                    dataKey="pending"
+                                    name={t('mod.dashboard.chartPending')}
                                     fill={SYSTEM_BLUE}
                                     radius={[4, 4, 0, 0]}
                                     maxBarSize={24}
                                 />
                                 <Bar
-                                    dataKey="Đã xử lý"
+                                    dataKey="processed"
+                                    name={t('mod.dashboard.chartProcessed')}
                                     fill="#CBD5E1"
                                     radius={[4, 4, 0, 0]}
                                     maxBarSize={24}

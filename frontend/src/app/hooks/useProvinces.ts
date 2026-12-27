@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import i18n from '@/i18n';
 import {
     getProvincesV2,
     getProvincesWithWardsV2,
@@ -27,7 +28,7 @@ export function useProvinces() {
                 setWardsByProvinceName(map);
             })
             .catch((e) => {
-                if (!cancelled) setError(e?.message || 'Không tải được danh sách địa điểm');
+                if (!cancelled) setError(e?.message || i18n.t('shared.hooks.provincesError'));
             })
             .finally(() => {
                 if (!cancelled) setLoading(false);

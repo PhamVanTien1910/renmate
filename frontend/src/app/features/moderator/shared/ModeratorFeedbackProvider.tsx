@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { CheckCircle2, Info, X, XCircle } from 'lucide-react';
 import {
     ModeratorFeedbackContext,
@@ -25,6 +26,7 @@ function ToastIcon({ type }: { type: ToastType }) {
 }
 
 export function ModeratorFeedbackProvider({ children }: { children: ReactNode }) {
+    const { t } = useTranslation();
     const [toasts, setToasts] = useState<ToastItem[]>([]);
     const [pending, setPending] = useState<PendingConfirm | null>(null);
     const nextId = useRef(1);
@@ -70,18 +72,18 @@ export function ModeratorFeedbackProvider({ children }: { children: ReactNode })
             {children}
 
             <div className="pointer-events-none fixed right-5 top-5 z-[9999] flex flex-col gap-2">
-                {toasts.map((t) => (
+                {toasts.map((item) => (
                     <div
-                        key={t.id}
+                        key={item.id}
                         role="status"
-                        className={`pointer-events-auto flex items-center gap-2 rounded-lg border px-3 py-2.5 text-sm shadow-xl ${TOAST_STYLE[t.type]}`}
+                        className={`pointer-events-auto flex items-center gap-2 rounded-lg border px-3 py-2.5 text-sm shadow-xl ${TOAST_STYLE[item.type]}`}
                     >
-                        <ToastIcon type={t.type} />
-                        {t.message}
+                        <ToastIcon type={item.type} />
+                        {item.message}
                         <button
                             type="button"
-                            onClick={() => dismiss(t.id)}
-                            aria-label="Đóng"
+                            onClick={() => dismiss(item.id)}
+                            aria-label={t('mod.feedback.close')}
                             className="ml-1.5 rounded p-0.5 transition-colors hover:bg-black/5"
                         >
                             <X className="h-3.5 w-3.5" />
@@ -111,7 +113,7 @@ export function ModeratorFeedbackProvider({ children }: { children: ReactNode })
                                 onClick={() => settle(false)}
                                 className="h-8 rounded-md border border-input bg-card px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted"
                             >
-                                Hủy
+                                {t('mod.feedback.cancel')}
                             </button>
                             <button
                                 type="button"
@@ -121,7 +123,7 @@ export function ModeratorFeedbackProvider({ children }: { children: ReactNode })
                                     pending.danger ? 'bg-destructive hover:bg-red-800' : 'bg-primary hover:bg-primary-hover'
                                 }`}
                             >
-                                {pending.confirmLabel ?? 'Xác nhận'}
+                                {pending.confirmLabel ?? t('mod.feedback.confirm')}
                             </button>
                         </div>
                     </div>

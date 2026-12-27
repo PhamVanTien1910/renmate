@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
     ArrowLeft,
     AlertCircle,
@@ -51,6 +52,7 @@ interface PlanCardConfig {
 }
 
 export function VipPlansPage() {
+    const { t } = useTranslation();
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const [activeRole, setActiveRole] = useState<SupportedRole>('LANDLORD');
@@ -102,7 +104,7 @@ export function VipPlansPage() {
             })
             .catch((err) => {
                 if (!mounted) return;
-                setPageError(err?.message || 'Không thể tải gói VIP');
+                setPageError(err?.message || t('ten.vipPlans.loadError'));
                 setPackages([]);
             })
             .finally(() => {
@@ -124,7 +126,7 @@ export function VipPlansPage() {
 
         if (type === 'cancel') {
             setVerifyState('error');
-            setVerifyMessage('Bạn đã hủy thanh toán VIP. Có thể thử lại bất kỳ lúc nào.');
+            setVerifyMessage(t('ten.vipPlans.cancelledMsg'));
             trackEvent('vip_verify_result', { source, status: 'cancelled' });
             return;
         }
@@ -136,11 +138,11 @@ export function VipPlansPage() {
                 const confirmed = res?.data?.confirmed === true;
                 if (confirmed) {
                     setVerifyState('success');
-                    setVerifyMessage(res?.message || 'Kích hoạt VIP thành công.');
+                    setVerifyMessage(res?.message || t('ten.vipPlans.activatedMsg'));
                     trackEvent('vip_verify_result', { source, status: 'success' });
                 } else {
                     setVerifyState('pending');
-                    setVerifyMessage(res?.message || 'Thanh toán đang chờ xác nhận. Bạn có thể kiểm tra lại sau vài giây.');
+                    setVerifyMessage(res?.message || t('ten.vipPlans.pendingMsg'));
                     trackEvent('vip_verify_result', {
                         source,
                         status: 'not_confirmed',
@@ -151,14 +153,14 @@ export function VipPlansPage() {
             .catch((err) => {
                 if (!mounted) return;
                 setVerifyState('error');
-                setVerifyMessage(err?.message || 'Không thể xác minh thanh toán VIP.');
+                setVerifyMessage(err?.message || t('ten.vipPlans.verifyError'));
                 trackEvent('vip_verify_result', { source, status: 'error' });
             });
 
         return () => {
             mounted = false;
         };
-    }, [searchParams, source]);
+    }, [searchParams, source, t]);
 
     const handleRetryVerify = async () => {
         if (!verifyOrderCode) return;
@@ -168,14 +170,14 @@ export function VipPlansPage() {
             const confirmed = res?.data?.confirmed === true;
             if (confirmed) {
                 setVerifyState('success');
-                setVerifyMessage(res?.message || 'Kích hoạt VIP thành công.');
+                setVerifyMessage(res?.message || t('ten.vipPlans.activatedMsg'));
                 return;
             }
             setVerifyState('pending');
-            setVerifyMessage(res?.message || 'Thanh toán vẫn đang chờ xác nhận.');
+            setVerifyMessage(res?.message || t('ten.vipPlans.stillPendingMsg'));
         } catch (err) {
             setVerifyState('error');
-            setVerifyMessage(err instanceof Error ? err.message : 'Không thể xác minh thanh toán VIP.');
+            setVerifyMessage(err instanceof Error ? err.message : t('ten.vipPlans.verifyError'));
         }
     };
 
@@ -194,11 +196,11 @@ export function VipPlansPage() {
             const result = await createVipPurchaseRequest(pkgId);
             const checkoutUrl = result?.data?.payment?.checkoutUrl;
             if (!checkoutUrl) {
-                throw new Error('Không nhận được link thanh toán từ hệ thống');
+                throw new Error(t('ten.vipPlans.missingCheckoutUrl'));
             }
             window.location.href = checkoutUrl;
         } catch (err) {
-            setPageError(err instanceof Error ? err.message : 'Không thể tạo thanh toán VIP');
+            setPageError(err instanceof Error ? err.message : t('ten.vipPlans.createPaymentError'));
         } finally {
             setPurchasePendingId(null);
         }
@@ -212,69 +214,69 @@ export function VipPlansPage() {
         return [
             {
                 key: 'basic',
-                name: 'Cơ bản',
-                subtitle: 'Trải nghiệm các tính năng cơ bản',
+                name: t('ten.vipPlans.plans.basicName'),
+                subtitle: t('ten.vipPlans.plans.landlordBasicSubtitle'),
                 price: 0,
-                priceSuffix: 'Miễn phí',
+                priceSuffix: t('ten.vipPlans.free'),
                 isFree: true,
                 icon: Home,
                 iconBg: 'bg-blue-50',
                 iconColor: 'text-primary',
-                buttonText: 'Gói hiện tại',
+                buttonText: t('ten.vipPlans.currentPlanBtn'),
                 buttonVariant: 'current',
                 features: [
-                    'Quản lý tối đa 3 khu trọ',
-                    'Thêm tối đa 15 phòng',
-                    'Tin đăng hiển thị thông thường',
-                    'Báo cáo cơ bản',
+                    t('ten.vipPlans.plans.landlordBasicF1'),
+                    t('ten.vipPlans.plans.landlordBasicF2'),
+                    t('ten.vipPlans.plans.landlordBasicF3'),
+                    t('ten.vipPlans.plans.landlordBasicF4'),
                 ],
             },
             {
                 key: 'gold',
-                name: goldPkg?.name || 'VIP Vàng',
-                subtitle: 'Phù hợp với chủ trọ cá nhân',
+                name: goldPkg?.name || t('ten.vipPlans.plans.goldName'),
+                subtitle: t('ten.vipPlans.plans.goldSubtitle'),
                 price: goldPkg?.price ?? 199000,
-                priceSuffix: '/ tháng',
+                priceSuffix: t('ten.vipPlans.perMonth'),
                 isPopular: true,
                 icon: Crown,
                 iconBg: 'bg-amber-100',
                 iconColor: 'text-amber-500',
                 packageId: goldPkg?.id,
-                buttonText: 'Nâng cấp gói này',
+                buttonText: t('ten.vipPlans.upgradeThisBtn'),
                 buttonVariant: 'primary',
                 features: [
-                    'Đăng tối đa 10 khu trọ',
-                    'Thêm không giới hạn phòng',
-                    'Tin đăng được ưu tiên hiển thị đầu trang',
-                    'Huy hiệu xác minh tin đăng uy tín',
-                    'Báo cáo thống kê lượt xem & tiếp cận',
-                    'Hỗ trợ khách hàng ưu tiên',
+                    t('ten.vipPlans.plans.goldF1'),
+                    t('ten.vipPlans.plans.goldF2'),
+                    t('ten.vipPlans.plans.goldF3'),
+                    t('ten.vipPlans.plans.goldF4'),
+                    t('ten.vipPlans.plans.goldF5'),
+                    t('ten.vipPlans.plans.goldF6'),
                 ],
             },
             {
                 key: 'platinum',
-                name: platPkg?.name || 'VIP Bạch Kim',
-                subtitle: 'Dành cho chủ trọ chuyên nghiệp',
+                name: platPkg?.name || t('ten.vipPlans.plans.platinumName'),
+                subtitle: t('ten.vipPlans.plans.platinumSubtitle'),
                 price: platPkg?.price ?? 499000,
-                priceSuffix: '/ tháng',
+                priceSuffix: t('ten.vipPlans.perMonth'),
                 icon: Gem,
                 iconBg: 'bg-purple-100',
                 iconColor: 'text-purple-600',
                 packageId: platPkg?.id,
-                buttonText: 'Nâng cấp ngay',
+                buttonText: t('ten.vipPlans.upgradeNowBtn'),
                 buttonVariant: 'outline',
                 features: [
-                    'Đăng không giới hạn khu trọ',
-                    'Thêm không giới hạn phòng',
-                    'Tin đăng hiển thị đầu trang liên tục',
-                    'Hỗ trợ gắn nhãn nổi bật',
-                    'Báo cáo chuyên sâu & phân tích xu hướng',
-                    'Hỗ trợ khách hàng 24/7',
-                    'Tư vấn tối ưu doanh thu',
+                    t('ten.vipPlans.plans.platinumF1'),
+                    t('ten.vipPlans.plans.platinumF2'),
+                    t('ten.vipPlans.plans.platinumF3'),
+                    t('ten.vipPlans.plans.platinumF4'),
+                    t('ten.vipPlans.plans.platinumF5'),
+                    t('ten.vipPlans.plans.platinumF6'),
+                    t('ten.vipPlans.plans.platinumF7'),
                 ],
             },
         ];
-    }, [packages]);
+    }, [packages, t]);
 
     // Construct the 3 display plans for Tenant
     const tenantPlans: PlanCardConfig[] = useMemo(() => {
@@ -284,93 +286,78 @@ export function VipPlansPage() {
         return [
             {
                 key: 'basic_tenant',
-                name: 'Cơ bản',
-                subtitle: 'Tìm kiếm phòng thông thường',
+                name: t('ten.vipPlans.plans.basicName'),
+                subtitle: t('ten.vipPlans.plans.tenantBasicSubtitle'),
                 price: 0,
-                priceSuffix: 'Miễn phí',
+                priceSuffix: t('ten.vipPlans.free'),
                 isFree: true,
                 icon: Home,
                 iconBg: 'bg-blue-50',
                 iconColor: 'text-primary',
-                buttonText: 'Gói hiện tại',
+                buttonText: t('ten.vipPlans.currentPlanBtn'),
                 buttonVariant: 'current',
                 features: [
-                    'Tìm kiếm phòng trọ thông thường',
-                    'Liên hệ cơ bản với chủ trọ',
-                    'Xem thông tin phòng tiêu chuẩn',
-                    'Hỗ trợ cộng đồng',
+                    t('ten.vipPlans.plans.tenantBasicF1'),
+                    t('ten.vipPlans.plans.tenantBasicF2'),
+                    t('ten.vipPlans.plans.tenantBasicF3'),
+                    t('ten.vipPlans.plans.tenantBasicF4'),
                 ],
             },
             {
                 key: 'dong',
-                name: dongPkg?.name || 'VIP Đồng',
-                subtitle: 'Phù hợp người tìm trọ cá nhân',
+                name: dongPkg?.name || t('ten.vipPlans.plans.dongName'),
+                subtitle: t('ten.vipPlans.plans.dongSubtitle'),
                 price: dongPkg?.price ?? 49000,
-                priceSuffix: '/ tháng',
+                priceSuffix: t('ten.vipPlans.perMonth'),
                 isPopular: true,
                 icon: Crown,
                 iconBg: 'bg-amber-100',
                 iconColor: 'text-amber-500',
                 packageId: dongPkg?.id,
-                buttonText: 'Nâng cấp gói này',
+                buttonText: t('ten.vipPlans.upgradeThisBtn'),
                 buttonVariant: 'primary',
                 features: [
-                    'Tìm phòng trọ bằng hệ thống AI thông minh',
-                    'Xem trực tiếp số điện thoại & liên hệ chủ trọ',
-                    'Không giới hạn gửi lời mời tìm bạn ở ghép',
-                    'Ưu tiên hiển thị hồ sơ ghép phòng',
-                    'Huy hiệu VIP uy tín trên tài khoản',
-                    'Hỗ trợ khách hàng ưu tiên',
+                    t('ten.vipPlans.plans.dongF1'),
+                    t('ten.vipPlans.plans.dongF2'),
+                    t('ten.vipPlans.plans.dongF3'),
+                    t('ten.vipPlans.plans.dongF4'),
+                    t('ten.vipPlans.plans.dongF5'),
+                    t('ten.vipPlans.plans.dongF6'),
                 ],
             },
             {
                 key: 'bac',
-                name: bacPkg?.name || 'VIP Bạc',
-                subtitle: 'Ưu tiên kết nối roommate tốt nhất',
+                name: bacPkg?.name || t('ten.vipPlans.plans.bacName'),
+                subtitle: t('ten.vipPlans.plans.bacSubtitle'),
                 price: bacPkg?.price ?? 99000,
-                priceSuffix: '/ 2 tháng',
+                priceSuffix: t('ten.vipPlans.per2Months'),
                 icon: Gem,
                 iconBg: 'bg-purple-100',
                 iconColor: 'text-purple-600',
                 packageId: bacPkg?.id,
-                buttonText: 'Nâng cấp ngay',
+                buttonText: t('ten.vipPlans.upgradeNowBtn'),
                 buttonVariant: 'outline',
                 features: [
-                    'Đầy đủ quyền lợi của gói VIP Đồng',
-                    'Gợi ý bạn cùng phòng bằng thuật toán AI',
-                    'Thông báo phòng ven biển mới tức thì',
-                    'Huy hiệu VIP Bạc nổi bật trên hồ sơ',
-                    'Đẩy bài tìm người ở ghép lên đầu trang',
-                    'Hỗ trợ khách hàng 24/7',
+                    t('ten.vipPlans.plans.bacF1'),
+                    t('ten.vipPlans.plans.bacF2'),
+                    t('ten.vipPlans.plans.bacF3'),
+                    t('ten.vipPlans.plans.bacF4'),
+                    t('ten.vipPlans.plans.bacF5'),
+                    t('ten.vipPlans.plans.bacF6'),
                 ],
             },
         ];
-    }, [packages]);
+    }, [packages, t]);
 
     const activePlans = activeRole === 'LANDLORD' ? landlordPlans : tenantPlans;
 
-    const faqs = [
-        {
-            q: 'Gói VIP có tự động gia hạn không?',
-            a: 'Hiện tại RentMate không tự động trừ tiền gia hạn để đảm bảo bạn toàn quyền kiểm soát chi tiêu. Khi gói sắp hết hạn, hệ thống sẽ gửi thông báo nhắc bạn gia hạn nếu muốn duy trì đặc quyền.',
-        },
-        {
-            q: 'Tôi có thể hủy gói VIP bất kỳ lúc nào không?',
-            a: 'Gói VIP có chu kỳ sử dụng tương ứng thời hạn đã mua (30 ngày hoặc 60 ngày). Bạn có thể tiếp tục sử dụng trọn vẹn quyền lợi đến hết ngày hết hạn mà không phát sinh thêm bất kỳ chi phí nào.',
-        },
-        {
-            q: 'Có thể nâng cấp hoặc đổi gói không?',
-            a: 'Hoàn toàn có thể. Bạn có thể nâng cấp từ gói VIP Vàng lên VIP Bạch Kim bất kỳ lúc nào để mở khóa toàn bộ tính năng và không giới hạn số lượng khu trọ đăng tin.',
-        },
-        {
-            q: 'Hình thức thanh toán nào được chấp nhận?',
-            a: 'RentMate hỗ trợ thanh toán trực tuyến bảo mật qua cổng VNPay/PayOS: Quét mã QR VietQR từ mọi ứng dụng ngân hàng, thẻ ATM nội địa, và thẻ thanh toán quốc tế Visa/MasterCard.',
-        },
-        {
-            q: 'Lợi ích khi lên VIP là gì?',
-            a: 'Gói VIP giúp tin đăng luôn được ghim lên đầu kết quả tìm kiếm, tiếp cận gấp 5 lần khách thuê, đồng thời mở rộng không giới hạn khu trọ và phòng trọ quản lý trên hệ thống.',
-        },
-    ];
+    const faqs = useMemo(() => [
+        { q: t('ten.vipPlans.faq.q1'), a: t('ten.vipPlans.faq.a1') },
+        { q: t('ten.vipPlans.faq.q2'), a: t('ten.vipPlans.faq.a2') },
+        { q: t('ten.vipPlans.faq.q3'), a: t('ten.vipPlans.faq.a3') },
+        { q: t('ten.vipPlans.faq.q4'), a: t('ten.vipPlans.faq.a4') },
+        { q: t('ten.vipPlans.faq.q5'), a: t('ten.vipPlans.faq.a5') },
+    ], [t]);
 
     return (
         <div className="min-h-dvh bg-[#f8faff] text-slate-800 flex flex-col font-sans">
@@ -382,13 +369,15 @@ export function VipPlansPage() {
                     <div>
                         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-primary text-xs font-semibold mb-2.5">
                             <Crown className="w-3.5 h-3.5" />
-                            <span>Đặc quyền RentMate VIP</span>
+                            <span>{t('ten.vipPlans.badge')}</span>
                         </div>
                         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 m-0">
-                            Nâng cấp gói VIP RentMate
+                            {t('ten.vipPlans.title')}
                         </h1>
                         <p className="mt-1.5 text-xs sm:text-sm text-slate-500 max-w-3xl leading-relaxed m-0">
-                            Mở khóa tính năng cao cấp cho {activeRole === 'LANDLORD' ? 'chủ trọ' : 'người thuê'}, ưu tiên trải nghiệm tìm kiếm thông minh và gia tăng hiệu quả tối đa.
+                            {t('ten.vipPlans.subtitle', {
+                                role: activeRole === 'LANDLORD' ? t('ten.vipPlans.roleLandlord') : t('ten.vipPlans.roleTenant'),
+                            })}
                         </p>
                     </div>
 
@@ -405,7 +394,7 @@ export function VipPlansPage() {
                                     : 'text-slate-500 hover:text-slate-900'
                             }`}
                         >
-                            Gói cho Người thuê
+                            {t('ten.vipPlans.tabTenant')}
                         </button>
                         <button
                             type="button"
@@ -419,7 +408,7 @@ export function VipPlansPage() {
                                     : 'text-slate-500 hover:text-slate-900'
                             }`}
                         >
-                            Gói cho Chủ trọ
+                            {t('ten.vipPlans.tabLandlord')}
                         </button>
                     </div>
                 </section>
@@ -441,7 +430,7 @@ export function VipPlansPage() {
                                 onClick={() => void handleRetryVerify()}
                                 className="mt-2.5 h-8 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer shadow-sm"
                             >
-                                Kiểm tra lại trạng thái thanh toán
+                                {t('ten.vipPlans.retryVerify')}
                             </button>
                         )}
                     </section>
@@ -459,7 +448,7 @@ export function VipPlansPage() {
                     {loadingPackages && (
                         <div className="col-span-full rounded-2xl border border-slate-200 bg-white p-12 text-center text-sm text-slate-500 flex items-center justify-center gap-2.5 shadow-sm">
                             <RefreshCw className="w-5 h-5 animate-spin text-primary" />
-                            <span>Đang tải thông tin gói VIP...</span>
+                            <span>{t('ten.vipPlans.loadingPackages')}</span>
                         </div>
                     )}
 
@@ -479,7 +468,7 @@ export function VipPlansPage() {
                                 >
                                     {plan.isPopular && (
                                         <div className="absolute top-4 right-4 px-3 py-1 rounded-full bg-primary text-white text-[11px] font-bold tracking-wide shadow-sm">
-                                            Phổ biến nhất
+                                            {t('ten.vipPlans.popular')}
                                         </div>
                                     )}
 
@@ -530,7 +519,7 @@ export function VipPlansPage() {
                                                 className="w-full h-11 rounded-xl bg-primary hover:bg-primary-hover text-white font-semibold text-sm transition-colors flex items-center justify-center gap-2 shadow-sm cursor-pointer disabled:opacity-60"
                                             >
                                                 <Crown className="w-4 h-4" />
-                                                <span>{isPending ? 'Đang tạo thanh toán...' : plan.buttonText}</span>
+                                                <span>{isPending ? t('ten.vipPlans.creatingPayment') : plan.buttonText}</span>
                                             </button>
                                         ) : (
                                             <button
@@ -539,7 +528,7 @@ export function VipPlansPage() {
                                                 disabled={isPending}
                                                 className="w-full h-11 rounded-xl border border-primary text-primary hover:bg-primary-soft bg-white font-semibold text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                                             >
-                                                <span>{isPending ? 'Đang tạo thanh toán...' : plan.buttonText}</span>
+                                                <span>{isPending ? t('ten.vipPlans.creatingPayment') : plan.buttonText}</span>
                                             </button>
                                         )}
 
@@ -562,26 +551,26 @@ export function VipPlansPage() {
 
                 {/* Bottom Section: Feature Comparison Table & FAQ */}
                 <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                    {/* Left 7 cols: So sánh tính năng */}
+                    {/* Left 7 cols: Feature comparison */}
                     <div className="lg:col-span-7 xl:col-span-8 rounded-2xl border border-slate-200/90 bg-white p-6 shadow-sm overflow-hidden flex flex-col justify-between">
                         <div>
                             {/* Table Header */}
                             <div className="grid grid-cols-4 items-center pb-4 border-b border-slate-100 text-xs sm:text-sm font-bold text-slate-900">
-                                <span className="col-span-1">So sánh tính năng</span>
-                                <span className="text-center font-semibold text-slate-600">Cơ bản</span>
-                                <span className="text-center font-bold text-primary">VIP Vàng</span>
-                                <span className="text-center font-semibold text-slate-800">VIP Bạch Kim</span>
+                                <span className="col-span-1">{t('ten.vipPlans.compare.title')}</span>
+                                <span className="text-center font-semibold text-slate-600">{t('ten.vipPlans.compare.basic')}</span>
+                                <span className="text-center font-bold text-primary">{t('ten.vipPlans.compare.gold')}</span>
+                                <span className="text-center font-semibold text-slate-800">{t('ten.vipPlans.compare.platinum')}</span>
                             </div>
 
                             {/* Table Rows */}
                             {(
                                 [
-                                    [Home, 'Số khu trọ tối đa', '3', '10', 'Không giới hạn'],
-                                    [DoorClosed, 'Số phòng tối đa', '15', 'Không giới hạn', 'Không giới hạn'],
-                                    [Star, 'Ưu tiên hiển thị tin đăng', '—', '✓', '✓'],
-                                    [ShieldCheck, 'Huy hiệu xác minh uy tín', '—', '✓', '✓'],
-                                    [BarChart3, 'Báo cáo thống kê', 'Cơ bản', 'Nâng cao', 'Chuyên sâu'],
-                                    [Headphones, 'Hỗ trợ khách hàng', 'Cơ bản', 'Ưu tiên', '24/7'],
+                                    [Home, t('ten.vipPlans.compare.maxProperties'), '3', '10', t('ten.vipPlans.compare.unlimited')],
+                                    [DoorClosed, t('ten.vipPlans.compare.maxRooms'), '15', t('ten.vipPlans.compare.unlimited'), t('ten.vipPlans.compare.unlimited')],
+                                    [Star, t('ten.vipPlans.compare.priorityDisplay'), '—', '✓', '✓'],
+                                    [ShieldCheck, t('ten.vipPlans.compare.verifiedBadge'), '—', '✓', '✓'],
+                                    [BarChart3, t('ten.vipPlans.compare.analytics'), t('ten.vipPlans.compare.valBasic'), t('ten.vipPlans.compare.valAdvanced'), t('ten.vipPlans.compare.valPro')],
+                                    [Headphones, t('ten.vipPlans.compare.support'), t('ten.vipPlans.compare.valBasic'), t('ten.vipPlans.compare.valPriority'), '24/7'],
                                 ] as [LucideIcon, string, string, string, string][]
                             ).map(([FeatureIcon, label, basic, gold, platinum], rIdx) => {
                                 return (
@@ -614,11 +603,11 @@ export function VipPlansPage() {
                         </div>
                     </div>
 
-                    {/* Right 5 cols: Câu hỏi thường gặp */}
+                    {/* Right 5 cols: FAQ */}
                     <div className="lg:col-span-5 xl:col-span-4 rounded-2xl border border-slate-200/90 bg-white p-6 shadow-sm flex flex-col justify-between">
                         <div>
                             <h2 className="text-base font-bold text-slate-900 mb-4 m-0">
-                                Câu hỏi thường gặp
+                                {t('ten.vipPlans.faq.title')}
                             </h2>
 
                             <div className="divide-y divide-slate-100">
@@ -657,10 +646,10 @@ export function VipPlansPage() {
                                 </div>
                                 <div className="min-w-0">
                                     <p className="text-xs font-bold text-slate-900 m-0 truncate">
-                                        Cần tư vấn thêm?
+                                        {t('ten.vipPlans.faq.needHelp')}
                                     </p>
                                     <p className="text-[11px] text-slate-500 m-0 truncate">
-                                        Liên hệ đội ngũ RentMate để được hỗ trợ
+                                        {t('ten.vipPlans.faq.needHelpDesc')}
                                     </p>
                                 </div>
                             </div>
@@ -671,7 +660,7 @@ export function VipPlansPage() {
                                 }}
                                 className="h-8 px-3 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 shadow-sm transition-colors shrink-0 cursor-pointer"
                             >
-                                Liên hệ ngay
+                                {t('ten.vipPlans.faq.contactNow')}
                             </button>
                         </div>
                     </div>
@@ -684,13 +673,13 @@ export function VipPlansPage() {
                         className="text-primary hover:text-primary-hover font-semibold inline-flex items-center gap-1.5 no-underline"
                     >
                         <ArrowLeft className="w-4 h-4" />
-                        <span>Xem trạng thái VIP hiện tại</span>
+                        <span>{t('ten.vipPlans.backToStatus')}</span>
                     </Link>
                     <Link
                         to="/rooms"
                         className="text-slate-500 hover:text-slate-800 transition-colors no-underline font-medium"
                     >
-                        Quay lại xem phòng
+                        {t('ten.vipPlans.backToRooms')}
                     </Link>
                 </div>
             </main>

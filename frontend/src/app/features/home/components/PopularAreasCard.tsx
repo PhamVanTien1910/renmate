@@ -1,5 +1,7 @@
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { ImageWithFallback } from '@/app/components/ImageWithFallback';
+import { T } from '@/app/components/T';
 
 interface PopularArea {
     district: string;
@@ -14,6 +16,7 @@ interface PopularAreasCardProps {
 
 export function PopularAreasCard({ area }: PopularAreasCardProps) {
     const navigate = useNavigate();
+    const { t } = useTranslation();
 
     const handleClick = () => {
         const p = new URLSearchParams();
@@ -41,10 +44,11 @@ export function PopularAreasCard({ area }: PopularAreasCardProps) {
             <div className="absolute inset-x-0 bottom-0 bg-black/55 px-4 py-2.5">
                 <div>
                     <h4 className="font-semibold text-sm sm:text-base text-white mb-0">
-                        Quận {area.district}
+                        {t('pub.home.districtPrefix')} <T>{area.district}</T>
                     </h4>
                     <p className="text-white text-xs sm:text-sm font-normal mb-0">
-                        {area.city ? `${area.city} · ` : ''}{area.count > 0 ? `${area.count} tin đăng` : 'Phòng trọ giá tốt'}
+                        {area.city ? <><T>{area.city}</T> · </> : null}
+                        {area.count > 0 ? t('pub.home.listingsCount', { count: area.count }) : t('pub.home.goodPriceRooms')}
                     </p>
                 </div>
             </div>

@@ -1,47 +1,61 @@
+import type { TFunction } from 'i18next';
 import type { ReportReason } from './types';
 
-export const REPORT_REASONS: ReportReason[] = [
-    {
-        value: 'fraud',
-        label: 'Lừa đảo / Gian lận',
-        description: 'Thông tin sai lệch, giá không đúng',
-    },
-    {
-        value: 'spam',
-        label: 'Spam / Quảng cáo',
-        description: 'Tin spam, quảng cáo không liên quan',
-    },
-    {
-        value: 'fake-images',
-        label: 'Hình ảnh giả mạo',
-        description: 'Ảnh không khớp thực tế',
-    },
-    {
-        value: 'unavailable',
-        label: 'Phòng không còn trống',
-        description: 'Tin cũ, đã cho thuê',
-    },
-    {
-        value: 'inappropriate',
-        label: 'Nội dung không phù hợp',
-        description: 'Vi phạm quy định cộng đồng',
-    },
-    {
-        value: 'other',
-        label: 'Lý do khác',
-        description: 'Vấn đề khác',
-    },
-];
+export function getReportReasons(t: TFunction): ReportReason[] {
+    return [
+        {
+            value: 'fraud',
+            label: t('ten.bookingHistory.reportReasons.fraud.label'),
+            description: t('ten.bookingHistory.reportReasons.fraud.description'),
+        },
+        {
+            value: 'spam',
+            label: t('ten.bookingHistory.reportReasons.spam.label'),
+            description: t('ten.bookingHistory.reportReasons.spam.description'),
+        },
+        {
+            value: 'fake-images',
+            label: t('ten.bookingHistory.reportReasons.fakeImages.label'),
+            description: t('ten.bookingHistory.reportReasons.fakeImages.description'),
+        },
+        {
+            value: 'unavailable',
+            label: t('ten.bookingHistory.reportReasons.unavailable.label'),
+            description: t('ten.bookingHistory.reportReasons.unavailable.description'),
+        },
+        {
+            value: 'inappropriate',
+            label: t('ten.bookingHistory.reportReasons.inappropriate.label'),
+            description: t('ten.bookingHistory.reportReasons.inappropriate.description'),
+        },
+        {
+            value: 'other',
+            label: t('ten.bookingHistory.reportReasons.other.label'),
+            description: t('ten.bookingHistory.reportReasons.other.description'),
+        },
+    ];
+}
 
-export const RATING_LABELS = ['', 'Rất tệ', 'Tệ', 'Bình thường', 'Tốt', 'Xuất sắc'];
+export function getRatingLabels(t: TFunction): string[] {
+    return [
+        '',
+        t('ten.bookingHistory.rating.1'),
+        t('ten.bookingHistory.rating.2'),
+        t('ten.bookingHistory.rating.3'),
+        t('ten.bookingHistory.rating.4'),
+        t('ten.bookingHistory.rating.5'),
+    ];
+}
 
 export const PROFANITY_WORDS = ['scam', 'lừa đảo', 'tệ hại', 'khốn nạn'];
 
-export const BOOKING_TABS = [
-    { value: 'all', label: 'Tất cả' },
-    { value: 'active', label: 'Đang thuê' },
-    { value: 'completed', label: 'Đã hoàn thành' },
-    { value: 'cancelled', label: 'Đã hủy' },
-] as const;
+export type BookingTabValue = 'all' | 'active' | 'completed' | 'cancelled';
 
-export type BookingTabValue = (typeof BOOKING_TABS)[number]['value'];
+export function getBookingTabs(t: TFunction): Array<{ value: BookingTabValue; label: string }> {
+    return [
+        { value: 'all', label: t('ten.bookingHistory.tabs.all') },
+        { value: 'active', label: t('ten.bookingHistory.tabs.active') },
+        { value: 'completed', label: t('ten.bookingHistory.tabs.completed') },
+        { value: 'cancelled', label: t('ten.bookingHistory.tabs.cancelled') },
+    ];
+}

@@ -1,4 +1,5 @@
 import { getApiUrl } from '@/lib/api-config';
+import i18n from '@/i18n';
 
 export { getApiBaseUrl } from '@/lib/api-config';
 
@@ -39,9 +40,9 @@ export async function loginWithEmail(
         body: JSON.stringify({ email, password }),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Đăng nhập thất bại');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.loginFailed'));
     const accessToken = data?.accessToken || data?.token;
-    if (!data.success || !accessToken || !data.user) throw new Error(data?.message || 'Phản hồi không hợp lệ');
+    if (!data.success || !accessToken || !data.user) throw new Error(data?.message || i18n.t('apiErrors.invalidResponse'));
     return { accessToken, user: data.user };
 }
 
@@ -53,11 +54,11 @@ export async function refreshAccessTokenRequest(): Promise<{ accessToken: string
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-        throw new Error(data?.message || 'Không thể làm mới phiên đăng nhập');
+        throw new Error(data?.message || i18n.t('apiErrors.refreshFailed'));
     }
     const accessToken = data?.accessToken || data?.token;
     if (!accessToken) {
-        throw new Error('Phản hồi làm mới phiên không hợp lệ');
+        throw new Error(i18n.t('apiErrors.invalidRefreshResponse'));
     }
     return { accessToken, user: data?.user };
 }
@@ -80,7 +81,7 @@ export async function logoutAllSessionsRequest(): Promise<void> {
 export async function suggestPasswordRequest(): Promise<{ suggestedPassword: string }> {
     const res = await fetch(getApiUrl('/auth/suggest-password'));
     const data = await res.json();
-    if (!res.ok || !data.suggestedPassword) throw new Error('Không thể tạo mật khẩu gợi ý');
+    if (!res.ok || !data.suggestedPassword) throw new Error(i18n.t('apiErrors.suggestPasswordFailed'));
     return { suggestedPassword: data.suggestedPassword };
 }
 
@@ -92,7 +93,7 @@ export async function forgotPasswordRequest(email: string): Promise<{ success: b
         body: JSON.stringify({ email: email.trim() }),
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(data?.message || 'Yêu cầu thất bại');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.requestFailed'));
     return { success: data.success, message: data.message };
 }
 
@@ -108,7 +109,7 @@ export async function resetPasswordRequest(
         body: JSON.stringify({ token, newPassword, confirmPassword }),
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(data?.message || 'Đặt lại mật khẩu thất bại');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.resetPasswordFailed'));
     return { success: data.success, message: data.message };
 }
 
@@ -128,7 +129,7 @@ export async function registerRequest(payload: {
     });
     const data = await res.json();
     if (!res.ok) {
-        const err = new Error(data?.message || 'Đăng ký thất bại') as Error & { errors?: unknown[] };
+        const err = new Error(data?.message || i18n.t('apiErrors.registerFailed')) as Error & { errors?: unknown[] };
         if (Array.isArray(data?.errors)) err.errors = data.errors;
         throw err;
     }
@@ -151,7 +152,7 @@ export async function registerOAuthRequest(payload: {
         body: JSON.stringify(payload),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Đăng nhập Google thất bại');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.googleLoginFailed'));
     const token = data?.accessToken || data?.token;
     if (token && data?.user) {
         setStoredAuth(token, data.user);
@@ -171,7 +172,7 @@ export async function changePasswordRequest(body: {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-        const err = new Error(data?.message || 'Đổi mật khẩu thất bại') as Error & { errors?: string[] };
+        const err = new Error(data?.message || i18n.t('apiErrors.changePasswordFailed')) as Error & { errors?: string[] };
         if (Array.isArray(data?.errors)) err.errors = data.errors;
         throw err;
     }
@@ -185,7 +186,7 @@ export async function updateProfileRequest(updates: { fullName?: string; phone?:
         body: JSON.stringify(updates),
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(data?.message || 'Cập nhật thất bại');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.updateFailed'));
     return data;
 }
 
@@ -244,7 +245,7 @@ export async function getLifestyleRequest(): Promise<{
 }> {
     const res = await authFetch('/auth/lifestyle');
     const data = await res.json();
-    if (!res.ok) throw new Error(data?.message || 'Tải thất bại');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.loadFailed'));
     return data;
 }
 
@@ -273,7 +274,7 @@ export async function upsertLifestyleRequest(body: {
 }) {
     const res = await authFetch('/auth/lifestyle', { method: 'PUT', body: JSON.stringify(body) });
     const data = await res.json();
-    if (!res.ok) throw new Error(data?.message || 'Lưu thất bại');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.saveFailed'));
     return data;
 }
 
@@ -283,7 +284,7 @@ export async function getPreferenceRequest(): Promise<{
 }> {
     const res = await authFetch('/auth/preference');
     const data = await res.json();
-    if (!res.ok) throw new Error(data?.message || 'Tải thất bại');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.loadFailed'));
     return {
         success: data.success,
         preference: data.preference || data.data || null,
@@ -312,7 +313,7 @@ export async function upsertPreferenceRequest(body: {
 }) {
     const res = await authFetch('/auth/preference', { method: 'PUT', body: JSON.stringify(body) });
     const data = await res.json();
-    if (!res.ok) throw new Error(data?.message || 'Lưu thất bại');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.saveFailed'));
     return {
         success: data.success,
         preference: data.preference || data.data || null,
@@ -358,7 +359,7 @@ export async function authFetch(
 
     if (!token) {
         return new Response(
-            JSON.stringify({ success: false, message: 'Chưa đăng nhập' }),
+            JSON.stringify({ success: false, message: i18n.t('apiErrors.unauthenticated') }),
             { status: 401, headers: { 'Content-Type': 'application/json' } }
         );
     }
@@ -405,7 +406,7 @@ export async function getMyFavoritesRequest(options?: { token?: string | null })
 }> {
     const res = await authFetch('/favorites', { token: options?.token });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Lỗi tải danh sách yêu thích');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.loadFavoritesFailed'));
     return data;
 }
 
@@ -413,7 +414,7 @@ export async function getMyFavoritesRequest(options?: { token?: string | null })
 export async function getFavoriteIdsRequest(): Promise<{ success: boolean; data: string[] }> {
     const res = await authFetch('/favorites/ids');
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Lỗi tải danh sách yêu thích');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.loadFavoritesFailed'));
     return data;
 }
 
@@ -421,7 +422,7 @@ export async function getFavoriteIdsRequest(): Promise<{ success: boolean; data:
 export async function addFavoriteRequest(roomId: string, options?: { token?: string | null }): Promise<{ success: boolean; data: { roomId: string } }> {
     const res = await authFetch(`/favorites/${encodeURIComponent(roomId)}`, { method: 'POST', token: options?.token });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Không thể thêm yêu thích');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.addFavoriteFailed'));
     return data;
 }
 
@@ -429,7 +430,7 @@ export async function addFavoriteRequest(roomId: string, options?: { token?: str
 export async function removeFavoriteRequest(roomId: string, options?: { token?: string | null }): Promise<{ success: boolean; data: { roomId: string } }> {
     const res = await authFetch(`/favorites/${encodeURIComponent(roomId)}`, { method: 'DELETE', token: options?.token });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Không thể bỏ yêu thích');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.removeFavoriteFailed'));
     return data;
 }
 
@@ -457,7 +458,7 @@ export interface WalletTransactionItem {
 export async function getMyWalletRequest(): Promise<{ success: boolean; data: WalletSummary }> {
     const res = await authFetch('/wallet');
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Lỗi tải ví');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.loadWalletFailed'));
     return data;
 }
 
@@ -477,7 +478,7 @@ export async function getMyWalletTransactionsRequest(params?: {
     const qs = search.toString();
     const res = await authFetch(`/wallet/transactions${qs ? `?${qs}` : ''}`);
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Lỗi tải lịch sử ví');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.loadWalletHistoryFailed'));
     return data;
 }
 
@@ -505,7 +506,7 @@ export async function depositWalletRequest(body: {
         body: JSON.stringify(body),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Nạp tiền thất bại');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.depositFailed'));
     return data;
 }
 
@@ -529,7 +530,7 @@ export async function createVNPayPaymentUrl(body: CreateVNPayPaymentRequest): Pr
         method: 'POST',
         body: JSON.stringify({
             Amount: body.amount,
-            customer_name: body.customer_name || 'Khách hàng RentMate',
+            customer_name: body.customer_name || i18n.t('apiErrors.customerFallback'),
             customer_phone: body.customer_phone || '0901234567',
             return_url: body.return_url || 'http://localhost:5283/vnpay/callback',
             order_type: body.order_type || 'billpayment',
@@ -538,7 +539,7 @@ export async function createVNPayPaymentUrl(body: CreateVNPayPaymentRequest): Pr
         }),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Không thể tạo liên kết thanh toán VNPay');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.createVnpayFailed'));
     return data;
 }
 
@@ -555,7 +556,7 @@ export async function withdrawWalletRequest(body: {
         body: JSON.stringify(body),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Rút tiền thất bại');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.withdrawFailed'));
     return data;
 }
 
@@ -566,7 +567,7 @@ export async function verifyWalletDepositRequest(orderCode: string): Promise<{
 }> {
     const res = await authFetch(`/wallet/verify-deposit?orderCode=${encodeURIComponent(orderCode)}`);
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Xác minh thất bại');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.verifyFailed'));
     return data;
 }
 
@@ -659,7 +660,7 @@ export async function createPreorderDepositPaymentRequest(
         body: JSON.stringify(body),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Không thể tạo thanh toán đặt cọc');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.createPreorderFailed'));
     return data;
 }
 
@@ -690,7 +691,7 @@ export async function verifyPreorderPaymentRequest(
     const qs = search.toString();
     const res = await authFetch(`/preorders/verify-payment${qs ? `?${qs}` : ''}`);
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Không thể xác minh thanh toán đặt cọc');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.verifyPreorderFailed'));
     return data;
 }
 
@@ -711,7 +712,7 @@ export async function resumePreorderPaymentRequest(preorderId: string): Promise<
 }> {
     const res = await authFetch(`/preorders/${encodeURIComponent(preorderId)}/resume-payment`);
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Không thể lấy lại link thanh toán');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.resumePreorderFailed'));
     return data;
 }
 
@@ -725,7 +726,7 @@ export async function cancelUnpaidPreorderRequest(preorderId: string, reason?: s
         body: JSON.stringify({ reason }),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Không thể hủy thanh toán đặt cọc');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.cancelPreorderFailed'));
     return data;
 }
 
@@ -748,7 +749,7 @@ export async function getMyPreordersRequest(params?: {
     const qs = search.toString();
     const res = await authFetch(`/preorders/mine${qs ? `?${qs}` : ''}`);
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Lỗi tải danh sách đặt cọc');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.loadPreordersFailed'));
     return data;
 }
 
@@ -783,7 +784,7 @@ export async function getMyBookingsRequest(): Promise<{
 }> {
     const res = await authFetch('/rooms/my-bookings');
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Lỗi tải lịch sử thuê phòng');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.loadRentalHistoryFailed'));
     return data;
 }
 
@@ -796,7 +797,7 @@ export async function getLandlordPeerForRentalPeriodRequest(rentalPeriodId: stri
         `/rooms/rental-periods/${encodeURIComponent(rentalPeriodId)}/landlord-peer`
     );
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Không mở được chat với chủ nhà');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.openLandlordChatFailed'));
     return data;
 }
 
@@ -826,7 +827,7 @@ export async function createFeedbackRequest(body: {
         body: JSON.stringify(body),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Gửi đánh giá thất bại');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.submitFeedbackFailed'));
     return data;
 }
 
@@ -848,7 +849,7 @@ export async function getFeedbackByRentalPeriodRequest(rentalPeriodId: string): 
 }> {
     const res = await authFetch(`/feedback/by-rental-period/${encodeURIComponent(rentalPeriodId)}`);
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Lỗi tải đánh giá');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.loadFeedbackFailed'));
     return data;
 }
 
@@ -906,7 +907,7 @@ export async function getRoommateSuggestionsRequest(limit?: number, weights?: Li
     const qs = params.toString() ? `?${params.toString()}` : '';
     const res = await authFetch(`/roommate/suggestions${qs}`);
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Lỗi tải gợi ý roommate');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.loadRoommatesFailed'));
     return data;
 }
 
@@ -922,7 +923,7 @@ export interface RoommateMatchItem {
 export async function getRoommateMatchesRequest(): Promise<{ success: boolean; data: RoommateMatchItem[] }> {
     const res = await authFetch('/roommate/matches');
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Lỗi tải danh sách match');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.loadMatchesFailed'));
     return data;
 }
 
@@ -933,7 +934,7 @@ export async function sendRoommateRequestRequest(targetId: string): Promise<{
 }> {
     const res = await authFetch(`/roommate/request/${encodeURIComponent(targetId)}`, { method: 'POST' });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Gửi lời mời thất bại');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.sendInviteFailed'));
     return data;
 }
 
@@ -946,7 +947,7 @@ export async function updateRoommateMatchStatusRequest(
         body: JSON.stringify({ status }),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Cập nhật thất bại');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.updateFailed'));
     return data;
 }
 
@@ -999,7 +1000,7 @@ export async function getRoommateProfileRequest(userId: string): Promise<{
 }> {
     const res = await authFetch(`/roommate/profile/${encodeURIComponent(userId)}`);
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Lỗi tải hồ sơ');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.loadProfileFailed'));
     return data;
 }
 
@@ -1044,7 +1045,7 @@ export async function getPeopleYouMayKnowRequest(): Promise<{
 }> {
     const res = await authFetch('/roommate/people-you-may-know');
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Lỗi tải gợi ý "Có thể bạn quan tâm"');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.loadRecommendedFailed'));
     return data;
 }
 
@@ -1067,7 +1068,7 @@ export async function getMyActiveRoomsRequest(): Promise<{
 }> {
     const res = await authFetch('/roommate/my-active-rooms');
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Lỗi tải danh sách phòng đang thuê');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.loadCurrentRoomsFailed'));
     return data;
 }
 
@@ -1080,7 +1081,7 @@ export async function inviteRoommateRequest(
         body: JSON.stringify({ roomId }),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Gửi lời mời ở ghép thất bại');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.sendRoommateInviteFailed'));
     return data;
 }
 
@@ -1095,7 +1096,7 @@ export async function createRoommateRatingRequest(body: {
         body: JSON.stringify(body),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Gửi đánh giá thất bại');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.submitFeedbackFailed'));
     return data;
 }
 
@@ -1106,7 +1107,7 @@ export async function checkRoommateRatingRequest(
     const params = new URLSearchParams({ targetId, rentalPeriodId });
     const res = await authFetch(`/roommate/experiences/check?${params}`);
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Lỗi kiểm tra đánh giá');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.checkReviewFailed'));
     return data;
 }
 
@@ -1146,7 +1147,7 @@ export async function searchRoommatesRequest(
     if (limit != null) params.set('limit', String(limit));
     const res = await authFetch(`/roommate/search?${params}`);
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Lỗi tìm kiếm AI');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.aiSearchFailed'));
     return data;
 }
 
@@ -1194,7 +1195,7 @@ export async function getTopSearchersByAreaRequest(
     if (limit != null) params.set('limit', String(limit));
     const res = await authFetch(`/roommate/top-searchers-by-area?${params}`);
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Lỗi tìm kiếm theo khu vực');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.areaSearchFailed'));
     return data;
 }
 
@@ -1210,7 +1211,7 @@ export interface ConversationItem {
 export async function getConversationsRequest(): Promise<{ success: boolean; data: ConversationItem[] }> {
     const res = await authFetch('/messages/conversations');
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Lỗi tải hội thoại');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.loadConversationsFailed'));
     return data;
 }
 
@@ -1244,7 +1245,7 @@ export async function getThreadRequest(
     const qs = params.toString();
     const res = await authFetch(`/messages/with/${encodeURIComponent(userId)}${qs ? `?${qs}` : ''}`);
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Lỗi tải tin nhắn');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.loadMessagesFailed'));
     return data;
 }
 
@@ -1257,14 +1258,14 @@ export async function sendMessageRequest(
         body: JSON.stringify({ receiverId, content }),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Gửi tin nhắn thất bại');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.sendMessageFailed'));
     return data;
 }
 
 // POST /upload/image – upload image file to Cloudinary via backend. Returns Cloudinary URL.
 export async function uploadImageRequest(file: File): Promise<{ url: string }> {
     const token = await getAccessToken();
-    if (!token) throw new Error('Cần đăng nhập để tải ảnh lên');
+    if (!token) throw new Error(i18n.t('apiErrors.loginRequiredToUpload'));
 
     const form = new FormData();
     form.append('file', file);
@@ -1275,15 +1276,15 @@ export async function uploadImageRequest(file: File): Promise<{ url: string }> {
         body: form,
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(data?.message || 'Tải ảnh lên thất bại');
-    if (!data.url) throw new Error('Không nhận được URL ảnh');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.uploadImageFailed'));
+    if (!data.url) throw new Error(i18n.t('apiErrors.noImageUrl'));
     return { url: data.url };
 }
 
 // POST /upload/rental-image – upload rental image via backend.
 export async function uploadRentalImage(file: File): Promise<{ url: string }> {
     const token = await getAccessToken();
-    if (!token) throw new Error('Cần đăng nhập để tải ảnh lên');
+    if (!token) throw new Error(i18n.t('apiErrors.loginRequiredToUpload'));
 
     const form = new FormData();
     form.append('file', file);
@@ -1294,8 +1295,8 @@ export async function uploadRentalImage(file: File): Promise<{ url: string }> {
         body: form,
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(data?.message || 'Tải ảnh lên thất bại');
-    if (!data.url) throw new Error('Không nhận được URL ảnh');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.uploadImageFailed'));
+    if (!data.url) throw new Error(i18n.t('apiErrors.noImageUrl'));
     return { url: data.url };
 }
 
@@ -1313,7 +1314,7 @@ export async function createRentalRequest(body: {
     documentTypes?: string[];  // Tương ứng 1-1 với documentFiles
 }): Promise<{ success: boolean; data: Record<string, unknown>; message: string }> {
     const token = await getAccessToken();
-    if (!token) throw new Error('Cần đăng nhập để thêm khu trọ');
+    if (!token) throw new Error(i18n.t('apiErrors.loginRequiredToAddRental'));
 
     // Create FormData for multipart upload
     const formData = new FormData();
@@ -1344,7 +1345,7 @@ export async function createRentalRequest(body: {
         // Don't set Content-Type header - browser will set it with boundary
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(data?.message || 'Thêm khu trọ thất bại');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.addRentalFailed'));
     return data;
 }
 
@@ -1383,7 +1384,7 @@ export async function getMyRentalsRequest(query?: {
 
     const res = await authFetch(`/rentals/my-rentals${qs ? `?${qs}` : ''}`);
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Lấy danh sách thất bại');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.getListFailed'));
     return data;
 }
 
@@ -1403,7 +1404,7 @@ export async function getRentalByIdRequest(rentalId: string): Promise<{
 }> {
     const res = await authFetch(`/rentals/${rentalId}`);
     const data = await res.json();
-    if (!res.ok) throw new Error(data?.message || 'Lấy chi tiết thất bại');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.getDetailFailed'));
     return data;
 }
 
@@ -1423,7 +1424,7 @@ export async function getLandlordRentalDocumentsRequest(rentalId: string): Promi
 }> {
     const res = await authFetch(`/rentals/${rentalId}/landlord-documents`);
     const data = await res.json();
-    if (!res.ok) throw new Error(data?.message || 'Lấy giấy tờ thất bại');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.getDocumentsFailed'));
     return data;
 }
 
@@ -1464,7 +1465,7 @@ export async function getRentalsForModeration(query?: {
 
     const res = await authFetch(`/rentals/moderation${qs ? `?${qs}` : ''}`);
     const data = await res.json();
-    if (!res.ok) throw new Error(data?.message || 'Lấy danh sách duyệt thất bại');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.getModerationListFailed'));
     return data;
 }
 
@@ -1478,7 +1479,7 @@ export async function updateRentalStatusRequest(
         body: JSON.stringify({ status }),
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(data?.message || 'Cập nhật trạng thái thất bại');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.updateStatusFailed'));
     return data;
 }
 
@@ -1500,7 +1501,7 @@ export async function getRejectionInfoRequest(
     const params = new URLSearchParams({ targetType, targetId });
     const res = await authFetch(`/rentals/rejection-info?${params}`);
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Lỗi lấy thông tin từ chối');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.getRejectionInfoFailed'));
     return data;
 }
 
@@ -1549,7 +1550,7 @@ export async function updateRentalRequest(
         body: formData,
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(data?.message || 'Cập nhật bài đăng thất bại');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.updatePostFailed'));
     return data;
 }
 
@@ -1561,7 +1562,7 @@ export async function deleteRentalRequest(
         method: 'DELETE',
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(data?.message || 'Xóa bài đăng thất bại');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.deletePostFailed'));
     return data;
 }
 
@@ -1715,6 +1716,8 @@ export async function getPublicRoomsRequest(params?: {
     sort?: PublicRoomsSort;
     q?: string;
     search?: string;
+    city?: string;
+    district?: string;
 }): Promise<{
     success: boolean;
     data: PublicRoomItem[];
@@ -1729,6 +1732,8 @@ export async function getPublicRoomsRequest(params?: {
         if (params?.maxPrice) search.set('maxPrice', String(params.maxPrice));
         if (params?.q) search.set('q', params.q);
         if (params?.search) search.set('search', params.search);
+        if (params?.city) search.set('city', params.city);
+        if (params?.district) search.set('district', params.district);
         if (params?.sort && params.sort !== 'newest') search.set('sort', params.sort);
         const qs = search.toString();
         const url = getApiUrl(`/rooms${qs ? `?${qs}` : ''}`);
@@ -1755,7 +1760,7 @@ export async function getPublicRoomsRequest(params?: {
                     : [],
                 rental: room.rental ?? {
                     id: room.rentalId || '',
-                    title: room.rentalTitle || 'Nhà trọ RentMate',
+                    title: room.rentalTitle || i18n.t('apiErrors.rentalFallback'),
                     status: 'AVAILABLE',
                     location: {
                         id: room.rentalId || '',
@@ -1802,6 +1807,7 @@ export async function getPublicRentalsRequest(params?: {
     district?: string;
     city?: string;
     sort?: PublicRentalsSort;
+    search?: string;
 }): Promise<{
     success: boolean;
     data: PublicRental[];
@@ -1814,6 +1820,7 @@ export async function getPublicRentalsRequest(params?: {
         if (params?.district) search.set('district', params.district);
         if (params?.city) search.set('city', params.city);
         if (params?.sort) search.set('sort', params.sort);
+        if (params?.search) search.set('search', params.search);
         const qs = search.toString();
         const url = getApiUrl(`/public/rentals${qs ? `?${qs}` : ''}`);
         const res = await fetch(url, { cache: 'no-store' });
@@ -1952,7 +1959,7 @@ export async function getAdminBlogPostsRequest(params?: {
     const qs = searchParams.toString();
     const res = await authFetch(`/blogs/admin/posts${qs ? `?${qs}` : ''}`);
     const json = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(json?.message || 'Không tải được danh sách bài viết');
+    if (!res.ok) throw new Error(json?.message || i18n.t('apiErrors.loadPostsFailed'));
     return json;
 }
 
@@ -1962,7 +1969,7 @@ export async function createBlogPostRequest(payload: BlogPostPayload): Promise<{
         body: JSON.stringify(payload),
     });
     const json = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(json?.message || 'Tạo bài viết thất bại');
+    if (!res.ok) throw new Error(json?.message || i18n.t('apiErrors.createPostFailed'));
     return json;
 }
 
@@ -1972,7 +1979,7 @@ export async function updateBlogPostRequest(postId: string, payload: Partial<Blo
         body: JSON.stringify(payload),
     });
     const json = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(json?.message || 'Cập nhật bài viết thất bại');
+    if (!res.ok) throw new Error(json?.message || i18n.t('apiErrors.updatePostFailed'));
     return json;
 }
 
@@ -1981,7 +1988,7 @@ export async function deleteBlogPostRequest(postId: string): Promise<{ success: 
         method: 'DELETE',
     });
     const json = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(json?.message || 'Xóa bài viết thất bại');
+    if (!res.ok) throw new Error(json?.message || i18n.t('apiErrors.deletePostFailed'));
     return json;
 }
 
@@ -2015,7 +2022,7 @@ export async function getPublicRentalByIdRequest(rentalId: string): Promise<{
     const res = await fetch(url, { cache: 'default' });
     const json = await res.json().catch(() => ({}));
     if (!res.ok || !json?.data) {
-        throw new Error(json?.message || 'Không tìm thấy nhà trọ');
+        throw new Error(json?.message || i18n.t('apiErrors.rentalNotFound'));
     }
     const r = json.data;
     return {
@@ -2028,7 +2035,7 @@ export async function getPublicRentalByIdRequest(rentalId: string): Promise<{
             createdAt: r.createdAt,
             owner: r.owner ?? r.landlord ?? {
                 id: r.userId || '',
-                fullName: 'Chủ nhà RentMate',
+                fullName: i18n.t('apiErrors.landlordFallback'),
                 avatarUrl: null,
             },
             location: r.location ?? {
@@ -2048,7 +2055,12 @@ export async function getPublicRentalByIdRequest(rentalId: string): Promise<{
                 images: rm.images || [],
                 amenities: (rm.amenities || []).map((a: any) => typeof a === 'string' ? a : a.name),
             })),
-            amenities: r.amenities ?? ['Wi‑Fi', 'Máy lạnh', 'Bếp chung', 'Ban công'],
+            amenities: r.amenities ?? [
+                i18n.t('apiErrors.defaultAmenityWifi'),
+                i18n.t('apiErrors.defaultAmenityAc'),
+                i18n.t('apiErrors.defaultAmenityKitchen'),
+                i18n.t('apiErrors.defaultAmenityBalcony'),
+            ],
             images: r.images || [],
         },
     };
@@ -2061,7 +2073,7 @@ export async function getRoomByIdRequest(roomId: string): Promise<{
     const res = await fetch(getApiUrl(`/rooms/${roomId}`));
     const json = await res.json().catch(() => ({}));
     if (!res.ok || !json?.data) {
-        throw new Error(json?.message || 'Không tìm thấy phòng');
+        throw new Error(json?.message || i18n.t('apiErrors.roomNotFound'));
     }
     const r = json.data;
     return {
@@ -2081,7 +2093,7 @@ export async function getRoomByIdRequest(roomId: string): Promise<{
                 : [],
             rental: r.rental ?? {
                 id: r.rentalId || '',
-                title: r.rentalTitle || 'Nhà trọ RentMate',
+                title: r.rentalTitle || i18n.t('apiErrors.rentalFallback'),
                 description: null,
                 location: {
                     id: r.rentalId || '',
@@ -2112,7 +2124,7 @@ export async function getRoomByIdForSearchRoomateRequest(roomId: string): Promis
     }
     const json = await res.json().catch(() => ({}));
     if (!res.ok || !json?.data) {
-        throw new Error(json?.message || 'Không tìm thấy phòng');
+        throw new Error(json?.message || i18n.t('apiErrors.roomNotFound'));
     }
     const r = json.data;
     return {
@@ -2132,7 +2144,7 @@ export async function getRoomByIdForSearchRoomateRequest(roomId: string): Promis
                 : [],
             rental: r.rental ?? {
                 id: r.rentalId || '',
-                title: r.rentalTitle || 'Nhà trọ RentMate',
+                title: r.rentalTitle || i18n.t('apiErrors.rentalFallback'),
                 description: null,
                 location: {
                     id: r.rentalId || '',
@@ -2180,7 +2192,7 @@ export async function getRoomReviewsRequest(
     try {
         const res = await fetch(getApiUrl(`/feedback/room/${roomId}?${params}`));
         const json = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(json?.message || json?.error || 'Không thể tải đánh giá');
+        if (!res.ok) throw new Error(json?.message || json?.error || i18n.t('apiErrors.cannotLoadReviews'));
         return json;
     } catch (error) {
         console.warn('[getRoomReviews] Failed to fetch reviews:', error);
@@ -2213,7 +2225,7 @@ export async function createTenantReviewRequest(body: {
         body: JSON.stringify(body),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Gửi đánh giá tenant thất bại');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.submitTenantReviewFailed'));
     return data;
 }
 
@@ -2234,7 +2246,7 @@ export async function getTenantReviewByRentalPeriodRequest(rentalPeriodId: strin
 }> {
     const res = await authFetch(`/tenant-reviews/by-rental-period/${encodeURIComponent(rentalPeriodId)}`);
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Lỗi tải đánh giá tenant');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.loadTenantReviewsFailed'));
     return data;
 }
 
@@ -2252,7 +2264,7 @@ export async function getTenantReviewsRequest(tenantId: string): Promise<{
 }> {
     const res = await authFetch(`/tenant-reviews/tenant/${encodeURIComponent(tenantId)}`);
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Lỗi tải đánh giá của tenant');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.loadMyTenantReviewsFailed'));
     return data;
 }
 
@@ -2266,7 +2278,7 @@ export async function replyToTenantReviewRequest(reviewId: string, content: stri
         body: JSON.stringify({ content }),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Lỗi phản hồi đánh giá tenant');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.replyTenantReviewFailed'));
     return data;
 }
 
@@ -2284,7 +2296,7 @@ export async function getPendingTenantReviewsRequest(page = 1, limit = 10): Prom
     const params = new URLSearchParams({ page: String(page), limit: String(limit) });
     const res = await authFetch(`/tenant-reviews/moderation/pending?${params}`);
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Lỗi tải danh sách đánh giá chờ duyệt');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.loadPendingReviewsFailed'));
     return data;
 }
 
@@ -2305,7 +2317,7 @@ export async function updateTenantReviewStatusRequest(
         }
     );
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Lỗi cập nhật trạng thái đánh giá');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.updateReviewStatusFailed'));
     return data;
 }
 
@@ -2410,7 +2422,7 @@ export async function smartSearchRequest(
         const res = await fetch(url, { cache: 'no-store', headers });
         const json = await res.json().catch(() => ({}));
         if (!res.ok) {
-            const err = new Error(json?.message || json?.error || 'Lỗi tìm kiếm') as ApiErrorWithCode;
+            const err = new Error(json?.message || json?.error || i18n.t('apiErrors.searchFailed')) as ApiErrorWithCode;
             err.code = json?.code;
             err.upgradePath = json?.upgradePath;
             err.featureName = json?.featureName;
@@ -2420,8 +2432,8 @@ export async function smartSearchRequest(
             const normalizedData: SmartSearchRoomItem[] = json.data.map((r: any) => ({
                 id: r.id,
                 rentalId: r.rentalId,
-                roomName: r.roomName || r.title || 'Phòng trọ',
-                title: r.title || r.roomName || 'Phòng trọ',
+                roomName: r.roomName || r.title || i18n.t('apiErrors.roomFallback'),
+                title: r.title || r.roomName || i18n.t('apiErrors.roomFallback'),
                 price: r.price ?? 0,
                 area: r.area ?? r.sizeM2 ?? 0,
                 roomType: r.roomType || 'apartment',
@@ -2497,7 +2509,7 @@ export async function advancedSearchRequest(
     const res = await authFetch(`/search/advanced?${search.toString()}`, { token: options?.token });
     const json = await res.json().catch(() => ({}));
     if (!res.ok) {
-        const err = new Error(json?.message || json?.error || 'Lỗi tìm kiếm nâng cao') as Error & { status?: number };
+        const err = new Error(json?.message || json?.error || i18n.t('apiErrors.advancedSearchFailed')) as Error & { status?: number };
         err.status = res.status;
         throw err;
     }
@@ -2524,7 +2536,7 @@ export async function nearbySearchRequest(
     if (params.limit) search.set('limit', String(params.limit));
     const res = await authFetch(`/search/nearby?${search.toString()}`, { token: options?.token });
     const json = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(json?.message || json?.error || 'Lỗi tìm kiếm gần bạn');
+    if (!res.ok) throw new Error(json?.message || json?.error || i18n.t('apiErrors.nearbySearchFailed'));
     return json;
 }
 
@@ -2593,7 +2605,7 @@ export async function transcribeSearchVoiceRequest(
     });
     const json = await res.json().catch(() => ({}));
     if (!res.ok) {
-        throw new Error(json?.message || json?.error || 'Không thể chuyển giọng nói thành văn bản');
+        throw new Error(json?.message || json?.error || i18n.t('apiErrors.transcribeFailed'));
     }
     return typeof json.text === 'string' ? json.text : '';
 }
@@ -2608,7 +2620,7 @@ export async function recordInteractionRequest(
         body: JSON.stringify({ roomId, interactionType }),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Lỗi ghi nhận');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.recordActionFailed'));
     return data;
 }
 
@@ -2636,7 +2648,7 @@ export async function searchByTextRequest(
 }> {
     const res = await authFetch(`/search/by-text?${new URLSearchParams({ q: q.trim() }).toString()}`);
     const json = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(json?.message || 'Lỗi tìm kiếm bằng mô tả');
+    if (!res.ok) throw new Error(json?.message || i18n.t('apiErrors.textSearchFailed'));
     return json;
 }
 
@@ -2674,7 +2686,7 @@ export async function searchByImageRequest(
     searchMode?: string;
 }> {
     const token = options?.token ?? (await getAccessToken());
-    if (!token) throw new Error('Cần đăng nhập để tìm kiếm bằng ảnh');
+    if (!token) throw new Error(i18n.t('apiErrors.loginRequiredForImageSearch'));
 
     const form = new FormData();
     form.append('file', imageFile);
@@ -2700,7 +2712,7 @@ export async function searchByImageRequest(
     });
     const json = await res.json().catch(() => ({}));
     if (!res.ok) {
-        const err = new Error(json?.message || 'Lỗi tìm kiếm ảnh') as Error & { status?: number };
+        const err = new Error(json?.message || i18n.t('apiErrors.imageSearchFailed')) as Error & { status?: number };
         err.status = res.status;
         throw err;
     }
@@ -2813,7 +2825,7 @@ export async function createVipPurchaseRequest(packageId: string): Promise<{
     });
     const json = await res.json().catch(() => ({}));
     if (!res.ok) {
-        throw new Error(json?.message || 'Không thể tạo thanh toán VIP');
+        throw new Error(json?.message || i18n.t('apiErrors.createVipPaymentFailed'));
     }
     return json;
 }
@@ -2831,7 +2843,7 @@ export async function verifyVipPurchaseRequest(orderCode: string): Promise<{
     const res = await authFetch(`/vip/verify?orderCode=${encodeURIComponent(orderCode)}`);
     const json = await res.json().catch(() => ({}));
     if (!res.ok) {
-        throw new Error(json?.message || 'Không thể xác minh thanh toán VIP');
+        throw new Error(json?.message || i18n.t('apiErrors.verifyVipPaymentFailed'));
     }
     return json;
 }
@@ -2857,7 +2869,7 @@ export interface VipStatusData {
 export async function getMyVipStatusRequest(): Promise<{ success: boolean; data: VipStatusData }> {
     const res = await authFetch('/vip/my-status');
     const json = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(json?.message || 'Không thể tải trạng thái VIP');
+    if (!res.ok) throw new Error(json?.message || i18n.t('apiErrors.loadVipStatusFailed'));
     return json;
 }
 
@@ -2865,7 +2877,7 @@ export async function getLandlordProfileRequest(userId: string): Promise<Landlor
     const url = getApiUrl(`/public/landlord/${encodeURIComponent(userId)}`);
     const res = await fetch(url, { cache: 'no-store' });
     const json = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(json?.message || 'Không tìm thấy chủ nhà');
+    if (!res.ok) throw new Error(json?.message || i18n.t('apiErrors.landlordNotFound'));
     return json;
 }
 
@@ -2905,7 +2917,7 @@ export async function createReportRequest(body: {
         body: JSON.stringify(body),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Gửi báo cáo thất bại');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.submitReportFailed'));
     return data;
 }
 
@@ -2926,7 +2938,7 @@ export async function getReportsRequest(params?: {
     const qs = search.toString();
     const res = await authFetch(`/reports${qs ? `?${qs}` : ''}`);
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Lỗi tải danh sách báo cáo');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.loadReportsFailed'));
     return data;
 }
 
@@ -2940,7 +2952,7 @@ export async function handleReportRequest(
         body: JSON.stringify(body),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Xử lý báo cáo thất bại');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.handleReportFailed'));
     return data;
 }
 
@@ -3001,30 +3013,38 @@ export interface LandlordPerformanceMetrics {
     };
 }
 
-export async function getLandlordDashboardStatsRequest(month?: string): Promise<{
+export async function getLandlordDashboardStatsRequest(
+    startMonth?: string,
+    endMonth?: string
+): Promise<{
     success: boolean;
     data: LandlordDashboardStats;
 }> {
     const search = new URLSearchParams();
-    if (month) search.set('month', month);
+    if (startMonth) search.set('startMonth', startMonth);
+    if (endMonth) search.set('endMonth', endMonth);
     const qs = search.toString();
     const res = await authFetch(`/rentals/dashboard${qs ? `?${qs}` : ''}`);
     const data = await res.json();
-    if (!res.ok) throw new Error(data?.message || 'Lỗi tải dashboard');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.loadDashboardFailed'));
     return data;
 }
 
 
-export async function getLandlordPerformanceMetricsRequest(month?: string): Promise<{
+export async function getLandlordPerformanceMetricsRequest(
+    startMonth?: string,
+    endMonth?: string
+): Promise<{
     success: boolean;
     data: LandlordPerformanceMetrics;
 }> {
     const search = new URLSearchParams();
-    if (month) search.set('month', month);
+    if (startMonth) search.set('startMonth', startMonth);
+    if (endMonth) search.set('endMonth', endMonth);
     const qs = search.toString();
     const res = await authFetch(`/rentals/performance${qs ? `?${qs}` : ''}`);
     const data = await res.json();
-    if (!res.ok) throw new Error(data?.message || 'Lỗi tải chỉ số hiệu suất');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.loadPerformanceFailed'));
     return data;
 }
 
@@ -3050,7 +3070,7 @@ export async function getTopSearchedRoomsRequest(limit: number = 5): Promise<{
 }> {
     const res = await authFetch(`/rentals/top-searched?limit=${limit}`);
     const data = await res.json();
-    if (!res.ok) throw new Error(data?.message || 'Lỗi tải phòng được tìm kiếm');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.loadTopSearchedFailed'));
     return data;
 }
 // Notifications
@@ -3079,7 +3099,7 @@ export async function getNotificationsRequest(params?: {
     const qs = search.toString();
     const res = await authFetch(`/notifications${qs ? `?${qs}` : ''}`);
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Lỗi tải thông báo');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.loadNotificationsFailed'));
     return data;
 }
 
@@ -3089,7 +3109,7 @@ export async function getUnreadCountRequest(): Promise<{
 }> {
     const res = await authFetch('/notifications/unread-count');
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Lỗi đếm thông báo');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.countNotificationsFailed'));
     return data;
 }
 
@@ -3101,7 +3121,7 @@ export async function markNotificationReadRequest(id: string): Promise<{
         method: 'PATCH',
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Lỗi đánh dấu đã đọc');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.markReadFailed'));
     return data;
 }
 
@@ -3111,7 +3131,7 @@ export async function markAllNotificationsReadRequest(): Promise<{
 }> {
     const res = await authFetch('/notifications/read-all', { method: 'PATCH' });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data?.message || 'Lỗi đánh dấu đã đọc');
+    if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.markReadFailed'));
 
     return data;
 }
@@ -3133,7 +3153,7 @@ export interface RoomWisherItem {
 export async function getRoomWishersRequest(roomId: string): Promise<{ success: boolean; data: RoomWisherItem[] }> {
     const res = await authFetch(`/favorites/room/${encodeURIComponent(roomId)}/wishers`);
     const json = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(json?.message || 'Không thể tải danh sách người quan tâm phòng');
+    if (!res.ok) throw new Error(json?.message || i18n.t('apiErrors.loadWishersFailed'));
     return json;
 }
 
@@ -3155,7 +3175,7 @@ export interface RoomTenantItem {
 export async function getRoomTenantsRequest(roomId: string): Promise<{ success: boolean; data: RoomTenantItem[] }> {
     const res = await authFetch(`/rooms/${encodeURIComponent(roomId)}/tenants`);
     const json = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(json?.message || 'Không thể tải danh sách người thuê phòng');
+    if (!res.ok) throw new Error(json?.message || i18n.t('apiErrors.loadRoomTenantsFailed'));
     return json;
 }
 
@@ -3171,7 +3191,7 @@ export interface SearchedTenantItem {
 export async function searchTenantsRequest(query: string): Promise<{ success: boolean; data: SearchedTenantItem[] }> {
     const res = await authFetch(`/rooms/search-tenants?q=${encodeURIComponent(query.trim())}`);
     const json = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(json?.message || 'Không thể tìm kiếm người thuê');
+    if (!res.ok) throw new Error(json?.message || i18n.t('apiErrors.searchTenantsFailed'));
     return json;
 }
 
@@ -3193,7 +3213,7 @@ export async function createRoomContractRequest(
         body: JSON.stringify(body),
     });
     const json = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(json?.message || 'Không thể tạo hợp đồng thuê phòng');
+    if (!res.ok) throw new Error(json?.message || i18n.t('apiErrors.createContractFailed'));
     return json;
 }
 
@@ -3213,7 +3233,7 @@ export interface CompletedRentalPeriodItem {
 export async function getCompletedRentalsForReviewRequest(): Promise<{ success: boolean; data: CompletedRentalPeriodItem[] }> {
     const res = await authFetch('/tenant-reviews/completed-rentals');
     const json = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(json?.message || 'Không thể tải danh sách hợp đồng đã hoàn thành');
+    if (!res.ok) throw new Error(json?.message || i18n.t('apiErrors.loadCompletedContractsFailed'));
     return json;
 }
 
@@ -3229,7 +3249,7 @@ export interface LifestyleOptionsData {
 export async function getLifestyleOptionsRequest(): Promise<{ success: boolean; data: LifestyleOptionsData }> {
     const res = await fetch(getApiUrl('/lifestyle/options'));
     const json = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(json?.message || 'Không thể tải tùy chọn lối sống');
+    if (!res.ok) throw new Error(json?.message || i18n.t('apiErrors.loadLifestyleOptionsFailed'));
     return { success: true, data: json };
 }
 
@@ -3247,7 +3267,7 @@ export async function createVNPayUrlRequest(body: VNPayPaymentRequest): Promise<
         body: JSON.stringify(body),
     });
     const json = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(json?.message || 'Không thể tạo liên kết thanh toán VNPay');
+    if (!res.ok) throw new Error(json?.message || i18n.t('apiErrors.createVnpayFailed'));
     return json;
 }
 
@@ -3299,7 +3319,7 @@ export async function sendAiChatRequest(body: AiChatRequest): Promise<AiChatResp
     });
     if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        throw new Error(err.detail || 'Không thể kết nối đến Trợ lý AI');
+        throw new Error(err.detail || i18n.t('apiErrors.aiAssistantConnectFailed'));
     }
     return res.json();
 }
@@ -3364,7 +3384,7 @@ export async function sendAiNaturalSearchRequest(
     });
     if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        throw new Error(err.detail || 'Không thể thực hiện tìm kiếm bằng AI');
+        throw new Error(err.detail || i18n.t('apiErrors.aiSearchExecFailed'));
     }
     return res.json();
 }

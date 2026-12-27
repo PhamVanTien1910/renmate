@@ -106,10 +106,10 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
   };
 
   const depositMonthChoices = [
-    { value: '0.5', label: `0.5 ${t('vip.months') || 'tháng'}` },
-    { value: '1', label: `1 ${t('vip.months') || 'tháng'}` },
-    { value: '2', label: `2 ${t('vip.months') || 'tháng'}` },
-    { value: '3', label: `3 ${t('vip.months') || 'tháng'}` },
+    { value: '0.5', label: `0.5 ${t('vip.months')}` },
+    { value: '1', label: `1 ${t('vip.months')}` },
+    { value: '2', label: `2 ${t('vip.months')}` },
+    { value: '3', label: `3 ${t('vip.months')}` },
   ];
 
   const selectedDepositMonths = useMemo(() => {
@@ -124,7 +124,7 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
       return;
     }
     if (room.landlord.id === user.id) {
-      message.warning(t('roomDetail.selfChat') || 'Bạn không thể nhắn tin với chính mình');
+      message.warning(t('roomDetail.selfChat'));
       return;
     }
     if (chatBox && room.landlord.id) {
@@ -134,7 +134,7 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
 
   const handleFavoriteClick = () => {
     if (!user) {
-      message.warning('Vui lòng đăng nhập để lưu tin yêu thích');
+      message.warning(t('pub.common.loginToFavorite'));
       navigate('/login');
       return;
     }
@@ -160,12 +160,12 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
     }
 
     if ((user.role || '').toUpperCase() !== 'TENANT') {
-      message.warning(t('roomDetail.tenantOnly') || 'Chức năng đặt cọc hiện chỉ áp dụng cho tài khoản người thuê (TENANT).');
+      message.warning(t('roomDetail.tenantOnly'));
       return;
     }
 
     if (!['available', 'nearly_available'].includes(room.status)) {
-      message.warning(t('roomDetail.roomNotAvailableDeposit') || 'Phòng hiện không khả dụng để đặt cọc.');
+      message.warning(t('roomDetail.roomNotAvailableDeposit'));
       return;
     }
 
@@ -198,12 +198,12 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
   const handleDepositNow = async () => {
     const numericAmount = Number(depositAmountInput);
     if (!Number.isFinite(numericAmount) || numericAmount < 1000) {
-      setDepositError(t('roomDetail.depositMinError') || 'Số tiền đặt cọc tối thiểu là 1.000 VNĐ.');
+      setDepositError(t('pub.roomDetail.depositMinError'));
       return;
     }
 
     if (selectedPaymentMethod === 'WALLET' && walletBalance !== null && walletBalance < numericAmount) {
-      setDepositError(`Số dư ví không đủ (${walletBalance.toLocaleString('vi-VN')} ₫). Vui lòng chọn VNPay hoặc nạp thêm tiền vào ví.`);
+      setDepositError(t('pub.roomDetail.insufficientWalletBalance', { balance: walletBalance.toLocaleString('vi-VN') }));
       return;
     }
 
@@ -219,7 +219,7 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
       });
 
       if (selectedPaymentMethod === 'WALLET') {
-        message.success('Thanh toán đặt cọc từ ví RentMate thành công!');
+        message.success(t('pub.roomDetail.walletDepositSuccess'));
         setShowDepositModal(false);
         const preorderId = resp.data?.preorderId;
         navigate(`/payment/payos-result?preorderId=${preorderId}&status=success`);
@@ -229,11 +229,11 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
           setRedirectingToVNPay(true);
           window.location.href = checkoutUrl;
         } else {
-          setDepositError('Không thể tạo liên kết thanh toán VNPay.');
+          setDepositError(t('pub.roomDetail.vnpayLinkError'));
         }
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : (t('roomDetail.depositFailed') || 'Khởi tạo thanh toán đặt cọc thất bại.');
+      const msg = err instanceof Error ? err.message : t('roomDetail.paymentFailed');
       setDepositError(msg);
     } finally {
       setDepositSubmitting(false);
@@ -274,22 +274,22 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
               className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-700 hover:text-primary transition-colors cursor-pointer shrink-0"
             >
               <ArrowLeft className="w-4 h-4" />
-              <span>Quay lại</span>
+              <span>{t('roomDetail.back')}</span>
             </button>
 
             <span className="text-slate-300">|</span>
 
             <nav className="flex items-center gap-2 text-xs sm:text-sm text-slate-500 truncate">
               <Link to="/home" className="hover:text-primary transition-colors shrink-0">
-                Trang chủ
+                {t('nav.home')}
               </Link>
               <ChevronRight className="w-3.5 h-3.5 shrink-0 text-slate-400" />
               <Link to="/rooms" className="hover:text-primary transition-colors shrink-0">
-                Phòng trọ
+                {t('nav.rooms')}
               </Link>
               <ChevronRight className="w-3.5 h-3.5 shrink-0 text-slate-400" />
               <span className="text-slate-800 font-medium truncate max-w-[200px] sm:max-w-xs md:max-w-sm">
-                {room.title}
+                <T>{room.title}</T>
               </span>
             </nav>
           </div>
@@ -304,7 +304,7 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
               }`}
             >
               <Heart className={`w-3.5 h-3.5 ${favorited ? 'fill-rose-600 text-rose-600' : 'text-slate-500'}`} />
-              <span>{favorited ? 'Đã lưu' : 'Lưu tin'}</span>
+              <span>{favorited ? t('pub.roomDetail.saved') : t('pub.roomDetail.saveListing')}</span>
             </button>
 
             <button
@@ -313,7 +313,7 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
               className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-medium transition-colors cursor-pointer border bg-white text-slate-700 border-slate-200 hover:bg-slate-50 active:scale-95"
             >
               <Share2 className="w-3.5 h-3.5 text-slate-500" />
-              <span>Chia sẻ</span>
+              <span>{t('pub.common.share')}</span>
             </button>
           </div>
         </div>
@@ -336,7 +336,13 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
 
               <div className="absolute top-4 left-4 z-10">
                 <span className="px-3 py-1 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-600 shadow-sm">
-                  Còn trống
+                  {room.status === 'occupied'
+                    ? t('roomDetail.statusOccupied')
+                    : room.status === 'maintenance'
+                      ? t('roomDetail.statusMaintenance')
+                      : room.status === 'nearly_available'
+                        ? t('pub.search.nearlyAvailable')
+                        : t('roomDetail.statusAvailable')}
                 </span>
               </div>
 
@@ -348,7 +354,7 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
                   setSelectedImage((prev) => (prev > 0 ? prev - 1 : roomImages.length - 1));
                 }}
                 className="w-8 h-8 rounded-full bg-white/90 hover:bg-white text-slate-800 shadow-md flex items-center justify-center absolute left-3 top-1/2 -translate-y-1/2 z-10 transition-transform active:scale-95 cursor-pointer"
-                aria-label="Previous image"
+                aria-label={t('pub.roomDetail.prevImageAria')}
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -360,7 +366,7 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
                   setSelectedImage((prev) => (prev < roomImages.length - 1 ? prev + 1 : 0));
                 }}
                 className="w-8 h-8 rounded-full bg-white/90 hover:bg-white text-slate-800 shadow-md flex items-center justify-center absolute right-3 top-1/2 -translate-y-1/2 z-10 transition-transform active:scale-95 cursor-pointer"
-                aria-label="Next image"
+                aria-label={t('pub.roomDetail.nextImageAria')}
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -395,7 +401,7 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
                     {idx === 3 && (
                       <div className="absolute inset-0 bg-black/55 flex items-center justify-center text-white font-semibold text-xs gap-1.5 backdrop-blur-[1px]">
                         <ImageIcon className="w-3.5 h-3.5" />
-                        +{Math.max(4, roomImages.length - 4)} ảnh
+                        {t('pub.roomDetail.morePhotos', { count: Math.max(4, roomImages.length - 4) })}
                       </div>
                     )}
                   </button>
@@ -418,13 +424,19 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
                       <T>{room.title}</T>
                     </h1>
                     <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-600 shrink-0">
-                      Còn trống
+                      {room.status === 'occupied'
+                        ? t('roomDetail.statusOccupied')
+                        : room.status === 'maintenance'
+                          ? t('roomDetail.statusMaintenance')
+                          : room.status === 'nearly_available'
+                            ? t('pub.search.nearlyAvailable')
+                            : t('roomDetail.statusAvailable')}
                     </span>
                   </div>
 
                   <div className="flex items-center gap-1.5 text-xs sm:text-sm text-slate-700">
                     <Home className="w-4 h-4 text-slate-500 shrink-0" />
-                    <span className="font-medium text-slate-800">{room.rentalName || 'Nhà phố nguyên căn sinh thái Cẩm Lệ'}</span>
+                    <span className="font-medium text-slate-800">{room.rentalName ? <T>{room.rentalName}</T> : t('pub.roomDetail.defaultEcoHouse')}</span>
                     <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
                   </div>
 
@@ -438,12 +450,12 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
                   <div className="flex items-center gap-1 text-sm font-bold text-slate-900 shrink-0 self-start mt-1">
                     <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
                     <span>{reviewStats.averageRating.toFixed(1)}</span>
-                    <span className="text-xs font-normal text-slate-400">({reviewStats.total} đánh giá)</span>
+                    <span className="text-xs font-normal text-slate-400">{t('pub.roomDetail.reviewCountParens', { count: reviewStats.total })}</span>
                   </div>
                 ) : (
                   <div className="flex items-center gap-1 text-xs text-slate-400 shrink-0 self-start mt-1">
                     <Star className="w-3.5 h-3.5 text-slate-300" />
-                    <span>Chưa có đánh giá</span>
+                    <span>{t('pub.roomDetail.noReviewsYet')}</span>
                   </div>
                 )}
               </div>
@@ -454,7 +466,7 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
                     <Maximize className="w-4 h-4" />
                   </div>
                   <div>
-                    <dt className="text-xs text-slate-400">Diện tích</dt>
+                    <dt className="text-xs text-slate-400">{t('roomDetail.area')}</dt>
                     <dd className="text-sm font-bold text-slate-900 tabular-nums m-0">
                       {room.area} m²
                     </dd>
@@ -466,9 +478,9 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
                     <Users className="w-4 h-4" />
                   </div>
                   <div>
-                    <dt className="text-xs text-slate-400">Sức chứa tối đa</dt>
+                    <dt className="text-xs text-slate-400">{t('pub.roomDetail.maxCapacity')}</dt>
                     <dd className="text-sm font-bold text-slate-900 tabular-nums m-0">
-                      {room.max_occupants} người
+                      {t('pub.roomDetail.peopleCount', { count: room.max_occupants })}
                     </dd>
                   </div>
                 </div>
@@ -478,9 +490,9 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
                     <Building className="w-4 h-4" />
                   </div>
                   <div>
-                    <dt className="text-xs text-slate-400">Loại phòng</dt>
+                    <dt className="text-xs text-slate-400">{t('search.roomTypeLabel')}</dt>
                     <dd className="text-sm font-bold text-slate-900 m-0">
-                      {room.roomType === 'STUDIO' ? 'Studio' : room.roomType === 'SHARED' ? 'Phòng ghép' : room.roomType === 'APARTMENT' ? 'Căn hộ' : 'Phòng khép kín'}
+                      {room.roomType === 'STUDIO' ? t('rooms.typeStudio') : room.roomType === 'SHARED' ? t('rooms.typeShared') : room.roomType === 'APARTMENT' ? t('pub.rooms.typeApartment') : t('pub.roomDetail.privateSelfContained')}
                     </dd>
                   </div>
                 </div>
@@ -490,9 +502,15 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
                     <div className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
                   </div>
                   <div>
-                    <dt className="text-xs text-slate-400">Tình trạng</dt>
+                    <dt className="text-xs text-slate-400">{t('pub.roomDetail.availabilityLabel')}</dt>
                     <dd className="text-sm font-bold text-emerald-600 m-0">
-                      Còn trống
+                      {room.status === 'occupied'
+                        ? t('roomDetail.statusOccupied')
+                        : room.status === 'maintenance'
+                          ? t('roomDetail.statusMaintenance')
+                          : room.status === 'nearly_available'
+                            ? t('pub.search.nearlyAvailable')
+                            : t('roomDetail.statusAvailable')}
                     </dd>
                   </div>
                 </div>
@@ -503,16 +521,16 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
             <section className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm space-y-5">
               <div>
                 <h2 className="text-base font-bold text-slate-900 tracking-tight mb-2.5">
-                  Mô tả chi tiết phòng
+                  {t('pub.roomDetail.detailedDescription')}
                 </h2>
                 <p className="text-sm text-slate-600 leading-relaxed m-0">
-                  <T>{room.description || 'Phòng khép kín sạch đẹp trong nhà phố nguyên căn, ban công ngập tràn ánh nắng và cây xanh. Giá cực kỳ ưu đãi cho sinh viên học tập lâu dài. Phòng được trang bị đầy đủ tiện nghi, an ninh tốt, gần chợ và các trường đại học.'}</T>
+                  {room.description ? <T>{room.description}</T> : t('pub.roomDetail.defaultDescription')}
                 </p>
               </div>
 
               <div className="pt-2">
                 <h3 className="text-base font-bold text-slate-900 tracking-tight mb-3">
-                  Tiện nghi phòng trọ
+                  {t('pub.roomDetail.roomAmenities')}
                 </h3>
                 {room.amenities && room.amenities.length > 0 ? (
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
@@ -524,13 +542,13 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
                           className="flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200/80 bg-white text-xs font-medium text-slate-700 shadow-[0_1px_2px_rgba(0,0,0,0.02)] hover:border-primary/40 transition-colors"
                         >
                           <IconComponent className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                          <span className="truncate">{amenityName}</span>
+                          <span className="truncate"><T>{amenityName}</T></span>
                         </div>
                       );
                     })}
                   </div>
                 ) : (
-                  <p className="text-xs text-slate-400 m-0">Chưa có thông tin tiện nghi chi tiết.</p>
+                  <p className="text-xs text-slate-400 m-0">{t('pub.roomDetail.noAmenities')}</p>
                 )}
               </div>
             </section>
@@ -543,12 +561,12 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
           <aside className="space-y-6 lg:sticky lg:top-20">
             {/* Price & CTA */}
             <section className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm space-y-3.5">
-              <p className="text-xs font-medium text-slate-500 mb-0">Giá thuê trọn gói</p>
+              <p className="text-xs font-medium text-slate-500 mb-0">{t('pub.roomDetail.allInclusivePrice')}</p>
               <div className="flex items-baseline gap-1.5 mb-1">
                 <span className="text-3xl font-extrabold text-[#E05638] tabular-nums tracking-tight">
                   {room.price.toLocaleString('vi-VN')}
                 </span>
-                <span className="text-sm font-normal text-slate-500">đ / tháng</span>
+                <span className="text-sm font-normal text-slate-500">{t('pub.roomDetail.vndPerMonth')}</span>
               </div>
 
               <div className="space-y-2">
@@ -559,7 +577,7 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
                   className="w-full h-10 px-4 rounded-xl bg-primary hover:bg-primary-hover text-white font-semibold text-xs sm:text-sm transition-colors active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer shadow-sm disabled:opacity-60"
                 >
                   <Lock className="w-4 h-4" />
-                  <span>Đặt cọc phòng ngay</span>
+                  <span>{t('roomDetail.depositNow')}</span>
                 </button>
 
                 <button
@@ -568,19 +586,19 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
                   className="w-full h-10 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs sm:text-sm transition-colors active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer shadow-sm"
                 >
                   <MessageCircle className="w-4 h-4 text-slate-600" />
-                  <span>Liên hệ ngay</span>
+                  <span>{t('roomDetail.contactNow')}</span>
                 </button>
               </div>
 
               <div className="p-3 rounded-xl bg-blue-50/60 border border-blue-100/60 flex items-start gap-2.5 text-xs text-slate-600 leading-relaxed">
                 <Info className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-                <span>Tiền cọc được bảo vệ và tạm giữ an toàn cho đến khi ký hợp đồng và nhận phòng.</span>
+                <span>{t('pub.roomDetail.depositEscrowNote')}</span>
               </div>
             </section>
 
             {/* Landlord Card */}
             <section className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm space-y-3">
-              <h2 className="text-base font-bold text-slate-900 tracking-tight">Chủ nhà cho thuê</h2>
+              <h2 className="text-base font-bold text-slate-900 tracking-tight">{t('pub.roomDetail.landlordTitle')}</h2>
 
               <Link to={`/landlord/${room.landlord.id}`} className="flex items-center justify-between group">
                 <div className="flex items-center gap-3">
@@ -589,10 +607,10 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
                   </div>
                   <div>
                     <div className="flex items-center gap-1.5 font-bold text-sm text-slate-900 group-hover:text-primary transition-colors">
-                      <span>{room.landlord.name || 'Nguyễn Thị Bích Ngọc'}</span>
+                      <span>{room.landlord.name || t('roomDetail.defaultLandlordName')}</span>
                       <BadgeCheck className="w-4 h-4 text-emerald-500 fill-emerald-500 text-white shrink-0" />
                     </div>
-                    <p className="text-xs text-slate-500 mt-0.5">Chủ nhà đã xác thực</p>
+                    <p className="text-xs text-slate-500 mt-0.5">{t('pub.roomDetail.verifiedLandlord')}</p>
                   </div>
                 </div>
                 <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-slate-600 transition-colors" />
@@ -603,13 +621,13 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
                   <div className="text-sm font-bold text-slate-900">
                     {room.landlord.totalRooms && room.landlord.totalRooms > 0 ? room.landlord.totalRooms : 1}
                   </div>
-                  <div className="text-[11px] text-slate-500 mt-0.5">Phòng đang cho thuê</div>
+                  <div className="text-[11px] text-slate-500 mt-0.5">{t('pub.roomDetail.roomsForRent')}</div>
                 </div>
                 <div>
                   <div className="text-sm font-bold text-slate-900">
-                    {room.landlord.experienceYears && room.landlord.experienceYears > 0 ? `${room.landlord.experienceYears} năm` : '1 năm'}
+                    {t('pub.roomDetail.yearsCount', { count: room.landlord.experienceYears && room.landlord.experienceYears > 0 ? room.landlord.experienceYears : 1 })}
                   </div>
-                  <div className="text-[11px] text-slate-500 mt-0.5">Kinh nghiệm</div>
+                  <div className="text-[11px] text-slate-500 mt-0.5">{t('pub.roomDetail.experience')}</div>
                 </div>
                 <div>
                   <div className="text-sm font-bold text-slate-900 flex items-center justify-center gap-1">
@@ -619,7 +637,7 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
                     </span>
                   </div>
                   <div className="text-[11px] text-slate-500 mt-0.5">
-                    ({room.landlord.totalReviews || (reviewStats.total > 0 ? reviewStats.total : 1)} đánh giá)
+                    {t('pub.roomDetail.reviewCountParens', { count: room.landlord.totalReviews || (reviewStats.total > 0 ? reviewStats.total : 1) })}
                   </div>
                 </div>
               </div>
@@ -630,7 +648,7 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
                     type="button"
                     onClick={() => navigate('/login')}
                     className="h-9 px-2.5 rounded-xl border border-blue-100 bg-blue-50/50 hover:bg-blue-100/70 text-primary font-medium text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer group"
-                    title="Đăng nhập để xem số điện thoại"
+                    title={t('pub.roomDetail.loginToViewPhone')}
                   >
                     <Phone className="w-3.5 h-3.5 text-primary shrink-0" />
                     <span className="tabular-nums select-none filter blur-[3px] text-slate-700 tracking-tight">
@@ -639,7 +657,7 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
                         : '0905 ••••'}
                     </span>
                     <span className="text-[11px] font-semibold text-primary underline underline-offset-2 shrink-0">
-                      Hiện số
+                      {t('pub.roomDetail.showPhone')}
                     </span>
                   </button>
                 ) : (
@@ -656,10 +674,10 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
                   type="button"
                   onClick={handleContactNow}
                   className="h-9 px-3 rounded-xl border border-blue-100 bg-blue-50/50 hover:bg-blue-100/60 text-primary font-medium text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                  title={!user ? 'Đăng nhập để nhắn tin' : undefined}
+                  title={!user ? t('roomDetail.loginToChat') : undefined}
                 >
                   <MessageCircle className="w-3.5 h-3.5 text-primary shrink-0" />
-                  <span>Nhắn tin</span>
+                  <span>{t('pub.roomDetail.chatBtn')}</span>
                   <ChevronRight className="w-3.5 h-3.5 ml-auto text-primary/70" />
                 </button>
               </div>
@@ -674,9 +692,9 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
                         onClick={() => navigate('/login')}
                         className="text-primary font-semibold hover:underline cursor-pointer bg-transparent border-0 p-0"
                       >
-                        Đăng nhập
+                        {t('auth.login')}
                       </button>{' '}
-                      để xem đầy đủ liên hệ chủ trọ
+                      {t('pub.roomDetail.loginToViewFullContact')}
                     </span>
                   </p>
                 </div>
@@ -687,7 +705,7 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
             <section className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm space-y-2.5">
               <h2 className="text-base font-bold text-slate-900 tracking-tight flex items-center gap-1.5">
                 <MapPin className="w-4 h-4 text-primary" />
-                Vị trí phòng trọ
+                {t('pub.roomDetail.roomLocation')}
               </h2>
 
               <div className="flex items-start gap-1.5 text-xs text-slate-600 leading-relaxed">
@@ -702,7 +720,7 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
                   src={`https://maps.google.com/maps?q=${
                     room.latitude && room.longitude
                       ? `${room.latitude},${room.longitude}`
-                      : encodeURIComponent(room.address || 'Đà Nẵng')
+                      : encodeURIComponent(room.address || 'Da Nang')
                   }&hl=vi&z=15&output=embed`}
                   className="w-full h-full border-0"
                   loading="lazy"
@@ -718,7 +736,7 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
                   className="h-9 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <Copy className="w-3.5 h-3.5 text-slate-500" />
-                  <span>{copiedAddress ? 'Đã sao chép' : 'Sao chép địa chỉ'}</span>
+                  <span>{copiedAddress ? t('pub.roomDetail.copiedAddress') : t('pub.roomDetail.copyAddress')}</span>
                 </button>
                 <a
                   href={`https://www.google.com/maps/search/?api=1&query=${
@@ -744,7 +762,11 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
         isOpen={showShareModal}
         onClose={() => setShowShareModal(false)}
         title={room.title}
-        description={`${room.price.toLocaleString('vi-VN')} đ/tháng • ${room.area} m² • ${room.address}`}
+        description={t('pub.roomDetail.shareDesc', {
+          price: room.price.toLocaleString('vi-VN'),
+          area: room.area,
+          address: room.address,
+        })}
         image={room.images[0]}
       />
 
@@ -752,12 +774,12 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
       {showFullGallery && (
         <div className="fixed inset-0 z-50 bg-black/95 flex flex-col justify-between p-4 sm:p-6" onClick={() => setShowFullGallery(false)}>
           <div className="flex items-center justify-between text-white z-10">
-            <span className="text-sm font-semibold tabular-nums">Ảnh {selectedImage + 1} / {roomImages.length}</span>
+            <span className="text-sm font-semibold tabular-nums">{t('pub.roomDetail.photoCounter', { current: selectedImage + 1, total: roomImages.length })}</span>
             <button
               onClick={() => setShowFullGallery(false)}
               className="h-8 px-3.5 bg-white/20 hover:bg-white/30 text-white rounded-md text-sm font-medium transition-colors cursor-pointer active:scale-[0.98]"
             >
-              Đóng lightbox
+              {t('pub.roomDetail.closeLightbox')}
             </button>
           </div>
 
@@ -794,7 +816,7 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
         <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
           <button
             type="button"
-            aria-label="Đóng"
+            aria-label={t('pub.common.close')}
             onClick={() => {
               if (!depositSubmitting) setShowDepositModal(false);
             }}
@@ -802,12 +824,12 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
           />
 
           <section data-ui="dialog" className="relative w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xl z-10">
-            <h3 className="text-lg font-bold text-slate-900 tracking-tight mb-1">{t('roomDetail.depositTitle') || 'Đặt cọc giữ phòng'}</h3>
+            <h3 className="text-lg font-bold text-slate-900 tracking-tight mb-1">{t('roomDetail.depositTitle')}</h3>
             <p className="text-xs sm:text-sm text-slate-500 leading-relaxed mb-4">
-              Chọn mức cọc và phương thức thanh toán an toàn để giữ phòng ngay lập tức.
+              {t('pub.roomDetail.depositModalSubtitle')}
             </p>
 
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">{t('roomDetail.depositMonths') || 'Số tháng đặt cọc'}</label>
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">{t('roomDetail.depositMonths')}</label>
             <div className="grid grid-cols-4 gap-2 mb-4">
               {depositMonthChoices.map((choice) => (
                 <button
@@ -830,7 +852,7 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
               ))}
             </div>
 
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">{t('roomDetail.depositAmount') || 'Số tiền đặt cọc (VNĐ)'}</label>
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">{t('roomDetail.depositAmount')}</label>
             <input
               value={depositAmountInput}
               onChange={(e) => {
@@ -839,20 +861,20 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
                 if (depositError) setDepositError('');
               }}
               inputMode="numeric"
-              placeholder="Ví dụ: 2400000"
+              placeholder={t('pub.roomDetail.depositPlaceholder')}
               className="w-full h-10 rounded-xl border border-slate-200 px-3 text-sm text-slate-900 tabular-nums font-semibold focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
               disabled={depositSubmitting}
             />
 
             {!!depositAmountInput && (
               <p className="mt-2 text-xs text-slate-500">
-                {t('roomDetail.depositEquiv') || 'Tương đương:'} <span className="font-bold text-[#E05638] tabular-nums text-sm">{Number(depositAmountInput || 0).toLocaleString('vi-VN')} ₫</span>
+                {t('roomDetail.depositEquiv')} <span className="font-bold text-[#E05638] tabular-nums text-sm">{Number(depositAmountInput || 0).toLocaleString('vi-VN')} ₫</span>
               </p>
             )}
 
             {/* Phương thức thanh toán (Phương án 3: Cả Ví RentMate và VNPay) */}
             <div className="mt-4">
-              <label className="block text-xs font-semibold text-slate-700 mb-2">Chọn phương thức thanh toán</label>
+              <label className="block text-xs font-semibold text-slate-700 mb-2">{t('pub.roomDetail.selectPaymentMethod')}</label>
               <div className="space-y-2">
                 {/* Tùy chọn 1: Ví RentMate */}
                 <div
@@ -873,18 +895,18 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-slate-900">Ví RentMate</span>
+                        <span className="text-xs font-bold text-slate-900">{t('pub.roomDetail.rentMateWallet')}</span>
                         {walletBalance !== null && walletBalance >= Number(depositAmountInput || 0) && (
-                          <span className="text-[10px] font-semibold bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded">Khuyên dùng</span>
+                          <span className="text-[10px] font-semibold bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded">{t('pub.roomDetail.recommendedBadge')}</span>
                         )}
                       </div>
                       <div className="text-[11px] text-slate-500 mt-0.5 flex items-center gap-1.5">
-                        <span>Số dư hiện tại:</span>
+                        <span>{t('pub.roomDetail.currentBalance')}</span>
                         <span className="font-semibold text-slate-800 tabular-nums">
-                          {loadingWallet ? 'Đang tải...' : walletBalance !== null ? `${walletBalance.toLocaleString('vi-VN')} ₫` : '0 ₫'}
+                          {loadingWallet ? t('common.loading') : walletBalance !== null ? `${walletBalance.toLocaleString('vi-VN')} ₫` : '0 ₫'}
                         </span>
                         {walletBalance !== null && walletBalance < Number(depositAmountInput || 0) && (
-                          <span className="text-amber-600 font-medium">(Thiếu {(Number(depositAmountInput || 0) - walletBalance).toLocaleString('vi-VN')} ₫)</span>
+                          <span className="text-amber-600 font-medium">{t('pub.roomDetail.missingAmount', { amount: (Number(depositAmountInput || 0) - walletBalance).toLocaleString('vi-VN') })}</span>
                         )}
                       </div>
                     </div>
@@ -897,7 +919,7 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
                         onClick={(e) => e.stopPropagation()}
                         className="text-[11px] font-semibold text-primary hover:underline flex items-center gap-0.5 px-2 py-1 rounded bg-blue-50 border border-blue-200"
                       >
-                        <Plus className="w-3 h-3" /> Nạp ví
+                        <Plus className="w-3 h-3" /> {t('pub.roomDetail.topUpWallet')}
                       </Link>
                     )}
                     <div className={`w-4 h-4 rounded-full border flex items-center justify-center ${
@@ -929,11 +951,11 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-slate-900">Cổng thanh toán VNPay</span>
-                        <span className="text-[10px] font-semibold bg-blue-100 text-[#1F3D99] px-1.5 py-0.5 rounded">Quét QR / ATM</span>
+                        <span className="text-xs font-bold text-slate-900">{t('pub.roomDetail.vnpayGateway')}</span>
+                        <span className="text-[10px] font-semibold bg-blue-100 text-[#1F3D99] px-1.5 py-0.5 rounded">{t('pub.roomDetail.vnpayBadge')}</span>
                       </div>
                       <div className="text-[11px] text-slate-500 mt-0.5">
-                        Quét mã QR qua mọi app ngân hàng hoặc ví VNPAY
+                        {t('pub.roomDetail.vnpayDesc')}
                       </div>
                     </div>
                   </div>
@@ -962,7 +984,7 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
                 className="h-9 px-4 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer active:scale-[0.98]"
                 disabled={depositSubmitting}
               >
-                {t('roomDetail.cancel') || 'Hủy'}
+                {t('roomDetail.cancel')}
               </button>
               <button
                 type="button"
@@ -971,10 +993,10 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
                 className="h-9 px-4 rounded-xl bg-primary hover:bg-primary-hover text-xs font-semibold text-white transition-colors cursor-pointer disabled:opacity-60 active:scale-[0.98] shadow-sm"
               >
                 {depositSubmitting
-                  ? (t('common.loading') || 'Đang xử lý...')
+                  ? t('common.loading')
                   : selectedPaymentMethod === 'WALLET'
-                    ? `Thanh toán bằng Ví (${Number(depositAmountInput || 0).toLocaleString('vi-VN')} ₫)`
-                    : `Chuyển tới VNPay (${Number(depositAmountInput || 0).toLocaleString('vi-VN')} ₫)`}
+                    ? t('pub.roomDetail.payWithWallet', { amount: Number(depositAmountInput || 0).toLocaleString('vi-VN') })
+                    : t('pub.roomDetail.proceedToVnpay', { amount: Number(depositAmountInput || 0).toLocaleString('vi-VN') })}
               </button>
             </div>
           </section>
@@ -985,7 +1007,7 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
         <div className="fixed top-5 left-1/2 -translate-x-1/2 z-60">
           <div className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-900 shadow-xl flex items-center gap-2">
             <div className="w-2 h-2 rounded-full bg-[#1F3D99] animate-pulse" />
-            Đang chuyển hướng tới cổng thanh toán VNPay Sandbox...
+            {t('pub.roomDetail.redirectingVnpay')}
           </div>
         </div>
       )}
@@ -993,7 +1015,7 @@ export function RoomDetail({ room, onBack }: RoomDetailProps) {
       {redirectingToPayOS && (
         <div className="fixed top-5 left-1/2 -translate-x-1/2 z-60">
           <div className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-900 shadow-xl">
-            {t('roomDetail.redirecting') || 'Đang chuyển hướng tới cổng thanh toán...'}
+            {t('roomDetail.redirecting')}
           </div>
         </div>
       )}

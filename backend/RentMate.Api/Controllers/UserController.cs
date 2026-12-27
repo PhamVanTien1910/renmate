@@ -31,10 +31,12 @@ namespace RentMate.Api.Controllers
             [FromQuery] PaginationParams paginationParams,
             [FromQuery] string? role = null,
             [FromQuery] string? status = null,
-            [FromQuery] string? search = null)
+            [FromQuery] string? search = null,
+            [FromQuery] string? createdFrom = null,
+            [FromQuery] string? createdTo = null)
         {
             var result = await _adminUserManagementService.GetUsersAsync(
-                paginationParams.GetPage(), paginationParams.GetLimit(), role, status, search);
+                paginationParams.GetPage(), paginationParams.GetLimit(), role, status, search, createdFrom, createdTo);
             return Ok(result);
         }
 

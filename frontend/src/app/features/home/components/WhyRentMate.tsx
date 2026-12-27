@@ -7,29 +7,29 @@ export function WhyRentMate() {
     const pillars = [
         {
             icon: ShieldCheck,
-            title: t('home.whyPayment') || 'Thanh toán an toàn',
-            desc: t('home.whyPaymentDesc') || 'Ví điện tử tích hợp, bảo vệ tiền cọc và thanh toán minh bạch giữa người thuê và chủ nhà.',
+            title: t('home.whyPayment'),
+            desc: t('home.whyPaymentDesc'),
             highlights: [
-                'Bảo vệ tiền cọc đến khi nhận phòng',
-                'Minh bạch dòng tiền, đối soát tự động',
+                t('pub.home.whyPaymentHighlight1'),
+                t('pub.home.whyPaymentHighlight2'),
             ],
         },
         {
             icon: BadgeCheck,
-            title: t('home.whyVerified') || 'Xác thực chủ nhà',
-            desc: t('home.whyVerifiedDesc') || 'Tất cả chủ nhà đều được xác thực danh tính qua hệ thống KYC và giấy tờ sở hữu bất động sản.',
+            title: t('home.whyVerified'),
+            desc: t('home.whyVerifiedDesc'),
             highlights: [
-                'Xác thực danh tính eKYC nghiêm ngặt',
-                'Loại bỏ 100% phòng ảo và tin giả',
+                t('pub.home.whyVerifiedHighlight1'),
+                t('pub.home.whyVerifiedHighlight2'),
             ],
         },
         {
             icon: Sparkles,
-            title: t('home.whyAI') || 'AI hỗ trợ',
-            desc: t('home.whyAIDesc') || 'Tìm kiếm thông minh và ghép bạn ở dựa trên AI.',
+            title: t('home.whyAI'),
+            desc: t('home.whyAIDesc'),
             highlights: [
-                'Đối soát thói quen sinh hoạt & lối sống',
-                'Gợi ý roommate tương thích đến 96%',
+                t('pub.home.whyAIHighlight1'),
+                t('pub.home.whyAIHighlight2'),
             ],
         },
     ];
@@ -40,10 +40,10 @@ export function WhyRentMate() {
                 {/* Header */}
                 <div className="max-w-2xl mb-8">
                     <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-                        {t('home.whyRentMateTitle') || 'Tại sao chọn RentMate?'}
+                        {t('home.whyRentMateTitle')}
                     </h2>
                     <p className="text-sm text-muted-foreground mt-1.5">
-                        {t('home.whyRentMateSubtitle') || 'Nền tảng cho thuê phòng an toàn và tiện lợi nhất'}
+                        {t('home.whyRentMateSubtitle')}
                     </p>
                 </div>
 

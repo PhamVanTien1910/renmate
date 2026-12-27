@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/app/context/useAuth';
 
@@ -11,6 +12,7 @@ interface ProtectedRouteProps {
 
 // Auth/role guard. Redirects in useEffect because <Navigate> during render breaks the data router.
 export function ProtectedRoute({ children, requiredRole, requireVip }: ProtectedRouteProps) {
+    const { t } = useTranslation();
     const { user, isLoading } = useAuth();
     const navigate = useNavigate();
     const location = useLocation();
@@ -40,7 +42,7 @@ export function ProtectedRoute({ children, requiredRole, requireVip }: Protected
     if (isLoading || needsLogin || needsRoleRedirect || needsVipRedirect) {
         return (
             <div className="min-h-dvh flex items-center justify-center bg-background">
-                <p className="text-sm text-muted-foreground">Đang tải...</p>
+                <p className="text-sm text-muted-foreground">{t('common.loading')}</p>
             </div>
         );
     }

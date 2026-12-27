@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { message } from 'antd';
 import { ImageWithFallback } from '@/app/components/ImageWithFallback';
+import { T } from '@/app/components/T';
 import { useFavorites } from '@/app/context/useFavorites';
 import { useAuth } from '@/app/context/useAuth';
 
@@ -32,7 +33,7 @@ export function ListingCard({ listing, onClick }: ListingCardProps) {
     const handleFavoriteClick = (e: React.MouseEvent) => {
         e.stopPropagation();
         if (!user || !accessToken) {
-            message.warning('Vui lòng đăng nhập để lưu tin yêu thích');
+            message.warning(t('pub.common.loginToFavorite'));
             navigate('/login');
             return;
         }
@@ -111,13 +112,13 @@ export function ListingCard({ listing, onClick }: ListingCardProps) {
 
                     {/* Title */}
                     <h3 className="font-semibold text-base text-foreground leading-snug line-clamp-2 group-hover/card:text-primary transition-colors mb-2">
-                        {listing.title}
+                        <T>{listing.title}</T>
                     </h3>
 
                     {/* Location */}
                     <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
                         <EnvironmentOutlined className="shrink-0" />
-                        <span className="truncate">{listing.location}</span>
+                        <span className="truncate"><T>{listing.location}</T></span>
                     </div>
                 </div>
 

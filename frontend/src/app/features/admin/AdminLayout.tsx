@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Outlet, useNavigate, useLocation, Link } from 'react-router-dom';
-import { Layout, Menu, Avatar, Dropdown, Button } from 'antd';
+import { Layout, Menu, Dropdown, Button } from 'antd';
 import type { MenuProps } from 'antd';
 import {
     HomeOutlined,
@@ -16,9 +16,14 @@ import {
     GlobalOutlined,
     EnvironmentOutlined,
     AppstoreOutlined,
+    ApartmentOutlined,
+    FlagOutlined,
 } from '@ant-design/icons';
 import { useAuth } from '@/app/context/useAuth';
 import { useTranslation } from 'react-i18next';
+import { useAppLanguage } from '@/app/context/useAppLanguage';
+import { UserAvatar } from '@/app/components/UserAvatar';
+import { ModeratorFeedbackProvider } from '@/app/features/moderator/shared/ModeratorFeedbackProvider';
 
 const { Header, Sider, Content } = Layout;
 
@@ -41,20 +46,26 @@ export function AdminLayout() {
     const location = useLocation();
     const { user, signOut } = useAuth();
     const { t, i18n } = useTranslation();
+    const { language, switchLanguage } = useAppLanguage();
 
     const menuItems: MenuItem[] = [
-        getItem(t('admin.menu.dashboard', 'Tổng quan'), '/admin', <HomeOutlined />),
-        getItem(t('admin.menu.users', 'Người dùng'), '/admin/users', <UserOutlined />),
-        getItem(t('admin.menu.rentals', 'Bài đăng'), '/admin/rentals', <HomeOutlined />),
-        getItem(t('admin.menu.blogs', 'Blog'), '/admin/blogs', <FileTextOutlined />),
-        getItem(t('admin.menu.moderation', 'Kiểm duyệt'), '/moderator', <SafetyCertificateOutlined />),
-        getItem(t('admin.menu.wallets', 'Quản lý ví'), '/admin/wallets', <CreditCardOutlined />),
-        getItem(t('admin.menu.settingsGroup', 'Thiết lập'), 'settings-group', <SettingOutlined />, [
-            getItem(t('admin.menu.locations', 'Khu vực'), '/admin/locations', <EnvironmentOutlined />),
-            getItem(t('admin.menu.amenities', 'Tiện ích'), '/admin/amenities', <AppstoreOutlined />),
-            getItem(t('admin.menu.vipPackages', 'Gói VIP'), '/admin/vip', <SettingOutlined />),
-            getItem(t('admin.menu.systemSettings', 'Cài đặt hệ thống'), '/admin/settings', <SettingOutlined />),
-            getItem(t('admin.menu.homeConfig', 'Cấu hình trang chủ'), '/admin/home-config', <HomeOutlined />),
+        getItem(t('admin.menu.dashboard'), '/admin', <HomeOutlined />),
+        getItem(t('admin.menu.users'), '/admin/users', <UserOutlined />),
+        getItem(t('admin.menu.rentals'), '/admin/rentals', <HomeOutlined />),
+        getItem(t('admin.menu.blogs'), '/admin/blogs', <FileTextOutlined />),
+        getItem(t('admin.menu.moderationGroup'), 'moderation-group', <SafetyCertificateOutlined />, [
+            getItem(t('admin.menu.moderationOverview'), '/admin/moderation', <HomeOutlined />),
+            getItem(t('admin.menu.moderationRentals'), '/admin/moderation/rentals', <ApartmentOutlined />),
+            getItem(t('admin.menu.moderationRooms'), '/admin/moderation/room-posts', <AppstoreOutlined />),
+            getItem(t('admin.menu.moderationReports'), '/admin/moderation/reports', <FlagOutlined />),
+        ]),
+        getItem(t('admin.menu.wallets'), '/admin/wallets', <CreditCardOutlined />),
+        getItem(t('admin.menu.settingsGroup'), 'settings-group', <SettingOutlined />, [
+            getItem(t('admin.menu.locations'), '/admin/locations', <EnvironmentOutlined />),
+            getItem(t('admin.menu.amenities'), '/admin/amenities', <AppstoreOutlined />),
+            getItem(t('admin.menu.vipPackages'), '/admin/vip', <SettingOutlined />),
+            getItem(t('admin.menu.systemSettings'), '/admin/settings', <SettingOutlined />),
+            getItem(t('admin.menu.homeConfig'), '/admin/home-config', <HomeOutlined />),
         ]),
     ];
 
@@ -74,7 +85,7 @@ export function AdminLayout() {
         {
             key: 'change-password',
             icon: <LockOutlined />,
-            label: t('admin.userMenu.changePassword', 'Đổi mật khẩu'),
+            label: t('admin.userMenu.changePassword'),
             onClick: () => navigate('/profile'),
         },
         {
@@ -83,7 +94,7 @@ export function AdminLayout() {
         {
             key: 'logout',
             icon: <LogoutOutlined />,
-            label: t('admin.userMenu.logout', 'Đăng xuất'),
+            label: t('admin.userMenu.logout'),
             onClick: handleLogout,
             danger: true,
         },
@@ -95,31 +106,41 @@ export function AdminLayout() {
             ? '/admin/rentals'
             : location.pathname.startsWith('/admin/blogs')
                 ? '/admin/blogs'
-                : location.pathname.startsWith('/admin/wallets')
-                    ? '/admin/wallets'
-                    : location.pathname.startsWith('/admin/locations')
-                        ? '/admin/locations'
-                        : location.pathname.startsWith('/admin/amenities')
-                            ? '/admin/amenities'
-                            : location.pathname.startsWith('/admin/vip')
-                                ? '/admin/vip'
-                                : location.pathname.startsWith('/admin/settings')
-                                    ? '/admin/settings'
-                                    : location.pathname.startsWith('/admin/home-config')
-                                        ? '/admin/home-config'
-                                        : '/admin';
+                : location.pathname.startsWith('/admin/moderation/rentals')
+                    ? '/admin/moderation/rentals'
+                    : location.pathname.startsWith('/admin/moderation/room-posts')
+                        ? '/admin/moderation/room-posts'
+                        : location.pathname.startsWith('/admin/moderation/reports')
+                            ? '/admin/moderation/reports'
+                            : location.pathname.startsWith('/admin/moderation')
+                                ? '/admin/moderation'
+                                : location.pathname.startsWith('/admin/wallets')
+                                    ? '/admin/wallets'
+                                    : location.pathname.startsWith('/admin/locations')
+                                        ? '/admin/locations'
+                                        : location.pathname.startsWith('/admin/amenities')
+                                            ? '/admin/amenities'
+                                            : location.pathname.startsWith('/admin/vip')
+                                                ? '/admin/vip'
+                                                : location.pathname.startsWith('/admin/settings')
+                                                    ? '/admin/settings'
+                                                    : location.pathname.startsWith('/admin/home-config')
+                                                        ? '/admin/home-config'
+                                                        : '/admin';
 
-    const autoOpenKeys = selectedKey.startsWith('/admin/locations') || selectedKey.startsWith('/admin/amenities') || selectedKey.startsWith('/admin/settings')
-        || selectedKey.startsWith('/admin/vip') || selectedKey.startsWith('/admin/home-config')
-        ? ['settings-group']
-        : [];
+    const autoOpenKeys = selectedKey.startsWith('/admin/moderation')
+        ? ['moderation-group']
+        : selectedKey.startsWith('/admin/locations') || selectedKey.startsWith('/admin/amenities') || selectedKey.startsWith('/admin/settings')
+            || selectedKey.startsWith('/admin/vip') || selectedKey.startsWith('/admin/home-config')
+            ? ['settings-group']
+            : [];
     const openKeys = manualOpenKeys ?? autoOpenKeys;
 
-    const currentLanguage = i18n.resolvedLanguage === 'en' ? 'en' : 'vi';
+    const currentLanguage = language === 'en' || i18n.resolvedLanguage === 'en' ? 'en' : 'vi';
     const nextLanguage = currentLanguage === 'vi' ? 'en' : 'vi';
 
     const toggleLanguage = async () => {
-        await i18n.changeLanguage(nextLanguage);
+        await switchLanguage(nextLanguage);
     };
 
     const closeOnPhone = () => {
@@ -277,11 +298,11 @@ export function AdminLayout() {
                                 type="button"
                                 className="flex h-8 items-center gap-2 rounded-xl px-2 text-sm text-slate-700 transition-colors hover:bg-slate-100 cursor-pointer border-0 bg-transparent"
                             >
-                                <Avatar
+                                <UserAvatar
+                                    avatarUrl={user?.avatarUrl}
+                                    fullName={user?.fullName}
+                                    email={user?.email}
                                     size={26}
-                                    src={user?.avatarUrl}
-                                    icon={!user?.avatarUrl && <UserOutlined />}
-                                    className="!bg-blue-100 !text-primary font-semibold"
                                 />
                                 <span className="hidden max-w-[180px] truncate font-medium sm:inline text-xs">
                                     {user?.fullName || user?.email || t('admin.defaultUser', 'Admin')}
@@ -292,7 +313,9 @@ export function AdminLayout() {
                 </Header>
 
                 <Content className="p-4 sm:p-6 lg:p-7 min-h-[calc(100vh-3.5rem)] bg-[#F8FAFC]">
-                    <Outlet />
+                    <ModeratorFeedbackProvider>
+                        <Outlet />
+                    </ModeratorFeedbackProvider>
                 </Content>
             </Layout>
         </Layout>

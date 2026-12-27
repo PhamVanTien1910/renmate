@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import {
     Plus,
     Search,
@@ -32,28 +34,30 @@ const ITEMS_PER_PAGE = 5;
 const RENTAL_LIST_CACHE_KEY = 'RentMate:rental-list-cache:v1';
 const DEFAULT_THUMB = '/placeholder-room.svg';
 
-const FAKE_DEMO_RENTAL: RentalListItem = {
-    id: 'demo-rental-1',
-    title: 'Khu Trọ Cao Cấp Xanh (Demo Hover Tool)',
-    description: 'Di chuột vào thẻ này để trải nghiệm thanh công cụ tác vụ nhanh (Hover Tool) tự động hiển thị với các nút thao tác nhanh tiện lợi.',
-    status: 'ACTIVE',
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-    totalRooms: 10,
-    rentedRooms: 7,
-    availableRooms: 3,
-    minPrice: 3200000,
-    maxPrice: 4800000,
-    propertyType: 'Căn hộ mini / Khu trọ',
-    location: {
-        id: 'loc-demo',
-        address: '123 Đường Nguyễn Tri Phương',
-        district: 'Hải Châu',
-        city: 'Đà Nẵng',
-    },
-    images: ['https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=600&q=80'],
-    imageCount: 4,
-};
+function getDemoRental(t: TFunction): RentalListItem {
+    return {
+        id: 'demo-rental-1',
+        title: t('ll.rentalList.demoTitle'),
+        description: t('ll.rentalList.demoDesc'),
+        status: 'ACTIVE',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        totalRooms: 10,
+        rentedRooms: 7,
+        availableRooms: 3,
+        minPrice: 3200000,
+        maxPrice: 4800000,
+        propertyType: t('ll.rentalList.demoPropertyType'),
+        location: {
+            id: 'loc-demo',
+            address: '123 Nguyễn Tri Phương',
+            district: 'Hải Châu',
+            city: 'Đà Nẵng',
+        },
+        images: ['https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=600&q=80'],
+        imageCount: 4,
+    };
+}
 
 interface RentalListItem {
     id: string;
@@ -73,27 +77,31 @@ interface RentalListItem {
     imageCount: number;
 }
 
-function formatDate(dateString?: string | null) {
-    if (!dateString) return 'Chưa cập nhật';
+function formatDate(dateString: string | null | undefined, t: TFunction) {
+    if (!dateString) return t('ll.shared.common.notUpdated');
     const d = new Date(dateString);
-    if (isNaN(d.getTime())) return 'Chưa cập nhật';
+    if (isNaN(d.getTime())) return t('ll.shared.common.notUpdated');
     return `${d.getDate().toString().padStart(2, '0')}/${(d.getMonth() + 1).toString().padStart(2, '0')}/${d.getFullYear()}`;
 }
 
-function formatPrice(val: number) {
-    return new Intl.NumberFormat('vi-VN').format(val) + 'đ';
+function formatPrice(val: number, locale: string, unit: string) {
+    return `${new Intl.NumberFormat(locale).format(val)} ${unit}`;
 }
 
-function formatPriceRange(min?: number, max?: number) {
-    if (!min && !max) return 'Thỏa thuận';
-    if (min && (!max || min === max)) return `${formatPrice(min)}/tháng`;
-    if (!min && max) return `Đến ${formatPrice(max)}`;
-    return `${formatPrice(min!)} - ${formatPrice(max!)}`;
+function formatPriceRange(min: number | undefined, max: number | undefined, t: TFunction, locale: string) {
+    const unit = t('ll.shared.common.currencyUnit');
+    if (!min && !max) return t('ll.rentalList.negotiable');
+    if (min && (!max || min === max)) return t('ll.rentalList.pricePerMonth', { price: formatPrice(min, locale, unit) });
+    if (!min && max) return t('ll.rentalList.upToPrice', { price: formatPrice(max, locale, unit) });
+    return `${formatPrice(min!, locale, unit)} - ${formatPrice(max!, locale, unit)}`;
 }
 
 export function ViewListRentalPage() {
+    const { t, i18n } = useTranslation();
+    const numberLocale = i18n.language === 'en' ? 'en-US' : 'vi-VN';
     const navigate = useNavigate();
     const location = useLocation();
+    const demoRental = useMemo(() => getDemoRental(t), [t]);
     const [showCreatedNotice, setShowCreatedNotice] = useState(
         () => Boolean((location.state as { justCreated?: boolean } | null)?.justCreated)
     );
@@ -104,7 +112,7 @@ export function ViewListRentalPage() {
         }
     }, [location.pathname, location.state, navigate]);
 
-    const [rentals, setRentals] = useState<RentalListItem[]>([FAKE_DEMO_RENTAL]);
+    const [rentals, setRentals] = useState<RentalListItem[]>(() => [demoRental]);
     const [isLoading, setIsLoading] = useState(false);
     const [loadError, setLoadError] = useState<string | null>(null);
     const [keyword, setKeyword] = useState('');
@@ -141,16 +149,16 @@ export function ViewListRentalPage() {
                 const result = await getMyRentalsRequest({ limit: 100 });
                 if (!active) return;
                 const items = (result.data as RentalListItem[]) || [];
-                setRentals(items.length > 0 ? items : [FAKE_DEMO_RENTAL]);
+                setRentals(items.length > 0 ? items : [demoRental]);
                 setCurrentPage(1);
                 sessionStorage.setItem(
                     RENTAL_LIST_CACHE_KEY,
-                    JSON.stringify({ rentals: items.length > 0 ? items : [FAKE_DEMO_RENTAL], updatedAt: Date.now() })
+                    JSON.stringify({ rentals: items.length > 0 ? items : [demoRental], updatedAt: Date.now() })
                 );
             } catch (err) {
                 if (!active) return;
                 if (!hasCache) {
-                    setRentals([FAKE_DEMO_RENTAL]);
+                    setRentals([demoRental]);
                 }
             } finally {
                 if (active && !hasCache) setIsLoading(false);
@@ -160,7 +168,7 @@ export function ViewListRentalPage() {
         return () => {
             active = false;
         };
-    }, []);
+    }, [demoRental]);
 
     const filteredRentals = useMemo(() => {
         const normalizedKeyword = keyword.trim().toLowerCase();
@@ -231,21 +239,21 @@ export function ViewListRentalPage() {
         if (item.status === 'PENDING') {
             return (
                 <span className="rounded-full bg-amber-50 border border-amber-200/80 px-2.5 py-0.5 text-xs font-medium text-amber-700">
-                    Chờ duyệt
+                    {t('ll.rentalList.badges.pending')}
                 </span>
             );
         }
         if (item.status === 'VIOLATE') {
             return (
                 <span className="rounded-full bg-red-50 border border-red-200/80 px-2.5 py-0.5 text-xs font-medium text-red-700">
-                    Từ chối
+                    {t('ll.rentalList.badges.violate')}
                 </span>
             );
         }
         if (item.status === 'SUSPEND') {
             return (
                 <span className="rounded-full bg-red-50 border border-red-200/80 px-2.5 py-0.5 text-xs font-medium text-red-700">
-                    Tạm khóa
+                    {t('ll.rentalList.badges.suspend')}
                 </span>
             );
         }
@@ -256,20 +264,20 @@ export function ViewListRentalPage() {
         if (total === 0) {
             return (
                 <span className="rounded-full bg-slate-100 border border-slate-200 px-2.5 py-0.5 text-xs font-medium text-slate-600">
-                    Chưa có phòng
+                    {t('ll.rentalList.badges.noRooms')}
                 </span>
             );
         }
         if (available <= 0) {
             return (
                 <span className="rounded-full bg-slate-100 border border-slate-200 px-2.5 py-0.5 text-xs font-medium text-slate-600">
-                    Đã hết phòng
+                    {t('ll.rentalList.badges.full')}
                 </span>
             );
         }
         return (
             <span className="rounded-full bg-emerald-50 border border-emerald-200/80 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
-                Còn trống
+                {t('ll.rentalList.badges.available')}
             </span>
         );
     };
@@ -279,9 +287,9 @@ export function ViewListRentalPage() {
             {/* Header */}
             <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <h1 className="text-2xl font-bold text-slate-900">Khu trọ của tôi</h1>
+                    <h1 className="text-2xl font-bold text-slate-900">{t('ll.rentalList.title')}</h1>
                     <p className="mt-1 text-xs text-slate-500">
-                        Quản lý danh sách các khu trọ và phòng cho thuê của bạn
+                        {t('ll.rentalList.subtitle')}
                     </p>
                 </div>
                 <button
@@ -290,7 +298,7 @@ export function ViewListRentalPage() {
                     className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-xs transition-colors hover:bg-primary-hover"
                 >
                     <Plus className="h-4 w-4" />
-                    Thêm khu trọ
+                    {t('ll.rentalList.addRental')}
                 </button>
             </header>
 
@@ -298,9 +306,9 @@ export function ViewListRentalPage() {
                 <div role="status" className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-800">
                     <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
                     <p className="flex-1">
-                        <span className="font-semibold">Đã gửi khu trọ để duyệt.</span> Admin duyệt xong, bạn sẽ thêm được phòng vào khu trọ này.
+                        <span className="font-semibold">{t('ll.rentalList.createdNoticeLead')}</span> {t('ll.rentalList.createdNoticeBody')}
                     </p>
-                    <button type="button" onClick={() => setShowCreatedNotice(false)} aria-label="Đóng" className="rounded p-0.5 transition-colors hover:bg-black/5">
+                    <button type="button" onClick={() => setShowCreatedNotice(false)} aria-label={t('ll.rentalList.close')} className="rounded p-0.5 transition-colors hover:bg-black/5">
                         <X className="h-4 w-4" />
                     </button>
                 </div>
@@ -313,7 +321,7 @@ export function ViewListRentalPage() {
                     <input
                         value={keyword}
                         onChange={(e) => setKeyword(e.target.value)}
-                        placeholder="Tìm theo tên, địa chỉ, quận, thành phố..."
+                        placeholder={t('ll.rentalList.searchPlaceholder')}
                         className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-xs text-slate-800 placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/10 shadow-xs"
                     />
                 </div>
@@ -325,11 +333,11 @@ export function ViewListRentalPage() {
                         textSize="xs"
                         className="w-40"
                     >
-                        <option value="all">Tất cả trạng thái</option>
-                        <option value="available">Còn trống</option>
-                        <option value="full">Đã hết phòng</option>
-                        <option value="PENDING">Chờ duyệt</option>
-                        <option value="VIOLATE">Từ chối</option>
+                        <option value="all">{t('ll.rentalList.filters.allStatuses')}</option>
+                        <option value="available">{t('ll.rentalList.filters.available')}</option>
+                        <option value="full">{t('ll.rentalList.filters.full')}</option>
+                        <option value="PENDING">{t('ll.rentalList.filters.pending')}</option>
+                        <option value="VIOLATE">{t('ll.rentalList.filters.violate')}</option>
                     </Select>
 
                     <Select
@@ -340,12 +348,12 @@ export function ViewListRentalPage() {
                         className="w-32"
                         prefix={<ArrowUpDown className="h-3 w-3 text-slate-500" />}
                     >
-                        <option value="newest">Mới nhất</option>
-                        <option value="oldest">Cũ nhất</option>
-                        <option value="rooms_desc">Nhiều phòng nhất</option>
-                        <option value="rooms_asc">Ít phòng nhất</option>
-                        <option value="price_asc">Giá thấp nhất</option>
-                        <option value="price_desc">Giá cao nhất</option>
+                        <option value="newest">{t('ll.rentalList.sort.newest')}</option>
+                        <option value="oldest">{t('ll.rentalList.sort.oldest')}</option>
+                        <option value="rooms_desc">{t('ll.rentalList.sort.roomsDesc')}</option>
+                        <option value="rooms_asc">{t('ll.rentalList.sort.roomsAsc')}</option>
+                        <option value="price_asc">{t('ll.rentalList.sort.priceAsc')}</option>
+                        <option value="price_desc">{t('ll.rentalList.sort.priceDesc')}</option>
                     </Select>
                 </div>
             </div>
@@ -353,19 +361,19 @@ export function ViewListRentalPage() {
             {/* List or States */}
             {isLoading ? (
                 <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-xs text-slate-500 shadow-xs">
-                    Đang tải danh sách khu trọ...
+                    {t('ll.rentalList.loading')}
                 </div>
             ) : loadError ? (
                 <div className="rounded-2xl border border-red-200 bg-red-50/50 p-8 text-center text-xs">
-                    <p className="font-semibold text-red-800">Lỗi khi tải danh sách</p>
+                    <p className="font-semibold text-red-800">{t('ll.rentalList.loadErrorTitle')}</p>
                     <p className="mt-1 text-slate-500">{loadError}</p>
                 </div>
             ) : filteredRentals.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-10 text-center">
                     <p className="text-xs text-slate-500">
                         {keyword || statusFilter !== 'all'
-                            ? 'Không tìm thấy khu trọ nào phù hợp với bộ lọc.'
-                            : 'Bạn chưa có khu trọ nào. Thêm khu trọ đầu tiên để bắt đầu cho thuê phòng.'}
+                            ? t('ll.rentalList.emptyFiltered')
+                            : t('ll.rentalList.emptyDefault')}
                     </p>
                     <button
                         type="button"
@@ -373,7 +381,7 @@ export function ViewListRentalPage() {
                         className="mt-4 inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50"
                     >
                         <Plus className="h-4 w-4" />
-                        Thêm khu trọ
+                        {t('ll.rentalList.addRental')}
                     </button>
                 </div>
             ) : (
@@ -397,10 +405,10 @@ export function ViewListRentalPage() {
                                             navigate(`/rental-management/rentals/${item.id}`);
                                         }}
                                         className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-primary-soft hover:text-primary transition-colors cursor-pointer"
-                                        title="Xem chi tiết khu trọ"
+                                        title={t('ll.rentalList.hover.viewDetailTitle')}
                                     >
                                         <Eye className="h-3.5 w-3.5 text-primary" />
-                                        <span>Xem chi tiết</span>
+                                        <span>{t('ll.rentalList.hover.viewDetail')}</span>
                                     </button>
                                     <div className="h-3.5 w-[1px] bg-slate-200" />
                                     <button
@@ -410,10 +418,10 @@ export function ViewListRentalPage() {
                                             navigate(`/rental-management/rentals/${item.id}/room-posts`);
                                         }}
                                         className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 transition-colors cursor-pointer"
-                                        title="Quản lý danh sách phòng"
+                                        title={t('ll.rentalList.hover.manageRoomsTitle')}
                                     >
                                         <DoorOpen className="h-3.5 w-3.5 text-emerald-600" />
-                                        <span>Phòng ({totalRooms})</span>
+                                        <span>{t('ll.rentalList.hover.roomsCount', { count: totalRooms })}</span>
                                     </button>
                                     <div className="h-3.5 w-[1px] bg-slate-200" />
                                     <button
@@ -423,10 +431,10 @@ export function ViewListRentalPage() {
                                             navigate(`/rental-management/rentals/${item.id}/edit`);
                                         }}
                                         className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-amber-50 hover:text-amber-700 transition-colors cursor-pointer"
-                                        title="Chỉnh sửa thông tin khu trọ"
+                                        title={t('ll.rentalList.hover.editTitle')}
                                     >
                                         <Pencil className="h-3.5 w-3.5 text-amber-600" />
-                                        <span>Sửa</span>
+                                        <span>{t('ll.rentalList.hover.edit')}</span>
                                     </button>
                                     <div className="h-3.5 w-[1px] bg-slate-200" />
                                     <button
@@ -438,17 +446,17 @@ export function ViewListRentalPage() {
                                             setTimeout(() => setCopiedId(null), 2000);
                                         }}
                                         className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors cursor-pointer"
-                                        title="Sao chép liên kết"
+                                        title={t('ll.rentalList.hover.shareTitle')}
                                     >
                                         {copiedId === item.id ? (
                                             <>
                                                 <Check className="h-3.5 w-3.5 text-emerald-600" />
-                                                <span className="text-emerald-600 text-xs">Đã chép</span>
+                                                <span className="text-emerald-600 text-xs">{t('ll.rentalList.hover.copied')}</span>
                                             </>
                                         ) : (
                                             <>
                                                 <Share2 className="h-3.5 w-3.5" />
-                                                <span>Chia sẻ</span>
+                                                <span>{t('ll.rentalList.hover.share')}</span>
                                             </>
                                         )}
                                     </button>
@@ -463,7 +471,7 @@ export function ViewListRentalPage() {
                                     />
                                     <div className="absolute bottom-2 left-2 flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/60 backdrop-blur-xs text-white text-[11px] font-medium">
                                         <Camera className="h-3 w-3" />
-                                        <span>{item.imageCount ?? item.images?.length ?? 1} ảnh</span>
+                                        <span>{t('ll.rentalList.photoCount', { count: item.imageCount ?? item.images?.length ?? 1 })}</span>
                                     </div>
                                 </div>
 
@@ -484,7 +492,7 @@ export function ViewListRentalPage() {
                                         <div className="flex items-center gap-1.5 text-xs text-slate-500 mb-2">
                                             <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                                             <span className="truncate">
-                                                {[item.location?.address, item.location?.district, item.location?.city].filter(Boolean).join(', ') || 'Chưa cập nhật địa chỉ'}
+                                                {[item.location?.address, item.location?.district, item.location?.city].filter(Boolean).join(', ') || t('ll.rentalList.addressNotUpdated')}
                                             </span>
                                         </div>
 
@@ -496,12 +504,12 @@ export function ViewListRentalPage() {
 
                                         {item.status === 'PENDING' && (
                                             <p className="mt-1 text-xs text-amber-700">
-                                                Đang chờ admin duyệt. Duyệt xong bạn mới thêm được phòng.
+                                                {t('ll.rentalList.pendingHint')}
                                             </p>
                                         )}
                                         {item.status === 'VIOLATE' && (
                                             <p className="mt-1 text-xs text-red-700">
-                                                Khu trọ bị từ chối duyệt nên chưa thể thêm phòng.
+                                                {t('ll.rentalList.violateHint')}
                                             </p>
                                         )}
                                     </div>
@@ -510,19 +518,19 @@ export function ViewListRentalPage() {
                                     <div className="flex flex-wrap items-center gap-2 pt-2">
                                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-50 text-slate-600 border border-slate-200/80 text-[11px] font-normal">
                                             <Building2 className="h-3.5 w-3.5 text-slate-400" />
-                                            {item.propertyType || '1 tòa'}
+                                            {item.propertyType || t('ll.rentalList.defaultPropertyType')}
                                         </span>
                                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-50 text-slate-600 border border-slate-200/80 text-[11px] font-normal">
                                             <Home className="h-3.5 w-3.5 text-slate-400" />
-                                            {totalRooms} phòng
+                                            {t('ll.rentalList.roomsBadge', { count: totalRooms })}
                                         </span>
                                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-50 text-slate-600 border border-slate-200/80 text-[11px] font-normal">
                                             <Banknote className="h-3.5 w-3.5 text-slate-400" />
-                                            {formatPriceRange(item.minPrice, item.maxPrice)}
+                                            {formatPriceRange(item.minPrice, item.maxPrice, t, numberLocale)}
                                         </span>
                                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-50 text-slate-600 border border-slate-200/80 text-[11px] font-normal">
                                             <Calendar className="h-3.5 w-3.5 text-slate-400" />
-                                            Cập nhật {formatDate(item.updatedAt || item.createdAt)}
+                                            {t('ll.rentalList.updatedAt', { date: formatDate(item.updatedAt || item.createdAt, t) })}
                                         </span>
                                     </div>
                                 </div>
@@ -538,7 +546,7 @@ export function ViewListRentalPage() {
                                                 setOpenMenuId(openMenuId === item.id ? null : item.id);
                                             }}
                                             className="p-1 rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
-                                            aria-label="Tùy chọn"
+                                            aria-label={t('ll.rentalList.optionsAriaLabel')}
                                         >
                                             <MoreHorizontal className="h-4 w-4" />
                                         </button>
@@ -556,7 +564,7 @@ export function ViewListRentalPage() {
                                                     }}
                                                     className="w-full text-left px-3 py-1.5 hover:bg-slate-50 text-slate-700"
                                                 >
-                                                    Xem chi tiết
+                                                    {t('ll.rentalList.menuViewDetail')}
                                                 </button>
                                                 <button
                                                     type="button"
@@ -566,7 +574,7 @@ export function ViewListRentalPage() {
                                                     }}
                                                     className="w-full text-left px-3 py-1.5 hover:bg-slate-50 text-slate-700"
                                                 >
-                                                    Quản lý phòng
+                                                    {t('ll.rentalList.menuManageRooms')}
                                                 </button>
                                             </div>
                                         )}
@@ -578,21 +586,21 @@ export function ViewListRentalPage() {
                                             <Home className="h-4 w-4 text-primary shrink-0" />
                                             <div>
                                                 <div className="text-sm font-bold text-slate-800 leading-none">{totalRooms}</div>
-                                                <div className="text-[11px] text-slate-500 mt-0.5">Tổng phòng</div>
+                                                <div className="text-[11px] text-slate-500 mt-0.5">{t('ll.rentalList.stats.totalRooms')}</div>
                                             </div>
                                         </div>
                                         <div className="flex items-center gap-3">
                                             <Users className="h-4 w-4 text-primary shrink-0" />
                                             <div>
                                                 <div className="text-sm font-bold text-slate-800 leading-none">{rentedRooms}</div>
-                                                <div className="text-[11px] text-slate-500 mt-0.5">Đang cho thuê</div>
+                                                <div className="text-[11px] text-slate-500 mt-0.5">{t('ll.rentalList.stats.rentedRooms')}</div>
                                             </div>
                                         </div>
                                         <div className="flex items-center gap-3">
                                             <DoorOpen className="h-4 w-4 text-primary shrink-0" />
                                             <div>
                                                 <div className="text-sm font-bold text-slate-800 leading-none">{availableRooms}</div>
-                                                <div className="text-[11px] text-slate-500 mt-0.5">Phòng trống</div>
+                                                <div className="text-[11px] text-slate-500 mt-0.5">{t('ll.rentalList.stats.availableRooms')}</div>
                                             </div>
                                         </div>
                                     </div>
@@ -605,7 +613,7 @@ export function ViewListRentalPage() {
                                             className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50 transition-colors whitespace-nowrap"
                                         >
                                             <FileText className="h-3.5 w-3.5 text-slate-500 shrink-0" />
-                                            <span>Chi tiết</span>
+                                            <span>{t('ll.rentalList.actions.detail')}</span>
                                         </button>
                                         <button
                                             type="button"
@@ -613,7 +621,7 @@ export function ViewListRentalPage() {
                                             className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border border-primary/25 bg-primary-soft px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/15 transition-colors whitespace-nowrap"
                                         >
                                             <LayoutGrid className="h-3.5 w-3.5 text-primary shrink-0" />
-                                            <span>Quản lý phòng</span>
+                                            <span>{t('ll.rentalList.actions.manageRooms')}</span>
                                         </button>
                                     </div>
                                 </div>
@@ -624,8 +632,11 @@ export function ViewListRentalPage() {
                     {/* Pagination */}
                     <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-3">
                         <p className="text-xs text-slate-500">
-                            Hiển thị {filteredRentals.length > 0 ? startIndex + 1 : 0} -{' '}
-                            {Math.min(startIndex + ITEMS_PER_PAGE, filteredRentals.length)} của {filteredRentals.length} khu trọ
+                            {t('ll.rentalList.paginationSummary', {
+                                from: filteredRentals.length > 0 ? startIndex + 1 : 0,
+                                to: Math.min(startIndex + ITEMS_PER_PAGE, filteredRentals.length),
+                                total: filteredRentals.length,
+                            })}
                         </p>
 
                         <div className="flex items-center gap-1.5">
@@ -634,7 +645,7 @@ export function ViewListRentalPage() {
                                 onClick={handlePreviousPage}
                                 disabled={currentPage <= 1}
                                 className="h-8 w-8 rounded-lg border border-slate-200 bg-white flex items-center justify-center text-slate-600 hover:bg-slate-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed shadow-xs"
-                                aria-label="Trang trước"
+                                aria-label={t('ll.rentalList.prevPage')}
                             >
                                 <ChevronLeft className="h-4 w-4" />
                             </button>
@@ -659,7 +670,7 @@ export function ViewListRentalPage() {
                                 onClick={handleNextPage}
                                 disabled={currentPage >= totalPages}
                                 className="h-8 w-8 rounded-lg border border-slate-200 bg-white flex items-center justify-center text-slate-600 hover:bg-slate-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed shadow-xs"
-                                aria-label="Trang sau"
+                                aria-label={t('ll.rentalList.nextPage')}
                             >
                                 <ChevronRight className="h-4 w-4" />
                             </button>

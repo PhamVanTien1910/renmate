@@ -267,7 +267,7 @@ export function LoginPage() {
                         <div className="relative rounded-tl-3xl overflow-hidden shadow-2xl border-t-2 border-l-2 border-white/90">
                             <img
                                 src="/login-room-hero.jpg"
-                                alt="Phòng trọ RentMate"
+                                alt={t('pub.auth.heroRoomAlt')}
                                 className="w-full h-auto object-cover block"
                             />
                         </div>

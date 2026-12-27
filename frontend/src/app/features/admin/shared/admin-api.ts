@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { getApiUrl } from '@/lib/api-config';
+import i18n from '@/i18n';
 
 axios.defaults.withCredentials = true;
 
@@ -365,6 +366,8 @@ export interface GetUsersParams {
     role?: string;
     status?: string;
     search?: string;
+    createdFrom?: string;
+    createdTo?: string;
 }
 
 export async function getUsers(params: GetUsersParams = {}): Promise<{
@@ -401,7 +404,7 @@ export async function updateUserRole(userId: string, role: string): Promise<{ su
         const err = error as { response?: { data?: { message?: string } } };
         return {
             success: false,
-            message: err.response?.data?.message || 'Lỗi khi cập nhật role',
+            message: err.response?.data?.message || i18n.t('adm.api.updateRoleFailed'),
         };
     }
 }
@@ -413,12 +416,12 @@ export async function updateUserStatus(userId: string, status: string): Promise<
             { status },
             { headers: getAuthHeader() }
         );
-        return { success: true, message: res.data.message || 'Cập nhật thành công' };
+        return { success: true, message: res.data.message || i18n.t('adm.api.updateSuccess') };
     } catch (error: unknown) {
         const err = error as { response?: { data?: { message?: string } } };
         return {
             success: false,
-            message: err.response?.data?.message || 'Lỗi khi cập nhật status',
+            message: err.response?.data?.message || i18n.t('adm.api.updateStatusFailed'),
         };
     }
 }
@@ -428,12 +431,12 @@ export async function deleteUser(userId: string): Promise<{ success: boolean; me
         const res = await axios.delete(getApiUrl(`/admin/users/${userId}`), {
             headers: getAuthHeader(),
         });
-        return { success: true, message: res.data?.message || 'Xóa người dùng thành công' };
+        return { success: true, message: res.data?.message || i18n.t('adm.api.deleteUserSuccess') };
     } catch (error: unknown) {
         const err = error as { response?: { data?: { message?: string } } };
         return {
             success: false,
-            message: err.response?.data?.message || 'Lỗi khi xóa người dùng',
+            message: err.response?.data?.message || i18n.t('adm.api.deleteUserFailed'),
         };
     }
 }
@@ -443,12 +446,12 @@ export async function updateAdminUser(userId: string, data: Record<string, unkno
         const res = await axios.put(getApiUrl(`/admin/users/${userId}`), data, {
             headers: getAuthHeader(),
         });
-        return { success: true, message: res.data?.message || 'Cập nhật người dùng thành công', data: res.data };
+        return { success: true, message: res.data?.message || i18n.t('adm.api.updateUserSuccess'), data: res.data };
     } catch (error: unknown) {
         const err = error as { response?: { data?: { message?: string } } };
         return {
             success: false,
-            message: err.response?.data?.message || 'Lỗi khi cập nhật người dùng',
+            message: err.response?.data?.message || i18n.t('adm.api.updateUserFailed'),
         };
     }
 }
@@ -514,7 +517,7 @@ export async function updateRentalStatus(
         const err = error as { response?: { data?: { message?: string } } };
         return {
             success: false,
-            message: err.response?.data?.message || 'Lỗi khi cập nhật status',
+            message: err.response?.data?.message || i18n.t('adm.api.updateStatusFailed'),
         };
     }
 }
@@ -529,7 +532,7 @@ export async function deleteRental(rentalId: string): Promise<{ success: boolean
         const err = error as { response?: { data?: { message?: string } } };
         return {
             success: false,
-            message: err.response?.data?.message || 'Lỗi khi xóa bài đăng',
+            message: err.response?.data?.message || i18n.t('adm.api.deleteRentalFailed'),
         };
     }
 }
@@ -558,7 +561,7 @@ export async function createAmenity(data: { name: string }): Promise<{ success: 
         const err = error as { response?: { data?: { message?: string } } };
         return {
             success: false,
-            message: err.response?.data?.message || 'Lỗi khi tạo tiện ích',
+            message: err.response?.data?.message || i18n.t('adm.api.createAmenityFailed'),
         };
     }
 }
@@ -575,7 +578,7 @@ export async function updateAmenity(id: string, data: { name: string }): Promise
         const err = error as { response?: { data?: { message?: string } } };
         return {
             success: false,
-            message: err.response?.data?.message || 'Lỗi khi cập nhật tiện ích',
+            message: err.response?.data?.message || i18n.t('adm.api.updateAmenityFailed'),
         };
     }
 }
@@ -590,7 +593,7 @@ export async function deleteAmenity(id: string): Promise<{ success: boolean; mes
         const err = error as { response?: { data?: { message?: string } } };
         return {
             success: false,
-            message: err.response?.data?.message || 'Lỗi khi xóa tiện ích',
+            message: err.response?.data?.message || i18n.t('adm.api.deleteAmenityFailed'),
         };
     }
 }
@@ -635,7 +638,7 @@ export async function createLocation(data: CreateLocationInput): Promise<{ succe
         const err = error as { response?: { data?: { message?: string } } };
         return {
             success: false,
-            message: err.response?.data?.message || 'Lỗi khi tạo địa điểm',
+            message: err.response?.data?.message || i18n.t('adm.api.createLocationFailed'),
         };
     }
 }
@@ -650,7 +653,7 @@ export async function updateLocation(id: string, data: Partial<CreateLocationInp
         const err = error as { response?: { data?: { message?: string } } };
         return {
             success: false,
-            message: err.response?.data?.message || 'Lỗi khi cập nhật địa điểm',
+            message: err.response?.data?.message || i18n.t('adm.api.updateLocationFailed'),
         };
     }
 }
@@ -665,7 +668,7 @@ export async function deleteLocation(id: string): Promise<{ success: boolean; me
         const err = error as { response?: { data?: { message?: string } } };
         return {
             success: false,
-            message: err.response?.data?.message || 'Lỗi khi xóa địa điểm',
+            message: err.response?.data?.message || i18n.t('adm.api.deleteLocationFailed'),
         };
     }
 }
@@ -723,12 +726,12 @@ export async function reviewCitizenCardVerification(
             body,
             { headers: getAuthHeader() }
         );
-        return { success: true, message: res.data.message || 'Duyệt thành công' };
+        return { success: true, message: res.data.message || i18n.t('adm.api.reviewCitizenSuccess') };
     } catch (error: unknown) {
         const err = error as { response?: { data?: { message?: string } } };
         return {
             success: false,
-            message: err.response?.data?.message || 'Lỗi khi duyệt CCCD',
+            message: err.response?.data?.message || i18n.t('adm.api.reviewCitizenFailed'),
         };
     }
 }
@@ -834,12 +837,12 @@ export async function approveWalletWithdrawal(transactionId: string): Promise<{ 
             {},
             { headers: getAuthHeader() }
         );
-        return { success: true, message: res.data.message || 'Đã duyệt yêu cầu rút tiền' };
+        return { success: true, message: res.data.message || i18n.t('adm.api.approveWithdrawSuccess') };
     } catch (error: unknown) {
         const err = error as { response?: { data?: { message?: string } } };
         return {
             success: false,
-            message: err.response?.data?.message || 'Lỗi khi duyệt yêu cầu rút tiền',
+            message: err.response?.data?.message || i18n.t('adm.api.approveWithdrawFailed'),
         };
     }
 }
@@ -855,12 +858,12 @@ export async function rejectWalletWithdrawal(
             payload,
             { headers: getAuthHeader() }
         );
-        return { success: true, message: res.data.message || 'Đã từ chối yêu cầu rút tiền' };
+        return { success: true, message: res.data.message || i18n.t('adm.api.rejectWithdrawSuccess') };
     } catch (error: unknown) {
         const err = error as { response?: { data?: { message?: string } } };
         return {
             success: false,
-            message: err.response?.data?.message || 'Lỗi khi từ chối yêu cầu rút tiền',
+            message: err.response?.data?.message || i18n.t('adm.api.rejectWithdrawFailed'),
         };
     }
 }
@@ -913,7 +916,7 @@ export async function approveWalletWithdrawalsBatch(transactionIds: string[]): P
         );
         return {
             success: true,
-            message: res.data.message || 'Duyệt hàng loạt thành công',
+            message: res.data.message || i18n.t('adm.api.batchApproveSuccess'),
             approved: res.data.data?.approved || [],
             failed: res.data.data?.failed || [],
         };
@@ -921,7 +924,7 @@ export async function approveWalletWithdrawalsBatch(transactionIds: string[]): P
         const err = error as { response?: { data?: { message?: string } } };
         return {
             success: false,
-            message: err.response?.data?.message || 'Lỗi khi duyệt hàng loạt yêu cầu rút tiền',
+            message: err.response?.data?.message || i18n.t('adm.api.batchApproveFailed'),
             approved: [],
             failed: [],
         };
@@ -948,7 +951,7 @@ export async function rejectWalletWithdrawalsBatch(
         );
         return {
             success: true,
-            message: res.data.message || 'Từ chối hàng loạt thành công',
+            message: res.data.message || i18n.t('adm.api.batchRejectSuccess'),
             rejected: res.data.data?.rejected || [],
             failed: res.data.data?.failed || [],
         };
@@ -956,7 +959,7 @@ export async function rejectWalletWithdrawalsBatch(
         const err = error as { response?: { data?: { message?: string } } };
         return {
             success: false,
-            message: err.response?.data?.message || 'Lỗi khi từ chối hàng loạt yêu cầu rút tiền',
+            message: err.response?.data?.message || i18n.t('adm.api.batchRejectFailed'),
             rejected: [],
             failed: [],
         };
@@ -1035,14 +1038,14 @@ export async function updateSystemSettings(payload: UpdateSystemSettingsInput): 
         });
         return {
             success: true,
-            message: res.data.message || 'Cập nhật settings thành công',
+            message: res.data.message || i18n.t('adm.api.updateSettingsSuccess'),
             data: res.data.data,
         };
     } catch (error: unknown) {
         const err = error as { response?: { data?: { message?: string } } };
         return {
             success: false,
-            message: err.response?.data?.message || 'Lỗi khi cập nhật settings',
+            message: err.response?.data?.message || i18n.t('adm.api.updateSettingsFailed'),
         };
     }
 }
@@ -1207,13 +1210,13 @@ export async function cancelPendingPaymentOrder(
         );
         return {
             success: true,
-            message: res.data.message || 'Đã hủy đơn pending',
+            message: res.data.message || i18n.t('adm.api.cancelPendingSuccess'),
         };
     } catch (error: unknown) {
         const err = error as { response?: { data?: { message?: string } } };
         return {
             success: false,
-            message: err.response?.data?.message || 'Lỗi khi hủy đơn pending',
+            message: err.response?.data?.message || i18n.t('adm.api.cancelPendingFailed'),
         };
     }
 }
@@ -1238,14 +1241,14 @@ export async function runPreorderReconciliationNow(batchSize?: number): Promise<
         });
         return {
             success: true,
-            message: res.data.message || 'Đã chạy reconcile',
+            message: res.data.message || i18n.t('adm.api.reconcileSuccess'),
             data: res.data.data,
         };
     } catch (error: unknown) {
         const err = error as { response?: { data?: { message?: string } } };
         return {
             success: false,
-            message: err.response?.data?.message || 'Lỗi khi chạy reconcile thủ công',
+            message: err.response?.data?.message || i18n.t('adm.api.reconcileFailed'),
         };
     }
 }
@@ -1379,13 +1382,13 @@ export async function createAdminVipPackage(payload: {
         });
         return {
             success: true,
-            message: res.data?.message || 'Tạo gói VIP thành công',
+            message: res.data?.message || i18n.t('adm.api.createVipSuccess'),
         };
     } catch (error: unknown) {
         const err = error as { response?: { data?: { message?: string } } };
         return {
             success: false,
-            message: err.response?.data?.message || 'Không thể tạo gói VIP',
+            message: err.response?.data?.message || i18n.t('adm.api.createVipFailed'),
         };
     }
 }
@@ -1407,13 +1410,13 @@ export async function updateAdminVipPackage(
         });
         return {
             success: true,
-            message: res.data?.message || 'Cập nhật gói VIP thành công',
+            message: res.data?.message || i18n.t('adm.api.updateVipSuccess'),
         };
     } catch (error: unknown) {
         const err = error as { response?: { data?: { message?: string } } };
         return {
             success: false,
-            message: err.response?.data?.message || 'Không thể cập nhật gói VIP',
+            message: err.response?.data?.message || i18n.t('adm.api.updateVipFailed'),
         };
     }
 }
@@ -1466,13 +1469,13 @@ export async function refundAdminVipPurchase(
         });
         return {
             success: true,
-            message: res.data?.message || 'Hoàn tiền thành công',
+            message: res.data?.message || i18n.t('adm.api.refundVipSuccess'),
         };
     } catch (error: unknown) {
         const err = error as { response?: { data?: { message?: string } } };
         return {
             success: false,
-            message: err.response?.data?.message || 'Không thể hoàn tiền giao dịch VIP',
+            message: err.response?.data?.message || i18n.t('adm.api.refundVipFailed'),
         };
     }
 }

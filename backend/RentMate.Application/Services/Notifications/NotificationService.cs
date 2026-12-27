@@ -41,7 +41,7 @@ namespace RentMate.Application.Services.Notifications
                 Body = n.Body,
                 Type = n.Type,
                 Status = n.Status,
-                CreatedAt = n.CreatedAt
+                CreatedAt = DateTime.SpecifyKind(n.CreatedAt, DateTimeKind.Utc)
             }).ToList();
 
             return ApiResponse<List<NotificationItemDto>>.Ok(dtos, pagination: PaginationUtil.ToMeta(page, limit, total));

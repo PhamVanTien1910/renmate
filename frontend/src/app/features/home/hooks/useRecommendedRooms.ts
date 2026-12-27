@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import i18n from '@/i18n';
 import { getAccessToken } from '@/lib/api';
 import { getRecommendRequest } from '@/lib/api';
 
@@ -48,7 +49,7 @@ export function useRecommendedRooms(options?: { skip?: boolean }) {
 
                                 return {
                                     id: room.id,
-                                    title: room.title || room.roomName || 'Phòng trọ',
+                                    title: room.title || room.roomName || i18n.t('pub.common.roomFallback'),
                                     description:
                                         'description' in room && room.description != null
                                             ? String(room.description)

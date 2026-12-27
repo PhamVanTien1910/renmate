@@ -1,4 +1,5 @@
 import { useRef, useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Upload, Loader2 } from 'lucide-react';
 import { uploadImageRequest } from '@/lib/api';
 
@@ -17,12 +18,15 @@ const DEFAULT_ACCEPT = 'image/jpeg,image/jpg,image/png,image/gif,image/webp';
 export function ImageUpload({
     value = '',
     onChange = () => { },
-    label = 'Ảnh',
+    label,
     accept = DEFAULT_ACCEPT,
-    placeholder = 'Chọn ảnh từ máy tính',
+    placeholder,
     previewClassName = 'w-24 h-24 rounded-xl object-cover border border-border',
     maxSizeMB = 5,
 }: ImageUploadProps) {
+    const { t } = useTranslation();
+    const resolvedLabel = label !== undefined ? label : t('shared.upload.imageLabel');
+    const resolvedPlaceholder = placeholder ?? t('shared.upload.chooseFromComputer');
     const inputRef = useRef<HTMLInputElement>(null);
     const [uploading, setUploading] = useState(false);
     const [progress, setProgress] = useState(0);
@@ -53,7 +57,7 @@ export function ImageUpload({
         if (!file) return;
 
         if (file.size > maxSizeMB * 1024 * 1024) {
-            setError(`Ảnh tối đa ${maxSizeMB}MB`);
+            setError(t('shared.upload.maxSizeError', { maxSizeMB }));
             return;
         }
 
@@ -82,7 +86,7 @@ export function ImageUpload({
             onChange(url);
         } catch (err) {
             clearTimer();
-            setError(err instanceof Error ? err.message : 'Tải ảnh lên thất bại');
+            setError(err instanceof Error ? err.message : t('shared.upload.uploadFailed'));
         } finally {
             clearTimer();
             setUploading(false);
@@ -94,8 +98,8 @@ export function ImageUpload({
 
     return (
         <div>
-            {label && (
-                <label className="block text-sm font-medium text-foreground mb-1.5">{label}</label>
+            {resolvedLabel && (
+                <label className="block text-sm font-medium text-foreground mb-1.5">{resolvedLabel}</label>
             )}
             <div className="flex flex-wrap items-center gap-4">
                 {(value || uploading || tempPreview) && (
@@ -107,7 +111,7 @@ export function ImageUpload({
                                 {tempPreview && (
                                     <img
                                         src={tempPreview}
-                                        alt="Đang tải lên"
+                                        alt={t('shared.upload.uploadingAlt')}
                                         className="absolute inset-0 w-full h-full object-cover filter brightness-[0.4] blur-[0.5px]"
                                     />
                                 )}
@@ -146,12 +150,12 @@ export function ImageUpload({
                         {uploading ? (
                             <>
                                 <Loader2 className="w-4 h-4 animate-spin text-primary" />
-                                <span>Đang tải lên {progress}%...</span>
+                                <span>{t('shared.upload.uploadingProgress', { progress })}</span>
                             </>
                         ) : (
                             <>
                                 <Upload className="w-4 h-4" strokeWidth={2} />
-                                <span>{placeholder}</span>
+                                <span>{resolvedPlaceholder}</span>
                             </>
                         )}
                     </button>
@@ -169,7 +173,7 @@ export function ImageUpload({
                             onClick={() => onChange('')}
                             className="text-xs text-muted-foreground hover:text-destructive transition-colors text-left"
                         >
-                            Xóa ảnh
+                            {t('shared.upload.removeImage')}
                         </button>
                     )}
                 </div>
@@ -178,7 +182,7 @@ export function ImageUpload({
                 <p className="mt-1.5 text-sm text-destructive">{error}</p>
             )}
             <p className="mt-1 text-xs text-muted-foreground">
-                Định dạng: JPEG, PNG, GIF, WebP. Tối đa {maxSizeMB}MB. Ảnh được lưu trên Cloudinary.
+                {t('shared.upload.cloudinaryHint', { maxSizeMB })}
             </p>
         </div>
     );

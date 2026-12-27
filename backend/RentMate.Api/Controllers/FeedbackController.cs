@@ -44,6 +44,14 @@ namespace RentMate.Api.Controllers
             return Ok(result);
         }
 
+        [HttpDelete("{id:guid}")]
+        public async Task<IActionResult> DeleteReview(Guid id)
+        {
+            var result = await _landlordService.DeleteReviewAsync(id);
+            if (!result.Success) return BadRequest(result);
+            return Ok(result);
+        }
+
         // ==================== TENANT FEEDBACK ENDPOINTS ====================
 
         [HttpPost]

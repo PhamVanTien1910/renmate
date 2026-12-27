@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { getRoomsAmenitiesRequest } from '@/lib/api';
+import i18n from '@/i18n';
 
 export interface AmenityOption {
     id: string;
@@ -15,7 +16,7 @@ export function useAmenities() {
     useEffect(() => {
         getRoomsAmenitiesRequest()
             .then((res) => setList(res.data || []))
-            .catch((e) => setError(e?.message || 'Lỗi tải tiện nghi'))
+            .catch((e) => setError(e?.message || i18n.t('shared.hooks.amenitiesError')))
             .finally(() => setLoading(false));
     }, []);
 

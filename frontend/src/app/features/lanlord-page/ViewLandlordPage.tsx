@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { Header, Footer } from '@/app/features/home/components';
 import { getLandlordProfileRequest } from '@/lib/api';
 import type { LandlordProfileResponse } from '@/lib/api';
@@ -12,6 +13,7 @@ type LandlordData = LandlordProfileResponse['data'];
 export function ViewLandlordPage() {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
+    const { t } = useTranslation();
     const [data, setData] = useState<LandlordData | null>(null);
     const [loading, setLoading] = useState(!!id);
     const [error, setError] = useState<string | null>(null);
@@ -27,12 +29,12 @@ export function ViewLandlordPage() {
             try {
                 const res = await getLandlordProfileRequest(id);
                 if (!res?.data) {
-                    setError('Dữ liệu không hợp lệ');
+                    setError(t('rentalDetail.invalidData'));
                     return;
                 }
                 setData(res.data);
             } catch (e) {
-                const msg = e instanceof Error ? e.message : 'Không thể tải hồ sơ chủ nhà';
+                const msg = e instanceof Error ? e.message : t('pub.landlord.loadError');
                 setError(msg);
                 console.error('[ViewLandlordPage]', id, e);
             } finally {
@@ -41,7 +43,7 @@ export function ViewLandlordPage() {
         };
 
         void fetchData();
-    }, [id]);
+    }, [id, t]);
 
     const handleLogin = () => navigate('/login');
     const handleRegister = () => navigate('/register');
@@ -50,13 +52,13 @@ export function ViewLandlordPage() {
         if (!id) {
             return (
                 <div className="flex flex-col items-center justify-center py-20 gap-4">
-                    <p className="text-muted-foreground text-lg">Thiếu ID chủ nhà</p>
+                    <p className="text-muted-foreground text-lg">{t('pub.landlord.missingId')}</p>
                     <button
                         type="button"
                         onClick={() => navigate('/browse')}
                         className="text-primary font-medium hover:underline"
                     >
-                        Xem tất cả nhà trọ
+                        {t('rentalDetail.viewAllRentals')}
                     </button>
                 </div>
             );
@@ -66,7 +68,7 @@ export function ViewLandlordPage() {
             return (
                 <div className="flex flex-col items-center justify-center py-20">
                     <div className="animate-spin w-5 h-5 border-2 border-primary border-t-transparent rounded-full mb-2.5" />
-                    <p className="text-muted-foreground">Đang tải hồ sơ chủ nhà...</p>
+                    <p className="text-muted-foreground">{t('pub.landlord.loadingProfile')}</p>
                 </div>
             );
         }
@@ -75,14 +77,14 @@ export function ViewLandlordPage() {
             return (
                 <div className="flex flex-col items-center justify-center py-20 gap-4">
                     <p className="text-muted-foreground text-base">
-                        {error || 'Không tìm thấy chủ nhà'}
+                        {error || t('pub.landlord.notFound')}
                     </p>
                     <button
                         type="button"
                         onClick={() => navigate('/browse')}
                         className="text-primary font-medium hover:underline"
                     >
-                        Quay lại trang chủ
+                        {t('pub.landlord.backToHome')}
                     </button>
                 </div>
             );
@@ -90,7 +92,7 @@ export function ViewLandlordPage() {
 
         const rawAny = data as Record<string, unknown>;
         const user = data.user || {
-            fullName: String(rawAny.fullName ?? 'Chủ nhà'),
+            fullName: String(rawAny.fullName ?? t('rentalDetail.defaultLandlordName')),
             avatarUrl: (rawAny.avatarUrl as string | null) ?? null,
             phone: (rawAny.phone as string | null) ?? null,
             createdAt: String(rawAny.createdAt ?? new Date().toISOString()),

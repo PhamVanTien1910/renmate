@@ -1,3 +1,4 @@
+import i18n from '@/i18n';
 import type { Room, SortOption } from './types';
 
 export function sortRooms(rooms: Room[], sortBy: SortOption): Room[] {
@@ -36,10 +37,10 @@ export function formatPrice(price: number): string {
 
 export function getRoomTypeLabel(type: string): string {
     const labels: Record<string, string> = {
-        single: 'Phòng đơn',
-        double: 'Phòng đôi',
-        studio: 'Studio',
-        apartment: 'Căn hộ',
+        single: i18n.t('rooms.typeSingle'),
+        double: i18n.t('pub.rooms.typeDouble'),
+        studio: i18n.t('rooms.typeStudio'),
+        apartment: i18n.t('pub.rooms.typeApartment'),
     };
     return labels[type] || type;
 }

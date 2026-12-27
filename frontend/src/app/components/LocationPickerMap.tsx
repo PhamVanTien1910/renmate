@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { MapPin, Search, Loader2, Navigation, X } from 'lucide-react';
 import { useGeolocation } from '@/app/hooks/useGeolocation';
 
@@ -16,6 +17,7 @@ interface LocationPickerMapProps {
 }
 
 export function LocationPickerMap({ value, onChange, placeholder }: LocationPickerMapProps) {
+    const { t } = useTranslation();
     const [query, setQuery] = useState(value);
     const [results, setResults] = useState<LocationResult[]>([]);
     const [searching, setSearching] = useState(false);
@@ -98,7 +100,7 @@ export function LocationPickerMap({ value, onChange, placeholder }: LocationPick
                 <input
                     value={query}
                     onChange={handleInputChange}
-                    placeholder={placeholder ?? 'Tìm địa điểm...'}
+                    placeholder={placeholder ?? t('shared.map.searchPlaceholder')}
                     className="w-full h-8 pl-9 pr-9 bg-card border border-input rounded-md text-foreground placeholder:text-muted-subtle focus:outline-none focus:border-primary transition-colors text-sm"
                 />
                 {searching && <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 animate-spin text-muted-foreground" />}
@@ -129,7 +131,7 @@ export function LocationPickerMap({ value, onChange, placeholder }: LocationPick
             <button type="button" onClick={handleUseMyLocation} disabled={geoLoading}
                 className="flex items-center gap-1.5 text-sm text-primary hover:underline disabled:text-muted-subtle cursor-pointer">
                 {geoLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Navigation className="w-3.5 h-3.5" />}
-                Dùng vị trí hiện tại của tôi
+                {t('shared.map.useMyLocation')}
             </button>
 
             {/* OSM iframe map preview */}
@@ -140,7 +142,7 @@ export function LocationPickerMap({ value, onChange, placeholder }: LocationPick
                         width="100%"
                         height="220"
                         style={{ border: 0 }}
-                        title="Bản đồ vị trí"
+                        title={t('shared.map.mapTitle')}
                         loading="lazy"
                     />
                 </div>

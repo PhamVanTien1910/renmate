@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
     Button,
     Form,
@@ -30,29 +31,35 @@ import { KpiStrip } from './shared/KpiStrip';
 
 const { Text } = Typography;
 
-const REFUND_REASON_OPTIONS = [
-    { value: 'CUSTOMER_REQUEST', label: 'Khách hàng yêu cầu' },
-    { value: 'DUPLICATE_PAYMENT', label: 'Thanh toán trùng' },
-    { value: 'SYSTEM_ERROR', label: 'Lỗi hệ thống' },
-    { value: 'FRAUD_SUSPECT', label: 'Nghi ngờ gian lận' },
-    { value: 'OTHER', label: 'Khác (bắt buộc mô tả rõ)' },
-] as const;
-
-function formatMoney(value: number | null | undefined) {
-    return `${Number(value || 0).toLocaleString('vi-VN')} VND`;
+function formatMoney(value: number | null | undefined, locale: string) {
+    return `${Number(value || 0).toLocaleString(locale)} VND`;
 }
 
-function formatDate(value: string | null | undefined) {
+function formatDate(value: string | null | undefined, locale: string) {
     if (!value) return '-';
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return '-';
-    return `${date.toLocaleDateString('vi-VN')} ${date.toLocaleTimeString('vi-VN', {
+    return `${date.toLocaleDateString(locale)} ${date.toLocaleTimeString(locale, {
         hour: '2-digit',
         minute: '2-digit',
     })}`;
 }
 
 export function AdminVipPackagesPage() {
+    const { t, i18n } = useTranslation();
+    const locale = i18n.resolvedLanguage === 'en' ? 'en-US' : 'vi-VN';
+
+    const refundReasonOptions = useMemo(
+        () =>
+            [
+                { value: 'CUSTOMER_REQUEST', label: t('adm.vip.refundReasons.CUSTOMER_REQUEST') },
+                { value: 'DUPLICATE_PAYMENT', label: t('adm.vip.refundReasons.DUPLICATE_PAYMENT') },
+                { value: 'SYSTEM_ERROR', label: t('adm.vip.refundReasons.SYSTEM_ERROR') },
+                { value: 'FRAUD_SUSPECT', label: t('adm.vip.refundReasons.FRAUD_SUSPECT') },
+                { value: 'OTHER', label: t('adm.vip.refundReasons.OTHER') },
+            ] as const,
+        [t]
+    );
     const [activeTab, setActiveTab] = useState<'packages' | 'purchases'>('packages');
 
     const [loadingPackages, setLoadingPackages] = useState(false);
@@ -243,65 +250,67 @@ export function AdminVipPackagesPage() {
 
     const packageColumns: ColumnsType<AdminVipPackage> = [
         {
-            title: 'Tên gói',
+            title: t('adm.vip.packageTable.name'),
             dataIndex: 'name',
             key: 'name',
             render: (_, row) => (
                 <div className="min-w-0">
                     <div className="font-medium text-foreground">{row.name}</div>
-                    <div className="truncate text-xs text-muted-foreground">{row.description || 'Không có mô tả'}</div>
+                    <div className="truncate text-xs text-muted-foreground">{row.description || t('adm.vip.packageTable.noDesc')}</div>
                 </div>
             ),
         },
         {
-            title: 'Đối tượng',
+            title: t('adm.vip.packageTable.targetRole'),
             dataIndex: 'targetRole',
             key: 'targetRole',
             width: 120,
             render: (value: string) => <span className="text-sm text-foreground">{value}</span>,
         },
         {
-            title: 'Thời hạn',
+            title: t('adm.vip.packageTable.duration'),
             dataIndex: 'durationDays',
             key: 'durationDays',
             width: 120,
             align: 'right',
-            render: (value: number) => <span className="tabular-nums">{value} ngày</span>,
+            render: (value: number) => <span className="tabular-nums">{t('adm.vip.packageTable.daysUnit', { count: value })}</span>,
         },
         {
-            title: 'Giá',
+            title: t('adm.vip.packageTable.price'),
             dataIndex: 'price',
             key: 'price',
             width: 140,
             align: 'right',
-            render: (value: number) => <span className="whitespace-nowrap tabular-nums">{formatMoney(value)}</span>,
+            render: (value: number) => <span className="whitespace-nowrap tabular-nums">{formatMoney(value, locale)}</span>,
         },
         {
-            title: 'Trạng thái',
+            title: t('adm.vip.packageTable.status'),
             dataIndex: 'isActive',
             key: 'isActive',
             width: 120,
             render: (value: boolean) => (
-                <StatusPill tone={value ? 'success' : 'default'}>{value ? 'Đang bán' : 'Tạm ẩn'}</StatusPill>
+                <StatusPill tone={value ? 'success' : 'default'}>
+                    {value ? t('adm.vip.status.active') : t('adm.vip.status.inactive')}
+                </StatusPill>
             ),
         },
         {
-            title: 'Hành động',
+            title: t('adm.vip.packageTable.actions'),
             key: 'actions',
             width: 160,
             align: 'right',
             render: (_, row) => (
                 <Space size={4}>
                     <Button size="small" type="text" onClick={() => openEditPackage(row)}>
-                        Sửa
+                        {t('adm.common.edit')}
                     </Button>
                     <Popconfirm
-                        title={row.isActive ? 'Ẩn gói VIP?' : 'Mở bán lại gói VIP?'}
+                        title={row.isActive ? t('adm.vip.toggleConfirm.hideTitle') : t('adm.vip.toggleConfirm.showTitle')}
                         onConfirm={() => void togglePackageActive(row, !row.isActive)}
-                        okText="Xác nhận"
-                        cancelText="Hủy"
+                        okText={t('adm.common.confirm')}
+                        cancelText={t('adm.common.cancel')}
                     >
-                        <Button size="small" type="text">{row.isActive ? 'Ẩn' : 'Mở bán'}</Button>
+                        <Button size="small" type="text">{row.isActive ? t('adm.vip.actions.hide') : t('adm.vip.actions.show')}</Button>
                     </Popconfirm>
                 </Space>
             ),
@@ -310,14 +319,14 @@ export function AdminVipPackagesPage() {
 
     const purchaseColumns: ColumnsType<AdminVipPurchase> = [
         {
-            title: 'Mã đơn',
+            title: t('adm.vip.purchaseTable.orderCode'),
             dataIndex: 'orderCode',
             key: 'orderCode',
             width: 190,
             render: (value: string) => <span className="font-mono text-xs text-foreground">{value}</span>,
         },
         {
-            title: 'Người dùng',
+            title: t('adm.vip.purchaseTable.user'),
             key: 'user',
             render: (_, row) => (
                 <div className="min-w-0">
@@ -327,25 +336,25 @@ export function AdminVipPackagesPage() {
             ),
         },
         {
-            title: 'Gói VIP',
+            title: t('adm.vip.purchaseTable.package'),
             key: 'package',
             render: (_, row) => (
                 <div>
-                    <div className="text-foreground">{row.package?.name || 'Không xác định'}</div>
+                    <div className="text-foreground">{row.package?.name || t('adm.vip.purchaseTable.unknownPackage')}</div>
                     <div className="text-xs text-muted-foreground">{row.package?.targetRole || '-'}</div>
                 </div>
             ),
         },
         {
-            title: 'Số tiền',
+            title: t('adm.vip.purchaseTable.amount'),
             dataIndex: 'amount',
             key: 'amount',
             width: 140,
             align: 'right',
-            render: (value: number) => <span className="whitespace-nowrap tabular-nums">{formatMoney(value)}</span>,
+            render: (value: number) => <span className="whitespace-nowrap tabular-nums">{formatMoney(value, locale)}</span>,
         },
         {
-            title: 'Thanh toán',
+            title: t('adm.vip.purchaseTable.payment'),
             dataIndex: 'status',
             key: 'status',
             width: 120,
@@ -354,28 +363,28 @@ export function AdminVipPackagesPage() {
             ),
         },
         {
-            title: 'Hoàn tiền',
+            title: t('adm.vip.purchaseTable.refund'),
             key: 'refund',
             width: 160,
             render: (_, row) => (
                 <div>
                     <StatusPill tone={row.refund.status === 'SUCCESS' ? 'success' : 'default'}>{row.refund.status}</StatusPill>
                     {row.refund.amount != null && (
-                        <div className="mt-1 text-xs tabular-nums text-muted-foreground">{formatMoney(row.refund.amount)}</div>
+                        <div className="mt-1 text-xs tabular-nums text-muted-foreground">{formatMoney(row.refund.amount, locale)}</div>
                     )}
                 </div>
             ),
         },
         {
-            title: 'Thời gian',
+            title: t('adm.vip.purchaseTable.time'),
             dataIndex: 'createdAt',
             key: 'createdAt',
             width: 170,
             align: 'right',
-            render: (value: string | null) => <span className="whitespace-nowrap tabular-nums">{formatDate(value)}</span>,
+            render: (value: string | null) => <span className="whitespace-nowrap tabular-nums">{formatDate(value, locale)}</span>,
         },
         {
-            title: 'Hành động',
+            title: t('adm.vip.purchaseTable.actions'),
             key: 'actions',
             width: 120,
             align: 'right',
@@ -386,7 +395,7 @@ export function AdminVipPackagesPage() {
                     disabled={row.status !== 'SUCCESS' || row.refund.status === 'SUCCESS'}
                     onClick={() => openRefundModal(row)}
                 >
-                    Hoàn tiền
+                    {t('adm.vip.actions.refund')}
                 </Button>
             ),
         },
@@ -403,10 +412,10 @@ export function AdminVipPackagesPage() {
     return (
         <div>
             <PageHeader
-                title="Quản lý VIP"
-                description="Gói VIP, lịch sử giao dịch và hoàn tiền."
+                title={t('adm.vip.title')}
+                description={t('adm.vip.subtitle')}
                 actions={activeTab === 'packages' ? (
-                    <Button type="primary" onClick={openCreatePackage}>Tạo gói VIP</Button>
+                    <Button type="primary" onClick={openCreatePackage}>{t('adm.vip.createBtn')}</Button>
                 ) : undefined}
             />
             <div className="mb-4">
@@ -414,8 +423,8 @@ export function AdminVipPackagesPage() {
                     value={activeTab}
                     onChange={(v) => setActiveTab(v as 'packages' | 'purchases')}
                     options={[
-                        { label: 'Gói VIP', value: 'packages' },
-                        { label: 'Lịch sử mua VIP', value: 'purchases' },
+                        { label: t('adm.vip.tabs.packages'), value: 'packages' },
+                        { label: t('adm.vip.tabs.purchases'), value: 'purchases' },
                     ]}
                 />
             </div>
@@ -424,7 +433,7 @@ export function AdminVipPackagesPage() {
                 <div>
                     <Space wrap className="mb-4">
                         <Input
-                            placeholder="Tìm theo tên/mô tả"
+                            placeholder={t('adm.vip.packageFilters.searchPlaceholder')}
                             value={packageSearch}
                             onChange={(e) => setPackageSearch(e.target.value)}
                             className="w-[260px] max-w-full"
@@ -434,7 +443,7 @@ export function AdminVipPackagesPage() {
                             onChange={(v) => setPackageRole(v)}
                             style={{ width: 140 }}
                             options={[
-                                { label: 'Tất cả role', value: 'ALL' },
+                                { label: t('adm.vip.packageFilters.allRoles'), value: 'ALL' },
                                 { label: 'TENANT', value: 'TENANT' },
                                 { label: 'LANDLORD', value: 'LANDLORD' },
                             ]}
@@ -444,9 +453,9 @@ export function AdminVipPackagesPage() {
                             onChange={(v) => setPackageStatus(v)}
                             style={{ width: 140 }}
                             options={[
-                                { label: 'Tất cả trạng thái', value: 'ALL' },
-                                { label: 'Đang bán', value: 'ACTIVE' },
-                                { label: 'Tạm ẩn', value: 'INACTIVE' },
+                                { label: t('adm.vip.packageFilters.allStatuses'), value: 'ALL' },
+                                { label: t('adm.vip.status.active'), value: 'ACTIVE' },
+                                { label: t('adm.vip.status.inactive'), value: 'INACTIVE' },
                             ]}
                         />
                         <Button
@@ -455,12 +464,16 @@ export function AdminVipPackagesPage() {
                                 void loadPackages(1, packageLimit);
                             }}
                         >
-                            Lọc
+                            {t('adm.common.filter')}
                         </Button>
                     </Space>
 
                     <p className="mb-2.5 mt-0 text-sm tabular-nums text-muted-foreground">
-                        Đang bán {packageSummary.activeCount} · Tạm ẩn {packageSummary.inactiveCount} · Tổng {packageTotal}
+                        {t('adm.vip.packageSummary', {
+                            active: packageSummary.activeCount,
+                            inactive: packageSummary.inactiveCount,
+                            total: packageTotal,
+                        })}
                     </p>
 
                     <Table
@@ -488,7 +501,7 @@ export function AdminVipPackagesPage() {
                 <div>
                     <Space wrap className="mb-4">
                         <Input
-                            placeholder="Tìm theo tên, email hoặc mã đơn"
+                            placeholder={t('adm.vip.purchaseFilters.searchPlaceholder')}
                             value={purchaseSearch}
                             onChange={(e) => setPurchaseSearch(e.target.value)}
                             className="w-[300px] max-w-full"
@@ -498,7 +511,7 @@ export function AdminVipPackagesPage() {
                             onChange={(v) => setPurchaseStatus(v)}
                             style={{ width: 140 }}
                             options={[
-                                { label: 'Mọi trạng thái', value: 'ALL' },
+                                { label: t('adm.vip.purchaseFilters.allStatuses'), value: 'ALL' },
                                 { label: 'SUCCESS', value: 'SUCCESS' },
                                 { label: 'PENDING', value: 'PENDING' },
                                 { label: 'FAILED', value: 'FAILED' },
@@ -510,7 +523,7 @@ export function AdminVipPackagesPage() {
                             onChange={(v) => setPurchaseRefundStatus(v)}
                             style={{ width: 180 }}
                             options={[
-                                { label: 'Mọi trạng thái refund', value: 'ALL' },
+                                { label: t('adm.vip.purchaseFilters.allRefundStatuses'), value: 'ALL' },
                                 { label: 'NOT_REQUESTED', value: 'NOT_REQUESTED' },
                                 { label: 'SUCCESS', value: 'SUCCESS' },
                                 { label: 'FAILED', value: 'FAILED' },
@@ -523,16 +536,16 @@ export function AdminVipPackagesPage() {
                                 void loadPurchases(1, purchaseLimit);
                             }}
                         >
-                            Lọc
+                            {t('adm.common.filter')}
                         </Button>
                     </Space>
 
                     <KpiStrip
                         className="mb-4"
                         items={[
-                            { label: 'Doanh thu VIP (đã thanh toán)', value: formatMoney(Number(purchaseSummary.revenueSuccessAmount || 0)) },
-                            { label: 'Số giao dịch đã refund', value: purchaseSummary.refundSuccessCount },
-                            { label: 'Active VIP snapshot', value: purchaseSummary.activeVipUsers },
+                            { label: t('adm.vip.purchaseKpis.revenue'), value: formatMoney(Number(purchaseSummary.revenueSuccessAmount || 0), locale) },
+                            { label: t('adm.vip.purchaseKpis.refundCount'), value: purchaseSummary.refundSuccessCount },
+                            { label: t('adm.vip.purchaseKpis.activeVipUsers'), value: purchaseSummary.activeVipUsers },
                         ]}
                     />
 
@@ -558,7 +571,7 @@ export function AdminVipPackagesPage() {
             )}
 
             <Modal
-                title={editingPackage ? 'Cập nhật gói VIP' : 'Tạo gói VIP mới'}
+                title={editingPackage ? t('adm.vip.packageModal.editTitle') : t('adm.vip.packageModal.createTitle')}
                 open={packageModalOpen}
                 onCancel={() => setPackageModalOpen(false)}
                 footer={null}
@@ -570,39 +583,39 @@ export function AdminVipPackagesPage() {
                     onFinish={(values) => void submitPackage(values)}
                 >
                     <Form.Item
-                        label="Tên gói"
+                        label={t('adm.vip.packageModal.nameLabel')}
                         name="name"
-                        rules={[{ required: true, message: 'Vui lòng nhập tên gói' }]}
+                        rules={[{ required: true, message: t('adm.vip.packageModal.nameRequired') }]}
                     >
                         <Input maxLength={100} />
                     </Form.Item>
                     <Form.Item
-                        label="Mô tả"
+                        label={t('adm.vip.packageModal.descriptionLabel')}
                         name="description"
                     >
                         <Input.TextArea rows={3} maxLength={300} />
                     </Form.Item>
                     <Space style={{ width: '100%' }} size={12}>
                         <Form.Item
-                            label="Thời hạn (ngày)"
+                            label={t('adm.vip.packageModal.durationLabel')}
                             name="durationDays"
-                            rules={[{ required: true, message: 'Nhập thời hạn' }]}
+                            rules={[{ required: true, message: t('adm.vip.packageModal.durationRequired') }]}
                         >
                             <InputNumber min={1} max={3650} style={{ width: 160 }} />
                         </Form.Item>
                         <Form.Item
-                            label="Giá (VND)"
+                            label={t('adm.vip.packageModal.priceLabel')}
                             name="price"
-                            rules={[{ required: true, message: 'Nhập giá gói' }]}
+                            rules={[{ required: true, message: t('adm.vip.packageModal.priceRequired') }]}
                         >
                             <InputNumber min={1000} step={1000} style={{ width: 180 }} />
                         </Form.Item>
                     </Space>
                     <Space style={{ width: '100%' }} size={12}>
                         <Form.Item
-                            label="Đối tượng"
+                            label={t('adm.vip.packageModal.targetRoleLabel')}
                             name="targetRole"
-                            rules={[{ required: true, message: 'Chọn đối tượng' }]}
+                            rules={[{ required: true, message: t('adm.vip.packageModal.targetRoleRequired') }]}
                         >
                             <Select
                                 style={{ width: 180 }}
@@ -612,15 +625,15 @@ export function AdminVipPackagesPage() {
                                 ]}
                             />
                         </Form.Item>
-                        <Form.Item label="Trạng thái bán" name="isActive" valuePropName="checked">
-                            <Switch checkedChildren="Đang bán" unCheckedChildren="Tạm ẩn" />
+                        <Form.Item label={t('adm.vip.packageModal.isActiveLabel')} name="isActive" valuePropName="checked">
+                            <Switch checkedChildren={t('adm.vip.status.active')} unCheckedChildren={t('adm.vip.status.inactive')} />
                         </Form.Item>
                     </Space>
                     <Form.Item style={{ marginBottom: 0, textAlign: 'right' }}>
                         <Space>
-                            <Button onClick={() => setPackageModalOpen(false)}>Hủy</Button>
+                            <Button onClick={() => setPackageModalOpen(false)}>{t('adm.common.cancel')}</Button>
                             <Button type="primary" htmlType="submit" loading={packageSubmitting}>
-                                {editingPackage ? 'Lưu thay đổi' : 'Tạo gói'}
+                                {editingPackage ? t('adm.common.saveChanges') : t('adm.vip.packageModal.createSubmit')}
                             </Button>
                         </Space>
                     </Form.Item>
@@ -628,7 +641,7 @@ export function AdminVipPackagesPage() {
             </Modal>
 
             <Modal
-                title="Hoàn tiền giao dịch VIP"
+                title={t('adm.vip.refundModal.title')}
                 open={refundModalOpen}
                 onCancel={() => setRefundModalOpen(false)}
                 footer={null}
@@ -640,48 +653,48 @@ export function AdminVipPackagesPage() {
                     onFinish={(values) => void submitRefund(values)}
                 >
                     <Text type="secondary" className="mb-4 block text-sm">
-                        Policy: hoàn tiền cần chọn mã lý do và mô tả tối thiểu 12 ký tự.
+                        {t('adm.vip.refundModal.policyNotice')}
                     </Text>
-                    <Form.Item label="Mã đơn">
+                    <Form.Item label={t('adm.vip.refundModal.orderCodeLabel')}>
                         <Input value={refundTarget?.orderCode || ''} disabled />
                     </Form.Item>
                     <Form.Item
-                        label="Số tiền hoàn (VND)"
+                        label={t('adm.vip.refundModal.amountLabel')}
                         name="amount"
-                        rules={[{ required: true, message: 'Vui lòng nhập số tiền hoàn' }]}
+                        rules={[{ required: true, message: t('adm.vip.refundModal.amountRequired') }]}
                     >
                         <InputNumber min={1000} style={{ width: '100%' }} />
                     </Form.Item>
                     <Form.Item
-                        label="Mã lý do hoàn tiền"
+                        label={t('adm.vip.refundModal.reasonCodeLabel')}
                         name="reasonCode"
-                        rules={[{ required: true, message: 'Vui lòng chọn mã lý do' }]}
+                        rules={[{ required: true, message: t('adm.vip.refundModal.reasonCodeRequired') }]}
                     >
                         <Select
-                            options={REFUND_REASON_OPTIONS.map((item) => ({
+                            options={refundReasonOptions.map((item) => ({
                                 value: item.value,
                                 label: item.label,
                             }))}
                         />
                     </Form.Item>
                     <Form.Item
-                        label="Lý do"
+                        label={t('adm.vip.refundModal.reasonLabel')}
                         name="reason"
                         rules={[
-                            { required: true, message: 'Vui lòng nhập lý do hoàn tiền' },
-                            { min: 12, message: 'Lý do tối thiểu 12 ký tự' },
+                            { required: true, message: t('adm.vip.refundModal.reasonRequired') },
+                            { min: 12, message: t('adm.vip.refundModal.reasonMin') },
                         ]}
                     >
-                        <Input.TextArea rows={3} maxLength={200} placeholder="Nhập lý do hoàn tiền" />
+                        <Input.TextArea rows={3} maxLength={200} placeholder={t('adm.vip.refundModal.reasonPlaceholder')} />
                     </Form.Item>
                     <Form.Item name="revokeVip" valuePropName="checked">
-                        <Switch checkedChildren="Thu hồi VIP" unCheckedChildren="Giữ VIP" />
+                        <Switch checkedChildren={t('adm.vip.refundModal.revokeVip')} unCheckedChildren={t('adm.vip.refundModal.keepVip')} />
                     </Form.Item>
                     <Form.Item style={{ marginBottom: 0, textAlign: 'right' }}>
                         <Space>
-                            <Button onClick={() => setRefundModalOpen(false)}>Hủy</Button>
+                            <Button onClick={() => setRefundModalOpen(false)}>{t('adm.common.cancel')}</Button>
                             <Button type="primary" danger htmlType="submit" loading={refundSubmitting}>
-                                Xác nhận hoàn tiền
+                                {t('adm.vip.refundModal.submitBtn')}
                             </Button>
                         </Space>
                     </Form.Item>

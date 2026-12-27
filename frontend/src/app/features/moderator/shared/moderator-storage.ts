@@ -1,4 +1,5 @@
 import { authFetch } from '@/lib/api';
+import i18n from '@/i18n';
 import type {
     HandleReportInput,
     ModerateRentalInput,
@@ -30,7 +31,7 @@ export async function listRentalModerationItems() {
     try {
         const res = await authFetch('/moderator/rentals/moderation');
         const response = await res.json();
-        if (!res.ok) throw new Error(response?.message || 'Lấy danh sách duyệt thất bại');
+        if (!res.ok) throw new Error(response?.message || i18n.t('mod.errors.fetchRentalsFailed'));
 
         interface RentalApiItem {
             id: string;
@@ -75,7 +76,7 @@ export async function moderateRental(input: ModerateRentalInput) {
         method: 'PATCH',
         body: JSON.stringify({ decision: input.decision, note: input.note?.trim() || undefined }),
     });
-    await ensureOk(res, 'Cập nhật trạng thái khu trọ thất bại');
+    await ensureOk(res, i18n.t('mod.errors.updateRentalFailed'));
 }
 
 export async function listRoomPostModerationItems() {
@@ -102,7 +103,7 @@ export async function listRoomPostModerationItems() {
     const fetchRooms = async (): Promise<RoomApiItem[]> => {
         const res = await authFetch('/moderator/rooms');
         const json = await res.json();
-        if (!res.ok) throw new Error(json?.message || 'Lấy danh sách bài đăng thất bại');
+        if (!res.ok) throw new Error(json?.message || i18n.t('mod.errors.fetchRoomPostsFailed'));
         return json.data || [];
     };
     const fetchRentals = async (): Promise<{ data: RentalApiItem[] }> => {
@@ -168,14 +169,14 @@ export async function moderateRoomPost(input: ModerateRoomPostInput) {
         method: 'PUT',
         body: JSON.stringify({ decision: input.decision, note: input.note?.trim() || undefined }),
     });
-    await ensureOk(res, 'Duyệt bài đăng phòng thất bại');
+    await ensureOk(res, i18n.t('mod.errors.moderateRoomPostFailed'));
 }
 
 export async function listViolationReports(): Promise<ViolationReport[]> {
     try {
         const res = await authFetch('/moderator/reports?limit=100');
         const response = await res.json();
-        if (!res.ok) throw new Error(response?.message || 'Lỗi tải danh sách báo cáo');
+        if (!res.ok) throw new Error(response?.message || i18n.t('mod.errors.fetchReportsFailed'));
         interface BackendReport {
             id: string;
             reporterId: string;
@@ -251,7 +252,7 @@ export async function handleViolationReport(input: HandleReportInput) {
             moderatorNote: input.note?.trim() || undefined,
         }),
     });
-    await ensureOk(res, 'Xử lý báo cáo thất bại');
+    await ensureOk(res, i18n.t('mod.errors.handleReportFailed'));
 }
 
 export type FeedbackStatusEnum = 'PENDING' | 'APPROVED' | 'REJECTED';
@@ -336,7 +337,7 @@ export async function listModeratedReviews(
 
         const res = await authFetch(`/moderator/reviews?${params.toString()}`);
         const json = await res.json();
-        if (!res.ok) throw new Error(json?.message || 'Lỗi tải danh sách đánh giá');
+        if (!res.ok) throw new Error(json?.message || i18n.t('mod.errors.fetchReviewsFailed'));
 
         const data = (json.data || []) as Array<Record<string, unknown>>;
         const items: ModeratorReviewItem[] = data.map((r) => ({
@@ -397,7 +398,7 @@ export async function moderateReviewStatus(
         }),
     });
     const json = await res.json();
-    if (!res.ok) throw new Error(json?.message || 'Xử lý đánh giá thất bại');
+    if (!res.ok) throw new Error(json?.message || i18n.t('mod.errors.moderateReviewFailed'));
 }
 
 // @deprecated Use moderateReviewStatus for new flow
@@ -427,7 +428,7 @@ export async function listModeratorLogs(params?: {
 
     const res = await authFetch(`/moderator/logs?${searchParams.toString()}`);
     const json = await res.json();
-    if (!res.ok) throw new Error(json?.message || 'Lỗi tải lịch sử moderation');
+    if (!res.ok) throw new Error(json?.message || i18n.t('mod.errors.fetchLogsFailed'));
 
     const rawItems = (json.data || []) as Array<{
         id: string;

@@ -1,11 +1,12 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { MultiImageUpload } from '@/app/components/MultiImageUpload';
 import { MultiFileSelect } from '@/app/components/MultiFileSelect';
 import { getRentalByIdRequest, updateRentalRequest, getRejectionInfoRequest, getLandlordRentalDocumentsRequest } from '@/lib/api';
 import { useProvinces } from '@/app/hooks/useProvinces';
 import { findOldAddress, type OldAddressInfo } from '@/app/constants/v1-v2-mapping';
-import { PROPERTY_TYPE_OPTIONS, type PropertyType } from '../shared/types';
+import { getPropertyTypeOptions, type PropertyType } from '../shared/types';
 import { Select } from '@/app/components/Select';
 
 type RentalStatus = 'AVAILABLE' | 'UNAVAILABLE' | 'HIDDEN';
@@ -30,13 +31,6 @@ interface DocumentsState {
     other: File[];     // Giấy tờ khác (hợp đồng thuê, ủy quyền...)
 }
 
-const DOCUMENT_LABELS: Record<keyof DocumentsState, { label: string; required: boolean; description: string; minImages: number; maxImages: number }> = {
-    cccd: { label: 'Căn cước công dân', required: false, description: 'Mặt trước và mặt sau', minImages: 2, maxImages: 2 },
-    soDo: { label: 'Sổ đỏ / GCN quyền sử dụng đất', required: false, description: 'Các trang cần thiết', minImages: 1, maxImages: 1 },
-    gpkd: { label: 'Giấy phép kinh doanh', required: false, description: 'Ảnh chụp rõ nét', minImages: 1, maxImages: 1 },
-    other: { label: 'Giấy tờ khác', required: false, description: 'Hợp đồng thuê nhà, ủy quyền...', minImages: 0, maxImages: 5 },
-};
-
 const initialDocuments: DocumentsState = {
     cccd: [],
     soDo: [],
@@ -47,8 +41,22 @@ const initialDocuments: DocumentsState = {
 type FormErrors = Partial<Record<keyof EditRentalFormState | keyof DocumentsState, string>>;
 
 export function EditRentalPage() {
+    const { t } = useTranslation();
     const navigate = useNavigate();
     const { rentalId = '' } = useParams();
+
+    const propertyTypeOptions = useMemo(() => getPropertyTypeOptions(t), [t]);
+    const documentLabels = useMemo<
+        Record<keyof DocumentsState, { label: string; required: boolean; description: string; minImages: number; maxImages: number }>
+    >(
+        () => ({
+            cccd: { label: t('ll.shared.documents.cccdLabel'), required: false, description: t('ll.shared.documents.cccdDesc'), minImages: 2, maxImages: 2 },
+            soDo: { label: t('ll.shared.documents.soDoLabel'), required: false, description: t('ll.shared.documents.soDoDesc'), minImages: 1, maxImages: 1 },
+            gpkd: { label: t('ll.shared.documents.gpkdLabel'), required: false, description: t('ll.shared.documents.gpkdDesc'), minImages: 1, maxImages: 1 },
+            other: { label: t('ll.shared.documents.otherLabel'), required: false, description: t('ll.shared.documents.otherDesc'), minImages: 0, maxImages: 5 },
+        }),
+        [t]
+    );
     const [form, setForm] = useState<EditRentalFormState>({
         title: '',
         summary: '',
@@ -141,10 +149,10 @@ export function EditRentalPage() {
                         const existingOpts: Record<string, Array<{ id: string, name: string, url?: string }>> = {};
                         docsReq.data.documents.forEach((doc) => {
                             let mappedKey = 'other';
-                            let label = 'Giấy tờ khác';
-                            if (doc.documentType === 'CCCD') { mappedKey = 'cccd'; label = 'CCCD'; }
-                            if (doc.documentType === 'SO_DO') { mappedKey = 'soDo'; label = 'Sổ đỏ'; }
-                            if (doc.documentType === 'GPKD') { mappedKey = 'gpkd'; label = 'GPKD'; }
+                            let label = t('ll.shared.documents.otherLabel');
+                            if (doc.documentType === 'CCCD') { mappedKey = 'cccd'; label = t('ll.shared.documents.shortCccd'); }
+                            if (doc.documentType === 'SO_DO') { mappedKey = 'soDo'; label = t('ll.shared.documents.shortSoDo'); }
+                            if (doc.documentType === 'GPKD') { mappedKey = 'gpkd'; label = t('ll.shared.documents.shortGpkd'); }
 
                             if (!existingOpts[mappedKey]) existingOpts[mappedKey] = [];
                             existingOpts[mappedKey].push({
@@ -160,7 +168,7 @@ export function EditRentalPage() {
                 }
             } catch (err) {
                 if (!active) return;
-                setSubmitError(err instanceof Error ? err.message : 'Lỗi khi tải dữ liệu');
+                setSubmitError(err instanceof Error ? err.message : t('ll.editRental.errors.loadFailed'));
             } finally {
                 if (active) setIsLoading(false);
             }
@@ -173,18 +181,18 @@ export function EditRentalPage() {
         return () => {
             active = false;
         };
-    }, [rentalId]);
+    }, [rentalId, t]);
 
     const validateForm = () => {
         const nextErrors: FormErrors = {};
 
-        if (!form.title.trim()) nextErrors.title = 'Tiêu đề là bắt buộc.';
-        if (!form.district.trim()) nextErrors.district = 'Phường/xã là bắt buộc.';
-        if (!form.address.trim()) nextErrors.address = 'Địa chỉ là bắt buộc.';
+        if (!form.title.trim()) nextErrors.title = t('ll.editRental.errors.titleRequired');
+        if (!form.district.trim()) nextErrors.district = t('ll.editRental.errors.districtRequired');
+        if (!form.address.trim()) nextErrors.address = t('ll.editRental.errors.addressRequired');
 
         const availableRoomNumber = Number(form.available_room);
         if (!Number.isFinite(availableRoomNumber) || availableRoomNumber < 0) {
-            nextErrors.available_room = 'Số phòng phải là số nguyên dương.';
+            nextErrors.available_room = t('ll.editRental.errors.availableRoomInvalid');
         }
 
         setErrors(nextErrors);
@@ -253,7 +261,7 @@ export function EditRentalPage() {
 
             navigate(`/rental-management/rentals/${rentalId}`);
         } catch (err) {
-            setSubmitError(err instanceof Error ? err.message : 'Cập nhật khu trọ thất bại');
+            setSubmitError(err instanceof Error ? err.message : t('ll.editRental.errors.updateFailed'));
         } finally {
             setIsSubmitting(false);
         }
@@ -262,7 +270,7 @@ export function EditRentalPage() {
     if (isLoading) {
         return (
             <section className="w-full rounded-lg border border-border bg-card p-5">
-                <p className="text-sm text-muted-foreground">Đang tải...</p>
+                <p className="text-sm text-muted-foreground">{t('ll.shared.common.loading')}</p>
             </section>
         );
     }
@@ -271,14 +279,14 @@ export function EditRentalPage() {
     if (originalStatus === 'PENDING') {
         return (
             <section className="w-full rounded-lg border border-amber-200 bg-amber-50 p-6.5 text-center text-sm">
-                <p className="text-amber-800 font-medium">Khu trọ đang chờ admin duyệt</p>
-                <p className="mt-1 text-amber-800">Bạn không thể chỉnh sửa trong khi chờ duyệt.</p>
+                <p className="text-amber-800 font-medium">{t('ll.editRental.pendingTitle')}</p>
+                <p className="mt-1 text-amber-800">{t('ll.editRental.pendingDesc')}</p>
                 <button
                     type="button"
                     onClick={() => navigate(`/rental-management/rentals/${rentalId}`)}
                     className="mt-4 inline-flex h-8 items-center rounded-md border border-input bg-card px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted"
                 >
-                    Quay lại
+                    {t('ll.shared.common.back')}
                 </button>
             </section>
         );
@@ -289,9 +297,9 @@ export function EditRentalPage() {
     return (
         <section className="w-full">
             <header className="mb-6.5">
-                <h1 className="text-2xl font-semibold text-foreground">Chỉnh sửa khu trọ</h1>
+                <h1 className="text-2xl font-semibold text-foreground">{t('ll.editRental.title')}</h1>
                 <p className="mt-1 text-sm text-muted-foreground">
-                    Cập nhật thông tin khu trọ của bạn.
+                    {t('ll.editRental.subtitle')}
                 </p>
             </header>
 
@@ -301,14 +309,14 @@ export function EditRentalPage() {
                     <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-4">
                         <div>
                             <div>
-                                <h3 className="text-sm font-semibold text-red-800">Khu trọ bị từ chối</h3>
+                                <h3 className="text-sm font-semibold text-red-800">{t('ll.editRental.rejectedTitle')}</h3>
                                 {rejectionInfo?.reason && (
                                     <p className="mt-1 text-sm text-red-800">
-                                        <span className="font-medium">Lý do:</span> {rejectionInfo.reason}
+                                        <span className="font-medium">{t('ll.editRental.reasonLabel')}</span> {rejectionInfo.reason}
                                     </p>
                                 )}
                                 <p className="mt-1 text-sm text-red-800">
-                                    Vui lòng chỉnh sửa và ấn "Lưu & Gửi lại" bên dưới.
+                                    {t('ll.editRental.rejectedHint')}
                                 </p>
                             </div>
                         </div>
@@ -319,9 +327,9 @@ export function EditRentalPage() {
                     <div className="mb-4 rounded-lg border border-border bg-muted p-4">
                         <div>
                             <div>
-                                <h3 className="text-sm font-semibold text-foreground">Lưu ý</h3>
+                                <h3 className="text-sm font-semibold text-foreground">{t('ll.editRental.approvedNoticeTitle')}</h3>
                                 <p className="mt-1 text-sm text-muted-foreground">
-                                    Sau khi lưu, khu trọ sẽ được gửi cho admin duyệt lại. Trong thời gian chờ duyệt, bạn sẽ không thể chỉnh sửa tiếp.
+                                    {t('ll.editRental.approvedNoticeDesc')}
                                 </p>
                             </div>
                         </div>
@@ -330,26 +338,26 @@ export function EditRentalPage() {
                 {oldAddress && (
                     <div className="mb-4 rounded-lg border border-border bg-muted p-4">
                         <p className="text-sm text-foreground">
-                            <strong className="font-semibold">Cập nhật địa chỉ hành chính:</strong><br />
-                            Trước đó: <strong>{oldAddress.v1District}, {oldAddress.v1Province}</strong><br />
-                            Bây giờ: <strong>{form.district}, {form.city}</strong>
+                            <strong className="font-semibold">{t('ll.editRental.oldAddressTitle')}</strong><br />
+                            {t('ll.editRental.oldAddressBefore')} <strong>{oldAddress.v1District}, {oldAddress.v1Province}</strong><br />
+                            {t('ll.editRental.oldAddressNow')} <strong>{form.district}, {form.city}</strong>
                         </p>
                     </div>
                 )}
                 <div className="grid gap-4 md:grid-cols-2">
                     <div className="md:col-span-2">
-                        <label className="mb-1.5 block text-sm font-medium text-foreground">Tiêu đề *</label>
+                        <label className="mb-1.5 block text-sm font-medium text-foreground">{t('ll.editRental.titleLabel')}</label>
                         <input
                             value={form.title}
                             onChange={(event) => onChangeField('title')(event.target.value)}
-                            placeholder="VD: Maple Residence - gần đại học"
+                            placeholder={t('ll.editRental.titlePlaceholder')}
                             className="w-full rounded-md border border-input bg-card px-2.5 py-1.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
                         />
                         {errors.title ? <p className="mt-1 text-xs text-red-800">{errors.title}</p> : null}
                     </div>
 
                     <div>
-                        <label className="mb-1.5 block text-sm font-medium text-foreground">Loại bất động sản</label>
+                        <label className="mb-1.5 block text-sm font-medium text-foreground">{t('ll.editRental.propertyTypeLabel')}</label>
                         <Select
                             value={form.property_type}
                             onChange={(event) =>
@@ -357,7 +365,7 @@ export function EditRentalPage() {
                             }
                             className="w-full"
                         >
-                            {PROPERTY_TYPE_OPTIONS.map((option) => (
+                            {propertyTypeOptions.map((option) => (
                                 <option key={option.value} value={option.value}>
                                     {option.label}
                                 </option>
@@ -366,14 +374,14 @@ export function EditRentalPage() {
                     </div>
 
                     <div>
-                        <label className="mb-1.5 block text-sm font-medium text-foreground">Tỉnh / Thành phố *</label>
+                        <label className="mb-1.5 block text-sm font-medium text-foreground">{t('ll.editRental.cityLabel')}</label>
                         <Select
                             value={form.city}
                             onChange={(event) => onChangeField('city')(event.target.value)}
                             disabled={locationsLoading}
                             className="w-full"
                         >
-                            <option value="">Chọn tỉnh / thành phố</option>
+                            <option value="">{t('ll.editRental.cityPlaceholder')}</option>
                             {provinces.map((province) => (
                                 <option key={province.code} value={province.name}>
                                     {province.name}
@@ -383,17 +391,17 @@ export function EditRentalPage() {
                     </div>
 
                     <div>
-                        <label className="mb-1.5 block text-sm font-medium text-foreground">Phường / Xã *</label>
+                        <label className="mb-1.5 block text-sm font-medium text-foreground">{t('ll.editRental.districtLabel')}</label>
                         <Select
                             value={form.district}
                             onChange={(event) => onChangeField('district')(event.target.value)}
                             disabled={!form.city || locationsLoading}
                             className="w-full"
                         >
-                            <option value="">Chọn phường / xã</option>
+                            <option value="">{t('ll.editRental.districtPlaceholder')}</option>
                             {/* Nếu district đã lưu không có trong danh sách, hiển thị nó như option riêng */}
                             {form.district && !wardOptions.some(w => w.name === form.district) && (
-                                <option value={form.district}>{form.district} (đã lưu)</option>
+                                <option value={form.district}>{t('ll.editRental.savedOptionSuffix', { name: form.district })}</option>
                             )}
                             {wardOptions.map((w) => (
                                 <option key={w.code} value={w.name}>{w.name}</option>
@@ -403,11 +411,11 @@ export function EditRentalPage() {
                     </div>
 
                     <div className="md:col-span-2">
-                        <label className="mb-1.5 block text-sm font-medium text-foreground">Địa chỉ chi tiết (đường, số nhà) *</label>
+                        <label className="mb-1.5 block text-sm font-medium text-foreground">{t('ll.editRental.addressLabel')}</label>
                         <input
                             value={form.address}
                             onChange={(event) => onChangeField('address')(event.target.value)}
-                            placeholder="VD: 268 Tây Sơn"
+                            placeholder={t('ll.editRental.addressPlaceholder')}
                             className="w-full rounded-md border border-input bg-card px-2.5 py-1.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
                         />
                         {errors.address ? <p className="mt-1 text-xs text-red-800">{errors.address}</p> : null}
@@ -415,7 +423,7 @@ export function EditRentalPage() {
 
                     <div>
                         <label className="mb-1.5 block text-sm font-medium text-foreground">
-                            Số phòng trống *
+                            {t('ll.editRental.availableRoomsLabel')}
                         </label>
                         <input
                             type="number"
@@ -429,7 +437,7 @@ export function EditRentalPage() {
 
                     <div className="md:col-span-2">
                         <MultiImageUpload
-                            label="Ảnh khu trọ"
+                            label={t('ll.editRental.imagesLabel')}
                             value={form.images}
                             onChange={(urls) => onChangeField('images')(urls)}
                             maxImages={10}
@@ -440,14 +448,14 @@ export function EditRentalPage() {
                     <div className="md:col-span-2">
                         <div className="rounded-lg border border-border bg-muted p-4">
                             <h3 className="text-sm font-semibold text-foreground mb-3">
-                                Giấy tờ xác minh (không hiển thị công khai)
+                                {t('ll.editRental.docsTitle')}
                             </h3>
                             <p className="text-xs text-muted-foreground mb-4">
-                                Ảnh giấy tờ chỉ dùng để xác minh bạn là chủ sở hữu hợp pháp. Bạn có thể tải lên lại nếu khu trọ bị thiếu giấy tờ hoặc bị từ chối do giấy tờ chưa hợp lệ.
+                                {t('ll.editRental.docsDesc')}
                             </p>
                             <div className="grid gap-4 md:grid-cols-2">
-                                {(Object.keys(DOCUMENT_LABELS) as Array<keyof DocumentsState>).map((key) => {
-                                    const { label, required, description, maxImages } = DOCUMENT_LABELS[key];
+                                {(Object.keys(documentLabels) as Array<keyof DocumentsState>).map((key) => {
+                                    const { label, required, description, maxImages } = documentLabels[key];
                                     const hasError = errors[key];
                                     return (
                                         <div key={key} className={`bg-card rounded-lg p-3 border ${hasError ? 'border-red-200' : 'border-border'}`}>
@@ -466,7 +474,7 @@ export function EditRentalPage() {
                                                 accept="image/*,application/pdf"
                                             />
                                             <div className="mt-1 text-xs text-muted-foreground">
-                                                {description}. Tối đa {maxImages} tệp.
+                                                {t('ll.editRental.docsFileLimit', { description, max: maxImages })}
                                             </div>
                                             {hasError && <p className="mt-1 text-xs text-red-800">{hasError}</p>}
                                         </div>
@@ -477,23 +485,23 @@ export function EditRentalPage() {
                     </div>
 
                     <div className="md:col-span-2">
-                        <label className="mb-1.5 block text-sm font-medium text-foreground">Tóm tắt</label>
+                        <label className="mb-1.5 block text-sm font-medium text-foreground">{t('ll.editRental.summaryLabel')}</label>
                         <textarea
                             value={form.summary}
                             onChange={(event) => onChangeField('summary')(event.target.value)}
                             rows={2}
-                            placeholder="Mô tả ngắn gọn cho khu trọ"
+                            placeholder={t('ll.editRental.summaryPlaceholder')}
                             className="w-full rounded-md border border-input bg-card px-2.5 py-1.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
                         />
                     </div>
 
                     <div className="md:col-span-2">
-                        <label className="mb-1.5 block text-sm font-medium text-foreground">Mô tả chi tiết</label>
+                        <label className="mb-1.5 block text-sm font-medium text-foreground">{t('ll.editRental.descriptionLabel')}</label>
                         <textarea
                             value={form.description}
                             onChange={(event) => onChangeField('description')(event.target.value)}
                             rows={5}
-                            placeholder="Thông tin chi tiết về dịch vụ, nội quy, tiện ích..."
+                            placeholder={t('ll.editRental.descriptionPlaceholder')}
                             className="w-full rounded-md border border-input bg-card px-2.5 py-1.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
                         />
                     </div>
@@ -511,7 +519,7 @@ export function EditRentalPage() {
                         onClick={() => navigate(`/rental-management/rentals/${rentalId}`)}
                         className="inline-flex h-8 items-center rounded-md border border-input bg-card px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted"
                     >
-                        Hủy
+                        {t('ll.shared.common.cancel')}
                     </button>
                     <button
                         type="submit"
@@ -519,12 +527,12 @@ export function EditRentalPage() {
                         className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-70"
                     >
                         {isSubmitting
-                            ? 'Đang lưu...'
+                            ? t('ll.shared.common.saving')
                             : isRejected
-                                ? 'Lưu & Gửi lại để duyệt'
+                                ? t('ll.editRental.submitResubmit')
                                 : isEditApproved
-                                    ? 'Lưu & Gửi để duyệt lại'
-                                    : 'Lưu thay đổi'}
+                                    ? t('ll.editRental.submitReapprove')
+                                    : t('ll.editRental.submitSave')}
                     </button>
                 </div>
             </form>

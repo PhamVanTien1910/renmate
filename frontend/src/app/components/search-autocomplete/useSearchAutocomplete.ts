@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import { getPublicRoomsRequest } from '@/lib/api';
 import type { ProvinceItem, WardItem } from '@/lib/provinces-api';
 
@@ -36,29 +37,29 @@ export type AutocompleteSuggestion =
           image?: string;
       };
 
-const POPULAR_KEYWORDS: string[] = [
-    'Phòng trọ giá rẻ',
-    'Phòng studio full nội thất',
-    'Phòng có điều hòa, máy giặt',
-    'Phòng gần trường đại học',
-    'Chung cư mini có ban công',
-    'Phòng trọ giờ giấc tự do',
-    'Phòng có gác lửng',
-    'Phòng ở ghép sinh viên',
-    'Phòng trọ an ninh tốt',
-    'Phòng gần biển',
+const POPULAR_KEYWORD_KEYS: string[] = [
+    'shared.autocomplete.kwCheap',
+    'shared.autocomplete.kwStudio',
+    'shared.autocomplete.kwAppliances',
+    'shared.autocomplete.kwUniversity',
+    'shared.autocomplete.kwMiniBalcony',
+    'shared.autocomplete.kwCurfewFree',
+    'shared.autocomplete.kwLoft',
+    'shared.autocomplete.kwStudentRoommate',
+    'shared.autocomplete.kwSecurity',
+    'shared.autocomplete.kwNearBeach',
 ];
 
-const POPULAR_AREAS: Array<{ label: string; subLabel: string; city: string; district?: string }> = [
-    { label: 'Đà Nẵng', subLabel: 'Thành phố Đà Nẵng', city: 'Thành phố Đà Nẵng' },
-    { label: 'Hải Châu', subLabel: 'Thành phố Đà Nẵng', city: 'Thành phố Đà Nẵng', district: 'Hải Châu' },
-    { label: 'Ngũ Hành Sơn', subLabel: 'Thành phố Đà Nẵng', city: 'Thành phố Đà Nẵng', district: 'Ngũ Hành Sơn' },
-    { label: 'Sơn Trà', subLabel: 'Thành phố Đà Nẵng', city: 'Thành phố Đà Nẵng', district: 'Sơn Trà' },
-    { label: 'Liên Chiểu', subLabel: 'Thành phố Đà Nẵng', city: 'Thành phố Đà Nẵng', district: 'Liên Chiểu' },
-    { label: 'Thanh Khê', subLabel: 'Thành phố Đà Nẵng', city: 'Thành phố Đà Nẵng', district: 'Thanh Khê' },
-    { label: 'Cẩm Lệ', subLabel: 'Thành phố Đà Nẵng', city: 'Thành phố Đà Nẵng', district: 'Cẩm Lệ' },
-    { label: 'Hà Nội', subLabel: 'Thành phố Hà Nội', city: 'Thành phố Hà Nội' },
-    { label: 'TP. Hồ Chí Minh', subLabel: 'Thành phố Hồ Chí Minh', city: 'Thành phố Hồ Chí Minh' },
+const POPULAR_AREA_DEFS: Array<{ labelKey: string; subLabelKey: string; city: string; district?: string }> = [
+    { labelKey: 'shared.autocomplete.areaDanang', subLabelKey: 'shared.autocomplete.areaDanangFull', city: 'Thành phố Đà Nẵng' },
+    { labelKey: 'shared.autocomplete.areaHaiChau', subLabelKey: 'shared.autocomplete.areaDanangFull', city: 'Thành phố Đà Nẵng', district: 'Hải Châu' },
+    { labelKey: 'shared.autocomplete.areaNguHanhSon', subLabelKey: 'shared.autocomplete.areaDanangFull', city: 'Thành phố Đà Nẵng', district: 'Ngũ Hành Sơn' },
+    { labelKey: 'shared.autocomplete.areaSonTra', subLabelKey: 'shared.autocomplete.areaDanangFull', city: 'Thành phố Đà Nẵng', district: 'Sơn Trà' },
+    { labelKey: 'shared.autocomplete.areaLienChieu', subLabelKey: 'shared.autocomplete.areaDanangFull', city: 'Thành phố Đà Nẵng', district: 'Liên Chiểu' },
+    { labelKey: 'shared.autocomplete.areaThanhKhe', subLabelKey: 'shared.autocomplete.areaDanangFull', city: 'Thành phố Đà Nẵng', district: 'Thanh Khê' },
+    { labelKey: 'shared.autocomplete.areaCamLe', subLabelKey: 'shared.autocomplete.areaDanangFull', city: 'Thành phố Đà Nẵng', district: 'Cẩm Lệ' },
+    { labelKey: 'shared.autocomplete.areaHanoi', subLabelKey: 'shared.autocomplete.areaHanoiFull', city: 'Thành phố Hà Nội' },
+    { labelKey: 'shared.autocomplete.areaHcm', subLabelKey: 'shared.autocomplete.areaHcmFull', city: 'Thành phố Hồ Chí Minh' },
 ];
 
 export function normalizeVietnameseText(input: string): string {
@@ -71,14 +72,14 @@ export function normalizeVietnameseText(input: string): string {
         .trim();
 }
 
-function formatShortPrice(price: number): string {
-    if (!price || price <= 0) return 'Thỏa thuận';
+function formatShortPrice(price: number, t: (key: string, opts?: Record<string, unknown>) => string, locale: string): string {
+    if (!price || price <= 0) return t('shared.autocomplete.negotiable');
     if (price >= 1_000_000) {
         const millions = price / 1_000_000;
         const formatted = Number.isInteger(millions) ? String(millions) : millions.toFixed(1);
-        return `${formatted} triệu/tháng`;
+        return t('shared.autocomplete.millionPerMonth', { price: formatted });
     }
-    return `${price.toLocaleString('vi-VN')} đ/tháng`;
+    return t('shared.autocomplete.vndPerMonth', { price: price.toLocaleString(locale) });
 }
 
 function loadRecentSearches(): string[] {
@@ -120,6 +121,8 @@ export function useSearchAutocomplete({
     selectedCity = '',
     onSelectSuggestion,
 }: UseSearchAutocompleteOptions) {
+    const { t, i18n } = useTranslation();
+    const locale = i18n.language.startsWith('en') ? 'en-US' : 'vi-VN';
     const [recentQueries, setRecentQueries] = useState<string[]>(() => loadRecentSearches());
     const [roomResults, setRoomResults] = useState<Array<Extract<AutocompleteSuggestion, { kind: 'room' }>>>([]);
     const [loadingRooms, setLoadingRooms] = useState(false);
@@ -198,9 +201,9 @@ export function useSearchAutocomplete({
                         id: `room-${room.id}`,
                         kind: 'room',
                         roomId: room.id,
-                        label: room.roomName || room.title || 'Phòng trọ',
+                        label: room.roomName || room.title || t('shared.roomFallback'),
                         locationLabel,
-                        priceLabel: formatShortPrice(room.price),
+                        priceLabel: formatShortPrice(room.price, t, locale),
                         image: room.images?.[0] || room.thumbnail_url || undefined,
                     };
                 });
@@ -219,7 +222,7 @@ export function useSearchAutocomplete({
         return () => {
             window.clearTimeout(timer);
         };
-    }, [enabled, trimmedQuery]);
+    }, [enabled, locale, t, trimmedQuery]);
 
     const recentSuggestions = useMemo<Array<Extract<AutocompleteSuggestion, { kind: 'recent' }>>>(() => {
         if (!enabled) return [];
@@ -233,11 +236,21 @@ export function useSearchAutocomplete({
         }));
     }, [enabled, normalizedQuery, recentQueries]);
 
+    const popularAreas = useMemo(
+        () => POPULAR_AREA_DEFS.map((a) => ({ label: t(a.labelKey), subLabel: t(a.subLabelKey), city: a.city, district: a.district })),
+        [t]
+    );
+
+    const popularKeywords = useMemo(
+        () => POPULAR_KEYWORD_KEYS.map((key) => t(key)),
+        [t]
+    );
+
     const locationSuggestions = useMemo<Array<Extract<AutocompleteSuggestion, { kind: 'location' }>>>(() => {
         if (!enabled) return [];
 
         if (!normalizedQuery) {
-            return POPULAR_AREAS.slice(0, 4).map((area) => ({
+            return popularAreas.slice(0, 4).map((area) => ({
                 id: `loc-${area.city}-${area.district || 'all'}`,
                 kind: 'location',
                 label: area.label,
@@ -264,7 +277,7 @@ export function useSearchAutocomplete({
             });
         };
 
-        for (const area of POPULAR_AREAS) {
+        for (const area of popularAreas) {
             if (
                 normalizeVietnameseText(area.label).includes(normalizedQuery) ||
                 normalizeVietnameseText(area.subLabel).includes(normalizedQuery)
@@ -283,26 +296,26 @@ export function useSearchAutocomplete({
 
         for (const province of provinces) {
             if (normalizeVietnameseText(province.name).includes(normalizedQuery)) {
-                pushMatch(province.name, 'Tỉnh / Thành phố', province.name);
+                pushMatch(province.name, t('search.city'), province.name);
             }
         }
 
         return matches.slice(0, 4);
-    }, [enabled, normalizedQuery, provinces, selectedCity, wardsInSelectedCity]);
+    }, [enabled, normalizedQuery, popularAreas, provinces, selectedCity, t, wardsInSelectedCity]);
 
     const keywordSuggestions = useMemo<Array<Extract<AutocompleteSuggestion, { kind: 'keyword' }>>>(() => {
         if (!enabled) return [];
 
         const matched = normalizedQuery
-            ? POPULAR_KEYWORDS.filter((kw) => normalizeVietnameseText(kw).includes(normalizedQuery))
-            : POPULAR_KEYWORDS.slice(0, 4);
+            ? popularKeywords.filter((kw) => normalizeVietnameseText(kw).includes(normalizedQuery))
+            : popularKeywords.slice(0, 4);
 
         return matched.slice(0, 4).map((label) => ({
             id: `kw-${label}`,
             kind: 'keyword',
             label,
         }));
-    }, [enabled, normalizedQuery]);
+    }, [enabled, normalizedQuery, popularKeywords]);
 
     const flatItems = useMemo<AutocompleteSuggestion[]>(() => {
         if (!enabled) return [];

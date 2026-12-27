@@ -1,12 +1,15 @@
+import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ShoppingBag, ExternalLink } from 'lucide-react';
 import { showToast } from '@/app/components/Toast';
-import { BOTTOM_LEADERBOARD_AD } from './blog-static-data';
+import { getBottomLeaderboardAd } from './blog-static-data';
 
 export function BlogBottomBanner() {
-    const ad = BOTTOM_LEADERBOARD_AD;
+    const { t } = useTranslation();
+    const ad = useMemo(() => getBottomLeaderboardAd(t), [t]);
 
     const handleClick = () => {
-        showToast(`Banner quảng cáo đối tác: ${ad.sponsor} (${ad.domain})`, 'info');
+        showToast(t('pub.blog.adPartnerToast', { sponsor: ad.sponsor, domain: ad.domain }), 'info');
     };
 
     return (
