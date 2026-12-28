@@ -202,10 +202,8 @@ namespace RentMate.Infrastructure.Services
                 } : null,
                 Images = r.Images.OrderBy(img => img.DisplayOrder).Select(img => img.ImageUrl).ToList(),
                 ImageCount = r.Images.Count,
-                AvailableRooms = r.Rooms.Count(rm => rm.Status == RoomStatusEnum.AVAILABLE) > 0
-                    ? r.Rooms.Count(rm => rm.Status == RoomStatusEnum.AVAILABLE)
-                    : r.AvailableRooms,
-                TotalRooms = r.Rooms.Count > 0 ? r.Rooms.Count : (r.AvailableRooms > 0 ? r.AvailableRooms : 1),
+                AvailableRooms = r.Rooms.Count(rm => rm.Status == RoomStatusEnum.AVAILABLE),
+                TotalRooms = r.Rooms.Count,
                 RentedRooms = r.Rooms.Count(rm => rm.Status != RoomStatusEnum.AVAILABLE),
                 MinPrice = r.Rooms.Any() ? r.Rooms.Min(rm => rm.Price) : 0,
                 MaxPrice = r.Rooms.Any() ? r.Rooms.Max(rm => rm.Price) : 0,
@@ -528,8 +526,8 @@ namespace RentMate.Infrastructure.Services
                 }
             }
 
-            rental.AvailableRooms += 1;
             await _context.SaveChangesAsync();
+            await SyncRentalAvailableRoomsAsync(rental.Id);
 
             return await GetRoomPostDetailAsync(room.Id);
         }
@@ -698,6 +696,7 @@ namespace RentMate.Infrastructure.Services
 
             room.UpdatedAt = DateTime.UtcNow;
             await _context.SaveChangesAsync();
+            await SyncRentalAvailableRoomsAsync(room.RentalId);
 
             return await GetRoomPostDetailAsync(roomId);
         }
@@ -710,10 +709,23 @@ namespace RentMate.Infrastructure.Services
                 return new ApiResponse<bool> { Success = false, Message = "Không tìm thấy phòng" };
             }
 
+            var rentalId = room.RentalId;
             _context.Rooms.Remove(room);
             await _context.SaveChangesAsync();
+            await SyncRentalAvailableRoomsAsync(rentalId);
 
             return new ApiResponse<bool> { Success = true, Data = true, Message = "Xóa phòng thành công" };
+        }
+
+        private async Task SyncRentalAvailableRoomsAsync(Guid rentalId)
+        {
+            var rental = await _context.Rentals.FirstOrDefaultAsync(r => r.Id == rentalId);
+            if (rental == null) return;
+
+            rental.AvailableRooms = await _context.Rooms
+                .CountAsync(rm => rm.RentalId == rentalId && rm.Status == RoomStatusEnum.AVAILABLE);
+            rental.UpdatedAt = DateTime.UtcNow;
+            await _context.SaveChangesAsync();
         }
 
         // ==================== 3. PREORDERS / REQUESTS ====================
@@ -817,6 +829,10 @@ namespace RentMate.Infrastructure.Services
             }
 
             await _context.SaveChangesAsync();
+            if (preorder.Room != null)
+            {
+                await SyncRentalAvailableRoomsAsync(preorder.Room.RentalId);
+            }
 
             return new ApiResponse<bool> { Success = true, Data = true, Message = "Duyệt yêu cầu thành công" };
         }

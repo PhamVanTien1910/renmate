@@ -3,6 +3,16 @@ import { getAccessToken } from '@/lib/api';
 
 import { getApiUrl } from '@/lib/api-config';
 
+const RENTAL_LIST_CACHE_KEY = 'RentMate:rental-list-cache:v1';
+
+function invalidateRentalListCache() {
+    try {
+        sessionStorage.removeItem(RENTAL_LIST_CACHE_KEY);
+    } catch {
+        // Ignore storage errors in restricted environments.
+    }
+}
+
 export interface RoomPostApiError extends Error {
     code?: string;
     upgradePath?: string;
@@ -68,6 +78,7 @@ export async function createRoomPost(payload: CreateManagedRoomPostInput): Promi
         method: 'POST',
         body: JSON.stringify(payload),
     });
+    invalidateRentalListCache();
     return response.data;
 }
 
@@ -80,6 +91,7 @@ export async function updateRoomPost(
             method: 'PUT',
             body: JSON.stringify(payload),
         });
+        invalidateRentalListCache();
         return response.data || null;
     } catch {
         return null;
@@ -91,6 +103,7 @@ export async function deleteRoomPost(roomPostId: string): Promise<boolean> {
         await apiRequest<ApiResponse<{ id: string }>>(`/rooms/${roomPostId}`, {
             method: 'DELETE',
         });
+        invalidateRentalListCache();
         return true;
     } catch {
         return false;
@@ -245,5 +258,6 @@ export async function createRentalContract(roomId: string, input: CreateContract
             deposit: input.deposit ?? 0,
         }),
     });
+    invalidateRentalListCache();
     return response.data;
 }

@@ -532,7 +532,7 @@ export async function createVNPayPaymentUrl(body: CreateVNPayPaymentRequest): Pr
             Amount: body.amount,
             customer_name: body.customer_name || i18n.t('apiErrors.customerFallback'),
             customer_phone: body.customer_phone || '0901234567',
-            return_url: body.return_url || 'http://localhost:5283/vnpay/callback',
+            return_url: body.return_url || getApiUrl('/vnpay/callback'),
             order_type: body.order_type || 'billpayment',
             Currency: body.currency || 'VND',
             Locale: body.locale || 'vn',
@@ -602,6 +602,7 @@ export interface CreatePreorderDepositPaymentRequest {
     buyerEmail?: string;
     buyerPhone?: string;
     paymentMethod?: 'WALLET' | 'VNPAY';
+    returnUrl?: string;
 }
 
 export interface CreatePreorderDepositPaymentResponse {
@@ -657,7 +658,10 @@ export async function createPreorderDepositPaymentRequest(
 ): Promise<CreatePreorderDepositPaymentResponse> {
     const res = await authFetch('/preorders/deposit/pay', {
         method: 'POST',
-        body: JSON.stringify(body),
+        body: JSON.stringify({
+            ...body,
+            returnUrl: body.returnUrl || getApiUrl('/vnpay/callback'),
+        }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data?.message || i18n.t('apiErrors.createPreorderFailed'));

@@ -123,7 +123,9 @@ namespace RentMate.Application.Mapper
                 Summary = r.Summary,
                 Description = r.Description,
                 PropertyType = r.PropertyType.ToString(),
-                AvailableRooms = r.AvailableRooms,
+                AvailableRooms = r.Rooms.Any()
+                    ? r.Rooms.Count(rm => rm.Status == RoomStatusEnum.AVAILABLE)
+                    : r.AvailableRooms,
                 Status = r.Status.ToString(),
                 Address = r.Location?.Address,
                 District = r.Location?.District,

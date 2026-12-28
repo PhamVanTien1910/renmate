@@ -335,6 +335,7 @@ namespace RentMate.Application.Dtos
         public string? BuyerEmail { get; set; }
         public string? BuyerPhone { get; set; }
         public string? PaymentMethod { get; set; } = "VNPAY";
+        public string? ReturnUrl { get; set; }
     }
 
     public class PreorderResultDto

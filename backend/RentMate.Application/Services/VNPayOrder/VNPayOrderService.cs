@@ -62,9 +62,7 @@ namespace RentMate.Application.Services.VNPayOrder
             await _orderRepository.AddAsync(order);
             await _unitOfWork.SaveChangesAsync();
 
-            var returnUrl = !string.IsNullOrWhiteSpace(paymentRequest.ReturnUrl)
-                ? paymentRequest.ReturnUrl
-                : "http://localhost:5283/vnpay/callback";
+            var returnUrl = PayLibUtils.GetVnpayCallbackUrl(_httpContextAccessor.HttpContext, _configuration, paymentRequest.ReturnUrl);
 
             var vnPayLibrary = new VnPayLibrary();
             vnPayLibrary.AddRequestData("vnp_Version", VnPayLibrary.VERSION);

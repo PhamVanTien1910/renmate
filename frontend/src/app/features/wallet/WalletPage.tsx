@@ -25,6 +25,7 @@ import {
     Check,
     X,
 } from 'lucide-react';
+import { getApiUrl } from '@/lib/api-config';
 import { Header, Footer } from '@/app/features/home/components';
 import {
     depositWalletRequest,
@@ -226,7 +227,7 @@ export function WalletPage() {
                         amount,
                         customer_name: user?.fullName || t('ten.wallet.defaultCustomerName'),
                         customer_phone: user?.phone || '0901234567',
-                        return_url: 'http://localhost:5283/vnpay/callback',
+                        return_url: getApiUrl('/vnpay/callback'),
                     });
 
                     const paymentUrl = vnpayRes?.payment_url;
@@ -269,7 +270,8 @@ export function WalletPage() {
         }
     };
 
-    const isCredit = (type: string) => type === 'DEPOSIT' || type === 'REFUND' || type === 'PREORDER';
+    const isCredit = (type: string, txAmount: number) =>
+        txAmount >= 0 && (type === 'DEPOSIT' || type === 'REFUND' || type === 'PREORDER');
 
     // Format transaction timestamp: "HH:mm:ss dd/MM/yyyy"
     const formatTxDate = (isoStr: string) => {
@@ -495,7 +497,7 @@ export function WalletPage() {
                             </div>
                         ) : (
                             filteredTransactions.map((tx) => {
-                                const credit = isCredit(tx.type);
+                                const credit = isCredit(tx.type, tx.amount);
 
                                 // Icon styling per transaction type matching screenshot
                                 let iconEl = <ArrowDownToLine className="h-4.5 w-4.5" />;

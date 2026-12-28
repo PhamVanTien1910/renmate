@@ -10,5 +10,6 @@ namespace RentMate.Application.Services.Preorders
         Task<ApiResponse<PreorderResultDto>> ResumePreorderPaymentAsync(Guid preorderId);
         Task<ApiResponse<object>> CancelPreorderAsync(Guid preorderId, string? reason);
         Task<ApiResponse<List<MyPreorderItemDto>>> GetMyPreordersAsync(int page, int limit, string? status, string? paymentStatus);
+        Task CreditLandlordForPreorderAsync(Guid preorderId);
     }
 }

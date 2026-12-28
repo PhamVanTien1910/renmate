@@ -17,3 +17,5 @@ services:
     depends_on: !override
       minio:
         condition: service_healthy
+    environment:
+      App__FrontendUrl: ${FRONTEND_PUBLIC_URL:-https://renmate.vercel.app}

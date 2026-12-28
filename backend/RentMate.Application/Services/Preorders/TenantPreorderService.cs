@@ -2,6 +2,7 @@ using RentMate.Application.Dtos;
 using RentMate.Application.Repositories;
 using RentMate.Application.Services.CurrentUser;
 using RentMate.Application.Services.Payments;
+using RentMate.Application.Services.Wallets;
 using RentMate.Application.Utils;
 using RentMate.Domain.Entities;
 using RentMate.Domain.Enums;
@@ -25,11 +26,13 @@ namespace RentMate.Application.Services.Preorders
         private readonly IUnitOfWork _unitOfWork;
         private readonly IPreorderRepository _preorderRepository;
         private readonly IRoomRepository _roomRepository;
+        private readonly IRentalRepository _rentalRepository;
         private readonly IRoomRentalPeriodRepository _rentalPeriodRepository;
         private readonly ICurrentUserService _currentUserService;
         private readonly IPaymentLinkProvider _paymentLinkProvider;
         private readonly IWalletRepository _walletRepository;
         private readonly IWalletTransactionRepository _walletTransactionRepository;
+        private readonly IPlatformLedgerEntryRepository _platformLedgerRepository;
         private readonly IOrderRepositoty _orderRepository;
         private readonly IConfiguration _configuration;
         private readonly IHttpContextAccessor _httpContextAccessor;
@@ -38,11 +41,13 @@ namespace RentMate.Application.Services.Preorders
             IUnitOfWork unitOfWork,
             IPreorderRepository preorderRepository,
             IRoomRepository roomRepository,
+            IRentalRepository rentalRepository,
             IRoomRentalPeriodRepository rentalPeriodRepository,
             ICurrentUserService currentUserService,
             IPaymentLinkProvider paymentLinkProvider,
             IWalletRepository walletRepository,
             IWalletTransactionRepository walletTransactionRepository,
+            IPlatformLedgerEntryRepository platformLedgerRepository,
             IOrderRepositoty orderRepository,
             IConfiguration configuration,
             IHttpContextAccessor httpContextAccessor)
@@ -50,11 +55,13 @@ namespace RentMate.Application.Services.Preorders
             _unitOfWork = unitOfWork;
             _preorderRepository = preorderRepository;
             _roomRepository = roomRepository;
+            _rentalRepository = rentalRepository;
             _rentalPeriodRepository = rentalPeriodRepository;
             _currentUserService = currentUserService;
             _paymentLinkProvider = paymentLinkProvider;
             _walletRepository = walletRepository;
             _walletTransactionRepository = walletTransactionRepository;
+            _platformLedgerRepository = platformLedgerRepository;
             _orderRepository = orderRepository;
             _configuration = configuration;
             _httpContextAccessor = httpContextAccessor;
@@ -105,8 +112,8 @@ namespace RentMate.Application.Services.Preorders
                 {
                     Id = Guid.NewGuid(),
                     WalletId = wallet.Id,
-                    TransactionType = TransactionTypeEnum.PREORDER,
-                    Amount = depositAmount,
+                    TransactionType = TransactionTypeEnum.PAYMENT,
+                    Amount = -depositAmount,
                     Status = TransactionStatusEnum.SUCCESS,
                     Description = $"Đặt cọc giữ phòng {room.RoomName} từ số dư ví",
                     RefType = "PREORDER",
@@ -114,6 +121,7 @@ namespace RentMate.Application.Services.Preorders
                     CreatedAt = DateTime.UtcNow
                 };
                 await _walletTransactionRepository.AddAsync(tx);
+                await CreditLandlordAsync(preorder, room);
                 await _unitOfWork.SaveChangesAsync();
 
                 var result = new PreorderResultDto
@@ -177,7 +185,8 @@ namespace RentMate.Application.Services.Preorders
                 vnPayLibrary.AddRequestData("vnp_CurrCode", "VND");
                 vnPayLibrary.AddRequestData("vnp_TxnRef", order.Id.ToString());
                 vnPayLibrary.AddRequestData("vnp_OrderInfo", "Dat coc phong " + (room.RoomName ?? "") + " #" + order.Id);
-                vnPayLibrary.AddRequestData("vnp_ReturnUrl", "http://localhost:5283/vnpay/callback");
+                var returnUrl = PayLibUtils.GetVnpayCallbackUrl(_httpContextAccessor?.HttpContext, _configuration, dto.ReturnUrl);
+                vnPayLibrary.AddRequestData("vnp_ReturnUrl", returnUrl);
                 vnPayLibrary.AddRequestData("vnp_IpAddr", PayLibUtils.GetIpAddress(_httpContextAccessor?.HttpContext));
                 vnPayLibrary.AddRequestData("vnp_CreateDate", DateTime.Now.ToString("yyyyMMddHHmmss"));
                 vnPayLibrary.AddRequestData("vnp_ExpireDate", DateTime.Now.AddMinutes(15).ToString("yyyyMMddHHmmss"));
@@ -218,6 +227,7 @@ namespace RentMate.Application.Services.Preorders
                 _preorderRepository.Update(preorder);
 
                 await EnsureRentalPeriodAsync(preorder);
+                await CreditLandlordAsync(preorder, null);
                 await _unitOfWork.SaveChangesAsync();
             }
 
@@ -283,7 +293,8 @@ namespace RentMate.Application.Services.Preorders
             vnPayLibrary.AddRequestData("vnp_CurrCode", "VND");
             vnPayLibrary.AddRequestData("vnp_TxnRef", order.Id.ToString());
             vnPayLibrary.AddRequestData("vnp_OrderInfo", "Dat coc phong #" + order.Id);
-            vnPayLibrary.AddRequestData("vnp_ReturnUrl", "http://localhost:5283/vnpay/callback");
+            var returnUrl = PayLibUtils.GetVnpayCallbackUrl(_httpContextAccessor?.HttpContext, _configuration);
+            vnPayLibrary.AddRequestData("vnp_ReturnUrl", returnUrl);
             vnPayLibrary.AddRequestData("vnp_IpAddr", PayLibUtils.GetIpAddress(_httpContextAccessor?.HttpContext));
             vnPayLibrary.AddRequestData("vnp_CreateDate", DateTime.Now.ToString("yyyyMMddHHmmss"));
             vnPayLibrary.AddRequestData("vnp_ExpireDate", DateTime.Now.AddMinutes(15).ToString("yyyyMMddHHmmss"));
@@ -390,6 +401,37 @@ namespace RentMate.Application.Services.Preorders
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             });
+        }
+
+        public async Task CreditLandlordForPreorderAsync(Guid preorderId)
+        {
+            var preorder = await _preorderRepository.GetByIdAsync(preorderId);
+            if (preorder == null) return;
+
+            await CreditLandlordAsync(preorder, null);
+            await _unitOfWork.SaveChangesAsync();
+        }
+
+        private async Task CreditLandlordAsync(Preorder preorder, Room? room)
+        {
+            var targetRoom = room ?? await _roomRepository.GetByIdAsync(preorder.RoomId);
+            if (targetRoom == null) return;
+
+            var rental = await _rentalRepository.GetByIdAsync(targetRoom.RentalId);
+            if (rental == null) return;
+
+            var credited = await WalletOperations.CreditLandlordPreorderAsync(
+                _walletRepository,
+                _walletTransactionRepository,
+                _platformLedgerRepository,
+                preorder,
+                rental.OwnerId,
+                targetRoom.RoomName ?? targetRoom.Title);
+
+            if (credited)
+            {
+                _preorderRepository.Update(preorder);
+            }
         }
     }
 }

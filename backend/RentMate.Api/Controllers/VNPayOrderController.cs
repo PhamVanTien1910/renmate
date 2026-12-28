@@ -1,5 +1,6 @@
 using RentMate.Application.Dtos;
 using RentMate.Application.Repositories;
+using RentMate.Application.Services.Preorders;
 using RentMate.Application.Services.VNPayOrder;
 using RentMate.Application.Utils;
 using RentMate.Domain.Entities;
@@ -24,6 +25,7 @@ namespace RentMate.Api.Controllers
         private readonly IWalletRepository _walletRepository;
         private readonly IWalletTransactionRepository _transactionRepository;
         private readonly IPreorderRepository _preorderRepository;
+        private readonly ITenantPreorderService _preorderService;
         private readonly IUnitOfWork _unitOfWork;
 
         public VNPayOrderController(
@@ -34,6 +36,7 @@ namespace RentMate.Api.Controllers
             IWalletRepository walletRepository,
             IWalletTransactionRepository transactionRepository,
             IPreorderRepository preorderRepository,
+            ITenantPreorderService preorderService,
             IUnitOfWork unitOfWork)
         {
             _orderService = orderService;
@@ -43,6 +46,7 @@ namespace RentMate.Api.Controllers
             _walletRepository = walletRepository;
             _transactionRepository = transactionRepository;
             _preorderRepository = preorderRepository;
+            _preorderService = preorderService;
             _unitOfWork = unitOfWork;
         }
 
@@ -79,6 +83,8 @@ namespace RentMate.Api.Controllers
                 vnp_Amount = rawAmount / 100;
             }
 
+            var frontendUrl = PayLibUtils.GetFrontendBaseUrl(HttpContext, _configuration);
+
             if (isValidSignature && vnp_ResponseCode == "00")
             {
                 if (int.TryParse(vnp_TxnRef, out int orderId))
@@ -103,7 +109,7 @@ namespace RentMate.Api.Controllers
                                     preorder.UpdatedAt = DateTime.UtcNow;
                                     _preorderRepository.Update(preorder);
 
-                                    // Ghi log giao dịch ví nếu có ví
+                                    // Ghi log giao dịch ví người thuê nếu có ví
                                     var spec = new WalletByUserSpecification(order.UserId);
                                     var wallet = await _walletRepository.FristOrDefaultAsync(spec);
                                     if (wallet != null)
@@ -112,8 +118,8 @@ namespace RentMate.Api.Controllers
                                         {
                                             Id = Guid.NewGuid(),
                                             WalletId = wallet.Id,
-                                            TransactionType = TransactionTypeEnum.PREORDER,
-                                            Amount = vnp_Amount,
+                                            TransactionType = TransactionTypeEnum.PAYMENT,
+                                            Amount = -vnp_Amount,
                                             Status = TransactionStatusEnum.SUCCESS,
                                             Description = $"Đặt cọc phòng qua VNPay (Đơn #{order.Id})",
                                             CreatedAt = DateTime.UtcNow,
@@ -124,9 +130,10 @@ namespace RentMate.Api.Controllers
                                     }
 
                                     await _unitOfWork.SaveChangesAsync();
+                                    await _preorderService.CreditLandlordForPreorderAsync(preorder.Id);
                                 }
 
-                                return Redirect($"http://localhost:5173/payment/payos-result?orderCode={order.Id}&status=success&preorderId={preorderId}&amount={vnp_Amount}");
+                                return Redirect($"{frontendUrl}/payment/payos-result?orderCode={order.Id}&status=success&preorderId={preorderId}&amount={vnp_Amount}");
                             }
                         }
 
@@ -167,11 +174,11 @@ namespace RentMate.Api.Controllers
                     else if (order != null && !string.IsNullOrEmpty(order.PaymentOrderId) && order.PaymentOrderId.StartsWith("PREORDER:"))
                     {
                         var preorderIdStr = order.PaymentOrderId.Substring("PREORDER:".Length);
-                        return Redirect($"http://localhost:5173/payment/payos-result?orderCode={order.Id}&status=success&preorderId={preorderIdStr}&amount={vnp_Amount}");
+                        return Redirect($"{frontendUrl}/payment/payos-result?orderCode={order.Id}&status=success&preorderId={preorderIdStr}&amount={vnp_Amount}");
                     }
                 }
 
-                return Redirect($"http://localhost:5173/payment-success?orderId={vnp_TxnRef}&amount={vnp_Amount}&status=PAID");
+                return Redirect($"{frontendUrl}/payment-success?orderId={vnp_TxnRef}&amount={vnp_Amount}&status=PAID");
             }
 
             // Xử lý trường hợp hủy hoặc thanh toán không thành công
@@ -181,11 +188,11 @@ namespace RentMate.Api.Controllers
                 if (failOrder != null && !string.IsNullOrEmpty(failOrder.PaymentOrderId) && failOrder.PaymentOrderId.StartsWith("PREORDER:"))
                 {
                     var preorderIdStr = failOrder.PaymentOrderId.Substring("PREORDER:".Length);
-                    return Redirect($"http://localhost:5173/payment/payos-result?orderCode={failOrder.Id}&status=cancel&preorderId={preorderIdStr}");
+                    return Redirect($"{frontendUrl}/payment/payos-result?orderCode={failOrder.Id}&status=cancel&preorderId={preorderIdStr}");
                 }
             }
 
-            return Redirect($"http://localhost:5173/payment-cancel?orderId={vnp_TxnRef}&code={vnp_ResponseCode}");
+            return Redirect($"{frontendUrl}/payment-cancel?orderId={vnp_TxnRef}&code={vnp_ResponseCode}");
         }
     }
 }
