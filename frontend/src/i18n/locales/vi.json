@@ -466,7 +466,33 @@
       "tabs": {
         "overview": "Tổng quan",
         "withdrawalQueue": "Chờ duyệt rút tiền",
-        "walletExplorer": "Danh sách ví"
+        "walletExplorer": "Danh sách ví",
+        "platformLedger": "Sổ cái nền tảng"
+      },
+      "ledger": {
+        "title": "Sổ cái doanh thu nền tảng (Phí hoa hồng 5%)",
+        "subtitle": "Theo dõi toàn bộ các khoản phí nền tảng thu được từ giao dịch đặt cọc phòng.",
+        "viewLedger": "Xem sổ cái",
+        "kpis": {
+          "totalFee": "Tổng doanh thu phí (5%)",
+          "entriesCount": "Số bút toán ghi nhận",
+          "depositVolume": "Tổng tiền đặt cọc gốc",
+          "landlordPayout": "Chủ trọ thực nhận (95%)"
+        },
+        "cols": {
+          "time": "Thời gian",
+          "type": "Loại bút toán",
+          "roomRef": "Phòng / Mã đơn",
+          "payer": "Người đặt cọc",
+          "depositAmount": "Tiền cọc gốc",
+          "landlordPayout": "Chủ trọ nhận (95%)",
+          "platformFee": "Phí nền tảng (5%)"
+        },
+        "entryTypes": {
+          "PLATFORM_FEE": "Phí nền tảng (5%)"
+        },
+        "empty": "Chưa có bút toán doanh thu nào trong khoảng thời gian này.",
+        "totalText": "Tổng {{total}} bút toán"
       },
       "overview": {
         "subtitle": "Tập trung theo dõi chỉ số vận hành và chuyển nhanh sang hàng đợi xử lý.",

@@ -53,12 +53,15 @@ import {
     rejectWalletWithdrawal,
     approveWalletWithdrawalsBatch,
     rejectWalletWithdrawalsBatch,
+    getPlatformLedger,
     type WalletInfo,
     type WalletTransaction,
     type WalletStats,
     type PaginationInfo,
     type PendingWithdrawalQueueItem,
     type PendingWithdrawalQueueSummary,
+    type PlatformLedgerItem,
+    type PlatformLedgerData,
 } from './shared/admin-api';
 import { useTranslation } from 'react-i18next';
 import dayjs, { type Dayjs } from 'dayjs';
@@ -151,6 +154,20 @@ export function AdminWalletsPage() {
     // Overview + explorer states
     const [wallets, setWallets] = useState<WalletInfo[]>([]);
     const [stats, setStats] = useState<WalletStats | null>(null);
+    const [ledgerData, setLedgerData] = useState<PlatformLedgerData>({
+        totals: { entries: 0, amount: 0 },
+        totalDepositVolume: 0,
+        totalLandlordPayout: 0,
+        items: [],
+    });
+    const [ledgerPagination, setLedgerPagination] = useState<PaginationInfo>({
+        page: 1,
+        limit: 20,
+        total: 0,
+        totalPages: 0,
+    });
+    const [ledgerLoading, setLedgerLoading] = useState(false);
+    const [ledgerDateRange, setLedgerDateRange] = useState<[Dayjs | null, Dayjs | null] | null>(null);
     const [pagination, setPagination] = useState<PaginationInfo>({
         page: 1,
         limit: 10,
@@ -205,6 +222,26 @@ export function AdminWalletsPage() {
         loadPendingQueue(1);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [queueAppliedSearch, queueSort, queueQuickFilter, queueDateRange]);
+
+    const loadPlatformLedger = async (page = 1) => {
+        setLedgerLoading(true);
+        const from = ledgerDateRange?.[0] ? ledgerDateRange[0].startOf('day').toISOString() : undefined;
+        const to = ledgerDateRange?.[1] ? ledgerDateRange[1].endOf('day').toISOString() : undefined;
+        const result = await getPlatformLedger({
+            from,
+            to,
+            page,
+            limit: ledgerPagination.limit || 20,
+        });
+        setLedgerData(result.data);
+        setLedgerPagination(result.pagination);
+        setLedgerLoading(false);
+    };
+
+    useEffect(() => {
+        loadPlatformLedger(1);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [ledgerDateRange]);
 
     // Load wallets
     useEffect(() => {
@@ -341,6 +378,7 @@ export function AdminWalletsPage() {
             loadTransactions(txPagination.page || 1),
             loadWallets(pagination.page || 1),
             loadPendingQueue(queuePagination.page || 1),
+            loadPlatformLedger(ledgerPagination.page || 1),
         ]);
         const latestStats = await getWalletStats();
         setStats(latestStats);
@@ -1385,6 +1423,35 @@ export function AdminWalletsPage() {
                 </button>
             </div>
 
+            {/* Platform Revenue Highlight Banner */}
+            <div className="bg-emerald-50/70 rounded-2xl border border-emerald-200/80 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-3.5">
+                    <div className="w-11 h-11 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                        <DollarCircleOutlined className="text-xl" />
+                    </div>
+                    <div>
+                        <div className="text-xs font-medium text-emerald-800">
+                            {t('admin.wallets.ledger.kpis.totalFee')}
+                        </div>
+                        <div className="text-xl font-bold text-emerald-950 tracking-tight mt-0.5 tabular-nums">
+                            +{Number(ledgerData.totals.amount || 0).toLocaleString(locale)} {currencySuffix}
+                            <span className="ml-2 text-xs font-normal text-emerald-700">
+                                ({t('admin.wallets.ledger.totalText', { total: ledgerData.totals.entries })})
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <button
+                    type="button"
+                    onClick={() => setActiveTab('ledger')}
+                    className="h-9 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold flex items-center gap-2 shadow-xs transition-colors cursor-pointer shrink-0"
+                >
+                    <span>{t('admin.wallets.ledger.viewLedger')}</span>
+                    <ArrowRightOutlined className="text-xs" />
+                </button>
+            </div>
+
             {/* Row 2: 4 KPI Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
                 <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-xs flex items-center gap-3.5">
@@ -1985,6 +2052,174 @@ export function AdminWalletsPage() {
         </div>
     );
 
+    const ledgerColumns: ColumnsType<PlatformLedgerItem> = [
+        {
+            title: t('admin.wallets.ledger.cols.time'),
+            dataIndex: 'createdAt',
+            key: 'createdAt',
+            width: 155,
+            render: (val: string) => (
+                <span className="text-xs text-slate-600 tabular-nums">
+                    {dayjs(val).format('HH:mm DD/MM/YYYY')}
+                </span>
+            ),
+        },
+        {
+            title: t('admin.wallets.ledger.cols.type'),
+            dataIndex: 'entryType',
+            key: 'entryType',
+            width: 155,
+            render: (val: string) => (
+                <StatusPill tone="success">
+                    {t(`admin.wallets.ledger.entryTypes.${val}`, { defaultValue: val })}
+                </StatusPill>
+            ),
+        },
+        {
+            title: t('admin.wallets.ledger.cols.roomRef'),
+            key: 'roomRef',
+            render: (_: unknown, row: PlatformLedgerItem) => (
+                <div className="min-w-0">
+                    <div className="text-xs font-semibold text-slate-900 truncate max-w-[240px]">
+                        {row.roomTitle || `${row.refType} #${row.refId.slice(0, 8)}`}
+                    </div>
+                    <div className="text-[11px] font-mono text-slate-400">
+                        {row.refType} · {row.refId.slice(0, 8)}...
+                    </div>
+                </div>
+            ),
+        },
+        {
+            title: t('admin.wallets.ledger.cols.payer'),
+            key: 'payer',
+            render: (_: unknown, row: PlatformLedgerItem) => (
+                <div className="min-w-0">
+                    <div className="text-xs font-medium text-slate-800 truncate max-w-[180px]">
+                        {row.creatorName || '—'}
+                    </div>
+                    {row.creatorEmail && (
+                        <div className="text-[11px] text-slate-400 truncate max-w-[180px]">
+                            {row.creatorEmail}
+                        </div>
+                    )}
+                </div>
+            ),
+        },
+        {
+            title: t('admin.wallets.ledger.cols.depositAmount'),
+            dataIndex: 'depositAmount',
+            key: 'depositAmount',
+            align: 'right',
+            render: (val: number | null | undefined) => (
+                <span className="text-xs font-medium text-slate-700 tabular-nums">
+                    {val != null ? `${Number(val).toLocaleString(locale)} ${currencySuffix}` : '—'}
+                </span>
+            ),
+        },
+        {
+            title: t('admin.wallets.ledger.cols.landlordPayout'),
+            dataIndex: 'landlordPayoutAmount',
+            key: 'landlordPayoutAmount',
+            align: 'right',
+            render: (val: number | null | undefined) => (
+                <span className="text-xs font-medium text-slate-700 tabular-nums">
+                    {val != null ? `${Number(val).toLocaleString(locale)} ${currencySuffix}` : '—'}
+                </span>
+            ),
+        },
+        {
+            title: t('admin.wallets.ledger.cols.platformFee'),
+            dataIndex: 'amount',
+            key: 'amount',
+            align: 'right',
+            render: (val: number) => (
+                <span className="text-xs font-bold text-emerald-700 tabular-nums">
+                    +{Number(val || 0).toLocaleString(locale)} {currencySuffix}
+                </span>
+            ),
+        },
+    ];
+
+    const ledgerTab = (
+        <div className="space-y-4">
+            <KpiStrip
+                items={[
+                    {
+                        label: t('admin.wallets.ledger.kpis.totalFee'),
+                        value: (
+                            <span className="text-emerald-700">
+                                +{Number(ledgerData.totals.amount || 0).toLocaleString(locale)} {currencySuffix}
+                            </span>
+                        ),
+                    },
+                    {
+                        label: t('admin.wallets.ledger.kpis.entriesCount'),
+                        value: ledgerData.totals.entries,
+                    },
+                    {
+                        label: t('admin.wallets.ledger.kpis.depositVolume'),
+                        value: `${Number(ledgerData.totalDepositVolume || 0).toLocaleString(locale)} ${currencySuffix}`,
+                    },
+                    {
+                        label: t('admin.wallets.ledger.kpis.landlordPayout'),
+                        value: `${Number(ledgerData.totalLandlordPayout || 0).toLocaleString(locale)} ${currencySuffix}`,
+                    },
+                ]}
+            />
+
+            <div className="bg-white rounded-2xl border border-slate-100 shadow-xs overflow-hidden">
+                <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div>
+                        <h3 className="text-sm font-bold text-slate-900 m-0">
+                            {t('admin.wallets.ledger.title')}
+                        </h3>
+                        <p className="text-xs text-slate-500 mt-0.5 mb-0">
+                            {t('admin.wallets.ledger.subtitle')}
+                        </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                        <RangePicker
+                            value={ledgerDateRange}
+                            onChange={(dates) => setLedgerDateRange(dates)}
+                            format="DD/MM/YYYY"
+                            placeholder={[
+                                t('adm.wallets.queue.startDate'),
+                                t('adm.wallets.queue.endDate'),
+                            ]}
+                            className="rounded-xl text-xs"
+                        />
+                        <Button
+                            icon={<ReloadOutlined />}
+                            onClick={() => loadPlatformLedger(ledgerPagination.page || 1)}
+                            className="rounded-xl text-xs"
+                        >
+                            {t('adm.wallets.queue.refreshBtn')}
+                        </Button>
+                    </div>
+                </div>
+
+                <Table
+                    columns={ledgerColumns}
+                    dataSource={ledgerData.items}
+                    rowKey="id"
+                    loading={ledgerLoading}
+                    locale={{
+                        emptyText: t('admin.wallets.ledger.empty'),
+                    }}
+                    pagination={{
+                        current: ledgerPagination.page,
+                        pageSize: ledgerPagination.limit || 20,
+                        total: ledgerPagination.total,
+                        showTotal: (total) => t('admin.wallets.ledger.totalText', { total }),
+                        onChange: (page) => loadPlatformLedger(page),
+                    }}
+                    scroll={{ x: 920 }}
+                />
+            </div>
+        </div>
+    );
+
     return (
         <div>
             <PageHeader
@@ -2017,6 +2252,18 @@ export function AdminWalletsPage() {
                         key: 'explorer',
                         label: t('admin.wallets.tabs.walletExplorer'),
                         children: explorerTab,
+                    },
+                    {
+                        key: 'ledger',
+                        label: (
+                            <span className="inline-flex items-center gap-1.5">
+                                {t('admin.wallets.tabs.platformLedger')}
+                                {ledgerData.totals.entries > 0 && (
+                                    <StatusPill tone="success">{ledgerData.totals.entries}</StatusPill>
+                                )}
+                            </span>
+                        ),
+                        children: ledgerTab,
                     },
                 ]}
             />

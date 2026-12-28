@@ -538,4 +538,28 @@ namespace RentMate.Application.Dtos
         // Fixed count per action (e.g. PREORDER_EXPIRED, PAYMENT_ORDER_EXPIRED, PREORDER_FEE_RECORDED).
         public Dictionary<string, int> Actions { get; set; } = new();
     }
+
+    public class PlatformLedgerItemDto
+    {
+        public Guid Id { get; set; }
+        public string EntryType { get; set; } = "";
+        public decimal Amount { get; set; }
+        public string RefType { get; set; } = "";
+        public Guid RefId { get; set; }
+        public Guid? CreatedBy { get; set; }
+        public string? CreatorName { get; set; }
+        public string? CreatorEmail { get; set; }
+        public string? RoomTitle { get; set; }
+        public decimal? DepositAmount { get; set; }
+        public decimal? LandlordPayoutAmount { get; set; }
+        public DateTime CreatedAt { get; set; }
+    }
+
+    public class PlatformLedgerDataDto
+    {
+        public LedgerTotalsDto Totals { get; set; } = new();
+        public decimal TotalDepositVolume { get; set; }
+        public decimal TotalLandlordPayout { get; set; }
+        public List<PlatformLedgerItemDto> Items { get; set; } = new();
+    }
 }

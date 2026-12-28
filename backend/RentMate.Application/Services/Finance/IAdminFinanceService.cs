@@ -9,5 +9,6 @@ namespace RentMate.Application.Services.Finance
         Task<ApiResponse<object?>> CancelPendingPaymentOrderAsync(string source, Guid itemId, CancelPendingOrderDto dto);
         Task<ApiResponse<ReconciliationDataDto>> GetFinanceReconciliationAsync(DateTime? from, DateTime? to, int page, int limit);
         Task<ApiResponse<ReconciliationRunResultDto>> RunReconciliationAsync(RunReconciliationDto dto);
+        Task<ApiResponse<PlatformLedgerDataDto>> GetPlatformLedgerAsync(DateTime? from, DateTime? to, string? entryType, int page, int limit);
     }
 }

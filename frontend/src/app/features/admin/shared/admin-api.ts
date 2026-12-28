@@ -1087,6 +1087,63 @@ export async function getFinanceSummary(params: DateRangeParams = {}): Promise<F
     }
 }
 
+export interface PlatformLedgerItem {
+    id: string;
+    entryType: string;
+    amount: number;
+    refType: string;
+    refId: string;
+    createdBy?: string | null;
+    creatorName?: string | null;
+    creatorEmail?: string | null;
+    roomTitle?: string | null;
+    depositAmount?: number | null;
+    landlordPayoutAmount?: number | null;
+    createdAt: string;
+}
+
+export interface PlatformLedgerData {
+    totals: { entries: number; amount: number };
+    totalDepositVolume: number;
+    totalLandlordPayout: number;
+    items: PlatformLedgerItem[];
+}
+
+export async function getPlatformLedger(params: {
+    from?: string;
+    to?: string;
+    entryType?: string;
+    page?: number;
+    limit?: number;
+} = {}): Promise<{ data: PlatformLedgerData; pagination: PaginationInfo }> {
+    try {
+        const res = await axios.get(getApiUrl('/admin/finance/ledger'), {
+            headers: getAuthHeader(),
+            params,
+        });
+        return {
+            data: res.data.data || {
+                totals: { entries: 0, amount: 0 },
+                totalDepositVolume: 0,
+                totalLandlordPayout: 0,
+                items: [],
+            },
+            pagination: res.data.pagination || { page: 1, limit: 20, total: 0, totalPages: 0 },
+        };
+    } catch (error) {
+        console.error('getPlatformLedger error:', error);
+        return {
+            data: {
+                totals: { entries: 0, amount: 0 },
+                totalDepositVolume: 0,
+                totalLandlordPayout: 0,
+                items: [],
+            },
+            pagination: { page: 1, limit: 20, total: 0, totalPages: 0 },
+        };
+    }
+}
+
 export interface ReconciliationItem {
     type: string;
     order: {

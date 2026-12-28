@@ -171,6 +171,21 @@ namespace RentMate.Domain.Specifications.Finance
         }
     }
 
+    public class PlatformLedgerEntryTypeSpecification : Specification<PlatformLedgerEntry>
+    {
+        private readonly string _entryType;
+
+        public PlatformLedgerEntryTypeSpecification(string entryType)
+        {
+            _entryType = entryType.Trim().ToUpperInvariant();
+        }
+
+        public override Expression<Func<PlatformLedgerEntry, bool>> ToExpression()
+        {
+            return e => e.EntryType == _entryType;
+        }
+    }
+
     // ==================== Preorders ====================
 
     // Created in [from, to) — either bound optional; bounds must be UTC.

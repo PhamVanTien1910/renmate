@@ -54,5 +54,17 @@ namespace RentMate.Api.Controllers
             var result = await _financeService.RunReconciliationAsync(dto);
             return Ok(result);
         }
+
+        [HttpGet("ledger")]
+        public async Task<IActionResult> GetPlatformLedger(
+            [FromQuery] DateTime? from = null,
+            [FromQuery] DateTime? to = null,
+            [FromQuery] string? entryType = null,
+            [FromQuery] int page = 1,
+            [FromQuery] int limit = 20)
+        {
+            var result = await _financeService.GetPlatformLedgerAsync(from, to, entryType, page, limit);
+            return Ok(result);
+        }
     }
 }

@@ -466,7 +466,33 @@
       "tabs": {
         "overview": "Overview",
         "withdrawalQueue": "Withdrawal Queue",
-        "walletExplorer": "Wallet Explorer"
+        "walletExplorer": "Wallet Explorer",
+        "platformLedger": "Platform Ledger"
+      },
+      "ledger": {
+        "title": "Platform Revenue Ledger (5% Commission)",
+        "subtitle": "Track all platform commission fees collected from room deposit transactions.",
+        "viewLedger": "View ledger",
+        "kpis": {
+          "totalFee": "Total Platform Revenue (5%)",
+          "entriesCount": "Ledger Entries",
+          "depositVolume": "Gross Deposit Volume",
+          "landlordPayout": "Landlord Payout (95%)"
+        },
+        "cols": {
+          "time": "Time",
+          "type": "Entry Type",
+          "roomRef": "Room / Order Ref",
+          "payer": "Tenant",
+          "depositAmount": "Gross Deposit",
+          "landlordPayout": "Landlord Payout (95%)",
+          "platformFee": "Platform Fee (5%)"
+        },
+        "entryTypes": {
+          "PLATFORM_FEE": "Platform Fee (5%)"
+        },
+        "empty": "No platform ledger entries found in this period.",
+        "totalText": "Total {{total}} entries"
       },
       "overview": {
         "subtitle": "Track core operations metrics and jump directly into approval queue.",

@@ -10,6 +10,7 @@ using RentMate.Domain.Specifications;
 using RentMate.Domain.Specifications.Finance;
 using RentMate.Domain.Specifications.Wallets;
 using Microsoft.AspNetCore.Http;
+using System.Linq.Expressions;
 
 namespace RentMate.Application.Services.Finance
 {
@@ -434,6 +435,98 @@ namespace RentMate.Application.Services.Finance
             };
 
             return ApiResponse<ReconciliationRunResultDto>.Ok(result, "Chạy đối soát tài chính hoàn tất");
+        }
+
+        public async Task<ApiResponse<PlatformLedgerDataDto>> GetPlatformLedgerAsync(
+            DateTime? from,
+            DateTime? to,
+            string? entryType,
+            int page,
+            int limit)
+        {
+            EnsureAdmin();
+            (page, limit) = PaginationUtil.Normalize(page, limit);
+
+            var fromUtc = FinanceTime.ToUtc(from);
+            var toUtc = FinanceTime.ToExclusiveEnd(to);
+
+            Specification<PlatformLedgerEntry> spec = new PlatformLedgerCreatedRangeSpecification(fromUtc, toUtc);
+            if (!string.IsNullOrWhiteSpace(entryType) && !entryType.Equals("ALL", StringComparison.OrdinalIgnoreCase))
+            {
+                spec = spec.And(new PlatformLedgerEntryTypeSpecification(entryType));
+            }
+
+            var totals = await _platformLedgerEntryRepository.GetTotalsAsync(spec);
+            var entries = await _platformLedgerEntryRepository.ToListAsync(
+                spec,
+                includes: new List<Expression<Func<PlatformLedgerEntry, object>>> { e => e.Creator! },
+                orderBy: q => q.OrderByDescending(e => e.CreatedAt),
+                page: page,
+                size: limit);
+
+            var preorderIds = entries
+                .Where(e => e.RefType == "PREORDER")
+                .Select(e => e.RefId)
+                .Distinct()
+                .ToList();
+
+            var preordersById = new Dictionary<Guid, Preorder>();
+            if (preorderIds.Count > 0)
+            {
+                var preorders = await _preorderRepository.ToListAsync(
+                    new PreorderByIdsSpecification(preorderIds),
+                    includes: new List<Expression<Func<Preorder, object>>> { p => p.Room });
+                preordersById = preorders.ToDictionary(p => p.Id);
+            }
+
+            // Aggregate deposit & payout volume across all entries matching the current filter.
+            var allPreorderIds = (await _platformLedgerEntryRepository.ToListAsync(spec))
+                .Where(e => e.RefType == "PREORDER")
+                .Select(e => e.RefId)
+                .Distinct()
+                .ToList();
+            decimal totalDepositVolume = 0m;
+            decimal totalLandlordPayout = 0m;
+            if (allPreorderIds.Count > 0)
+            {
+                var allPreorders = await _preorderRepository.ToListAsync(new PreorderByIdsSpecification(allPreorderIds));
+                totalDepositVolume = allPreorders.Sum(p => p.DepositAmount);
+                totalLandlordPayout = allPreorders.Sum(p => p.LandlordPayoutAmount);
+            }
+
+            var items = entries.Select(e =>
+            {
+                preordersById.TryGetValue(e.RefId, out var preorder);
+                return new PlatformLedgerItemDto
+                {
+                    Id = e.Id,
+                    EntryType = e.EntryType,
+                    Amount = e.Amount,
+                    RefType = e.RefType,
+                    RefId = e.RefId,
+                    CreatedBy = e.CreatedBy,
+                    CreatorName = e.Creator?.FullName,
+                    CreatorEmail = e.Creator?.Email,
+                    RoomTitle = preorder?.Room?.RoomName ?? preorder?.Room?.Title,
+                    DepositAmount = preorder?.DepositAmount,
+                    LandlordPayoutAmount = preorder?.LandlordPayoutAmount,
+                    CreatedAt = e.CreatedAt
+                };
+            }).ToList();
+
+            var data = new PlatformLedgerDataDto
+            {
+                Totals = new LedgerTotalsDto
+                {
+                    Entries = totals.Count,
+                    Amount = totals.Amount
+                },
+                TotalDepositVolume = totalDepositVolume,
+                TotalLandlordPayout = totalLandlordPayout,
+                Items = items
+            };
+
+            return ApiResponse<PlatformLedgerDataDto>.Ok(data, pagination: PaginationUtil.ToMeta(page, limit, totals.Count));
         }
 
         private void EnsureAdmin()
