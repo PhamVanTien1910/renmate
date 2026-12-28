@@ -1,7 +1,9 @@
-# Full stack: PostgreSQL + MinIO (file storage) + .NET API + React frontend.
-#   cp .env.example .env   # optional, to change ports/passwords
+# Full stack: PostgreSQL + MinIO (file storage) + .NET API + AI FastAPI + React frontend.
+#   cp .env.example .env   # optional, to change ports/passwords/keys
 #   docker compose up -d --build
-# Frontend http://localhost:4173 · API http://localhost:5283/swagger · MinIO console http://localhost:9101
+# Codespaces + external Supabase (MinIO + API + AI only):
+#   docker compose -f docker-compose.yml -f docker-compose.codespaces.yml up -d --build
+# Frontend http://localhost:4173 · API http://localhost:5283/swagger · AI http://localhost:8000/docs · MinIO console http://localhost:9101
 
 name: rentmate
 
@@ -62,7 +64,7 @@ services:
         condition: service_healthy
     environment:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
-      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=${POSTGRES_DB:-RentMate_db};Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:-postgres}
+      ConnectionStrings__DefaultConnection: ${DATABASE_CONNECTION_STRING:-Host=postgres;Port=5432;Database=${POSTGRES_DB:-RentMate_db};Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:-postgres}}
       Storage__Endpoint: minio:9000
       Storage__AccessKey: ${MINIO_ROOT_USER:-rentmate}
       Storage__SecretKey: ${MINIO_ROOT_PASSWORD:-rentmate-secret}
@@ -110,6 +112,38 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    networks:
+      - rentmate
+
+  ai:
+    build:
+      context: ./Ai
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      DB_HOST: ${AI_DB_HOST:-postgres}
+      DB_PORT: ${AI_DB_PORT:-5432}
+      DB_NAME: ${AI_DB_NAME:-${POSTGRES_DB:-RentMate_db}}
+      DB_USER: ${AI_DB_USER:-${POSTGRES_USER:-postgres}}
+      DB_PASSWORD: ${AI_DB_PASSWORD:-${POSTGRES_PASSWORD:-postgres}}
+      DB_SSLMODE: ${AI_DB_SSLMODE:-disable}
+      HOST: 0.0.0.0
+      PORT: 8000
+      FRONTEND_URL: ${FRONTEND_PUBLIC_URL:-http://localhost:4173}
+      TZ: ${TZ:-Asia/Ho_Chi_Minh}
+    ports:
+      - "${AI_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
     networks:
       - rentmate
 

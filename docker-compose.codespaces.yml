@@ -1,0 +1,19 @@
+# Override for GitHub Codespaces + external Supabase PostgreSQL.
+# Runs only MinIO, Backend API, and AI service (disables local Postgres and Frontend).
+#
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.codespaces.yml up -d --build
+
+services:
+  postgres:
+    profiles:
+      - disabled
+
+  frontend:
+    profiles:
+      - disabled
+
+  api:
+    depends_on: !override
+      minio:
+        condition: service_healthy
